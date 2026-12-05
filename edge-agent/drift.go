@@ -84,14 +84,16 @@ func DefaultDriftConfig() DriftConfig {
 
 // HealthDecision describes the circuit breaker verdict from live telemetry.
 type HealthDecision struct {
-	Status         string  `json:"status"` // online | warning | drift
-	ShouldRollback bool    `json:"should_rollback"`
-	Reason         string  `json:"reason,omitempty"`
-	KLScore        float64 `json:"kl_score"`
-	AvgConfidence  float64 `json:"avg_confidence"`
-	P95LatencyMs   float64 `json:"p95_latency_ms"`
-	SamplesInWin   int     `json:"samples_in_window"`
-	CrashStreak    int     `json:"crash_streak"`
+	Status               string  `json:"status"` // online | warning | drift
+	ShouldRollback       bool    `json:"should_rollback"`
+	DegradeAction        string  `json:"degrade_action,omitempty"`
+	RecommendedBatchSize int     `json:"recommended_batch_size"`
+	Reason               string  `json:"reason,omitempty"`
+	KLScore              float64 `json:"kl_score"`
+	AvgConfidence        float64 `json:"avg_confidence"`
+	P95LatencyMs         float64 `json:"p95_latency_ms"`
+	SamplesInWin         int     `json:"samples_in_window"`
+	CrashStreak          int     `json:"crash_streak"`
 }
 
 // DriftWatchdog tracks real inference outputs inside a bounded sliding window.
@@ -175,16 +177,22 @@ func (w *DriftWatchdog) Evaluate(hw HardwareHealthSnapshot) HealthDecision {
 	crashes := w.crashStreak
 	w.mu.Unlock()
 
+	recBatch := hw.RecommendedBatchSize
+	if recBatch <= 0 {
+		recBatch = 4
+	}
 	dec := HealthDecision{
-		Status:       "online",
-		SamplesInWin: n,
-		CrashStreak:  crashes,
-		AvgConfidence: 0.95,
+		Status:               "online",
+		RecommendedBatchSize: recBatch,
+		SamplesInWin:         n,
+		CrashStreak:          crashes,
+		AvgConfidence:        0.95,
 	}
 
 	if crashes >= w.cfg.MaxConsecCrash {
 		dec.Status = "drift"
 		dec.ShouldRollback = true
+		dec.DegradeAction = "atomic_rollback"
 		dec.Reason = fmt.Sprintf("runtime_crash_streak_%d", crashes)
 		return dec
 	}
@@ -192,14 +200,23 @@ func (w *DriftWatchdog) Evaluate(hw HardwareHealthSnapshot) HealthDecision {
 	if hw.ThermalCritical || hw.OOMRisk {
 		dec.Status = "drift"
 		dec.ShouldRollback = true
+		dec.DegradeAction = "atomic_rollback"
 		dec.Reason = hw.Reason
 		return dec
 	}
 
+	if hw.DegradeBatchSize || hw.ThermalWarning {
+		dec.DegradeAction = "reduce_batch_size"
+		dec.RecommendedBatchSize = 1
+	}
+
 	if n == 0 {
-		if hw.ThermalWarning {
+		if hw.ThermalWarning || hw.DegradeBatchSize {
 			dec.Status = "warning"
-			dec.Reason = fmt.Sprintf("thermal_warning_%.1fC", hw.TempPeakC)
+			dec.Reason = hw.Reason
+			if dec.Reason == "" {
+				dec.Reason = fmt.Sprintf("thermal_warning_%.1fC", hw.TempPeakC)
+			}
 		}
 		return dec
 	}
@@ -248,10 +265,12 @@ func (w *DriftWatchdog) Evaluate(hw HardwareHealthSnapshot) HealthDecision {
 		dec.Reason = fmt.Sprintf("p95_latency_breach_%.1fms>%.1fms", dec.P95LatencyMs, w.cfg.MaxP95LatMs)
 		return dec
 	}
-	if dec.KLScore >= w.cfg.KLWarn || hw.ThermalWarning {
+	if dec.KLScore >= w.cfg.KLWarn || hw.ThermalWarning || hw.DegradeBatchSize {
 		dec.Status = "warning"
 		if dec.KLScore >= w.cfg.KLWarn {
 			dec.Reason = fmt.Sprintf("kl_warning_%.3f", dec.KLScore)
+		} else if hw.Reason != "" {
+			dec.Reason = hw.Reason
 		} else {
 			dec.Reason = fmt.Sprintf("thermal_warning_%.1fC", hw.TempPeakC)
 		}

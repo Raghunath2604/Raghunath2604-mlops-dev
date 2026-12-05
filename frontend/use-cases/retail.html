@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<link rel="canonical" href="https://mlops.dev/use-cases/retail"/>
+<link rel="canonical" href="https://mlopsde.me/use-cases/retail"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Retail AI — Edge ML Deployment</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' fill='none'%3E%3Crect width='32' height='32' rx='7' fill='%23080C16'/%3E%3Cpolygon points='16,4 5,9.5 5,22.5 16,28 27,22.5 27,9.5' fill='none' stroke='%234F7FEF' stroke-width='1.5' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%2300E5A0'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23080C16'/%3E%3Ccircle cx='16' cy='16' r='1' fill='%2300E5A0'/%3E%3C/svg%3E"/>
 <meta name="description" content="Deploy and monitor computer vision models across thousands of retail locations. Drift detection catches product changes before accuracy degrades. Canary rollouts protect high-traffic stores."/>
 <meta name="author" content="Raghunathareddy GR"/>
-<!-- Google Analytics 4 | MLOps.dev | G-T4N00SB1DN -->
+<!-- Google Analytics 4 | mlopsde.me | G-T4N00SB1DN -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-T4N00SB1DN"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{'analytics_storage':'denied','wait_for_update':500});gtag('js',new Date());gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});</script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
@@ -110,12 +110,12 @@ footer a{color:#C6F432;text-decoration:none}
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-<meta name="apple-mobile-web-app-title" content="MLOps.dev"/>
+<meta name="apple-mobile-web-app-title" content="mlopsde.me"/>
 </head>
 <body>
 <div id="sp"></div>
 <div id="cookie-banner" role="dialog" aria-label="Cookie consent">
-  <div class="cb-text">We use cookies to understand how people use MLOps.dev. See our <a href="../privacy.html">Privacy Policy</a>.</div>
+  <div class="cb-text">We use cookies to understand how people use mlopsde.me. See our <a href="../privacy.html">Privacy Policy</a>.</div>
   <div class="cb-actions">
     <button class="cb-accept" onclick="acceptCookies()">Accept</button>
     <button class="cb-decline" onclick="declineCookies()">Decline</button>
@@ -124,7 +124,7 @@ footer a{color:#C6F432;text-decoration:none}
 <nav>
   <a href="../index.html" class="logo">
     <div class="lm"><svg viewBox="0 0 24 24"><polygon points="12 2 2 7 2 17 12 22 22 17 22 7"/><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="7" x2="22" y2="17"/><line x1="22" y1="7" x2="2" y2="17"/></svg></div>
-    MLOps<em>.dev</em>
+    mlopsde<em>.me</em>
   </a>
   <div class="nav-r">
     <button class="nav-ghost" onclick="location.href='../index.html'">Home</button>
@@ -162,7 +162,7 @@ footer a{color:#C6F432;text-decoration:none}
 
 <div class="sol">
   <div class="sol-in">
-    <span class="sec-ey rv">How MLOps.dev solves it</span>
+    <span class="sec-ey rv">How mlopsde.me solves it</span>
     <h2 class="sec-h rv d1">Built for retail AI.</h2>
     <div class="sol-grid"><div class="si rv d1"><div class="si-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><div class="si-t">Planogram drift detection</div><div class="si-d">KL divergence on input distributions catches packaging changes and planogram resets within 200 inferences — about 7 minutes at 30fps. Alert fires before a category manager calls.</div></div><div class="si rv d2"><div class="si-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12a9 9 0 1018 0 9 9 0 00-18 0"/><path d="M3.6 9h16.8"/></svg></div><div class="si-t">Location-group canary</div><div class="si-d">Roll to 10 pilot stores first. Measure accuracy across real traffic for 24 hours. Expand to 100 stores, then full rollout. Health gate blocks expansion if accuracy drops.</div></div><div class="si rv d3"><div class="si-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div><div class="si-t">Bandwidth-efficient updates</div><div class="si-d">95.7% smaller update packages via binary delta compression. A 40MB model update becomes 1.8MB — critical for retail locations on cellular backup.</div></div><div class="si rv d1"><div class="si-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><div class="si-t">Estate-wide visibility</div><div class="si-d">Live dashboard shows every camera in every store: model version, drift score, accuracy trend, last-seen. Filter by region, store format, or hardware type.</div></div><div class="si rv d2"><div class="si-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div><div class="si-t">Loss prevention audit trail</div><div class="si-d">Immutable log of what model was running on which camera during any incident window. Required for loss prevention investigations and insurance claims.</div></div><div class="si rv d3"><div class="si-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg></div><div class="si-t">Per-location fine-tuning</div><div class="si-d">Tag specific stores for location-specific model variants — high-traffic, different lighting, different planogram — without managing a separate deployment pipeline for each.</div></div></div>
   </div>
@@ -195,13 +195,13 @@ footer a{color:#C6F432;text-decoration:none}
     <p class="cta-p">Free for fleets under 10 devices. No credit card. Open-source agent.</p>
     <div class="cta-btns">
       <button class="btn-white" onclick="location.href='../index.html#wl'">Get early access — free</button>
-      <button class="btn-outline" onclick="location.href='mailto:hello@mlops.dev'">Talk to Raghunath →</button>
+      <button class="btn-outline" onclick="location.href='mailto:hello@mlopsde.me'">Talk to Raghunath →</button>
     </div>
   </div>
 </div>
 
 <footer>
-  <div>© 2026 MLOps.dev Technologies Pvt. Ltd. · Raghunathareddy GR · <a href="https://mlops.dev">mlops.dev</a></div>
+  <div>© 2026 mlopsde.me Technologies Pvt. Ltd. · Raghunathareddy GR · <a href="https://mlopsde.me">mlopsde.me</a></div>
   <div class="foot-links"><a href="https://pypi.org/project/mlops-dev" target="_blank" rel="noopener" style="color:#C6F432;text-decoration:none">PyPI</a>
     <a href="../index.html">Home</a><a href="../about.html">About</a><a href="../blog.html">Blog</a>
     <a href="../faq.html">FAQ</a><a href="../privacy.html">Privacy</a><a href="../terms.html">Terms</a>

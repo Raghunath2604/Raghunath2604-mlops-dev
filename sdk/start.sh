@@ -1,6 +1,6 @@
 #!/bin/bash
-# Start MLOps.dev local API server
+# Start mlopsde.me local API server
 pip install flask flask-cors requests -q
 echo ''
-echo 'Starting MLOps.dev API server...'
+echo 'Starting mlopsde.me API server...'
 python server/api.py

@@ -1,17 +1,17 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/Raghunath2604/Raghunath2604-mlops-dev/main/brand/logo-128-dark.svg" width="128" alt="MLOps.dev Logo">
-  <h1>MLOps.dev</h1>
+  <img src="https://raw.githubusercontent.com/Raghunath2604/Raghunath2604-mlops-dev/main/brand/logo-128-dark.svg" width="128" alt="mlopsde.me Logo">
+  <h1>mlopsde.me</h1>
   <p><strong>Compile once, deploy anywhere for physical edge AI. Static &lt;8 MB Go agent, Ed25519 + bsdiff4 delta OTA, and &lt;300ms offline rollback.</strong></p>
 
   <a href="https://pypi.org/project/mlops-dev/"><img src="https://img.shields.io/pypi/v/mlops-dev.svg?style=flat-square" alt="PyPI version"></a>
-  <a href="https://mlops.dev"><img src="https://img.shields.io/badge/Website-mlops.dev-blue.svg?style=flat-square" alt="Website"></a>
+  <a href="https://mlopsde.me"><img src="https://img.shields.io/badge/Website-mlopsde.me-blue.svg?style=flat-square" alt="Website"></a>
   <a href="https://discord.gg/Tb47N9NaPk"><img src="https://img.shields.io/discord/1337?color=7289da&label=Discord&logo=discord&style=flat-square" alt="Discord"></a>
   <a href="https://github.com/Raghunath2604/Raghunath2604-mlops-dev/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-green.svg?style=flat-square" alt="License"></a>
 </div>
 
 <br />
 
-**MLOps.dev** is an open-source edge MLOps runtime and multi-silicon compiler built in Bengaluru for **Industrial Machine Vision & Factory Automation** and **Autonomous Drones & Field Robotics**. Own the "Compile Once, Deploy Anywhere" layer across heterogeneous boards (`ONNX` → **TensorRT**, **Hailo HEF**, **Rockchip RKNN**, **Intel OpenVINO**, **Apple CoreML**) alongside quantized edge SLMs/VLMs (**GGUF**, **MLC**, **TensorRT-LLM**) and **15 MB `bsdiff4` LoRA hot-swapping**.
+**mlopsde.me** is an open-source edge MLOps runtime and multi-silicon compiler built in Bengaluru for **Industrial Machine Vision & Factory Automation** and **Autonomous Drones & Field Robotics**. Own the "Compile Once, Deploy Anywhere" layer across heterogeneous boards (`ONNX` → **TensorRT**, **Hailo HEF**, **Rockchip RKNN**, **Intel OpenVINO**, **Apple CoreML**) alongside quantized edge SLMs/VLMs (**GGUF**, **MLC**, **TensorRT-LLM**) and **15 MB `bsdiff4` LoRA hot-swapping**.
 
 ## ✨ Core Technical Moat
 
@@ -29,14 +29,14 @@ Verify the installer and SHA-256 checksums before executing on production hardwa
 
 ```bash
 # 1. Inspect the script first, or run in dry-run check mode:
-curl -fsSL https://mlops.dev/install.sh -o install.sh && less install.sh
+curl -fsSL https://mlopsde.me/install.sh -o install.sh && less install.sh
 sudo bash install.sh --dry-run
 
 # 2. Or build the Apache 2.0 static binary directly from source with SHA-256 output:
 cd edge-agent && make check-size && ./dist/mlops-agent-linux-arm64 --probe
 ```
 
-View your fleet live at **[https://mlops.dev/dashboard](https://mlops.dev/dashboard)** and benchmark numbers in [`edge-agent/README.md`](edge-agent/README.md).
+View your fleet live at **[https://mlopsde.me/dashboard](https://mlopsde.me/dashboard)** and benchmark numbers in [`edge-agent/README.md`](edge-agent/README.md).
 
 ---
 
@@ -150,9 +150,9 @@ If you'd like to run the API server locally for development or testing:
 
 ## 🔗 Links & Community
 
-- **Website:** [mlops.dev](https://mlops.dev)
-- **Waitlist:** [Join the Early Access Waitlist](https://mlops.dev/#wl)
-- **Public Roadmap:** [roadmap.mlops.dev](https://roadmap.mlops.dev)
+- **Website:** [mlopsde.me](https://mlopsde.me)
+- **Waitlist:** [Join the Early Access Waitlist](https://mlopsde.me/#wl)
+- **Public Roadmap:** [roadmap.mlopsde.me](https://mlopsde.me/roadmap.html)
 - **Discord Community:** [Join Discord](https://discord.gg/Tb47N9NaPk)
 
 ## 📄 License

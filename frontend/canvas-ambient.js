@@ -1,6 +1,6 @@
 /**
  * ══════════════════════════════════════════════════════════════════════════════
- * MLOps.dev — High-Performance Spatial Ambient Canvas Engine
+ * mlopsde.me — High-Performance Spatial Ambient Canvas Engine
  * Handcrafted 120 FPS Interactive Particle / Neural Constellation Canvas
  * Tier-1 Production Standard (Magic UI / HorizonX / Supahero.io Caliber)
  * ══════════════════════════════════════════════════════════════════════════════

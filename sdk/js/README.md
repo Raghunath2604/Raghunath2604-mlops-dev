@@ -1,6 +1,6 @@
-# MLOps.dev JavaScript SDK
+# mlopsde.me JavaScript SDK
 
-The official JavaScript/TypeScript SDK for MLOps.dev. Use this to integrate the MLOps edge deployment control plane into your Node.js automation scripts, or embed the Edge Agent into your JavaScript-based IoT devices (e.g. Raspberry Pi running Node.js).
+The official JavaScript/TypeScript SDK for mlopsde.me. Use this to integrate the MLOps edge deployment control plane into your Node.js automation scripts, or embed the Edge Agent into your JavaScript-based IoT devices (e.g. Raspberry Pi running Node.js).
 
 ## Installation
 

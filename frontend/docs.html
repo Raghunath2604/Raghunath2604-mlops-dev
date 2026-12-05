@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<link rel="canonical" href="https://mlops.dev/docs"/>
+<link rel="canonical" href="https://mlopsde.me/docs"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Documentation — MLOps.dev</title>
+<title>Documentation — mlopsde.me</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' fill='none'%3E%3Crect width='32' height='32' rx='7' fill='%23080C16'/%3E%3Cpolygon points='16,4 5,9.5 5,22.5 16,28 27,22.5 27,9.5' fill='none' stroke='%234F7FEF' stroke-width='1.5' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%2300E5A0'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23080C16'/%3E%3Ccircle cx='16' cy='16' r='1' fill='%2300E5A0'/%3E%3C/svg%3E"/>
-<meta name="description" content="MLOps.dev documentation — install the agent, deploy your first model, configure drift detection."/>
+<meta name="description" content="mlopsde.me documentation — install the agent, deploy your first model, configure drift detection."/>
 <meta name="author" content="Raghunathareddy GR"/>
-<!-- Google Analytics 4 | MLOps.dev | G-T4N00SB1DN -->
+<!-- Google Analytics 4 | mlopsde.me | G-T4N00SB1DN -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-T4N00SB1DN"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{'analytics_storage':'denied','wait_for_update':500});gtag('js',new Date());gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});</script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
@@ -104,13 +104,13 @@ footer a{color:#C6F432;text-decoration:none}
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-<meta name="apple-mobile-web-app-title" content="MLOps.dev"/>
+<meta name="apple-mobile-web-app-title" content="mlopsde.me"/>
   <link rel="stylesheet" href="/tokens.css" />
 </head>
 <body>
 <div id="sp"></div>
 <div id="cookie-banner" role="dialog" aria-label="Cookie consent">
-  <div class="cb-text">We use cookies to understand how people use MLOps.dev. See our <a href="privacy.html">Privacy Policy</a>.</div>
+  <div class="cb-text">We use cookies to understand how people use mlopsde.me. See our <a href="privacy.html">Privacy Policy</a>.</div>
   <div class="cb-actions">
     <button class="cb-accept" onclick="acceptCookies()">Accept</button>
     <button class="cb-decline" onclick="declineCookies()">Decline</button>
@@ -119,7 +119,7 @@ footer a{color:#C6F432;text-decoration:none}
 <nav>
   <a href="index.html" class="logo">
     <div class="lm"><svg viewBox="0 0 24 24"><polygon points="12 2 2 7 2 17 12 22 22 17 22 7"/><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="7" x2="22" y2="17"/><line x1="22" y1="7" x2="2" y2="17"/></svg></div>
-    MLOps<em>.dev</em>
+    mlopsde<em>.me</em>
   </a>
   <span class="nav-slash">/</span>
   <span class="nav-doc">Docs</span>
@@ -174,7 +174,7 @@ footer a{color:#C6F432;text-decoration:none}
     <!-- QUICK START -->
     <div class="doc-section" id="quickstart">
       <span class="doc-eyebrow">Getting started</span>
-      <h1 class="doc-h1">MLOps.dev Documentation</h1>
+      <h1 class="doc-h1">mlopsde.me Documentation</h1>
       <p class="doc-p">From <code>curl install</code> to your first edge deployment in under 10 minutes. No Kubernetes. No YAML manifests. Just a 7.4MB binary and a CLI.</p>
 
       <!-- Interactive Colab Quickstart Banner -->
@@ -198,7 +198,7 @@ footer a{color:#C6F432;text-decoration:none}
 
 <span class="cm"># 2. Connect & Push Model Binary</span>
 <span class="ck">import</span> mlops_dev <span class="ck">as</span> mlops
-client = mlops.Client(api_key=<span class="cs">"demo"</span>, base_url=<span class="cs">"https://mlops.dev/api"</span>)
+client = mlops.Client(api_key=<span class="cs">"demo"</span>, base_url=<span class="cs">"https://mlopsde.me/api"</span>)
 
 version = client.models.push(<span class="cs">"./model.onnx"</span>, name=<span class="cs">"defect-detector"</span>, tag=<span class="cs">"v1.0"</span>)
 print(<span class="cs">f"Uploaded: {version.name}:{version.tag} (SHA: {version.sha256[:8]})"</span>)
@@ -212,7 +212,7 @@ print(<span class="cs">f"Deployment Status: {dep.status}"</span>)</div>
 
       <div class="callout callout-tip">
         <span class="callout-icon">✓</span>
-        <div class="callout-body"><strong>Early access:</strong> These docs cover the current private beta. <a href="index.html#wl">Join the waitlist</a> to get access. Questions? Email <a href="mailto:hello@mlops.dev">hello@mlops.dev</a>.</div>
+        <div class="callout-body"><strong>Early access:</strong> These docs cover the current private beta. <a href="index.html#wl">Join the waitlist</a> to get access. Questions? Email <a href="mailto:hello@mlopsde.me">hello@mlopsde.me</a>.</div>
       </div>
 
       <h2 class="doc-h2" id="install">1. Install the agent</h2>
@@ -220,7 +220,7 @@ print(<span class="cs">f"Deployment Status: {dep.status}"</span>)</div>
       <div class="code-wrap">
         <div class="code-bar"><span class="code-lang">BASH</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
         <div class="code-body"><span class="cm"># One-line install</span>
-curl -fsSL https://mlops.dev/install.sh | sudo bash
+curl -fsSL https://mlopsde.me/install.sh | sudo bash
 
 <span class="cm"># Verify installation</span>
 mlops --version
@@ -383,7 +383,7 @@ mlops rollback --to defect-detector:v1.0</div>
         <div class="code-bar"><span class="code-lang">/etc/mlops/mlops.yaml</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
         <div class="code-body">agent:
   device_id: <span class="cs">""</span>              <span class="cm"># auto-generated on first run</span>
-  api_endpoint: <span class="cs">"https://api.mlops.dev"</span>
+  api_endpoint: <span class="cs">"https://mlopsde.me"</span>
   api_key: <span class="cs">""</span>               <span class="cm"># from dashboard → Settings</span>
   heartbeat_interval: <span class="cc">30s</span>
   sync_interval: <span class="cc">30s</span>
@@ -445,7 +445,7 @@ logging:
       
       <div class="code-wrap">
         <div class="code-bar"><span class="code-lang">YAML — .github/workflows/mlops-edge-deploy.yml</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
-        <div class="code-body"><span class="ck">name</span>: MLOps.dev Edge Continuous Deployment
+        <div class="code-body"><span class="ck">name</span>: mlopsde.me Edge Continuous Deployment
 
 <span class="ck">on</span>:
   <span class="ck">push</span>:
@@ -463,7 +463,7 @@ logging:
         <span class="ck">with</span>:
           <span class="ck">python-version</span>: <span class="cs">"3.12"</span>
 
-      - <span class="ck">name</span>: Install MLOps.dev SDK & Cosign
+      - <span class="ck">name</span>: Install mlopsde.me SDK & Cosign
         <span class="ck">run</span>: |
           pip install mlops-dev
           curl -O -L "https://github.com/sigstore/cosign/releases/latest/download/cosign-linux-amd64"
@@ -472,7 +472,7 @@ logging:
       - <span class="ck">name</span>: Compile Multi-Silicon Targets (TensorRT, Hailo, RKNN)
         <span class="ck">env</span>:
           <span class="ck">MLOPS_API_KEY</span>: ${{ secrets.MLOPS_API_KEY }}
-          <span class="ck">MLOPS_API_URL</span>: <span class="cs">"https://mlops.dev/v1"</span>
+          <span class="ck">MLOPS_API_URL</span>: <span class="cs">"https://mlopsde.me/v1"</span>
         <span class="ck">run</span>: |
           mlops compile --model ./models/best.pt --targets tensorrt,hailo8,rknn --quantize fp16,int8 --out ./dist
 
@@ -499,13 +499,13 @@ logging:
 mlops audit export --device jetson-prod-01 --from 2026-01-01 --to 2026-12-01 --format csv --output audit-2026.csv</div>
       </div>
 
-      <p class="doc-p">On-premise / air-gapped Enterprise deployments keep all telemetry inside your private factory network or VPC. Email <a href="mailto:hello@mlops.dev">hello@mlops.dev</a> to discuss your deployment architecture.</p>
+      <p class="doc-p">On-premise / air-gapped Enterprise deployments keep all telemetry inside your private factory network or VPC. Email <a href="mailto:hello@mlopsde.me">hello@mlopsde.me</a> to discuss your deployment architecture.</p>
     </div>
 
     <!-- API -->
     <div class="doc-section" id="api">
       <h2 class="doc-h2">REST API</h2>
-      <p class="doc-p">Base URL: <code>https://api.mlops.dev/v1</code>. All requests require <code>Authorization: Bearer &lt;api_key&gt;</code>.</p>
+      <p class="doc-p">Base URL: <code>https://mlopsde.me/v1</code>. All requests require <code>Authorization: Bearer &lt;api_key&gt;</code>.</p>
       <table class="doc-table">
         <thead><tr><th>Endpoint</th><th>Description</th></tr></thead>
         <tbody>
@@ -531,7 +531,7 @@ mlops audit export --device jetson-prod-01 --from 2026-01-01 --to 2026-12-01 --f
 </div>
 
 <footer>
-  <div>© 2026 MLOps.dev Technologies Pvt. Ltd. · Raghunathareddy GR · <a href="https://mlops.dev">mlops.dev</a></div>
+  <div>© 2026 mlopsde.me Technologies Pvt. Ltd. · Raghunathareddy GR · <a href="https://mlopsde.me">mlopsde.me</a></div>
   <div style="display:flex;justify-content:center;gap:1.3rem;margin-top:.5rem;flex-wrap:wrap">
     <a href="index.html">Home</a><a href="faq.html">FAQ</a><a href="changelog.html">Changelog</a>
     <a href="blog.html">Blog</a><a href="status.html">Status</a><a href="privacy.html">Privacy</a>

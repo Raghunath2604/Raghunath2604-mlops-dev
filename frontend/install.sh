@@ -2,12 +2,12 @@
 set -e
 
 # ==========================================================
-# MLOps.dev — Production Go Edge Agent Installer (Apache 2.0)
+# mlopsde.me — Production Go Edge Agent Installer (Apache 2.0)
 # Single <8MB Static Binary · systemd Watchdog · A/B Slots
 # ==========================================================
 
 echo "=================================================="
-echo "  MLOps.dev Go Edge Daemon Installer v0.7.0"
+echo "  mlopsde.me Go Edge Daemon Installer v0.7.0"
 echo "=================================================="
 
 MLOPS_RUNTIME=""
@@ -53,18 +53,18 @@ fi
 
 if [ "$DRY_RUN" -eq 1 ]; then
     echo "DRY-RUN MODE: No files written, no systemd changes."
-    echo "Architecture: $(uname -m) | API URL: ${MLOPS_API_URL:-https://mlops.dev/v1}"
+    echo "Architecture: $(uname -m) | API URL: ${MLOPS_API_URL:-https://mlopsde.me/v1}"
     echo "Reproducible source: https://github.com/Raghunath2604/Raghunath2604-mlops-dev/tree/main/edge-agent"
     exit 0
 fi
 
 if [ "$(id -u)" -ne 0 ] && [ "$PROBE_ONLY" -eq 0 ]; then
     echo "ERROR: Root privileges are required to configure systemd and cgroups v2."
-    echo "Usage: curl -fsSL https://mlops.dev/install.sh | sudo bash -s -- --token YOUR_KEY"
+    echo "Usage: curl -fsSL https://mlopsde.me/install.sh | sudo bash -s -- --token YOUR_KEY"
     exit 1
 fi
 
-API_URL="${MLOPS_API_URL:-https://mlops.dev/v1}"
+API_URL="${MLOPS_API_URL:-https://mlopsde.me/v1}"
 ARCH=$(uname -m)
 case "$ARCH" in
     aarch64|arm64)
@@ -150,8 +150,8 @@ echo "Hardware auto-probe:"
 
 cat << 'EOF' > /etc/systemd/system/mlops-agent.service
 [Unit]
-Description=MLOps.dev Edge AI Runtime & Self-Healing Daemon
-Documentation=https://mlops.dev/docs.html
+Description=mlopsde.me Edge AI Runtime & Self-Healing Daemon
+Documentation=https://mlopsde.me/docs.html
 After=network-online.target
 Wants=network-online.target
 
@@ -180,6 +180,6 @@ systemctl enable mlops-agent.service || true
 systemctl restart mlops-agent.service || true
 
 echo "=================================================="
-echo "  MLOps.dev Edge Agent Active (systemd + WAL)"
-echo "  Control Plane: https://mlops.dev/dashboard.html"
+echo "  mlopsde.me Edge Agent Active (systemd + WAL)"
+echo "  Control Plane: https://mlopsde.me/dashboard.html"
 echo "=================================================="

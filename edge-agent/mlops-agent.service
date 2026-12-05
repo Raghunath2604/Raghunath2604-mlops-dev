@@ -1,6 +1,6 @@
 [Unit]
-Description=MLOps.dev Edge AI Runtime & Self-Healing Daemon
-Documentation=https://mlops.dev/docs.html
+Description=mlopsde.me Edge AI Runtime & Self-Healing Daemon
+Documentation=https://mlopsde.me/docs.html
 After=network-online.target
 Wants=network-online.target
 

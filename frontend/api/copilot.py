@@ -157,7 +157,7 @@ def _optional_slm_completion(question: str, context_json: str) -> Optional[str]:
                     {
                         "role": "system",
                         "content": (
-                            "You are MLOps.dev's Control-Plane Ops Copilot. Answer strictly from the provided "
+                            "You are mlopsde.me's Control-Plane Ops Copilot. Answer strictly from the provided "
                             "JSON fleet database snapshot. Never invent devices, numbers, or metrics."
                         ),
                     },
@@ -196,7 +196,16 @@ def answer_copilot_query(db: Any, owner_id: str, is_admin: bool, question: str) 
             where_base.append("LOWER(hw_class) LIKE ?")
             params.append(f"%{hw_candidate}%")
 
-    if "drift" in q_lower or "alert" in q_lower:
+    # Parse natural-language percentage or scalar drift thresholds e.g. ">5% drift" -> 0.05
+    pct_match = re.search(r">\s*(\d+(?:\.\d+)?)\s*%\s*drift", q_lower)
+    scalar_match = re.search(r">\s*(\d+(?:\.\d+)?)\s*drift", q_lower)
+    if pct_match:
+        where_base.append("drift_score > ?")
+        params.append(float(pct_match.group(1)) / 100.0)
+    elif scalar_match:
+        where_base.append("drift_score > ?")
+        params.append(float(scalar_match.group(1)))
+    elif "drift" in q_lower or "alert" in q_lower:
         where_base.append("(drift_score >= 0.40 OR status IN ('drift', 'warning'))")
     if "offline" in q_lower:
         where_base.append("status = 'offline'")
@@ -204,9 +213,24 @@ def answer_copilot_query(db: Any, owner_id: str, is_admin: bool, question: str) 
     where_sql = ("WHERE " + " AND ".join(where_base)) if where_base else ""
     matched_devices = execute_readonly_sql(
         db,
-        f"SELECT id, name, hw_class, status, model_name, model_tag, drift_score, latency_ms FROM devices {where_sql} LIMIT 25",
+        f"SELECT id, name, hw_class, status, model_name, model_tag, drift_score, latency_ms FROM devices {where_sql} LIMIT 50",
         tuple(params),
     )
+
+    # Filter natural-language firmware/model version constraints e.g. "firmware <2.1" or "version <2.1"
+    ver_match = re.search(r"(?:firmware|ver|version)\s*<\s*v?(\d+(?:\.\d+)*)", q_lower)
+    if ver_match:
+        target_tup = tuple(int(p) for p in ver_match.group(1).split("."))
+
+        def _ver_lt(row: Dict[str, Any]) -> bool:
+            raw = str(row.get("model_tag") or "").lstrip("vV")
+            nums = re.findall(r"\d+", raw)
+            if not nums:
+                return False
+            cand = tuple(int(n) for n in nums[: len(target_tup)])
+            return cand < target_tup
+
+        matched_devices = [d for d in matched_devices if _ver_lt(d)]
 
     tool_context = {
         "fleet_summary": summary,

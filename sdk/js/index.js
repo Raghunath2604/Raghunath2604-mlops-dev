@@ -1,9 +1,9 @@
 /**
- * MLOps.dev JavaScript SDK
+ * mlopsde.me JavaScript SDK
  */
 
 export class MLOpsClient {
-  constructor(apiKey, baseUrl = 'https://api.mlops.dev/v1') {
+  constructor(apiKey, baseUrl = 'https://mlopsde.me/v1') {
     this.apiKey = apiKey;
     this.baseUrl = baseUrl.replace(/\/$/, '');
   }

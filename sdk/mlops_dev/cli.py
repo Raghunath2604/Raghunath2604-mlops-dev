@@ -1,5 +1,5 @@
 """
-mlops — command-line interface for MLOps.dev
+mlops — command-line interface for mlopsde.me
 
 Installation:
     pip install mlops-dev
@@ -83,7 +83,7 @@ def table(headers, rows, widths=None):
 def cmd_status(args):
     client = get_client(args.api_key, args.url)
     s = client.status()
-    print("\n  MLOps.dev Fleet Status")
+    print("\n  mlopsde.me Fleet Status")
     print("  " + "─"*40)
     print(f"  Total devices:       {s.get('total_devices', '—')}")
     print(f"  Online:              {s.get('online', '—')}")
@@ -404,7 +404,7 @@ def cmd_audit(args):
 
 
 def cmd_generate_cicd(args):
-    yaml_content = """name: MLOps.dev Deploy
+    yaml_content = """name: mlopsde.me Deploy
 on:
   push:
     branches:
@@ -416,7 +416,7 @@ jobs:
     steps:
       - uses: actions/checkout@v3
 
-      - name: Install MLOps.dev SDK
+      - name: Install mlopsde.me SDK
         run: pip install mlops-dev
 
       - name: Deploy model to fleet
@@ -449,7 +449,7 @@ def main():
     parser = argparse.ArgumentParser(
         prog="mlops",
         parents=[parent_parser],
-        description="MLOps.dev CLI — deploy and monitor ML models on edge devices",
+        description="mlopsde.me CLI — deploy and monitor ML models on edge devices",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
@@ -465,7 +465,7 @@ Examples:
   mlops drift report
   mlops drift reset jetson-prod-01
 
-Docs:    https://docs.mlops.dev
+Docs:    https://mlopsde.me/docs.html
 Discord: https://discord.gg/Tb47N9NaPk
         """,
     )

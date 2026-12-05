@@ -1,5 +1,5 @@
 """
-mlops_dev.models — register and manage ML models in the MLOps.dev registry.
+mlops_dev.models — register and manage ML models in the mlopsde.me registry.
 
 Usage:
     # Push ONNX model
@@ -100,7 +100,7 @@ class Model:
 
 class ModelsAPI:
     """
-    Register and manage ML models in the MLOps.dev registry.
+    Register and manage ML models in the mlopsde.me registry.
     Access via: client.models
     """
 
@@ -160,7 +160,7 @@ class ModelsAPI:
         metadata: Optional[Dict] = None,
     ) -> ModelVersion:
         """
-        Push a model file to the MLOps.dev registry.
+        Push a model file to the mlopsde.me registry.
 
         The agent on each device will automatically pull the correct variant
         based on its hardware fingerprint — you don't need to manage this.

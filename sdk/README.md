@@ -1,6 +1,6 @@
 # mlops-dev
 
-Python SDK and CLI for [MLOps.dev](https://www.mlops.dev) — deploy, monitor, and manage ML models on edge devices at scale.
+Python SDK and CLI for [mlopsde.me](https://mlopsde.me) — deploy, monitor, and manage ML models on edge devices at scale.
 
 [![PyPI](https://img.shields.io/pypi/v/mlops-dev)](https://pypi.org/project/mlops-dev)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
@@ -18,7 +18,7 @@ pip install mlops-dev
 export MLOPS_API_KEY=mlops_live_xxxx
 ```
 
-Get your API key at [mlops.dev/dashboard](https://www.mlops.dev/dashboard) → Settings.
+Get your API key at [mlopsde.me/dashboard](https://mlopsde.me/dashboard) → Settings.
 
 ## Quick start — Python
 
@@ -159,11 +159,11 @@ client = mlops.Client(
 
 ## Links
 
-- Website: https://mlops.dev
-- Docs: https://docs.mlops.dev
+- Website: https://mlopsde.me
+- Docs: https://mlopsde.me/docs.html
 - GitHub: https://github.com/Raghunath2604/Raghunath2604-mlops-dev
 - Discord: https://discord.gg/Tb47N9NaPk
-- Roadmap: https://roadmap.mlops.dev
+- Roadmap: https://mlopsde.me/roadmap.html
 - PyPI: https://pypi.org/project/mlops-dev
 
 ## License
@@ -172,5 +172,5 @@ Apache 2.0 — see [LICENSE](LICENSE)
 
 ## Author
 
-Raghunathareddy GR — CEO & Founder, MLOps.dev
-hello@mlops.dev | Bengaluru, India
+Raghunathareddy GR — CEO & Founder, mlopsde.me
+hello@mlopsde.me | Bengaluru, India

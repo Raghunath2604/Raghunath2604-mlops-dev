@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<!-- Google Analytics 4 | MLOps.dev | G-T4N00SB1DN -->
+<!-- Google Analytics 4 | mlopsde.me | G-T4N00SB1DN -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-T4N00SB1DN"></script>
 <script>
 window.dataLayer=window.dataLayer||[];
@@ -12,10 +12,10 @@ gtag('js',new Date());
 gtag('config','G-T4N00SB1DN',{'anonymize_ip':true});
 gtag('event','sign_up',{'method':'waitlist'}); //,{'anonymize_ip':true,'send_page_view':true});
 </script>
-<link rel="canonical" href="https://mlops.dev/thankyou"/>
+<link rel="canonical" href="https://mlopsde.me/thankyou"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<meta name="description" content="Thank you for joining MLOps.dev. You're on the early access list. We'll be in touch with next steps for your edge ML deployment journey."/>
-<title>Welcome to MLOps.dev — You're on the list</title>
+<meta name="description" content="Thank you for joining mlopsde.me. You're on the early access list. We'll be in touch with next steps for your edge ML deployment journey."/>
+<title>Welcome to mlopsde.me — You're on the list</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234F7FEF'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%2300E5A0'/%3E%3C/svg%3E"/>
 <meta name="robots" content="noindex"/>
 <!-- Google Analytics 4 -->
@@ -96,7 +96,7 @@ h1{font-size:clamp(1.5rem,3vw,2rem);font-weight:700;letter-spacing:-.04em;color:
 </head>
 <body>
 <div id="cookie-banner" role="dialog" aria-label="Cookie consent">
-  <div class="cb-text">We use cookies to understand how people use MLOps.dev and to improve the product. See our <a href="privacy.html">Privacy Policy</a>.</div>
+  <div class="cb-text">We use cookies to understand how people use mlopsde.me and to improve the product. See our <a href="privacy.html">Privacy Policy</a>.</div>
   <div class="cb-actions">
     <button class="cb-accept" onclick="acceptCookies()">Accept</button>
     <button class="cb-decline" onclick="declineCookies()">Decline</button>
@@ -112,10 +112,10 @@ h1{font-size:clamp(1.5rem,3vw,2rem);font-weight:700;letter-spacing:-.04em;color:
 
   <div class="pos-badge"><span class="pos-dot"></span>WAITLIST CONFIRMED</div>
 
-  <h1>You're in. Welcome to MLOps.dev.</h1>
+  <h1>You're in. Welcome to mlopsde.me.</h1>
   <p class="sub">
     We'll be in touch within <strong>24 hours</strong> with your onboarding details.
-    You'll be among the first teams to deploy ML models to edge devices with MLOps.dev.
+    You'll be among the first teams to deploy ML models to edge devices with mlopsde.me.
   </p>
 
   <div class="steps">
@@ -149,7 +149,7 @@ h1{font-size:clamp(1.5rem,3vw,2rem);font-weight:700;letter-spacing:-.04em;color:
         <h3>🚀 Move up the list — share your spot</h3>
         <p>Each person who signs up using your link bumps you up 5 positions. The first 100 get lifetime Starter free.</p>
         <div class="ref-url-row">
-          <input class="ref-url" id="ref-url" readonly value="https://mlops.dev?ref=loading"/>
+          <input class="ref-url" id="ref-url" readonly value="https://mlopsde.me?ref=loading"/>
           <button class="ref-copy-btn" onclick="copyRefLink()">Copy link</button>
         </div>
         <div class="ref-share-row">
@@ -181,7 +181,7 @@ h1{font-size:clamp(1.5rem,3vw,2rem);font-weight:700;letter-spacing:-.04em;color:
     <a href="index.html" class="btn-g">← Back to site</a>
   </div>
 
-  <div class="from-sig">From <strong>Raghunathareddy GR</strong> · CEO & Founder · <strong>hello@mlops.dev</strong></div>
+  <div class="from-sig">From <strong>Raghunathareddy GR</strong> · CEO & Founder · <strong>hello@mlopsde.me</strong></div>
 </div>
 <script>
 (function(){if(localStorage.getItem('cookie_consent'))return;setTimeout(function(){var b=document.getElementById('cookie-banner');if(b)b.classList.add('show');},2200);})();
@@ -193,7 +193,7 @@ function declineCookies(){localStorage.setItem('cookie_consent','declined');var 
 (function(){
   var email = localStorage.getItem('last_wl_email') || '';
   var refCode = email ? btoa(email).replace(/[^a-zA-Z0-9]/g,'').slice(0,8) : Math.random().toString(36).slice(2,10);
-  var refUrl = 'https://mlops.dev?ref=' + refCode;
+  var refUrl = 'https://mlopsde.me?ref=' + refCode;
   var inp = document.getElementById('ref-url');
   if(inp) inp.value = refUrl;
   window._refUrl = refUrl;
@@ -210,19 +210,19 @@ function copyRefLink(){
   });
 }
 function shareTwitter(){
-  var url = encodeURIComponent(window._refUrl||'https://mlops.dev');
+  var url = encodeURIComponent(window._refUrl||'https://mlopsde.me');
   var text = encodeURIComponent('Just joined the @mlopsdev waitlist — deploy ML models to edge devices without SSH scripts. Offline-first, drift-aware. Free for small fleets.');
   window.open('https://twitter.com/intent/tweet?text='+text+'&url='+url,'_blank');
   if(typeof gtag!=='undefined') gtag('event','referral_share',{'platform':'twitter'});
 }
 function shareLinkedIn(){
-  var url = encodeURIComponent(window._refUrl||'https://mlops.dev');
+  var url = encodeURIComponent(window._refUrl||'https://mlopsde.me');
   window.open('https://www.linkedin.com/sharing/share-offsite/?url='+url,'_blank');
   if(typeof gtag!=='undefined') gtag('event','referral_share',{'platform':'linkedin'});
 }
 function shareHN(){
-  var url = encodeURIComponent(window._refUrl||'https://mlops.dev');
-  var title = encodeURIComponent('MLOps.dev – Deploy ML models to edge devices without SSH scripts');
+  var url = encodeURIComponent(window._refUrl||'https://mlopsde.me');
+  var title = encodeURIComponent('mlopsde.me – Deploy ML models to edge devices without SSH scripts');
   window.open('https://news.ycombinator.com/submitlink?u='+url+'&t='+title,'_blank');
   if(typeof gtag!=='undefined') gtag('event','referral_share',{'platform':'hackernews'});
 }

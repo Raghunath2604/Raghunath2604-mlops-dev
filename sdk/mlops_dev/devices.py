@@ -43,7 +43,7 @@ class DeviceStatus(str, Enum):
 @dataclass
 class Device:
     """
-    A single edge device registered in your MLOps.dev fleet.
+    A single edge device registered in your mlopsde.me fleet.
 
     Attributes:
         id:            Unique device identifier (set on first agent registration)

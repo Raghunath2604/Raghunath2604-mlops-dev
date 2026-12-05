@@ -1,17 +1,17 @@
-# MLOps.dev Security Policy
-# https://www.mlops.dev/.well-known/security.txt
+# mlopsde.me Security Policy
+# https://mlopsde.me/.well-known/security.txt
 # Format: https://securitytxt.org/
 
-Contact: mailto:hello@mlops.dev
-Contact: https://www.mlops.dev/security
+Contact: mailto:hello@mlopsde.me
+Contact: https://mlopsde.me/security
 
 Preferred-Languages: en
 
 Expires: 2026-07-15T00:00:00.000Z
 
-Policy: https://www.mlops.dev/security
+Policy: https://mlopsde.me/security
 
-Acknowledgments: https://www.mlops.dev/security#acknowledgments
+Acknowledgments: https://mlopsde.me/security#acknowledgments
 
 # We take security seriously. Responsible disclosure is appreciated.
 # Expected response time: 48 hours.

@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -281,6 +282,30 @@ func TestSQLiteWALAndBoundedRingBuffer(t *testing.T) {
 	if len(incs) != 1 || incs[0].TriggerReason != "kl_divergence_breach" {
 		t.Fatalf("unexpected incidents: %+v", incs)
 	}
+
+	// Enforce byte-cap ring buffer eviction (mirrors 500 MB default cap) & unmetered Wi-Fi upload gating.
+	st.maxHardExampleBytes = 120
+	for i := 0; i < 4; i++ {
+		_ = st.QueueHardExample(HardExampleRecord{
+			DeviceID: "jetson-01", ModelName: "defect-detector", ModelTag: "v2.0",
+			PHash: fmt.Sprintf("bytecap-%02d", i), SampleB64: strings.Repeat("A", 50),
+		})
+	}
+	if totalBytes, _ := st.HardExamplesTotalBytes(); totalBytes > 120 {
+		t.Fatalf("expected hard-example byte cap <=120, got %d", totalBytes)
+	}
+
+	netDir := t.TempDir()
+	_ = os.MkdirAll(filepath.Join(netDir, "wwan0"), 0o755)
+	_ = os.WriteFile(filepath.Join(netDir, "wwan0", "operstate"), []byte("up\n"), 0o644)
+	if IsUnmeteredNetwork(netDir) {
+		t.Fatal("expected cellular-only wwan0 link to defer heavy hard-example uploads")
+	}
+	_ = os.MkdirAll(filepath.Join(netDir, "wlan0"), 0o755)
+	_ = os.WriteFile(filepath.Join(netDir, "wlan0", "operstate"), []byte("up\n"), 0o644)
+	if !IsUnmeteredNetwork(netDir) {
+		t.Fatal("expected unmetered wlan0 Wi-Fi link to allow trickle hard-example upload")
+	}
 }
 
 func TestCgroupsThermalAndDriftCircuitBreaker(t *testing.T) {
@@ -307,6 +332,16 @@ func TestCgroupsThermalAndDriftCircuitBreaker(t *testing.T) {
 	memMaxRaw, _ := os.ReadFile(filepath.Join(slice, "memory.max"))
 	if strings.TrimSpace(string(memMaxRaw)) != "2147483648" {
 		t.Fatalf("unexpected memory.max: %s", string(memMaxRaw))
+	}
+
+	// Verify graceful batch-size degradation prior to critical OOM/thermal rollback (82% RAM / 79°C).
+	_ = os.WriteFile(filepath.Join(procDir, "meminfo"), []byte("MemTotal:       1000000 kB\nMemAvailable:    180000 kB\n"), 0o644)
+	_ = os.WriteFile(filepath.Join(thermDir, "temp0"), []byte("79000\n"), 0o644)
+	hwDeg := SampleHardwareHealth(cfg)
+	wdDeg := NewDriftWatchdog(DefaultDriftConfig(), BaselineDistribution())
+	decDeg := wdDeg.Evaluate(hwDeg)
+	if decDeg.ShouldRollback || decDeg.RecommendedBatchSize != 1 || decDeg.DegradeAction != "reduce_batch_size" {
+		t.Fatalf("expected graceful batch_size=1 degradation before critical rollback, got %+v", decDeg)
 	}
 
 	// Simulate unified memory OOM pressure (92% used) + high temperature (87.5°C).

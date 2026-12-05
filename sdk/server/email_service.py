@@ -31,21 +31,21 @@ def send_waitlist_confirmation(email: str, name: str, position: int):
         html = template.replace("{{POSITION}}", f"{position}").replace("{{NAME}}", name or "there")
 
         params = {
-            "from": "Raghunathareddy GR <hello@mlops.dev>",
+            "from": "Raghunathareddy GR <hello@mlopsde.me>",
             "to": [email],
-            "subject": f"You're #{position} on the MLOps.dev waitlist",
+            "subject": f"You're #{position} on the mlopsde.me waitlist",
             "html": html,
         }
         return resend.Emails.send(params)
     except Exception as e:
         print(f"Failed to send email to {email}: {e}")
 
-def send_admin_approval_email(email: str, name: str, source: str, admin_email: str = "hello@mlops.dev"):
+def send_admin_approval_email(email: str, name: str, source: str, admin_email: str = "hello@mlopsde.me"):
     token = generate_approval_token(email)
     
     # We will point to the backend API endpoint
     # Depending on where the backend is deployed, we construct the URL
-    base_url = "https://api.mlops.dev"
+    base_url = "https://mlopsde.me"
     
     approve_url = f"{base_url}/v1/admin/approve?email={quote(email)}&token={token}"
     
@@ -69,7 +69,7 @@ def send_admin_approval_email(email: str, name: str, source: str, admin_email: s
         
     try:
         params = {
-            "from": "MLOps.dev Admin <hello@mlops.dev>",
+            "from": "mlopsde.me Admin <hello@mlopsde.me>",
             "to": [admin_email],
             "subject": f"Access Request: {name} ({email})",
             "html": html,
@@ -79,13 +79,13 @@ def send_admin_approval_email(email: str, name: str, source: str, admin_email: s
         print(f"Failed to send admin approval email for {email}: {e}")
 
 def send_approval_success_email(email: str, name: str, new_api_key: str):
-    dashboard_url = "https://mlops.dev/dashboard"
+    dashboard_url = "https://mlopsde.me/dashboard"
     
     html = f"""
     <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
         <h2 style="color: #333;">You're Approved!</h2>
         <p>Hi {name or 'there'},</p>
-        <p>Your request to access the MLOps.dev dashboard has been approved by our admin team.</p>
+        <p>Your request to access the mlopsde.me dashboard has been approved by our admin team.</p>
         
         <div style="background-color: #f5f7fa; padding: 15px; border-radius: 6px; margin: 20px 0; border: 1px solid #e1e4e8;">
             <p style="margin: 0 0 10px 0; font-size: 14px; color: #555;">Your Admin API Key:</p>
@@ -105,9 +105,9 @@ def send_approval_success_email(email: str, name: str, new_api_key: str):
         
     try:
         params = {
-            "from": "MLOps.dev Team <hello@mlops.dev>",
+            "from": "mlopsde.me Team <hello@mlopsde.me>",
             "to": [email],
-            "subject": "Your MLOps.dev Dashboard Access is Approved!",
+            "subject": "Your mlopsde.me Dashboard Access is Approved!",
             "html": html,
         }
         return resend.Emails.send(params)

@@ -1,5 +1,5 @@
-# MLOps.dev robots.txt
-# www.mlops.dev
+# mlopsde.me robots.txt
+# mlopsde.me
 
 User-agent: *
 Allow: /
@@ -8,7 +8,7 @@ Allow: /
 Disallow: /dashboard
 
 # Sitemap
-Sitemap: https://www.mlops.dev/sitemap.xml
+Sitemap: https://mlopsde.me/sitemap.xml
 
 # Crawl-delay for aggressive bots
 User-agent: AhrefsBot

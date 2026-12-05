@@ -6,7 +6,7 @@ test.describe('Landing Page UI', () => {
   });
 
   test('Homepage loads and displays primary heading', async ({ page }) => {
-    await expect(page).toHaveTitle(/MLOps\.dev/);
+    await expect(page).toHaveTitle(/mlopsde\.me/i);
     
     // Check heading from hero section
     const heading = page.locator('.hero-h');
@@ -74,11 +74,14 @@ test.describe('Landing Page UI', () => {
     expect(tableText).toContain('Ed25519');
   });
 
-  test('Homepage displays transparent 4-tier pricing ladder, beachhead focus, and zero placeholder claims', async ({ page }) => {
+  test('Homepage displays transparent 4-tier pricing ladder, beachhead focus, and single mlopsde.me domain', async ({ page }) => {
     const content = await page.content();
+    expect(content).toContain('mlopsde.me');
+    expect(content).toContain('https://mlopsde.me/install.sh');
     expect(content).not.toContain('555-MLOPS');
     expect(content).not.toContain('FIPS 140-3');
-    expect(content).not.toContain('mlopsde.me');
+    expect(content).not.toContain('get.mlops.dev');
+    expect(content).not.toContain('https://mlops.dev');
     expect(content).not.toContain('ISO 26262');
 
     const verticalsText = await page.locator('#verticals').innerText();
@@ -108,7 +111,7 @@ test.describe('Dashboard UI & Access Control', () => {
     await page.evaluate(() => {
       localStorage.setItem('mlops_user', JSON.stringify({
         name: 'Developer Demo',
-        email: 'demo@mlops.dev',
+        email: 'demo@mlopsde.me',
         role: 'developer',
         is_admin: false,
         token: 'demo'

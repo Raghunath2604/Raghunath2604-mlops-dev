@@ -1,5 +1,5 @@
 """
-mlops-dev — Python SDK for MLOps.dev
+mlops-dev — Python SDK for mlopsde.me
 pip install mlops-dev
 
 Quick start:
@@ -39,15 +39,15 @@ Quick start:
 Links:
     PyPI:    https://pypi.org/project/mlops-dev
     GitHub:  https://github.com/Raghunath2604/Raghunath2604-mlops-dev
-    Docs:    https://docs.mlops.dev
+    Docs:    https://mlopsde.me/docs.html
     Discord: https://discord.gg/Tb47N9NaPk
 
-Author: Raghunathareddy GR <hello@mlops.dev>
+Author: Raghunathareddy GR <hello@mlopsde.me>
 """
 
 __version__ = "0.7.0"
 __author__  = "Raghunathareddy GR"
-__email__   = "hello@mlops.dev"
+__email__   = "hello@mlopsde.me"
 __license__ = "Apache-2.0"
 
 from .client import Client

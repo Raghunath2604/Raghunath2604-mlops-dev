@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   MLOps.dev — Framer Motion & 21st.dev UI Architecture Engine
+   mlopsde.me — Framer Motion & 21st.dev UI Architecture Engine
    Powered by Framer Motion / Motion One WAAPI Spring Physics
    ═══════════════════════════════════════════════════════════════ */
 
@@ -217,7 +217,7 @@
     initCounters();
     initScrollProgress();
 
-    console.log('[MLOps.dev] Framer Motion & 21st.dev UI Motion Engine initialized');
+    console.log('[mlopsde.me] Framer Motion & 21st.dev UI Motion Engine initialized');
   });
 
 })();

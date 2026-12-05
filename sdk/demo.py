@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-MLOps.dev SDK — Real demo against the local API server
-Raghunathareddy GR <hello@mlops.dev>
+mlopsde.me SDK — Real demo against the local API server
+Raghunathareddy GR <hello@mlopsde.me>
 
 This script talks to the REAL local API server (server/api.py) which
 runs a real SQLite database, real HTTP endpoints, and real data.
@@ -19,7 +19,7 @@ Usage:
 
     # Or with your real production API:
     export MLOPS_API_KEY=mlops_live_xxxx
-    export MLOPS_API_URL=https://api.mlops.dev/v1
+    export MLOPS_API_URL=https://mlopsde.me/v1
     python demo.py
 """
 
@@ -56,7 +56,7 @@ def info(msg): print(f"     {msg}")
 # ── Connect ───────────────────────────────────────────────────────
 print()
 print("=" * 60)
-print("  MLOps.dev Python SDK — Live Operational Client Suite")
+print("  mlopsde.me Python SDK — Live Operational Client Suite")
 print(f"  API: {API_URL}")
 print("=" * 60)
 
@@ -316,7 +316,7 @@ print("    mlops drift report          # CLI")
 print("    mlops models push ./model.onnx --name mymodel --tag v1.0")
 print("    mlops deploy mymodel:v1.0 --target all")
 print()
-print("  Docs:    https://docs.mlops.dev")
+print("  Docs:    https://mlopsde.me/docs.html")
 print("  Discord: https://discord.gg/Tb47N9NaPk")
 print("=" * 60)
 print()

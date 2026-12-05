@@ -1,5 +1,5 @@
 """
-mlops_dev.client — main entry point for the MLOps.dev Python SDK.
+mlops_dev.client — main entry point for the mlopsde.me Python SDK.
 
     import mlops_dev as mlops
 
@@ -79,16 +79,16 @@ from .exceptions import AuthenticationError
 
 class Client:
     """
-    MLOps.dev Python SDK — main client.
+    mlopsde.me Python SDK — main client.
 
     All API calls go through this object.
     Instantiate once and reuse across your application.
 
     Args:
-        api_key:  Your MLOps.dev API key.
+        api_key:  Your mlopsde.me API key.
                   If not provided, reads MLOPS_API_KEY environment variable.
-                  Get your key at https://www.mlops.dev/dashboard → Settings.
-        base_url: Override the API base URL (default: https://api.mlops.dev/v1).
+                  Get your key at https://mlopsde.me/dashboard → Settings.
+        base_url: Override the API base URL (default: https://mlopsde.me/v1).
                   Useful for local development or Enterprise on-premise deployments.
         timeout:  Request timeout in seconds (default: 30).
                   Model pushes use a separate 300s timeout regardless.
@@ -130,7 +130,7 @@ class Client:
                 "No API key provided.\n"
                 "  Pass it directly:       mlops.Client(api_key='mlops_live_xxx')\n"
                 "  Or set env variable:    export MLOPS_API_KEY=mlops_live_xxx\n"
-                "  Get your key at:        https://www.mlops.dev/dashboard → Settings"
+                "  Get your key at:        https://mlopsde.me/dashboard → Settings"
             )
 
         self._http = HTTPClient(
@@ -311,7 +311,7 @@ class Client:
 
     def health(self) -> bool:
         """
-        Check if the MLOps.dev API is reachable and your key is valid.
+        Check if the mlopsde.me API is reachable and your key is valid.
 
         Returns:
             True if the API is reachable and the key is authenticated.
@@ -319,7 +319,7 @@ class Client:
 
         Example:
             if not client.health():
-                print("API unreachable — check https://www.mlops.dev/status")
+                print("API unreachable — check https://mlopsde.me/status")
         """
         try:
             self._http.request("GET", "/health")

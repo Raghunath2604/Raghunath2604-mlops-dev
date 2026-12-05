@@ -1,7 +1,7 @@
 {
   "name": "mlops-dev-sdk",
   "version": "1.0.0",
-  "description": "Official JavaScript/TypeScript SDK for MLOps.dev edge deployments.",
+  "description": "Official JavaScript/TypeScript SDK for mlopsde.me edge deployments.",
   "main": "index.js",
   "type": "module",
   "scripts": {
@@ -18,6 +18,6 @@
     "deployment",
     "iot"
   ],
-  "author": "MLOps.dev",
+  "author": "mlopsde.me",
   "license": "MIT"
 }

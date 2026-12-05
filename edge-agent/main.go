@@ -32,7 +32,7 @@ type AgentConfig struct {
 }
 
 func loadConfig() AgentConfig {
-	apiURL := strings.TrimRight(getEnvOr("MLOPS_API_URL", "https://mlops.dev/v1"), "/")
+	apiURL := strings.TrimRight(getEnvOr("MLOPS_API_URL", "https://mlopsde.me/v1"), "/")
 	stateDir := getEnvOr("MLOPS_STATE_DIR", defaultStateDir())
 	return AgentConfig{
 		APIKey:    os.Getenv("MLOPS_API_KEY"),
@@ -93,7 +93,7 @@ func main() {
 	}
 
 	cfg := loadConfig()
-	log.Printf("Starting MLOps.dev Edge Agent v%s hw=%s arch=%s format=%s gguf=%v lora=%v",
+	log.Printf("Starting mlopsde.me Edge Agent v%s hw=%s arch=%s format=%s gguf=%v lora=%v",
 		AgentVersion, profile.HWClass, profile.Arch, profile.PreferredFormat, profile.SupportsGGUF, profile.SupportsLoRASwap)
 
 	cgCfg := DefaultCgroupConfig()
@@ -208,7 +208,49 @@ func runSyncCycle(cfg *AgentConfig, profile SiliconProfile, cgCfg CgroupConfig, 
 
 	flushOfflineBuffer(cfg, st)
 	flushIncidents(cfg, st)
-	flushHardExamples(cfg, st)
+	if IsUnmeteredNetwork("/sys/class/net") {
+		flushHardExamples(cfg, st)
+	} else {
+		log.Println("[ACTIVE-LEARNING] Metered/cellular link detected; retaining raw hard examples in 500MB WAL buffer until unmetered Wi-Fi/Ethernet")
+	}
+}
+
+// IsUnmeteredNetwork determines whether the board is on unmetered Wi-Fi/Ethernet vs metered cellular.
+func IsUnmeteredNetwork(sysNetDir string) bool {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("MLOPS_METERED"))) {
+	case "1", "true", "yes":
+		return false
+	case "0", "false", "no":
+		return true
+	}
+	if _, err := os.Stat("/run/mlops/metered"); err == nil {
+		return false
+	}
+	entries, err := os.ReadDir(sysNetDir)
+	if err != nil {
+		return true
+	}
+	hasCellularUp := false
+	hasUnmeteredUp := false
+	for _, entry := range entries {
+		name := entry.Name()
+		stateRaw, err := os.ReadFile(filepath.Join(sysNetDir, name, "operstate"))
+		if err != nil {
+			continue
+		}
+		if strings.TrimSpace(string(stateRaw)) != "up" {
+			continue
+		}
+		if strings.HasPrefix(name, "wwan") || strings.HasPrefix(name, "ppp") || strings.HasPrefix(name, "usb") {
+			hasCellularUp = true
+		} else if strings.HasPrefix(name, "wlan") || strings.HasPrefix(name, "wl") || strings.HasPrefix(name, "eth") || strings.HasPrefix(name, "en") {
+			hasUnmeteredUp = true
+		}
+	}
+	if hasUnmeteredUp {
+		return true
+	}
+	return !hasCellularUp
 }
 
 func fetchPublicSigningKey(cfg AgentConfig) (string, error) {

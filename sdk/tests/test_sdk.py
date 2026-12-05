@@ -88,7 +88,7 @@ def make_client():
     from mlops_dev import Client
     return Client(
         api_key="test_key_xxx",
-        base_url="https://api.mlops.dev/v1",
+        base_url="https://mlopsde.me/v1",
     )
 
 
@@ -161,7 +161,7 @@ def test_client_no_key_raises():
 def test_devices_list():
     responses.add(
         responses.GET,
-        "https://api.mlops.dev/v1/devices",
+        "https://mlopsde.me/v1/devices",
         json={"data": [MOCK_DEVICE], "total": 1},
         status=200,
     )
@@ -176,7 +176,7 @@ def test_devices_list():
 def test_devices_get():
     responses.add(
         responses.GET,
-        "https://api.mlops.dev/v1/devices/jetson-test-01",
+        "https://mlopsde.me/v1/devices/jetson-test-01",
         json={"data": MOCK_DEVICE},
         status=200,
     )
@@ -190,7 +190,7 @@ def test_devices_get():
 def test_deploy():
     responses.add(
         responses.POST,
-        "https://api.mlops.dev/v1/deployments",
+        "https://mlopsde.me/v1/deployments",
         json={"data": MOCK_DEPLOYMENT},
         status=200,
     )
@@ -205,7 +205,7 @@ def test_deploy():
 def test_drift_report():
     responses.add(
         responses.GET,
-        "https://api.mlops.dev/v1/drift",
+        "https://mlopsde.me/v1/drift",
         json={"data": MOCK_DRIFT},
         status=200,
     )
@@ -220,7 +220,7 @@ def test_drift_report():
 def test_rollback():
     responses.add(
         responses.POST,
-        "https://api.mlops.dev/v1/deployments/rollback",
+        "https://mlopsde.me/v1/deployments/rollback",
         json={"status": "queued", "affected_devices": 42},
         status=200,
     )
@@ -234,7 +234,7 @@ def test_rollback():
 def test_health_ok():
     responses.add(
         responses.GET,
-        "https://api.mlops.dev/v1/health",
+        "https://mlopsde.me/v1/health",
         json={"status": "ok"},
         status=200,
     )

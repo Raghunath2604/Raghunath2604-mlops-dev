@@ -1,4 +1,4 @@
-# MLOps.dev Edge Agent (`mlops-agent`)
+# mlopsde.me Edge Agent (`mlops-agent`)
 
 Statically compiled, single-binary **Apache 2.0** Go daemon (`<8 MB` UPX-compressed ARM64 / AMD64 binary, `<15 MB` RAM) managed directly by Linux `systemd` (`Type=notify`, `WatchdogSec=15s`).
 

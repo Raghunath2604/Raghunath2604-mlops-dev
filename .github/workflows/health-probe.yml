@@ -33,7 +33,7 @@ jobs:
       - name: 1. Live Public Endpoint HTTP Probe
         run: |
           echo "Testing API health endpoint..."
-          if curl -fsSL --connect-timeout 5 https://mlops.dev/v1/health 2>/dev/null | grep -q '"status":"ok"'; then
+          if curl -fsSL --connect-timeout 5 https://mlopsde.me/v1/health 2>/dev/null | grep -q '"status":"ok"'; then
             echo "Live production health endpoint passed."
           else
             echo "Remote endpoint pending DNS. Booting API server for local health probe..."

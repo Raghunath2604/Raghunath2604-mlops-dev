@@ -1,6 +1,6 @@
 {
-  "name": "MLOps.dev",
-  "short_name": "MLOps.dev",
+  "name": "mlopsde.me",
+  "short_name": "mlopsde.me",
   "description": "Deploy ML models to edge devices at scale. Offline-first sync, drift detection, canary deployments.",
   "start_url": "/",
   "display": "standalone",

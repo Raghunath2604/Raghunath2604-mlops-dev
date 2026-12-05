@@ -203,7 +203,7 @@ class Deployment:
         raise TimeoutError(
             f"Deployment {self.id} did not complete within {timeout}s. "
             f"Last status: {self.status} at stage {self.stage}/{self.total_stages}. "
-            f"Check the dashboard at https://www.mlops.dev/dashboard"
+            f"Check the dashboard at https://mlopsde.me/dashboard"
         )
 
     def rollback(self) -> Dict:

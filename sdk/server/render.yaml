@@ -16,7 +16,7 @@ services:
       - key: STRIPE_SECRET_KEY
         sync: false
       - key: FRONTEND_URL
-        value: "https://mlops.dev"
+        value: "https://mlopsde.me"
       - key: THEME_PALETTE
         value: "midnight-black,pure-white,lime-green"
 

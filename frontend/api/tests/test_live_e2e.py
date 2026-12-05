@@ -56,7 +56,7 @@ def test_static_pages(session):
 
 def test_otp_flow(session):
     # Send code
-    r_send = session.post(f"{BASE}/v1/auth/send-code", json={"email": "pilot@mlops.dev"})
+    r_send = session.post(f"{BASE}/v1/auth/send-code", json={"email": "pilot@mlopsde.me"})
     assert r_send.status_code == 200
     data = r_send.json()
     assert data.get("success") is True
@@ -64,7 +64,7 @@ def test_otp_flow(session):
     assert code and len(code) == 6
     
     # Verify code
-    r_ver = session.post(f"{BASE}/v1/auth/verify-code", json={"email": "pilot@mlops.dev", "code": code})
+    r_ver = session.post(f"{BASE}/v1/auth/verify-code", json={"email": "pilot@mlopsde.me", "code": code})
     assert r_ver.status_code == 200
     assert r_ver.json().get("success") is True
     assert "np_token" in session.cookies or "session" in r_ver.json()
@@ -72,10 +72,10 @@ def test_otp_flow(session):
     # Auth me
     r_me = session.get(f"{BASE}/v1/auth/me")
     assert r_me.status_code == 200
-    assert r_me.json().get("user", {}).get("email") == "pilot@mlops.dev"
+    assert r_me.json().get("user", {}).get("email") == "pilot@mlopsde.me"
 
 def test_oauth_providers(session):
-    r_google = session.post(f"{BASE}/v1/auth/oauth/google", json={"name": "G Developer", "email": "gdev@mlops.dev"})
+    r_google = session.post(f"{BASE}/v1/auth/oauth/google", json={"name": "G Developer", "email": "gdev@mlopsde.me"})
     assert r_google.status_code == 200
     assert r_google.json().get("success") is True
     

@@ -11,42 +11,46 @@ import (
 // CgroupConfig defines hardware-level memory, CPU, and thermal guardrails to protect
 // unified-memory edge boards (Jetson, RK3588, RPi) against kernel OOM freezes.
 type CgroupConfig struct {
-	SlicePath     string
-	ProcPath      string
-	ThermalGlob   string
-	MemoryMaxMB   int
-	MemoryHighPct int
-	CPUQuotaPct   int
-	ThermalWarnC  float64
-	ThermalCritC  float64
+	SlicePath        string
+	ProcPath         string
+	ThermalGlob      string
+	MemoryMaxMB      int
+	MemoryDegradePct int
+	MemoryHighPct    int
+	CPUQuotaPct      int
+	ThermalWarnC     float64
+	ThermalCritC     float64
 }
 
 // DefaultCgroupConfig returns production-safe defaults tuned for industrial edge gateways.
 func DefaultCgroupConfig() CgroupConfig {
 	return CgroupConfig{
-		SlicePath:     getEnvOr("MLOPS_CGROUP_SLICE", "/sys/fs/cgroup/mlops-inference.slice"),
-		ProcPath:      "/proc",
-		ThermalGlob:   "/sys/class/thermal/thermal_zone*/temp",
-		MemoryMaxMB:   getEnvInt("MLOPS_MEM_MAX_MB", 3072),
-		MemoryHighPct: getEnvInt("MLOPS_MEM_HIGH_PCT", 90),
-		CPUQuotaPct:   getEnvInt("MLOPS_CPU_QUOTA_PCT", 85),
-		ThermalWarnC:  78.0,
-		ThermalCritC:  85.0,
+		SlicePath:        getEnvOr("MLOPS_CGROUP_SLICE", "/sys/fs/cgroup/mlops-inference.slice"),
+		ProcPath:         "/proc",
+		ThermalGlob:      "/sys/class/thermal/thermal_zone*/temp",
+		MemoryMaxMB:      getEnvInt("MLOPS_MEM_MAX_MB", 3072),
+		MemoryDegradePct: getEnvInt("MLOPS_MEM_DEGRADE_PCT", 80),
+		MemoryHighPct:    getEnvInt("MLOPS_MEM_HIGH_PCT", 90),
+		CPUQuotaPct:      getEnvInt("MLOPS_CPU_QUOTA_PCT", 85),
+		ThermalWarnC:     78.0,
+		ThermalCritC:     85.0,
 	}
 }
 
 // HardwareHealthSnapshot captures real host memory pressure and peak SoC thermal readings.
 type HardwareHealthSnapshot struct {
-	MemTotalMB      int     `json:"mem_total_mb"`
-	MemUsedMB       int     `json:"mem_used_mb"`
-	MemUsedPct      float64 `json:"mem_used_pct"`
-	CgroupCurrentMB int     `json:"cgroup_current_mb"`
-	TempPeakC       float64 `json:"temp_peak_c"`
-	ThermalWarning  bool    `json:"thermal_warning"`
-	ThermalCritical bool    `json:"thermal_critical"`
-	OOMRisk         bool    `json:"oom_risk"`
-	CgroupActive    bool    `json:"cgroup_active"`
-	Reason          string  `json:"reason,omitempty"`
+	MemTotalMB           int     `json:"mem_total_mb"`
+	MemUsedMB            int     `json:"mem_used_mb"`
+	MemUsedPct           float64 `json:"mem_used_pct"`
+	CgroupCurrentMB      int     `json:"cgroup_current_mb"`
+	TempPeakC            float64 `json:"temp_peak_c"`
+	ThermalWarning       bool    `json:"thermal_warning"`
+	ThermalCritical      bool    `json:"thermal_critical"`
+	OOMRisk              bool    `json:"oom_risk"`
+	DegradeBatchSize     bool    `json:"degrade_batch_size"`
+	RecommendedBatchSize int     `json:"recommended_batch_size"`
+	CgroupActive         bool    `json:"cgroup_active"`
+	Reason               string  `json:"reason,omitempty"`
 }
 
 // EnsureCgroupV2 creates the inference slice (when running as root under cgroups v2)
@@ -87,8 +91,12 @@ func AttachPIDToCgroup(cfg CgroupConfig, pid int) error {
 
 // SampleHardwareHealth inspects Linux /proc/meminfo, cgroup memory.current, and thermal zones.
 func SampleHardwareHealth(cfg CgroupConfig) HardwareHealthSnapshot {
+	if cfg.MemoryDegradePct <= 0 {
+		cfg.MemoryDegradePct = 80
+	}
 	snap := HardwareHealthSnapshot{
-		TempPeakC: 45.0,
+		TempPeakC:            45.0,
+		RecommendedBatchSize: 4,
 	}
 
 	// Read host MemTotal and MemAvailable for unified memory safety (Jetson/ARM SoCs).
@@ -112,7 +120,13 @@ func SampleHardwareHealth(cfg CgroupConfig) HardwareHealthSnapshot {
 			snap.MemUsedPct = float64(usedKB) * 100.0 / float64(totalKB)
 			if snap.MemUsedPct >= float64(cfg.MemoryHighPct) {
 				snap.OOMRisk = true
+				snap.DegradeBatchSize = true
+				snap.RecommendedBatchSize = 1
 				snap.Reason = fmt.Sprintf("unified_memory_pressure %.1f%% >= %d%%", snap.MemUsedPct, cfg.MemoryHighPct)
+			} else if snap.MemUsedPct >= float64(cfg.MemoryDegradePct) {
+				snap.DegradeBatchSize = true
+				snap.RecommendedBatchSize = 1
+				snap.Reason = fmt.Sprintf("degrade_batch_size_memory %.1f%% >= %d%%", snap.MemUsedPct, cfg.MemoryDegradePct)
 			}
 		}
 	}
@@ -160,9 +174,16 @@ func SampleHardwareHealth(cfg CgroupConfig) HardwareHealthSnapshot {
 				snap.TempPeakC = maxTemp
 				if maxTemp >= cfg.ThermalCritC {
 					snap.ThermalCritical = true
+					snap.DegradeBatchSize = true
+					snap.RecommendedBatchSize = 1
 					snap.Reason = fmt.Sprintf("thermal_critical %.1fC >= %.1fC", maxTemp, cfg.ThermalCritC)
 				} else if maxTemp >= cfg.ThermalWarnC {
 					snap.ThermalWarning = true
+					snap.DegradeBatchSize = true
+					snap.RecommendedBatchSize = 1
+					if snap.Reason == "" {
+						snap.Reason = fmt.Sprintf("degrade_batch_size_thermal %.1fC >= %.1fC", maxTemp, cfg.ThermalWarnC)
+					}
 				}
 			}
 		}

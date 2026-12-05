@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MLOps.dev Python SDK — Live Client Verification Suite
+mlopsde.me Python SDK — Live Client Verification Suite
 Validates 16 real operational workflows against the live control plane and SQLite database:
 Device querying, model uploading, canary deployment, KL-divergence drift tracking,
 device configuration updates, rollbacks, and audit trail validation.

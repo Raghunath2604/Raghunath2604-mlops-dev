@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<!-- Google Analytics 4 | MLOps.dev | G-T4N00SB1DN -->
+<!-- Google Analytics 4 | mlopsde.me | G-T4N00SB1DN -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-T4N00SB1DN"></script>
 <script>
 window.dataLayer=window.dataLayer||[];
@@ -15,12 +15,12 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
 <!-- Cloudflare Turnstile -->
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 
-<link rel="canonical" href="https://mlops.dev/dashboard"/>
+<link rel="canonical" href="https://mlopsde.me/dashboard"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232563EB'/%3E%3Cpolygon points='16,4 4,10.5 4,21.5 16,28 28,21.5 28,10.5' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3Cline x1='16' y1='4' x2='16' y2='28' stroke='%23fff' stroke-width='1.2' stroke-opacity='.5'/%3E%3Cline x1='4' y1='10.5' x2='28' y2='21.5' stroke='%23fff' stroke-width='1.2' stroke-opacity='.5'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%2338BDF8'/%3E%3C/svg%3E"/>
-<title>Fleet Dashboard — MLOps.dev</title>
+<title>Fleet Dashboard — mlopsde.me</title>
 <meta name="description" content="Enterprise Edge MLOps Fleet Control Plane — Telemetry, Canary Deployments, and Drift Detection across heterogeneous silicon."/>
-<meta property="og:title" content="MLOps.dev — Edge Fleet Control Plane"/>
+<meta property="og:title" content="mlopsde.me — Edge Fleet Control Plane"/>
 <meta property="og:description" content="Monitor, orchestrate, and deploy AI models across 17+ edge hardware platforms."/>
 <meta name="theme-color" content="#0B0B0C"/>
 
@@ -36,7 +36,7 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
 
 <style>
 /* ═══════════════════════════════════════════════════════════════════
-   MLOps.dev Precision Design System (Obsidian & Cobalt)
+   mlopsde.me Precision Design System (Obsidian & Cobalt)
    ═══════════════════════════════════════════════════════════════════ */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -1411,7 +1411,7 @@ html, body {
         Run this command via SSH / terminal on your physical device (NVIDIA Jetson, Raspberry Pi, Intel NUC, or x86 server) with root privileges:
       </div>
       <div style="position:relative; background:#0B0B0C; border:1px solid var(--border); border-radius:6px; padding:0.8rem 1rem; font-family:var(--font-mono); font-size:0.73rem; color:var(--cobalt-bright); word-break:break-all; line-height:1.5;">
-        <span id="curl-cmd-text">curl -fsSL https://mlops.dev/install.sh | sudo bash -s -- --token YOUR_API_KEY --url https://mlops.dev/v1</span>
+        <span id="curl-cmd-text">curl -fsSL https://mlopsde.me/install.sh | sudo bash -s -- --token YOUR_API_KEY --url https://mlopsde.me/v1</span>
         <button type="button" class="action-btn" onclick="copyHwSnippet('curl-cmd-text')" style="position:absolute; top:6px; right:6px; font-size:0.68rem; padding:3px 8px;">📋 Copy</button>
       </div>
       <div style="margin-top:0.8rem; font-size:0.72rem; color:var(--text-dim); line-height:1.4;">
@@ -1429,7 +1429,7 @@ html, body {
 <span style="color:#C6F432;">pip</span> install mlops-dev
 
 <span style="color:#C6F432;">from</span> mlops_dev <span style="color:#C6F432;">import</span> Client
-client = Client(api_key=<span style="color:#C6F432;">"sk_live_..."</span>, base_url=<span style="color:#C6F432;">"https://mlops.dev/v1"</span>)
+client = Client(api_key=<span style="color:#C6F432;">"sk_live_..."</span>, base_url=<span style="color:#C6F432;">"https://mlopsde.me/v1"</span>)
 
 <span style="color:#C6F432;"># Register device and start heartbeat</span>
 dev = client.devices.register(name=<span style="color:#C6F432;">"orin-edge-01"</span>, hardware=<span style="color:#C6F432;">"NVIDIA Jetson AGX Orin"</span>)
@@ -1444,7 +1444,7 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
         Deploy as a background container with full GPU/NPU device pass-through:
       </div>
       <div style="position:relative; background:#0B0B0C; border:1px solid var(--border); border-radius:6px; padding:0.8rem 1rem; font-family:var(--font-mono); font-size:0.72rem; color:var(--emerald); word-break:break-all; line-height:1.5;">
-        <span id="docker-cmd-text">docker run -d --restart=always --name mlops-agent -e MLOPS_API_KEY="YOUR_API_KEY" -e MLOPS_API_URL="https://mlops.dev/v1" -v /dev:/dev --privileged ghcr.io/mlops-dev/agent:latest</span>
+        <span id="docker-cmd-text">docker run -d --restart=always --name mlops-agent -e MLOPS_API_KEY="YOUR_API_KEY" -e MLOPS_API_URL="https://mlopsde.me/v1" -v /dev:/dev --privileged ghcr.io/mlops-dev/agent:latest</span>
         <button type="button" class="action-btn" onclick="copyHwSnippet('docker-cmd-text')" style="position:absolute; top:6px; right:6px; font-size:0.68rem; padding:3px 8px;">📋 Copy</button>
       </div>
     </div>
@@ -1486,8 +1486,8 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
     </div>
   </div>
   <div id="cli-output" class="cli-output">
-    <div style="color:var(--text-dim);">MLOps.dev Distributed Edge Control Plane CLI v1.4.2</div>
-    <div style="color:var(--text-dim);">Connected to https://mlops.dev/v1 (TLS 1.3 Active). Type <span style="color:var(--cobalt-bright); font-weight:600;">help</span> for commands.</div>
+    <div style="color:var(--text-dim);">mlopsde.me Distributed Edge Control Plane CLI v1.4.2</div>
+    <div style="color:var(--text-dim);">Connected to https://mlopsde.me/v1 (TLS 1.3 Active). Type <span style="color:var(--cobalt-bright); font-weight:600;">help</span> for commands.</div>
     <div style="margin-top:0.4rem; color:var(--emerald);">Cluster healthy: 18 nodes connected across 17 silicon targets.</div>
     <br>
   </div>
@@ -1505,7 +1505,7 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#C6F432" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><polygon points="12 2 2 7 2 17 12 22 22 17 22 7"/><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="7" x2="22" y2="17"/><line x1="22" y1="7" x2="22" y2="17"/></svg>
       </div>
       <div class="auth-title-wrap">
-        <span class="auth-title-text">MLOps.dev</span>
+        <span class="auth-title-text">mlopsde.me</span>
         <span class="auth-subtitle-text">Fleet Control Plane Access</span>
       </div>
     </div>
@@ -2501,7 +2501,7 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
               </div>
               <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-bottom:0.9rem;">
                 <button class="action-btn" style="font-size:0.7rem;" onclick="document.getElementById('copilot-q').value='Show all drifting devices'; runCopilotQuery();">Drifting nodes</button>
-                <button class="action-btn" style="font-size:0.7rem;" onclick="document.getElementById('copilot-q').value='Show all rk3588 and jetson_orin devices'; runCopilotQuery();">RK3588 &amp; Orin fleet</button>
+                <button class="action-btn" style="font-size:0.7rem;" onclick="document.getElementById('copilot-q').value='Show all RK3588 boards running firmware <2.1 with >5% drift'; runCopilotQuery();">RK3588 fw &lt;2.1 &amp; &gt;5% drift</button>
                 <button class="action-btn" style="font-size:0.7rem;" onclick="document.getElementById('copilot-q').value='Summarize recent rollback incidents'; runCopilotQuery();">Rollback summary</button>
               </div>
               <pre id="copilot-answer" style="background:#0B0B0C; border:1px solid var(--border); border-radius:6px; padding:0.9rem; font-family:var(--font-mono); font-size:0.76rem; color:#C6F432; white-space:pre-wrap; min-height:110px; line-height:1.55;">Standby. Query live fleet state via read-only tools.</pre>
@@ -2512,13 +2512,13 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
             <div class="panel-header">
               <div>
                 <h2 class="panel-title">Closed-Loop Hard-Example Mining</h2>
-                <span class="panel-tag">pHash Deduplicated Captures</span>
+                <span class="panel-tag">500 MB Ring Buffer · pHash · Unmetered Wi-Fi → S3 / HF</span>
               </div>
               <button class="action-btn" onclick="exportHardExamples()">Export Dataset JSON</button>
             </div>
             <div class="panel-body">
               <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.8rem; line-height:1.5;">
-                When KL divergence or confidence thresholds breach on edge boards, anomalous samples are ring-buffered locally and synced for active learning retraining:
+                When confidence drops or KL divergence spikes, edge nodes buffer anomalous frames in a 500 MB SQLite WAL ring buffer, deduplicate via perceptual hashing, and trickle-upload over unmetered Wi-Fi to S3 / Hugging Face:
               </div>
               <div id="hard-examples-list" style="max-height:210px; overflow-y:auto; font-family:var(--font-mono); font-size:0.74rem; color:#CBD5E1;">Loading captured samples...</div>
             </div>
@@ -2542,7 +2542,7 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
             <div class="panel-body">
               <div class="form-group">
                 <label>Control Plane API Endpoint</label>
-                <input class="form-control td-mono" value="https://mlops.dev/v1" readonly/>
+                <input class="form-control td-mono" value="https://mlopsde.me/v1" readonly/>
               </div>
               <div class="form-group">
                 <label>Active API Token</label>
@@ -2555,7 +2555,7 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
               <div class="form-group" style="margin-top:1.5rem;">
                 <label>Physical Edge Node Install Command</label>
                 <div style="display:flex; gap:0.5rem;">
-                  <input class="form-control td-mono" id="inp-install-cmd" value="curl -sSL https://mlops.dev/install.sh | bash -s -- --token YOUR_API_KEY" readonly/>
+                  <input class="form-control td-mono" id="inp-install-cmd" value="curl -sSL https://mlopsde.me/install.sh | bash -s -- --token YOUR_API_KEY" readonly/>
                   <button class="action-btn" onclick="navigator.clipboard.writeText(document.getElementById('inp-install-cmd').value); showToast('Copied Install Command', 'ok');">Copy</button>
                 </div>
               </div>
@@ -3071,8 +3071,8 @@ function bootApp(user) {
 
   const activeToken = user.token || localStorage.getItem('mlops_token') || user.id || 'sk_live_' + (user.id || 'primary');
   if (document.getElementById('s-key')) document.getElementById('s-key').value = activeToken;
-  if (document.getElementById('inp-install-cmd')) document.getElementById('inp-install-cmd').value = `curl -fsSL https://mlops.dev/install.sh | sudo bash -s -- --token ${activeToken}`;
-  if (document.getElementById('curl-cmd-text')) document.getElementById('curl-cmd-text').textContent = `curl -fsSL https://mlops.dev/install.sh | sudo bash -s -- --token ${activeToken} --url https://mlops.dev/v1`;
+  if (document.getElementById('inp-install-cmd')) document.getElementById('inp-install-cmd').value = `curl -fsSL https://mlopsde.me/install.sh | sudo bash -s -- --token ${activeToken}`;
+  if (document.getElementById('curl-cmd-text')) document.getElementById('curl-cmd-text').textContent = `curl -fsSL https://mlopsde.me/install.sh | sudo bash -s -- --token ${activeToken} --url https://mlopsde.me/v1`;
 
   refreshAll();
   initChart();
@@ -3470,7 +3470,7 @@ function copyHwPythonCode() {
   const code = `pip install mlops-dev
 
 from mlops_dev import Client
-client = Client(api_key="${userToken}", base_url="https://mlops.dev/v1")
+client = Client(api_key="${userToken}", base_url="https://mlopsde.me/v1")
 
 # Register device and start heartbeat
 dev = client.devices.register(name="orin-edge-01", hardware="NVIDIA Jetson AGX Orin")
@@ -3492,11 +3492,11 @@ function openAddDev() {
     const userToken = localStorage.getItem('mlops_token') || 'demo';
     const curlEl = document.getElementById('curl-cmd-text');
     if (curlEl) {
-      curlEl.textContent = `curl -fsSL https://mlops.dev/install.sh | sudo bash -s -- --token ${userToken} --url https://mlops.dev/v1`;
+      curlEl.textContent = `curl -fsSL https://mlopsde.me/install.sh | sudo bash -s -- --token ${userToken} --url https://mlopsde.me/v1`;
     }
     const dockerEl = document.getElementById('docker-cmd-text');
     if (dockerEl) {
-      dockerEl.textContent = `docker run -d --restart=always --name mlops-agent -e MLOPS_API_KEY="${userToken}" -e MLOPS_API_URL="https://mlops.dev/v1" -v /dev:/dev --privileged ghcr.io/mlops-dev/agent:latest`;
+      dockerEl.textContent = `docker run -d --restart=always --name mlops-agent -e MLOPS_API_KEY="${userToken}" -e MLOPS_API_URL="https://mlopsde.me/v1" -v /dev:/dev --privileged ghcr.io/mlops-dev/agent:latest`;
     }
   }
 }
@@ -3834,7 +3834,7 @@ function execCliCommand(rawCmd) {
     const online = ST.devices.filter(d => d.status === 'online').length;
     out.innerHTML += `
       <div style="color:var(--emerald);">[OK] Cluster Status: HEALTHY</div>
-      <div style="color:#C6F432;">Control Plane: https://mlops.dev/v1 (TLS 1.3 Active)</div>
+      <div style="color:#C6F432;">Control Plane: https://mlopsde.me/v1 (TLS 1.3 Active)</div>
       <div style="color:#C6F432;">Total Fleet Nodes: ${ST.devices.length} (${online} Online, ${ST.devices.length - online} Offline/Updating)</div>
       <div style="color:#C6F432;">Silicon Architectures: 17 Platforms Verified</div>
       <div style="color:#C6F432;">Delta Weight Compression: bsdiff4 Active (88.4% bandwidth reduction)</div>
@@ -4543,7 +4543,7 @@ function generateTeamInvite() {
   const out = document.getElementById('invite-token-output');
   if (out) {
     out.style.display = 'block';
-    out.textContent = `Invite Link for ${email} (${role.toUpperCase()}):\nhttps://mlops.dev/login?invite=${token}&role=${role}`;
+    out.textContent = `Invite Link for ${email} (${role.toUpperCase()}):\nhttps://mlopsde.me/login?invite=${token}&role=${role}`;
     navigator.clipboard.writeText(out.textContent);
     showToast('✓ Generated and copied cryptographic invite link!', 'ok');
   }

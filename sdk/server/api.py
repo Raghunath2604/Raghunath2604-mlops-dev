@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-MLOps.dev — Local API Server
-Raghunathareddy GR <hello@mlops.dev>
+mlopsde.me — Local API Server
+Raghunathareddy GR <hello@mlopsde.me>
 
 This is the real API server that the SDK talks to.
 It runs locally during development and on your infrastructure in production.
@@ -100,7 +100,7 @@ app = Flask(__name__)
 Talisman(app, force_https=False, content_security_policy=None)
 
 # Restrict CORS to specific frontend domains
-CORS(app, resources={r"/*": {"origins": ["https://mlops.dev", "https://mlops.dev", "http://localhost:8000", "http://127.0.0.1:8000", "http://localhost:8080", "http://127.0.0.1:8080"]}}, supports_credentials=True)
+CORS(app, resources={r"/*": {"origins": ["https://mlopsde.me", "https://www.mlopsde.me", "http://localhost:8000", "http://127.0.0.1:8000", "http://localhost:8080", "http://127.0.0.1:8080"]}}, supports_credentials=True)
 
 # Set Max Content Length (16MB) to prevent large payload crash attacks
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024
@@ -467,7 +467,7 @@ def _init_postgres(db_url):
             demo_hash = hashlib.sha256(b'demo1234').hexdigest()
             cursor.execute('''
                 INSERT INTO api_keys (id, key_hash, name, subscription_tier, device_limit, role, approval_status)
-                VALUES ('admin', %s, 'admin@mlops.dev', 'enterprise', 10, 'admin', 'approved')
+                VALUES ('admin', %s, 'admin@mlopsde.me', 'enterprise', 10, 'admin', 'approved')
             ''', (demo_hash,))
 
         # Seed initial models if table is empty
@@ -719,7 +719,7 @@ def init_db():
             demo_hash = hashlib.sha256(b'demo1234').hexdigest()
             db.execute('''
                 INSERT INTO api_keys (id, key_hash, name, subscription_tier, device_limit, role, approval_status)
-                VALUES ('admin', ?, 'admin@mlops.dev', 'enterprise', 10, 'admin', 'approved')
+                VALUES ('admin', ?, 'admin@mlopsde.me', 'enterprise', 10, 'admin', 'approved')
             ''', (demo_hash,))
 
         # Seed models if empty
@@ -886,7 +886,7 @@ def require_auth(f):
             if bearer_token in ['demo', 'demo1234']:
                 row = db_query(db, "SELECT id, name, role FROM api_keys WHERE id = 'key_demo' OR key_hash = ? OR key_hash = ?", (demo_hash, demo_hash2), fetchone=True)
                 if not row:
-                    row = {"id": "key_demo", "name": "demo@mlops.dev", "role": "developer"}
+                    row = {"id": "key_demo", "name": "demo@mlopsde.me", "role": "developer"}
             elif bearer_token == 'admin':
                 row = db_query(db, "SELECT id, name, role FROM api_keys WHERE id = 'admin'", fetchone=True)
                 if not row:
@@ -898,7 +898,7 @@ def require_auth(f):
             row = db_query(db, "SELECT id, name, role FROM api_keys WHERE id = ?", (clean_token,), fetchone=True)
             
         if not row:
-            return jsonify({"error": "Invalid API key or Session. Get yours at mlops.dev/dashboard"}), 401
+            return jsonify({"error": "Invalid API key or Session. Get yours at mlopsde.me/dashboard"}), 401
             
         uid = row["id"] if isinstance(row, dict) else row[0]
         email = (row["name"] if isinstance(row, dict) else row[1] or "").strip().lower()
@@ -1005,8 +1005,8 @@ def auth_login():
     turnstile_token = data.get("turnstile_response", "").strip()
     
     # Verify Turnstile (bypass if token not supplied or known demo accounts)
-    is_admin_login = (email in ['admin', 'admin@mlops.dev']) and (password in ['admin', 'admin1234'])
-    is_demo_login = (email in ['demo', 'demo@mlops.dev']) and (password in ['demo', 'demo1234'])
+    is_admin_login = (email in ['admin', 'admin@mlopsde.me', 'admin@mlops.dev']) and (password in ['admin', 'admin1234'])
+    is_demo_login = (email in ['demo', 'demo@mlopsde.me', 'demo@mlops.dev']) and (password in ['demo', 'demo1234'])
     if not is_admin_login and not is_demo_login and not key and turnstile_token:
         if not verify_turnstile(turnstile_token, expected_action="login"):
             return jsonify({"error": "Failed CAPTCHA verification"}), 400
@@ -1022,7 +1022,7 @@ def auth_login():
     elif is_demo_login:
         row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier FROM api_keys WHERE id = 'key_demo'", fetchone=True)
         if not row:
-            row = {"id": "key_demo", "name": "demo@mlops.dev", "role": "developer", "approval_status": "approved", "subscription_tier": "starter"}
+            row = {"id": "key_demo", "name": "demo@mlopsde.me", "role": "developer", "approval_status": "approved", "subscription_tier": "starter"}
     elif email and password:
         pw_hash = hashlib.sha256(password.encode()).hexdigest()
         salted_pw_hash = hashlib.sha256((email + password).encode()).hexdigest()
@@ -1117,7 +1117,7 @@ def _create_auth_response(row):
         except Exception:
             pass
     user_id = row.get("id") if isinstance(row, dict) else row[0]
-    email = (row.get("name") if isinstance(row, dict) else row[2]) or "user@mlops.dev"
+    email = (row.get("name") if isinstance(row, dict) else row[2]) or "user@mlopsde.me"
     role = (row.get("role") if isinstance(row, dict) else "user") or "user"
     tier = (row.get("subscription_tier") if isinstance(row, dict) else "starter") or "starter"
     avatar = (row.get("avatar_url") if isinstance(row, dict) else "") or ""
@@ -1169,8 +1169,8 @@ def auth_send_code():
     db_query(db, "INSERT INTO verification_codes (email, code, expires_at) VALUES (?, ?, ?)", 
              (email, code, expires_at), commit=True)
 
-    subject = "MLOps.dev - Your Verification Code"
-    body = f"Hello,\n\nYour MLOps.dev 6-digit verification code is: {code}\n\nThis code expires in 15 minutes.\nIf you did not request this code, you can safely ignore this message."
+    subject = "mlopsde.me - Your Verification Code"
+    body = f"Hello,\n\nYour mlopsde.me 6-digit verification code is: {code}\n\nThis code expires in 15 minutes.\nIf you did not request this code, you can safely ignore this message."
     send_email(email, subject, body)
 
     return jsonify({
@@ -1235,7 +1235,7 @@ def _link_or_create_oauth_user(provider, provider_user_id, email, name, avatar_u
     provider_user_id = str(provider_user_id)
     email = (email or "").strip().lower()
     if not email:
-        email = f"{provider}_{provider_user_id[:8]}@users.noreply.mlops.dev"
+        email = f"{provider}_{provider_user_id[:8]}@users.noreply.mlopsde.me"
     name = (name or "").strip() or f"{provider.capitalize()} User"
     avatar_url = (avatar_url or "").strip()
     admin_email = os.environ.get("ADMIN_EMAIL", "raghunathareddygr94@gmail.com").strip().lower()
@@ -1313,10 +1313,10 @@ def _create_oauth_redirect_response(user, provider, display_name, email, avatar_
 
 def _get_base_url():
     proto = request.headers.get("X-Forwarded-Proto", "https" if request.is_secure else "http")
-    host = request.headers.get("X-Forwarded-Host") or request.headers.get("Host") or "mlops.dev"
+    host = request.headers.get("X-Forwarded-Host") or request.headers.get("Host") or "mlopsde.me"
     if "localhost" in host or "127.0.0.1" in host:
         return f"{proto}://{host}"
-    return "https://mlops.dev"
+    return "https://mlopsde.me"
 
 def _get_oauth_env(key):
     val = os.environ.get(key, "").strip()
@@ -1621,7 +1621,7 @@ def devices_register():
         current_count = (db_query(db, "SELECT COUNT(*) FROM devices WHERE owner_id=?", (owner,), fetchone=True) or [0])[0]
         if current_count >= limit:
             return jsonify({
-                "error": f"Device limit ({limit}) reached for your tier ({user_row.get('subscription_tier', 'starter') if isinstance(user_row, dict) else 'starter'}). Upgrade at https://mlops.dev/pricing to register additional hardware.",
+                "error": f"Device limit ({limit}) reached for your tier ({user_row.get('subscription_tier', 'starter') if isinstance(user_row, dict) else 'starter'}). Upgrade at https://mlopsde.me/pricing to register additional hardware.",
                 "code": "DEVICE_QUOTA_EXCEEDED",
                 "limit": limit,
                 "current_count": current_count
@@ -3065,7 +3065,7 @@ def send_discord_alert(device_id, kl_score, model_name):
                 {"name": "Model", "value": model_name, "inline": True},
                 {"name": "KL Divergence", "value": f"{kl_score:.3f} (Critical)", "inline": True}
             ],
-            "footer": {"text": "MLOps.dev Fleet Monitor"}
+            "footer": {"text": "mlopsde.me Fleet Monitor"}
         }]
     }
     try:
@@ -3160,7 +3160,7 @@ def webhooks_dispatch():
     data = request.get_json(silent=True) or {}
     webhook_url = (data.get("webhook_url") or "").strip()
     event_type = data.get("event_type", "drift_alert")
-    message = data.get("message", "Test alert dispatched from MLOps.dev Fleet Control Plane")
+    message = data.get("message", "Test alert dispatched from mlopsde.me Fleet Control Plane")
     
     if not webhook_url:
         return jsonify({"error": "webhook_url is required"}), 400
@@ -3168,8 +3168,8 @@ def webhooks_dispatch():
     payload = {
         "event": event_type,
         "timestamp": datetime.now(timezone.utc).isoformat(),
-        "source": "MLOps.dev Control Plane",
-        "text": f"🚨 [MLOps.dev {event_type.upper()}] {message}",
+        "source": "mlopsde.me Control Plane",
+        "text": f"🚨 [mlopsde.me {event_type.upper()}] {message}",
         "fields": [
             {"title": "Cluster Status", "value": "17 Nodes Connected", "short": True},
             {"title": "Active Clearance", "value": g.email, "short": True}
@@ -3478,12 +3478,18 @@ def active_learning_list():
 def active_learning_export():
     from copilot import tool_hard_examples
     db = get_db()
+    target = (request.args.get("target") or "all").strip().lower()
     rows = tool_hard_examples(db, g.user_id, g.role == "admin", limit=500)
+    bucket = os.environ.get("MLOPS_ACTIVE_LEARNING_S3_BUCKET", "s3://mlops-active-learning/hard-examples")
+    hf_repo = os.environ.get("MLOPS_ACTIVE_LEARNING_HF_REPO", "mlopsde-edge/hard-examples")
     return jsonify({
         "dataset_format": "mlops-active-learning-v1",
+        "target": target,
         "exported_at": datetime.now(timezone.utc).isoformat(),
         "total_samples": len(rows),
-        "compatible_targets": ["roboflow", "huggingface-datasets", "yolo-ultralytics", "weights-and-biases"],
+        "s3_export_uri": f"{bucket}/{g.user_id}/",
+        "huggingface_repo": hf_repo,
+        "compatible_targets": ["s3", "huggingface-datasets", "roboflow", "yolo-ultralytics", "weights-and-biases"],
         "samples": rows,
     })
 
@@ -4131,7 +4137,7 @@ def serve_vercel_insights():
 
 if __name__ == "__main__":
     print("=" * 55)
-    print("  MLOps.dev API Server")
+    print("  mlopsde.me API Server")
     print("  Raghunathareddy GR – CEO & Founder")
     print("=" * 55)
     print(f"  URL:      http://localhost:8000")

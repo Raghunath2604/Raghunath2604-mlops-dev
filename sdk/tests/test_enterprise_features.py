@@ -174,7 +174,7 @@ def test_copilot_postmortem_active_learning_and_readonly_guard(flask_client):
     pm = inc.get_json()["incident"]["postmortem_md"]
     assert "14.5 ms" in pm and "jetson-line-04" in pm
 
-    # 3. Query Ops Copilot via natural language
+    # 4. Query Ops Copilot via natural-language RK3588 firmware/drift filter & incident summary
     qres = flask_client.post(
         "/v1/copilot/query",
         headers=headers,
@@ -184,10 +184,22 @@ def test_copilot_postmortem_active_learning_and_readonly_guard(flask_client):
     body = qres.get_json()
     assert "jetson-line-04" in body["answer"]
 
-    # 4. Export dataset manifest
-    exp = flask_client.get("/v1/active-learning/export", headers=headers)
+    qres2 = flask_client.post(
+        "/v1/copilot/query",
+        headers=headers,
+        json={"question": "Show all RK3588 boards running firmware <2.1 with >5% drift"},
+    )
+    assert qres2.status_code == 200
+    assert "tools_invoked" in qres2.get_json()
+
+    # 5. Export dataset manifest for S3 & Hugging Face
+    exp = flask_client.get("/v1/active-learning/export?target=huggingface", headers=headers)
     assert exp.status_code == 200
-    assert exp.get_json()["total_samples"] >= 1
+    exp_json = exp.get_json()
+    assert exp_json["total_samples"] >= 1
+    assert "huggingface-datasets" in exp_json["compatible_targets"]
+    assert exp_json["s3_export_uri"].startswith("s3://")
+    assert exp_json["huggingface_repo"]
 
     # 5. Read-only SQL guard rejects mutations
     with server_api.app.app_context():
@@ -197,7 +209,7 @@ def test_copilot_postmortem_active_learning_and_readonly_guard(flask_client):
 
 
 def test_rbac_admin_clearance_isolation(flask_client):
-    r_demo = flask_client.post("/auth/login", json={"email": "demo@mlops.dev", "password": "demo"})
+    r_demo = flask_client.post("/auth/login", json={"email": "demo@mlopsde.me", "password": "demo"})
     assert r_demo.status_code == 200
     assert r_demo.get_json()["user"]["role"] == "developer"
     assert r_demo.get_json()["user"]["is_admin"] is False

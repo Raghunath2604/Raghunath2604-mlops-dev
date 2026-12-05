@@ -28,7 +28,7 @@ from index import app, init_db, get_db, db_query
 
 def run_tests():
     print("=" * 70)
-    print("  MLOps.dev Production Architecture — 6 Pillar Verification Suite")
+    print("  mlopsde.me Production Architecture — 6 Pillar Verification Suite")
     print("=" * 70)
 
     # Initialize in-memory / local test database

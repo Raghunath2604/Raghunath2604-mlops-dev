@@ -13,18 +13,20 @@ import (
 )
 
 const (
-	defaultMaxEvents       = 5000
-	defaultMaxHardExamples = 500
-	defaultMaxIncidents    = 500
+	defaultMaxEvents           = 5000
+	defaultMaxHardExamples     = 2000
+	defaultMaxHardExampleBytes = int64(500 * 1024 * 1024) // 500 MB local ring buffer cap
+	defaultMaxIncidents        = 500
 )
 
 // Store wraps a SQLite database configured in WAL mode with bounded ring buffers
 // to guarantee zero flash exhaustion across long air-gapped blackouts.
 type Store struct {
-	db              *sql.DB
-	maxEvents       int
-	maxHardExamples int
-	maxIncidents    int
+	db                  *sql.DB
+	maxEvents           int
+	maxHardExamples     int
+	maxHardExampleBytes int64
+	maxIncidents        int
 }
 
 // StoredEvent represents an offline telemetry or heartbeat event queued for sync.
@@ -135,10 +137,11 @@ func OpenStore(stateDir string) (*Store, error) {
 	}
 
 	s := &Store{
-		db:              db,
-		maxEvents:       defaultMaxEvents,
-		maxHardExamples: defaultMaxHardExamples,
-		maxIncidents:    defaultMaxIncidents,
+		db:                  db,
+		maxEvents:           defaultMaxEvents,
+		maxHardExamples:     defaultMaxHardExamples,
+		maxHardExampleBytes: defaultMaxHardExampleBytes,
+		maxIncidents:        defaultMaxIncidents,
 	}
 	store = s
 	return s, nil
@@ -234,7 +237,29 @@ func (s *Store) QueueHardExample(rec HardExampleRecord) error {
 			)
 		`, s.maxHardExamples)
 	}
+	if s.maxHardExampleBytes > 0 {
+		for {
+			totalBytes, _ := s.HardExamplesTotalBytes()
+			if totalBytes <= s.maxHardExampleBytes {
+				break
+			}
+			res, err := s.db.Exec("DELETE FROM hard_examples WHERE id = (SELECT id FROM hard_examples ORDER BY id ASC LIMIT 1)")
+			if err != nil {
+				break
+			}
+			if aff, _ := res.RowsAffected(); aff == 0 {
+				break
+			}
+		}
+	}
 	return nil
+}
+
+// HardExamplesTotalBytes returns the approximate stored payload size inside the hard-example ring buffer.
+func (s *Store) HardExamplesTotalBytes() (int64, error) {
+	var total int64
+	err := s.db.QueryRow("SELECT COALESCE(SUM(LENGTH(metadata) + LENGTH(sample_b64) + LENGTH(phash)), 0) FROM hard_examples").Scan(&total)
+	return total, err
 }
 
 // PendingHardExamples returns un-uploaded hard examples ready for metered/Wi-Fi trickle upload.

@@ -8,7 +8,7 @@ from .exceptions import (
     RateLimitError, NetworkError,
 )
 
-DEFAULT_BASE = "https://api.mlops.dev/v1"
+DEFAULT_BASE = "https://mlopsde.me/v1"
 
 
 class HTTPClient:
@@ -72,7 +72,7 @@ class HTTPClient:
         # ── Error handling ─────────────────────────────────────────
         if resp.status_code == 401:
             raise AuthenticationError(
-                "Invalid API key. Get yours at https://www.mlops.dev/dashboard → Settings."
+                "Invalid API key. Get yours at https://mlopsde.me/dashboard → Settings."
             )
         if resp.status_code == 404:
             try:    detail = resp.json().get("error", "not found")
@@ -87,7 +87,7 @@ class HTTPClient:
         if resp.status_code >= 500:
             raise MLOpsError(
                 f"Server error {resp.status_code}. "
-                "Check https://www.mlops.dev/status or email hello@mlops.dev"
+                "Check https://mlopsde.me/status or email hello@mlopsde.me"
             )
         if not resp.ok:
             try:    detail = resp.json().get("error", resp.text[:120])
