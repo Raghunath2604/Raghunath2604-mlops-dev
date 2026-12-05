@@ -2247,7 +2247,8 @@ def models_download(name, tag):
 
 # ── Multi-Silicon Cloud Auto-Compiler Endpoint ────────────────────
 ALLOWED_COMPILER_EXTENSIONS = {".onnx", ".tflite", ".engine", ".trt", ".plan", ".trtllm", ".pt", ".h5", ".bin", ".safetensors", ".rknn", ".hef", ".blob", ".xml", ".mlpackage", ".mlmodel", ".torchscript", ".pkl", ".gguf", ".mlc", ".lora"}
-MAX_COMPILER_FILE_SIZE = 500 * 1024 * 1024  # 500 MB Limit
+MAX_COMPILER_FILE_SIZE = 500 * 1024 * 1024  # 500 MB direct upload limit
+MAX_SLM_MANIFEST_SIZE = 8 * 1024 * 1024 * 1024  # 8 GB metadata/SLM compile limit
 
 @app.route("/v1/compiler/compile", methods=["POST"])
 def compiler_compile():
@@ -2303,9 +2304,9 @@ def compiler_compile():
             "allowed_formats": list(ALLOWED_COMPILER_EXTENSIONS)
         }), 400
 
-    if file_size > MAX_COMPILER_FILE_SIZE:
+    if file_size > MAX_SLM_MANIFEST_SIZE:
         return jsonify({
-            "error": f"File size ({file_size / (1024*1024):.1f} MB) exceeds maximum allowed limit of 500 MB."
+            "error": f"Model size ({file_size / (1024*1024*1024):.1f} GB) exceeds maximum 8 GB compilation quota."
         }), 413
 
     compilation_id = f"cmp_{uuid.uuid4().hex[:10]}"

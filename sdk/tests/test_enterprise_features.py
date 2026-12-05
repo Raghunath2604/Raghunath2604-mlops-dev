@@ -113,7 +113,7 @@ def test_signed_model_push_delta_and_download_headers(flask_client):
 def test_compiler_accepts_gguf_and_vision_targets(flask_client):
     r = flask_client.post(
         "/v1/compiler/compile",
-        json={"model_name": "qwen-ops", "precision": "fp16", "filename": "qwen2.5-3b.gguf", "file_size": 50_000_000},
+        json={"model_name": "qwen-ops", "precision": "fp16", "filename": "qwen2.5-3b.gguf", "file_size": 1_900_000_000},
     )
     assert r.status_code == 200
     targets = r.get_json()["data"]["targets"]
