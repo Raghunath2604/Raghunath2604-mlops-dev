@@ -293,7 +293,7 @@ footer a{color:#C6F432;text-decoration:none}
       <p class="cl-desc">First working version of the mlops-agent. Single binary, installs with one curl command, reports heartbeat to control plane, loads and runs ONNX models via ONNX Runtime.</p>
       <ul class="cl-items">
         <li>Go 1.21, compiled for linux/arm64 and linux/amd64</li>
-        <li>One-command install: <code>curl -fsSL get.mlops.dev | sh</code></li>
+        <li>One-command install: <code>curl -fsSL https://mlops.dev/install.sh | sudo bash</code></li>
         <li>ONNX Runtime 1.17 inference backend</li>
         <li>30-second heartbeat loop with model version reporting</li>
         <li>JWT authentication with the control plane API</li>

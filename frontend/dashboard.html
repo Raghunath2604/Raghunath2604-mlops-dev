@@ -1668,13 +1668,17 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
         <span>Audit Logs</span>
         <span class="sb-badge alert" id="sb-alert-ct" style="display:none">0</span>
       </button>
+      <button class="sb-item" onclick="nav('copilot',this)">
+        <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        <span>Ops Copilot &amp; Mining</span>
+      </button>
 
       <div class="sb-group-title">Administration</div>
       <button class="sb-item" onclick="nav('settings',this)">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
         <span>Cluster Settings</span>
       </button>
-      <a href="admin.html" class="sb-item" id="nav-master-admin" style="color:var(--ruby, #C6F432); font-weight:700;">
+      <a href="admin.html" class="sb-item" id="nav-master-admin" style="display:none; color:var(--ruby, #C6F432); font-weight:700;">
         <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
         <span>Master Admin Suite</span>
         <span class="sb-badge alert" style="background:#C6F432; color:#08090C; font-weight:700; display:inline-block; margin-left:auto;">ADMIN</span>
@@ -1711,18 +1715,18 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
           <span class="zulu-clock" id="zulu-mission-clock">00:00:00.000 UTC</span>
         </div>
         <div class="security-chip">
-          <span>🛡️ FIPS 140-3 L4 ENCLAVE</span>
-          <span style="opacity:0.75; font-size:0.62rem; margin-left:4px;">SHA256:9b8f...e104</span>
+          <span>🔐 ED25519 SIGNED OTA</span>
+          <span style="opacity:0.75; font-size:0.62rem; margin-left:4px;">SHA-256 VERIFIED</span>
         </div>
         <div style="display:inline-flex; align-items:center; gap:6px; font-size:0.68rem; color:#C6F432;">
           <span style="width:6px; height:6px; border-radius:50%; background:#C6F432; box-shadow:0 0 6px #C6F432;"></span>
-          <span>4,128 / 4,130 TWINS ONLINE</span>
+          <span id="ribbon-fleet-twins">SYNCING FLEET NODES...</span>
         </div>
       </div>
       <div class="ribbon-group">
-        <span style="color:#C6F432; font-weight:600;">SUB-10MS AIR-GAP DIODE</span>
+        <span style="color:#C6F432; font-weight:600;">CGROUPS V2 + THERMAL GUARD</span>
         <span style="color:#C6F432;">•</span>
-        <span style="color:#C6F432; font-weight:600;">0.0000% PACKET LOSS</span>
+        <span style="color:#C6F432; font-weight:600;">SQLITE WAL BUFFER</span>
         <button type="button" class="btn-emergency-rollback" onclick="triggerEmergencyRollback()" title="Guarded Instant Model Rollback Trigger">
           <span>⚠ ROLLBACK TRIGGER</span>
         </button>
@@ -1739,7 +1743,7 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
         <div class="cluster-pill"><div class="live-dot"></div><span>Connected · TLS 1.3</span></div>
       </div>
       <div class="topbar-right">
-        <a href="admin.html" class="action-btn" style="background:rgba(198, 244, 50, 0.14); border-color:rgba(198, 244, 50, 0.4); color:#C6F432; font-weight:700; text-decoration:none;" title="Open Master Admin Control Suite">
+        <a href="admin.html" id="topbar-admin-btn" class="action-btn" style="display:none; background:rgba(198, 244, 50, 0.14); border-color:rgba(198, 244, 50, 0.4); color:#C6F432; font-weight:700; text-decoration:none;" title="Open Master Admin Control Suite">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
           <span>Admin Suite</span>
         </a>
@@ -2477,6 +2481,59 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
         </div>
       </section>
 
+      <!-- PAGE: OPS COPILOT & ACTIVE LEARNING -->
+      <section class="page" id="page-copilot">
+        <div class="grid-2col" style="margin-bottom:1.5rem;">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Control-Plane Ops Copilot (Read-Only Fleet Diagnostics)</h2>
+                <span class="panel-tag">SQL-Backed · Optional 3B SLM</span>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.8rem; line-height:1.5;">
+                Ask natural-language diagnostic questions across live devices, RK3588/Jetson/Hailo telemetry, and rollback incidents:
+              </div>
+              <div style="display:flex; gap:0.5rem; margin-bottom:0.8rem;">
+                <input id="copilot-q" class="form-control" type="text" placeholder="e.g., Show drifting devices or latest rollback post-mortem"/>
+                <button class="btn-primary" onclick="runCopilotQuery()" style="white-space:nowrap;">Ask Copilot</button>
+              </div>
+              <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-bottom:0.9rem;">
+                <button class="action-btn" style="font-size:0.7rem;" onclick="document.getElementById('copilot-q').value='Show all drifting devices'; runCopilotQuery();">Drifting nodes</button>
+                <button class="action-btn" style="font-size:0.7rem;" onclick="document.getElementById('copilot-q').value='Show all rk3588 and jetson_orin devices'; runCopilotQuery();">RK3588 &amp; Orin fleet</button>
+                <button class="action-btn" style="font-size:0.7rem;" onclick="document.getElementById('copilot-q').value='Summarize recent rollback incidents'; runCopilotQuery();">Rollback summary</button>
+              </div>
+              <pre id="copilot-answer" style="background:#0B0B0C; border:1px solid var(--border); border-radius:6px; padding:0.9rem; font-family:var(--font-mono); font-size:0.76rem; color:#C6F432; white-space:pre-wrap; min-height:110px; line-height:1.55;">Standby. Query live fleet state via read-only tools.</pre>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Closed-Loop Hard-Example Mining</h2>
+                <span class="panel-tag">pHash Deduplicated Captures</span>
+              </div>
+              <button class="action-btn" onclick="exportHardExamples()">Export Dataset JSON</button>
+            </div>
+            <div class="panel-body">
+              <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.8rem; line-height:1.5;">
+                When KL divergence or confidence thresholds breach on edge boards, anomalous samples are ring-buffered locally and synced for active learning retraining:
+              </div>
+              <div id="hard-examples-list" style="max-height:210px; overflow-y:auto; font-family:var(--font-mono); font-size:0.74rem; color:#CBD5E1;">Loading captured samples...</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Automated Incident Post-Mortems</h2>
+            <button class="action-btn" onclick="loadCopilotWorkspace()">Refresh</button>
+          </div>
+          <div class="panel-body" id="copilot-incidents-list" style="font-size:0.82rem; line-height:1.6;">Loading incident history...</div>
+        </div>
+      </section>
+
       <!-- PAGE: SETTINGS -->
       <section class="page" id="page-settings">
         <div class="grid-2col" style="margin-bottom:1.5rem;">
@@ -3001,8 +3058,15 @@ function bootApp(user) {
   }
   document.getElementById('sb-urole').textContent = roleTitle;
 
+  const hasAdminAccess = Boolean(user && (user.is_admin === true || user.role === 'admin'));
   if (document.getElementById('nav-admin')) {
-    document.getElementById('nav-admin').style.display = (user.role === 'admin' || user.provider) ? 'flex' : 'none';
+    document.getElementById('nav-admin').style.display = hasAdminAccess ? 'flex' : 'none';
+  }
+  if (document.getElementById('nav-master-admin')) {
+    document.getElementById('nav-master-admin').style.display = hasAdminAccess ? 'flex' : 'none';
+  }
+  if (document.getElementById('topbar-admin-btn')) {
+    document.getElementById('topbar-admin-btn').style.display = hasAdminAccess ? 'inline-flex' : 'none';
   }
 
   const activeToken = user.token || localStorage.getItem('mlops_token') || user.id || 'sk_live_' + (user.id || 'primary');
@@ -3109,6 +3173,10 @@ async function loadSummary() {
     const pct = Math.round(((res.online || 0) / (res.total_devices || 1)) * 100);
     document.getElementById('k-hp').textContent = `${pct}% fleet availability`;
     document.getElementById('k-updating').textContent = `${res.active_deployments || 0} updating`;
+    const ribbonTwins = document.getElementById('ribbon-fleet-twins');
+    if (ribbonTwins) {
+      ribbonTwins.textContent = `${res.online || 0} / ${res.total_devices || 0} NODES ONLINE`;
+    }
     
     if (document.getElementById('b-usage')) {
       document.getElementById('b-usage').textContent = `${res.total_devices || 0} / Unlimited`;
@@ -3831,10 +3899,87 @@ function nav(page, btn) {
     models: 'Model Registry',
     drift: 'Drift & KL Telemetry',
     events: 'Cluster Audit Trail',
+    copilot: 'Ops Copilot & Active Learning',
     settings: 'Cluster Settings',
     admin: 'Access Control (RBAC)'
   };
   document.getElementById('page-title').textContent = titles[page] || page;
+  if (page === 'copilot') {
+    loadCopilotWorkspace();
+  }
+}
+
+async function loadCopilotWorkspace() {
+  try {
+    const [incRes, heRes] = await Promise.all([
+      apiFetch('/copilot/incidents?limit=15'),
+      apiFetch('/active-learning/samples?limit=25')
+    ]);
+    const incEl = document.getElementById('copilot-incidents-list');
+    if (incEl) {
+      const list = (incRes && incRes.data) || [];
+      if (!list.length) {
+        incEl.innerHTML = '<div style="color:var(--text-dim);">No autonomous rollback incidents recorded yet.</div>';
+      } else {
+        incEl.innerHTML = list.map(i => `
+          <div style="border:1px solid var(--border); border-radius:8px; padding:0.9rem; margin-bottom:0.7rem; background:#0B0B0C;">
+            <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:0.74rem; color:#C6F432; margin-bottom:6px;">
+              <span>${escapeHTML(i.device_id)} · ${escapeHTML(i.model_name || '')} (${escapeHTML(i.from_tag || '')} → ${escapeHTML(i.to_tag || '')})</span>
+              <span>${Number(i.rollback_ms || 0).toFixed(1)}ms · KL ${Number(i.kl_score || 0).toFixed(2)}</span>
+            </div>
+            <div style="font-size:0.78rem; color:#CBD5E1; white-space:pre-wrap;">${escapeHTML(i.postmortem_md || i.trigger_reason)}</div>
+          </div>
+        `).join('');
+      }
+    }
+    const heEl = document.getElementById('hard-examples-list');
+    if (heEl) {
+      const samples = (heRes && heRes.data) || [];
+      if (!samples.length) {
+        heEl.innerHTML = '<div style="color:var(--text-dim);">No drift hard examples queued yet. Trigger drift or run inference watchdog on edge nodes.</div>';
+      } else {
+        heEl.innerHTML = samples.map(s => `
+          <div style="padding:6px 8px; border-bottom:1px solid rgba(255,255,255,0.06); display:flex; justify-content:space-between;">
+            <span><strong>${escapeHTML(s.device_id)}</strong> · ${escapeHTML(s.model_name)}:${escapeHTML(s.model_tag)}</span>
+            <span style="color:#C6F432;">pHash=${escapeHTML(s.phash)} · conf=${Number(s.confidence || 0).toFixed(2)}</span>
+          </div>
+        `).join('');
+      }
+    }
+  } catch (e) {}
+}
+
+async function runCopilotQuery() {
+  const qEl = document.getElementById('copilot-q');
+  const outEl = document.getElementById('copilot-answer');
+  if (!qEl || !outEl) return;
+  const q = qEl.value.trim();
+  if (!q) return;
+  outEl.textContent = 'Running read-only SQL & fleet diagnostics...';
+  try {
+    const res = await apiFetch('/copilot/query', {
+      method: 'POST',
+      body: JSON.stringify({ question: q })
+    });
+    outEl.textContent = (res && res.answer) ? `[${res.engine || 'copilot'}]\n\n${res.answer}` : 'No response received.';
+  } catch (e) {
+    outEl.textContent = 'Failed to reach Ops Copilot endpoint.';
+  }
+}
+
+async function exportHardExamples() {
+  try {
+    const data = await apiFetch('/active-learning/export');
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `mlops-hard-examples-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    showToast('Exported deduplicated hard-example retraining manifest!', 'ok');
+  } catch (e) {
+    showToast('Export failed', 'error');
+  }
 }
 
 function initChart() {

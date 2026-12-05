@@ -144,11 +144,14 @@ class Client:
         from .devices     import DevicesAPI
         from .deployments import DeploymentsAPI
         from .drift       import DriftAPI
+        from .copilot_api import CopilotAPI, ActiveLearningAPI
 
-        self.models      = ModelsAPI(self._http)
-        self.devices     = DevicesAPI(self._http)
-        self.deployments = DeploymentsAPI(self._http)
-        self.drift       = DriftAPI(self._http)
+        self.models          = ModelsAPI(self._http)
+        self.devices         = DevicesAPI(self._http)
+        self.deployments     = DeploymentsAPI(self._http)
+        self.drift           = DriftAPI(self._http)
+        self.copilot         = CopilotAPI(self._http)
+        self.active_learning = ActiveLearningAPI(self._http)
 
     # ── Convenience methods ───────────────────────────────────────────
 

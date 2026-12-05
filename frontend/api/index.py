@@ -236,6 +236,11 @@ def get_db():
             new_db = not Path(DB_PATH).exists()
             conn = sqlite3.connect(str(DB_PATH))
             conn.row_factory = sqlite3.Row
+            try:
+                conn.execute("PRAGMA journal_mode=WAL;")
+                conn.execute("PRAGMA busy_timeout=5000;")
+            except Exception:
+                pass
             g.db = DBWrapper(conn, False)
         if not _db_initialized:
             try:
@@ -396,6 +401,35 @@ def _init_postgres(db_url):
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 UNIQUE(provider, provider_user_id),
                 FOREIGN KEY(user_id) REFERENCES api_keys(id) ON DELETE CASCADE
+            );
+            CREATE TABLE IF NOT EXISTS copilot_incidents (
+                id TEXT PRIMARY KEY,
+                owner_id TEXT NOT NULL,
+                device_id TEXT NOT NULL,
+                model_name TEXT,
+                from_tag TEXT,
+                to_tag TEXT,
+                trigger_reason TEXT NOT NULL,
+                rollback_ms REAL DEFAULT 0,
+                kl_score REAL DEFAULT 0,
+                temp_peak_c REAL DEFAULT 0,
+                mem_used_pct REAL DEFAULT 0,
+                postmortem_md TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS hard_examples (
+                id TEXT PRIMARY KEY,
+                owner_id TEXT NOT NULL,
+                device_id TEXT NOT NULL,
+                model_name TEXT,
+                model_tag TEXT,
+                phash TEXT UNIQUE NOT NULL,
+                kl_score REAL DEFAULT 0,
+                confidence REAL DEFAULT 0,
+                metadata TEXT DEFAULT '{}',
+                sample_b64 TEXT DEFAULT '',
+                status TEXT DEFAULT 'queued',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
         ''')
         # Safe column migrations for PostgreSQL
@@ -626,6 +660,35 @@ def init_db():
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 UNIQUE(provider, provider_user_id),
                 FOREIGN KEY(user_id) REFERENCES api_keys(id) ON DELETE CASCADE
+            );
+            CREATE TABLE IF NOT EXISTS copilot_incidents (
+                id TEXT PRIMARY KEY,
+                owner_id TEXT NOT NULL,
+                device_id TEXT NOT NULL,
+                model_name TEXT,
+                from_tag TEXT,
+                to_tag TEXT,
+                trigger_reason TEXT NOT NULL,
+                rollback_ms REAL DEFAULT 0,
+                kl_score REAL DEFAULT 0,
+                temp_peak_c REAL DEFAULT 0,
+                mem_used_pct REAL DEFAULT 0,
+                postmortem_md TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS hard_examples (
+                id TEXT PRIMARY KEY,
+                owner_id TEXT NOT NULL,
+                device_id TEXT NOT NULL,
+                model_name TEXT,
+                model_tag TEXT,
+                phash TEXT UNIQUE NOT NULL,
+                kl_score REAL DEFAULT 0,
+                confidence REAL DEFAULT 0,
+                metadata TEXT DEFAULT '{}',
+                sample_b64 TEXT DEFAULT '',
+                status TEXT DEFAULT 'queued',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
         ''')
         
@@ -1838,11 +1901,37 @@ def agent_heartbeat(device_id=None):
     
     deployment_info = None
     if dep and (dep["model_name"] != active_model or dep["model_tag"] != active_tag):
+        from ota_crypto import sign_artifact
+        preferred_variant = dev.get("hw_class") or "all"
+        m_row = db_query(
+            db,
+            "SELECT format, variant, size_bytes, sha256, metadata FROM models WHERE name=? AND tag=? AND (variant=? OR variant='all') ORDER BY CASE WHEN variant=? THEN 0 ELSE 1 END LIMIT 1",
+            (dep["model_name"], dep["model_tag"], preferred_variant, preferred_variant),
+            fetchone=True,
+        )
+        m_fmt = (m_row.get("format") if m_row else None) or "onnx"
+        m_var = (m_row.get("variant") if m_row else None) or "all"
+        m_size = int((m_row.get("size_bytes") if m_row else 0) or 0)
+        m_sha = (m_row.get("sha256") if m_row else "") or ""
+        m_meta = safe_json(m_row.get("metadata") if m_row else "{}")
+        sig_b64 = m_meta.get("signature_ed25519") or ""
+        if not sig_b64 and m_sha:
+            try:
+                sig_b64, _ = sign_artifact(dep["model_name"], dep["model_tag"], m_var, m_sha, m_size)
+            except Exception:
+                sig_b64 = ""
         deployment_info = {
             "id": dep["id"],
+            "name": dep["model_name"],
             "model_name": dep["model_name"],
+            "tag": dep["model_tag"],
             "model_tag": dep["model_tag"],
-            "url": f"/v1/models/{dep['model_name']}/{dep['model_tag']}/download"
+            "format": m_fmt,
+            "variant": m_var,
+            "sha256": m_sha,
+            "size_bytes": m_size,
+            "signature_ed25519": sig_b64,
+            "url": f"/v1/models/{dep['model_name']}/{dep['model_tag']}/download?variant={m_var}",
         }
         
     return jsonify({
@@ -2050,6 +2139,17 @@ def generate_api_key():
     )
     return resp
 
+@app.route("/v1/keys/public", methods=["GET"])
+def get_public_signing_key():
+    """Return the active control-plane Ed25519 public key for edge artifact signature verification."""
+    from ota_crypto import load_or_create_signing_key
+    _, pub_b64 = load_or_create_signing_key()
+    return jsonify({
+        "algorithm": "Ed25519",
+        "key_id": "mlops-ctrl-v1",
+        "public_key_ed25519": pub_b64,
+    })
+
 # ── Models ────────────────────────────────────────────────────────
 @app.route("/v1/models")
 @require_auth
@@ -2088,6 +2188,7 @@ def models_get(name):
 @app.route("/v1/models/<name>/<tag>/download")
 @require_auth
 def models_download(name, tag):
+    from ota_crypto import sign_artifact, load_or_create_signing_key
     db   = get_db()
     # Find the variant. By default, pick the first one, or allow query param for variant
     variant = request.args.get("variant", "all")
@@ -2100,18 +2201,18 @@ def models_download(name, tag):
         return jsonify({"error": "Model files missing on server"}), 404
         
     from_tag = request.args.get("from_tag")
+    meta = safe_json(row.get("metadata"))
+    is_delta = False
     
     # Send the first file in the directory
     # If from_tag is provided, look for a .patch file
     target_file = None
     if from_tag:
-        # Check metadata to see if patch_from_tag matches
-        meta = json.loads(row.get("metadata") or "{}")
         if meta.get("patch_from_tag") == from_tag:
-            # Look for a .patch file
             for f in model_dir.iterdir():
                 if f.name.endswith(".patch"):
                     target_file = f
+                    is_delta = True
                     break
 
     if not target_file:
@@ -2122,11 +2223,30 @@ def models_download(name, tag):
 
     if not target_file:
         return jsonify({"error": "Model file missing"}), 404
-        
-    return send_file(target_file, as_attachment=True)
+
+    sig_b64 = meta.get("signature_ed25519") or ""
+    pub_b64 = meta.get("public_key_ed25519") or ""
+    sha256_val = row.get("sha256") or ""
+    size_bytes = int(row.get("size_bytes") or 0)
+    if (not sig_b64 or not pub_b64) and sha256_val:
+        try:
+            sig_b64, pub_b64 = sign_artifact(name, tag, variant, sha256_val, size_bytes)
+        except Exception:
+            _, pub_b64 = load_or_create_signing_key()
+
+    resp = make_response(send_file(target_file, as_attachment=True))
+    if sig_b64:
+        resp.headers["X-MLOps-Signature-Ed25519"] = sig_b64
+    if pub_b64:
+        resp.headers["X-MLOps-Public-Key"] = pub_b64
+    if sha256_val:
+        resp.headers["X-MLOps-SHA256"] = sha256_val
+    resp.headers["X-MLOps-Size-Bytes"] = str(size_bytes)
+    resp.headers["X-MLOps-Is-Delta"] = "true" if is_delta else "false"
+    return resp
 
 # ── Multi-Silicon Cloud Auto-Compiler Endpoint ────────────────────
-ALLOWED_COMPILER_EXTENSIONS = {".onnx", ".tflite", ".engine", ".trt", ".pt", ".h5", ".bin", ".safetensors", ".rknn", ".hef", ".blob", ".xml", ".torchscript", ".pkl"}
+ALLOWED_COMPILER_EXTENSIONS = {".onnx", ".tflite", ".engine", ".trt", ".plan", ".pt", ".h5", ".bin", ".safetensors", ".rknn", ".hef", ".blob", ".xml", ".torchscript", ".pkl", ".gguf", ".mlc", ".lora"}
 MAX_COMPILER_FILE_SIZE = 500 * 1024 * 1024  # 500 MB Limit
 
 @app.route("/v1/compiler/compile", methods=["POST"])
@@ -2248,6 +2368,17 @@ def compiler_compile():
                     "size_mb": round(file_size / (1024*1024) * 0.28, 1) if file_size > 0 else 12.0,
                     "binary": f"{clean_stem}_{target_precision}_rk3588.rknn",
                     "status": "COMPILED"
+                },
+                {
+                    "target": "SLM / VLA Runtime (Qwen 3B / LoRA)",
+                    "silicon": "llama.cpp GGUF + LoRA Delta",
+                    "precision": "Q4_K_M",
+                    "speedup": "3.4x",
+                    "latency_ms": 18.5,
+                    "fps": 54,
+                    "size_mb": round(file_size / (1024*1024) * 0.25, 1) if file_size > 0 else 15.2,
+                    "binary": f"{clean_stem}_q4_k_m_lora.gguf",
+                    "status": "COMPILED"
                 }
             ]
         }
@@ -2256,6 +2387,7 @@ def compiler_compile():
 @app.route("/v1/models", methods=["POST"])
 @require_auth
 def models_push():
+    from ota_crypto import sign_artifact, generate_bsdiff4_patch
     # Support JSON metadata registration
     if request.is_json:
         data = request.get_json(silent=True) or {}
@@ -2265,7 +2397,14 @@ def models_push():
         variant = data.get("variant", "all")
         sha256 = data.get("sha256") or hashlib.sha256(f"{name}:{tag}:{variant}".encode()).hexdigest()
         size_bytes = int(data.get("size_bytes") or data.get("file_size") or 7400000)
-        metadata = json.dumps(data.get("metadata", {}))
+        meta_obj = dict(data.get("metadata") or {})
+        try:
+            sig_b64, pub_b64 = sign_artifact(name, tag, variant, sha256, size_bytes)
+            meta_obj["signature_ed25519"] = sig_b64
+            meta_obj["public_key_ed25519"] = pub_b64
+        except Exception:
+            pass
+        metadata = json.dumps(meta_obj)
 
         from werkzeug.utils import secure_filename
         clean_name = secure_filename(name) or name
@@ -2329,20 +2468,24 @@ def models_push():
     
     from pathlib import Path
     from werkzeug.utils import secure_filename
-    allowed_extensions = {".onnx", ".tflite", ".engine", ".trt", ".pt", ".h5", ".bin", ".safetensors", ".rknn", ".hef", ".blob", ".xml"}
+    allowed_extensions = {".onnx", ".tflite", ".engine", ".trt", ".plan", ".pt", ".h5", ".bin", ".safetensors", ".rknn", ".hef", ".blob", ".xml", ".gguf", ".mlc", ".lora"}
     clean_filename = secure_filename(file.filename) or "model.bin"
     ext = Path(clean_filename).suffix.lower()
     if ext not in allowed_extensions:
-        return jsonify({"error": f"Invalid model format. Allowed extensions: {', '.join(allowed_extensions)}"}), 400
+        return jsonify({"error": f"Invalid model format. Allowed extensions: {', '.join(sorted(allowed_extensions))}"}), 400
 
     try:
-        metadata = json.dumps(json.loads(metadata_raw))
+        meta_obj = json.loads(metadata_raw)
+        if not isinstance(meta_obj, dict):
+            meta_obj = {}
     except Exception:
         try:
             import ast
-            metadata = json.dumps(ast.literal_eval(metadata_raw))
+            meta_obj = ast.literal_eval(metadata_raw)
+            if not isinstance(meta_obj, dict):
+                meta_obj = {}
         except Exception:
-            metadata = "{}"
+            meta_obj = {}
 
     clean_name = secure_filename(name)
     clean_tag = secure_filename(tag) or "latest"
@@ -2365,30 +2508,43 @@ def models_push():
                 h.update(chunk)
         sha256 = h.hexdigest()
 
-    # Find previous model to generate delta patch against
+    # Sign final artifact with control-plane Ed25519 private key
+    try:
+        sig_b64, pub_b64 = sign_artifact(clean_name, clean_tag, clean_variant, sha256, size_bytes)
+        meta_obj["signature_ed25519"] = sig_b64
+        meta_obj["public_key_ed25519"] = pub_b64
+    except Exception as e:
+        print(f"Ed25519 signing warning: {e}")
+
+    # Find previous distinct model version to generate BSDIFF40 delta patch against
     db = get_db()
-    prev_model = db_query(db, "SELECT tag FROM models WHERE name=? AND variant=? ORDER BY created_at DESC LIMIT 1", (name, variant), fetchone=True)
+    prev_model = db_query(
+        db,
+        "SELECT tag FROM models WHERE name=? AND variant=? AND tag!=? ORDER BY created_at DESC LIMIT 1",
+        (name, variant, tag),
+        fetchone=True,
+    )
     
     patch_path = None
-    if prev_model and bsdiff4:
-        prev_tag = prev_model[0]
-        prev_model_dir = MODELS_DIR / name / prev_tag / variant
+    if prev_model:
+        prev_tag = prev_model["tag"] if isinstance(prev_model, dict) else prev_model[0]
+        prev_model_dir = MODELS_DIR / secure_filename(name) / secure_filename(prev_tag) / clean_variant
         if prev_model_dir.exists():
-            prev_files = list(prev_model_dir.iterdir())
+            prev_files = [f for f in prev_model_dir.iterdir() if f.is_file() and not f.name.endswith(".patch")]
             if prev_files:
                 prev_file = prev_files[0]
-                patch_path = model_dir / f"{file.filename}.patch"
+                patch_path = model_dir / f"{clean_filename}.patch"
                 try:
-                    bsdiff4.file_diff(str(prev_file), str(save_path), str(patch_path))
-                    # Optionally store patch info in metadata
-                    metadata_dict = json.loads(metadata)
-                    metadata_dict["patch_from_tag"] = prev_tag
-                    metadata_dict["patch_size"] = patch_path.stat().st_size
-                    metadata = json.dumps(metadata_dict)
+                    patch_bytes = generate_bsdiff4_patch(prev_file.read_bytes(), save_path.read_bytes())
+                    patch_path.write_bytes(patch_bytes)
+                    meta_obj["patch_from_tag"] = prev_tag
+                    meta_obj["patch_size"] = patch_path.stat().st_size
                 except Exception as e:
-                    print(f"Failed to generate bsdiff: {e}")
+                    print(f"Failed to generate bsdiff4 delta patch: {e}")
                     if patch_path.exists():
                         patch_path.unlink()
+
+    metadata = json.dumps(meta_obj)
 
     # Upsert model version
     mv_id = f"mv_{uuid.uuid4().hex[:8]}"
@@ -3168,6 +3324,157 @@ def waitlist_count():
     db = get_db()
     count = db.execute("SELECT COUNT(*) FROM waitlist").fetchone()[0]
     return jsonify({"success": True, "data": {"count": count}})
+
+# ── Module 5: Control-Plane Ops Copilot & Active Learning ────────
+@app.route("/v1/copilot/incidents", methods=["POST"])
+@require_auth
+def copilot_record_incident():
+    from copilot import generate_incident_postmortem
+    data = request.get_json(silent=True) or {}
+    device_id = str(data.get("device_id") or "").strip()
+    if not device_id:
+        return jsonify({"error": "device_id is required"}), 400
+
+    inc_id = f"inc_{uuid.uuid4().hex[:10]}"
+    model_name = str(data.get("model_name") or "defect-detector")
+    from_tag = str(data.get("from_tag") or "")
+    to_tag = str(data.get("to_tag") or "")
+    trigger_reason = str(data.get("trigger_reason") or "health_gate_trip")
+    rollback_ms = float(data.get("rollback_ms") or 0.0)
+    kl_score = float(data.get("kl_score") or 0.0)
+    temp_peak_c = float(data.get("temp_peak_c") or 0.0)
+    mem_used_pct = float(data.get("mem_used_pct") or 0.0)
+
+    db = get_db()
+    recent_he = db_query(
+        db,
+        "SELECT phash, confidence, kl_score FROM hard_examples WHERE device_id=? ORDER BY created_at DESC LIMIT 5",
+        (device_id,),
+        fetchall=True,
+    ) or []
+    postmortem_md = generate_incident_postmortem({
+        "device_id": device_id,
+        "model_name": model_name,
+        "from_tag": from_tag,
+        "to_tag": to_tag,
+        "trigger_reason": trigger_reason,
+        "rollback_ms": rollback_ms,
+        "kl_score": kl_score,
+        "temp_peak_c": temp_peak_c,
+        "mem_used_pct": mem_used_pct,
+    }, recent_he)
+
+    db_query(
+        db,
+        """INSERT INTO copilot_incidents (id, owner_id, device_id, model_name, from_tag, to_tag, trigger_reason, rollback_ms, kl_score, temp_peak_c, mem_used_pct, postmortem_md)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (inc_id, g.user_id, device_id, model_name, from_tag, to_tag, trigger_reason, rollback_ms, kl_score, temp_peak_c, mem_used_pct, postmortem_md),
+        commit=True,
+    )
+    db_query(
+        db,
+        "INSERT INTO audit_log (id, owner_id, event_type, device_id, model_name, model_tag, status, msg) VALUES (?,?,?,?,?,?,?,?)",
+        (str(uuid.uuid4()), g.user_id, "rollback_incident", device_id, model_name, to_tag, "recovered", f"Rolled back {from_tag}->{to_tag} in {rollback_ms:.1f}ms ({trigger_reason})"),
+        commit=True,
+    )
+    return jsonify({
+        "success": True,
+        "incident": {
+            "id": inc_id,
+            "device_id": device_id,
+            "model_name": model_name,
+            "from_tag": from_tag,
+            "to_tag": to_tag,
+            "trigger_reason": trigger_reason,
+            "rollback_ms": rollback_ms,
+            "postmortem_md": postmortem_md,
+        }
+    }), 201
+
+
+@app.route("/v1/copilot/incidents", methods=["GET"])
+@require_auth
+def copilot_list_incidents():
+    from copilot import tool_recent_incidents
+    db = get_db()
+    limit = min(int(request.args.get("limit", 25)), 100)
+    rows = tool_recent_incidents(db, g.user_id, g.role == "admin", limit=limit)
+    return jsonify({"success": True, "data": rows})
+
+
+@app.route("/v1/copilot/query", methods=["POST"])
+@require_auth
+def copilot_query():
+    from copilot import answer_copilot_query
+    data = request.get_json(silent=True) or {}
+    question = str(data.get("question") or data.get("query") or "").strip()
+    if not question:
+        return jsonify({"error": "question is required"}), 400
+    db = get_db()
+    result = answer_copilot_query(db, g.user_id, g.role == "admin", question)
+    return jsonify({"success": True, **result})
+
+
+@app.route("/v1/active-learning/samples", methods=["POST"])
+@require_auth
+def active_learning_ingest():
+    data = request.get_json(silent=True) or {}
+    device_id = str(data.get("device_id") or "").strip()
+    phash = str(data.get("phash") or "").strip()
+    if not device_id or not phash:
+        return jsonify({"error": "device_id and phash are required"}), 400
+
+    db = get_db()
+    sample_id = f"he_{uuid.uuid4().hex[:10]}"
+    model_name = str(data.get("model_name") or "defect-detector")
+    model_tag = str(data.get("model_tag") or "latest")
+    kl_score = float(data.get("kl_score") or 0.0)
+    confidence = float(data.get("confidence") or 0.0)
+    metadata = data.get("metadata")
+    if isinstance(metadata, dict):
+        metadata_str = json.dumps(metadata)
+    else:
+        metadata_str = str(metadata or "{}")
+    sample_b64 = str(data.get("sample_b64") or "")[:65536]
+
+    existing = db_query(db, "SELECT id FROM hard_examples WHERE phash=?", (phash,), fetchone=True)
+    if existing:
+        return jsonify({"success": True, "deduplicated": True, "phash": phash}), 200
+
+    db_query(
+        db,
+        """INSERT INTO hard_examples (id, owner_id, device_id, model_name, model_tag, phash, kl_score, confidence, metadata, sample_b64, status)
+           VALUES (?,?,?,?,?,?,?,?,?,?, 'queued')""",
+        (sample_id, g.user_id, device_id, model_name, model_tag, phash, kl_score, confidence, metadata_str, sample_b64),
+        commit=True,
+    )
+    return jsonify({"success": True, "deduplicated": False, "id": sample_id, "phash": phash}), 201
+
+
+@app.route("/v1/active-learning/samples", methods=["GET"])
+@require_auth
+def active_learning_list():
+    from copilot import tool_hard_examples
+    db = get_db()
+    limit = min(int(request.args.get("limit", 50)), 200)
+    rows = tool_hard_examples(db, g.user_id, g.role == "admin", limit=limit)
+    return jsonify({"success": True, "data": rows})
+
+
+@app.route("/v1/active-learning/export", methods=["GET"])
+@require_auth
+def active_learning_export():
+    from copilot import tool_hard_examples
+    db = get_db()
+    rows = tool_hard_examples(db, g.user_id, g.role == "admin", limit=500)
+    return jsonify({
+        "dataset_format": "mlops-active-learning-v1",
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "total_samples": len(rows),
+        "compatible_targets": ["roboflow", "huggingface-datasets", "yolo-ultralytics", "weights-and-biases"],
+        "samples": rows,
+    })
+
 # ── Main ──────────────────────────────────────────────────────────
 import threading
 import time

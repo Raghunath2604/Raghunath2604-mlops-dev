@@ -38,6 +38,10 @@ tests/screenshots/
 models/
 sdk/server/models/
 
+# Signing keys & build outputs
+.mlops_ed25519.key
+edge-agent/dist/
+
 # Compiled binaries
 *.exe
 *.dll

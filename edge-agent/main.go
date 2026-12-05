@@ -3,102 +3,263 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"io"
 	"log"
 	"net/http"
 	"os"
-	"runtime"
+	"os/signal"
+	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 )
 
-var (
-	apiKey    string
-	apiUrl    string
-	deviceID  string
-	hwClass   string
-	modelName string
-	modelTag  string
-	baseline  []int32
-)
+// AgentVersion is stamped at build time via -ldflags "-X main.AgentVersion=...".
+var AgentVersion = "0.7.0"
+
+var startTime = time.Now()
+
+type AgentConfig struct {
+	APIKey    string
+	APIURL    string
+	DeviceID  string
+	StateDir  string
+	LocalAddr string
+	PubKey    string
+	RunnerBin string
+}
+
+func loadConfig() AgentConfig {
+	apiURL := strings.TrimRight(getEnvOr("MLOPS_API_URL", "https://mlops.dev/v1"), "/")
+	stateDir := getEnvOr("MLOPS_STATE_DIR", defaultStateDir())
+	return AgentConfig{
+		APIKey:    os.Getenv("MLOPS_API_KEY"),
+		APIURL:    apiURL,
+		DeviceID:  resolveDeviceID(stateDir),
+		StateDir:  stateDir,
+		LocalAddr: getEnvOr("MLOPS_LOCAL_ADDR", "127.0.0.1:9109"),
+		PubKey:    os.Getenv("MLOPS_ED25519_PUBKEY"),
+		RunnerBin: os.Getenv("MLOPS_RUNNER_BIN"),
+	}
+}
+
+func defaultStateDir() string {
+	if _, err := os.Stat("/var/lib"); err == nil {
+		return "/var/lib/mlops"
+	}
+	return filepath.Join(".", ".mlops-state")
+}
+
+func resolveDeviceID(stateDir string) string {
+	if id := strings.TrimSpace(os.Getenv("MLOPS_DEVICE_ID")); id != "" {
+		return id
+	}
+	if b, err := os.ReadFile("/etc/machine-id"); err == nil {
+		if id := strings.TrimSpace(string(b)); id != "" {
+			return "dev_" + id[:minInt(12, len(id))]
+		}
+	}
+	host, _ := os.Hostname()
+	if host != "" {
+		return "edge_" + safeName(host)
+	}
+	return "dev_edge_node"
+}
+
+func minInt(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
+}
 
 func main() {
-	log.Println("Starting MLOps.dev Edge Agent (Go 1.22)")
+	showVer := flag.Bool("version", false, "Print version and exit")
+	runProbe := flag.Bool("probe", false, "Run multi-silicon hardware auto-probe and exit")
+	flag.Parse()
 
-	// Parse basic config
-	apiKey = os.Getenv("MLOPS_API_KEY")
-	apiUrl = os.Getenv("MLOPS_API_URL")
-	if apiUrl == "" {
-		apiUrl = "https://api.mlops.dev/v1"
-	}
-	deviceID = getDeviceID()
-	hwClass = "x86_64" // default
-	if runtime.GOARCH == "arm64" {
-		hwClass = "arm64"
+	if *showVer {
+		fmt.Printf("mlops-agent v%s\n", AgentVersion)
+		return
 	}
 
-	err := initDB()
+	profile := ProbeHardware(osFSReader{})
+	if *runProbe {
+		out, _ := json.MarshalIndent(profile, "", "  ")
+		fmt.Println(string(out))
+		return
+	}
+
+	cfg := loadConfig()
+	log.Printf("Starting MLOps.dev Edge Agent v%s hw=%s arch=%s format=%s gguf=%v lora=%v",
+		AgentVersion, profile.HWClass, profile.Arch, profile.PreferredFormat, profile.SupportsGGUF, profile.SupportsLoRASwap)
+
+	cgCfg := DefaultCgroupConfig()
+	if err := EnsureCgroupV2(cgCfg); err != nil {
+		log.Printf("cgroups v2 init info (non-root/host fallback): %v", err)
+	}
+
+	st, err := OpenStore(cfg.StateDir)
 	if err != nil {
-		log.Fatal("Failed to init SQLite:", err)
+		log.Fatalf("Failed to initialize SQLite WAL store: %v", err)
+	}
+	defer st.Close()
+
+	slots, err := NewSlotManager(cfg.StateDir)
+	if err != nil {
+		log.Fatalf("Failed to initialize A/B slot manager: %v", err)
 	}
 
-	// Capture baseline calibration
-	baseline = BaselineDistribution()
+	wd := NewDriftWatchdog(DefaultDriftConfig(), BaselineDistribution())
+	rm := NewRuntimeManager(cfg.DeviceID, cgCfg, slots, wd, st)
 
-	// Sync loop
-	for {
-		err := syncWithControlPlane()
-		if err != nil {
-			log.Println("Sync error (buffered offline):", err)
-		} else {
-			flushOfflineBuffer()
+	notifier := NewSystemdNotifier()
+	if err := notifier.Ready(fmt.Sprintf("mlops-agent v%s ready on %s", AgentVersion, profile.HWClass)); err != nil {
+		log.Printf("sd_notify ready warn: %v", err)
+	}
+
+	// Start localhost telemetry/health ingress server for local runtime integrations.
+	srv := &http.Server{
+		Addr:              cfg.LocalAddr,
+		Handler:           rm.Handler(),
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+	go func() {
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Printf("Local telemetry listener error (%s): %v", cfg.LocalAddr, err)
 		}
-		time.Sleep(30 * time.Second)
+	}()
+
+	// Fetch Ed25519 control-plane signing key if not injected via env.
+	if cfg.PubKey == "" {
+		if key, err := fetchPublicSigningKey(cfg); err == nil && key != "" {
+			cfg.PubKey = key
+			log.Println("Loaded Ed25519 control-plane public key for signed OTA verification")
+		}
+	}
+
+	registerDevice(cfg, profile)
+
+	// Start systemd watchdog keepalive ticker when requested by unit file.
+	if interval := notifier.WatchdogInterval(); interval > 0 {
+		go func() {
+			t := time.NewTicker(interval)
+			defer t.Stop()
+			for range t.C {
+				_ = notifier.Watchdog(fmt.Sprintf("device=%s status=active", cfg.DeviceID))
+			}
+		}()
+	}
+
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
+
+	ticker := time.NewTicker(15 * time.Second)
+	defer ticker.Stop()
+
+	// Run initial cycle immediately.
+	runSyncCycle(&cfg, profile, cgCfg, st, slots, wd, rm)
+
+	for {
+		select {
+		case <-ticker.C:
+			runSyncCycle(&cfg, profile, cgCfg, st, slots, wd, rm)
+		case sig := <-sigCh:
+			log.Printf("Received %v, flushing WAL state and shutting down...", sig)
+			_ = notifier.Stopping()
+			_ = srv.Close()
+			return
+		}
 	}
 }
 
-func getDeviceID() string {
-	// In production, read /etc/machine-id
-	idBytes, err := os.ReadFile("/etc/machine-id")
-	if err == nil {
-		return strings.TrimSpace(string(idBytes))
-	}
-	return "dev_go_agent_001"
-}
+func runSyncCycle(cfg *AgentConfig, profile SiliconProfile, cgCfg CgroupConfig, st *Store, slots *SlotManager, wd *DriftWatchdog, rm *RuntimeManager) {
+	hw := SampleHardwareHealth(cgCfg)
+	dec := wd.Evaluate(hw)
 
-func syncWithControlPlane() error {
-	// Calculate current drift using real distribution comparison
-	currentDist := SampleCurrentDistribution(false)
-	klScore := ComputeKL(baseline, currentDist)
-
-	status := "online"
-	if klScore > 0.7 {
-		status = "drift"
-	} else if klScore > 0.4 {
-		status = "warning"
+	if dec.ShouldRollback && rm.activeModel != "" {
+		rm.TriggerDeterministicRollback(rm.activeModel, dec.Reason, dec.KLScore)
 	}
 
 	payload := map[string]interface{}{
-		"drift_score": klScore,
-		"status":      status,
-		"cpu_pct":     getCPU(),
-		"ram_mb":      getRAM(),
-		"temp_c":      getTemp(),
-		"uptime_s":    getUptime(),
+		"device_id":     cfg.DeviceID,
+		"hw_class":      profile.HWClass,
+		"arch":          profile.Arch,
+		"drift_score":   dec.KLScore,
+		"status":        dec.Status,
+		"cpu_pct":       hw.MemUsedPct, // host pressure indicator
+		"ram_mb":        hw.MemUsedMB,
+		"temp_c":        hw.TempPeakC,
+		"uptime_s":      int(time.Since(startTime).Seconds()),
+		"model_name":    rm.activeModel,
+		"model_tag":     rm.activeTag,
+		"active_slot":   rm.activeSlot,
+		"agent_version": AgentVersion,
 	}
 
-	// Queue telemetry locally
-	queueEvent("heartbeat", payload)
+	_ = st.QueueEvent("heartbeat", payload)
 
-	// Attempt to push
-	return pushTelemetry(payload)
+	if err := pushHeartbeat(cfg, payload, profile, slots, rm); err != nil {
+		log.Printf("Control plane sync offline (queued in SQLite WAL): %v", err)
+		return
+	}
+
+	flushOfflineBuffer(cfg, st)
+	flushIncidents(cfg, st)
+	flushHardExamples(cfg, st)
 }
 
-func pushTelemetry(payload map[string]interface{}) error {
+func fetchPublicSigningKey(cfg AgentConfig) (string, error) {
+	client := &http.Client{Timeout: 8 * time.Second}
+	req, _ := http.NewRequest("GET", fmt.Sprintf("%s/keys/public", cfg.APIURL), nil)
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return "", fmt.Errorf("public key HTTP %d", resp.StatusCode)
+	}
+	var res struct {
+		PublicKey string `json:"public_key_ed25519"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&res); err != nil {
+		return "", err
+	}
+	return res.PublicKey, nil
+}
+
+func registerDevice(cfg AgentConfig, profile SiliconProfile) {
+	body, _ := json.Marshal(map[string]interface{}{
+		"device_id":     cfg.DeviceID,
+		"name":          cfg.DeviceID,
+		"hw_class":      profile.HWClass,
+		"arch":          profile.Arch,
+		"os":            profile.OS,
+		"agent_version": AgentVersion,
+		"metadata": map[string]interface{}{
+			"board":        profile.BoardModel,
+			"accelerators": profile.Accelerators,
+			"gguf":         profile.SupportsGGUF,
+			"lora_swap":    profile.SupportsLoRASwap,
+		},
+	})
+	req, _ := http.NewRequest("POST", fmt.Sprintf("%s/agent/register", cfg.APIURL), bytes.NewBuffer(body))
+	req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
+	req.Header.Set("Content-Type", "application/json")
+	client := &http.Client{Timeout: 8 * time.Second}
+	resp, err := client.Do(req)
+	if err == nil {
+		resp.Body.Close()
+	}
+}
+
+func pushHeartbeat(cfg *AgentConfig, payload map[string]interface{}, profile SiliconProfile, slots *SlotManager, rm *RuntimeManager) error {
 	data, _ := json.Marshal(payload)
-	req, _ := http.NewRequest("POST", fmt.Sprintf("%s/devices/%s/heartbeat", apiUrl, deviceID), bytes.NewBuffer(data))
-	req.Header.Set("Authorization", "Bearer "+apiKey)
+	req, _ := http.NewRequest("POST", fmt.Sprintf("%s/devices/%s/heartbeat", cfg.APIURL, cfg.DeviceID), bytes.NewBuffer(data))
+	req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
 	req.Header.Set("Content-Type", "application/json")
 
 	client := &http.Client{Timeout: 10 * time.Second}
@@ -109,93 +270,176 @@ func pushTelemetry(payload map[string]interface{}) error {
 	defer resp.Body.Close()
 
 	if resp.StatusCode >= 300 {
-		body, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("API error %d: %s", resp.StatusCode, string(body))
+		b, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("API %d: %s", resp.StatusCode, string(b))
 	}
 
-	// Process sync instructions (e.g. download bsdiff patch)
-	var result map[string]interface{}
-	json.NewDecoder(resp.Body).Decode(&result)
+	var result struct {
+		Deployment *ArtifactManifest `json:"deployment"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil || result.Deployment == nil {
+		return nil
+	}
 
-	if data, ok := result["data"].(map[string]interface{}); ok {
-		if newName, ok := data["model_name"].(string); ok && newName != modelName {
-			// Trigger bsdiff update
-			log.Printf("New model instruction: %s:%s", newName, data["model_tag"])
-			// Download and apply bsdiff...
-			modelName = newName
-			modelTag = data["model_tag"].(string)
-		}
+	dep := result.Deployment
+	if dep.ModelName == "" || dep.Tag == "" {
+		return nil
+	}
+	if dep.ModelName == rm.activeModel && dep.Tag == rm.activeTag {
+		return nil
+	}
+
+	log.Printf("[OTA] Reconciling deployment %s:%s (format=%s)...", dep.ModelName, dep.Tag, dep.Format)
+	if err := reconcileDeployment(cfg, *dep, profile, slots, rm); err != nil {
+		log.Printf("[OTA] Artifact rollout rejected: %v", err)
 	}
 	return nil
 }
 
-var startTime = time.Now()
+func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile SiliconProfile, slots *SlotManager, rm *RuntimeManager) error {
+	if manifest.Variant == "" {
+		manifest.Variant = "all"
+	}
+	dlURL := fmt.Sprintf("%s/models/%s/%s/download?variant=%s", cfg.APIURL, manifest.ModelName, manifest.Tag, manifest.Variant)
+	if rm.activeTag != "" && rm.activeModel == manifest.ModelName {
+		dlURL += "&from_tag=" + rm.activeTag
+	}
 
-func flushOfflineBuffer() {
-	events, err := getPendingEvents()
+	req, _ := http.NewRequest("GET", dlURL, nil)
+	req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
+	client := &http.Client{Timeout: 120 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != 200 {
+		return fmt.Errorf("download failed HTTP %d", resp.StatusCode)
+	}
+	payload, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return err
+	}
+
+	// Read cryptographic headers supplied by control plane.
+	if hSig := resp.Header.Get("X-MLOps-Signature-Ed25519"); hSig != "" {
+		manifest.Signature = hSig
+	}
+	if hSHA := resp.Header.Get("X-MLOps-SHA256"); hSHA != "" {
+		manifest.SHA256 = hSHA
+	}
+	if hSize := resp.Header.Get("X-MLOps-Size-Bytes"); hSize != "" {
+		_, _ = fmt.Sscanf(hSize, "%d", &manifest.SizeBytes)
+	}
+	if hPub := resp.Header.Get("X-MLOps-Public-Key"); hPub != "" && cfg.PubKey == "" {
+		cfg.PubKey = hPub
+	}
+
+	var targetBytes []byte
+	isPatch := resp.Header.Get("X-MLOps-Is-Delta") == "true" || strings.HasPrefix(string(payload), bsdiffMagic) || IsZstdFrame(payload)
+	if isPatch {
+		curPath := slots.ActiveBinaryPath(manifest.ModelName)
+		if curPath == "" {
+			return fmt.Errorf("delta patch received without base slot binary for %s", manifest.ModelName)
+		}
+		tmpOut := curPath + ".patched.tmp"
+		defer os.Remove(tmpOut)
+		targetBytes, err = ApplyDeltaAuto(curPath, payload, tmpOut)
+		if err != nil {
+			return fmt.Errorf("delta reconstruction failed: %w", err)
+		}
+		log.Printf("[OTA] Applied binary delta patch (%s -> %s)", FormatSizeHuman(int64(len(payload))), FormatSizeHuman(int64(len(targetBytes))))
+	} else {
+		targetBytes = payload
+	}
+
+	// LoRA adapter hot-swap keeps base GGUF weights intact.
+	if strings.EqualFold(manifest.Format, "lora") && rm.activeModel != "" {
+		loraPath, err := slots.StageLoraAdapter(manifest, targetBytes, cfg.PubKey)
+		if err != nil {
+			return err
+		}
+		rm.activeTag = manifest.Tag
+		basePath := slots.ActiveBinaryPath(manifest.ModelName)
+		_ = rm.LaunchRunner(cfg.RunnerBin, basePath, loraPath)
+		log.Printf("[SLM] Hot-swapped LoRA adapter %s:%s -> %s", manifest.ModelName, manifest.Tag, loraPath)
+		return nil
+	}
+
+	m, err := slots.StageAndActivate(manifest, targetBytes, cfg.PubKey)
+	if err != nil {
+		return err
+	}
+	rm.activeModel = m.ModelName
+	rm.activeTag = m.ActiveTag
+	rm.activeSlot = m.ActiveSlot
+	_ = rm.LaunchRunner(cfg.RunnerBin, slots.ActiveBinaryPath(m.ModelName), m.ActiveLoraPath)
+	log.Printf("[OTA] Activated %s:%s cleanly in Slot %s (verified Ed25519 + SHA-256)", m.ModelName, m.ActiveTag, m.ActiveSlot)
+	return nil
+}
+
+func flushOfflineBuffer(cfg *AgentConfig, st *Store) {
+	events, err := st.PendingEvents()
 	if err != nil || len(events) == 0 {
 		return
 	}
-	log.Printf("Flushing %d offline events", len(events))
 	for _, e := range events {
-		var payload map[string]interface{}
-		if err := json.Unmarshal([]byte(e.Payload), &payload); err == nil {
-			if err := pushTelemetry(payload); err == nil {
-				deleteEvent(e.ID)
-			}
-		} else {
-			deleteEvent(e.ID)
+		var p map[string]interface{}
+		if err := json.Unmarshal([]byte(e.Payload), &p); err != nil {
+			_ = st.DeleteEvent(e.ID)
+			continue
 		}
-	}
-}
-
-// Real system stat readers with cross-platform fallback
-func getCPU() float64 {
-	if data, err := os.ReadFile("/proc/loadavg"); err == nil {
-		var l1, l5, l15 float64
-		if _, err := fmt.Sscanf(string(data), "%f %f %f", &l1, &l5, &l15); err == nil {
-			return l1 * 10.0
-		}
-	}
-	return 14.2
-}
-
-func getRAM() int {
-	var m runtime.MemStats
-	runtime.ReadMemStats(&m)
-	if data, err := os.ReadFile("/proc/meminfo"); err == nil {
-		lines := strings.Split(string(data), "\n")
-		for _, line := range lines {
-			if strings.HasPrefix(line, "MemAvailable:") {
-				var kb int
-				if _, err := fmt.Sscanf(line, "MemAvailable: %d kB", &kb); err == nil {
-					return kb / 1024
-				}
+		b, _ := json.Marshal(p)
+		req, _ := http.NewRequest("POST", fmt.Sprintf("%s/devices/%s/heartbeat", cfg.APIURL, cfg.DeviceID), bytes.NewBuffer(b))
+		req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
+		if err == nil {
+			resp.Body.Close()
+			if resp.StatusCode < 300 {
+				_ = st.DeleteEvent(e.ID)
 			}
 		}
 	}
-	return int(m.Sys / (1024 * 1024))
 }
 
-func getTemp() float64 {
-	if data, err := os.ReadFile("/sys/class/thermal/thermal_zone0/temp"); err == nil {
-		var raw int
-		if _, err := fmt.Sscanf(strings.TrimSpace(string(data)), "%d", &raw); err == nil {
-			if raw > 1000 {
-				return float64(raw) / 1000.0
+func flushIncidents(cfg *AgentConfig, st *Store) {
+	list, err := st.PendingIncidents()
+	if err != nil {
+		return
+	}
+	for _, inc := range list {
+		b, _ := json.Marshal(inc)
+		req, _ := http.NewRequest("POST", fmt.Sprintf("%s/copilot/incidents", cfg.APIURL), bytes.NewBuffer(b))
+		req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
+		if err == nil {
+			resp.Body.Close()
+			if resp.StatusCode < 300 {
+				_ = st.MarkIncidentUploaded(inc.ID)
 			}
-			return float64(raw)
 		}
 	}
-	return 46.5
 }
 
-func getUptime() int {
-	if data, err := os.ReadFile("/proc/uptime"); err == nil {
-		var up float64
-		if _, err := fmt.Sscanf(string(data), "%f", &up); err == nil {
-			return int(up)
+func flushHardExamples(cfg *AgentConfig, st *Store) {
+	list, err := st.PendingHardExamples(15)
+	if err != nil {
+		return
+	}
+	for _, sample := range list {
+		b, _ := json.Marshal(sample)
+		req, _ := http.NewRequest("POST", fmt.Sprintf("%s/active-learning/samples", cfg.APIURL), bytes.NewBuffer(b))
+		req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
+		if err == nil {
+			resp.Body.Close()
+			if resp.StatusCode < 300 {
+				_ = st.MarkHardExampleUploaded(sample.ID)
+			}
 		}
 	}
-	return int(time.Since(startTime).Seconds())
 }

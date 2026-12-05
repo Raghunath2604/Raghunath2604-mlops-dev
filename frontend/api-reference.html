@@ -343,7 +343,7 @@ client = mlops.Client(api_key=<span class="cs">"mlops_live_xxx"</span>)</div>
       <span class="ep-desc">Immutable deployment audit log</span>
     </div>
     <div class="ep-body open">
-      <p class="doc-p">Returns paginated, immutable audit records. Required for FDA 21 CFR Part 11 and ISO 13485 compliance.</p>
+      <p class="doc-p">Returns paginated, immutable audit records with cryptographic digests for change control and incident post-mortems.</p>
       <table class="param-table">
         <thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
         <tbody>
@@ -356,10 +356,10 @@ client = mlops.Client(api_key=<span class="cs">"mlops_live_xxx"</span>)</div>
         </tbody>
       </table>
       <div class="code-wrap">
-        <div class="code-bar"><span class="code-lang">CURL — export CSV for FDA audit</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
-        <div class="code-body">curl "https://api.mlops.dev/v1/audit?device_id=jetson-prod-01&from=2025-01-01&to=2025-07-15&format=csv" \
+        <div class="code-bar"><span class="code-lang">CURL — export CSV audit log</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
+        <div class="code-body">curl "https://api.mlops.dev/v1/audit?device_id=jetson-prod-01&amp;from=2026-01-01&amp;to=2026-12-01&amp;format=csv" \
   -H "Authorization: Bearer $MLOPS_API_KEY" \
-  -o audit-q1q2-2025.csv</div>
+  -o audit-2026.csv</div>
       </div>
     </div>
   </div>

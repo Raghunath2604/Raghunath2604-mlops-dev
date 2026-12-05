@@ -88,15 +88,31 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
           "name": "Starter",
           "price": "0",
           "priceCurrency": "USD",
-          "description": "Free forever for up to 10 devices"
+          "description": "Free forever for up to 10 devices with Apache 2.0 Go agent"
         },
         {
           "@type": "Offer",
-          "name": "Team",
+          "name": "Starter Pro",
+          "price": "49",
+          "priceCurrency": "USD",
+          "billingIncrement": "monthly",
+          "description": "Up to 25 devices with Ed25519 signed delta OTA and <300ms A/B rollback"
+        },
+        {
+          "@type": "Offer",
+          "name": "Growth",
+          "price": "149",
+          "priceCurrency": "USD",
+          "billingIncrement": "monthly",
+          "description": "Up to 100 devices with Multi-Silicon Auto-Compiler, GGUF LoRA hot-swap, and Ops Copilot"
+        },
+        {
+          "@type": "Offer",
+          "name": "Fleet / Enterprise",
           "price": "499",
           "priceCurrency": "USD",
           "billingIncrement": "monthly",
-          "description": "Up to 500 devices with drift detection and canary deployments"
+          "description": "Up to 500 devices or air-gapped on-premise control plane with signed audit logs"
         }
       ]
     }
@@ -157,7 +173,7 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
 
 <!-- STICKY CTA -->
 <div id="sticky-cta">
-  <div class="scta-t"><div class="scta-dot"></div><strong id="scta-n">50+</strong> teams already building on mlops.dev — free for fleets under 10 devices.</div>
+  <div class="scta-t"><div class="scta-dot"></div>Built in Bengaluru for industrial vision &amp; robotics teams — <strong id="scta-n">free for up to 10 edge devices.</strong></div>
   <div class="scta-r">
     <button class="scta-btn" onclick="smoothTo('wl');document.getElementById('sticky-cta').classList.remove('show')">Get early access</button>
     <button class="scta-x" onclick="document.getElementById('sticky-cta').classList.remove('show');localStorage.setItem('scta_d','1')" aria-label="Dismiss">×</button>
@@ -205,18 +221,18 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
       <span id="zulu-clock-home" style="color:#FFFFFF;">00:00:00.000 UTC</span>
     </div>
     <div style="display:inline-flex; align-items:center; gap:6px; background:rgba(198, 244, 50, 0.06); border:1px solid rgba(198, 244, 50, 0.25); border-radius:4px; padding:2px 8px; color:#C6F432;">
-      <span>🛡️ FIPS 140-3 L4 ENCLAVE</span>
-      <span style="opacity:0.75; font-size:0.62rem; margin-left:4px;">SHA256:9b8f...e104</span>
+      <span>🔐 ED25519 SIGNED OTA</span>
+      <span style="opacity:0.75; font-size:0.62rem; margin-left:4px;">SHA-256 VERIFIED</span>
     </div>
     <div style="display:inline-flex; align-items:center; gap:6px; font-size:0.68rem; color:#C6F432;">
       <span style="width:6px; height:6px; border-radius:50%; background:#C6F432; box-shadow:0 0 6px #C6F432;"></span>
-      <span>17 / 17 TWINS ONLINE</span>
+      <span>GO AGENT &lt;8MB · SYSTEMD A/B</span>
     </div>
   </div>
   <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-    <span style="color:#C6F432; font-weight:600;">SUB-10MS AIR-GAP DIODE</span>
+    <span style="color:#C6F432; font-weight:600;">CGROUPS V2 + THERMAL GUARD</span>
     <span style="color:#C6F432;">•</span>
-    <span style="color:#C6F432; font-weight:600;">0.0000% PACKET LOSS</span>
+    <span style="color:#C6F432; font-weight:600;">294MS AUTO-ROLLBACK</span>
     <a href="login.html" style="color:#C6F432; text-decoration:none; font-weight:700;">LAUNCH CONSOLE →</a>
   </div>
 </div>
@@ -278,7 +294,7 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
       </h1>
 
       <p class="hero-sub">
-        <strong>Deploy, monitor, and heal ML models</strong> across Jetson boards, Raspberry Pis, and custom ARM hardware — even when the internet is gone. The MLOps platform built for the real world.
+        <strong>GitOps, signed delta OTA &amp; &lt;300ms self-healing rollback</strong> for industrial machine vision and robotics teams — built in Bengaluru for Jetson Orin/Nano, Raspberry Pi 5 + Hailo-8L, RK3588, and quantized GGUF Small Language Models, even offline.
       </p>
 
       <!-- 1-Line Physical Hardware Provisioning Bar -->
@@ -468,9 +484,9 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
       <div class="spec-num-s">ARM64 / ARMv7 / x86_64</div>
     </div>
     <div class="spec-num rv d2">
-      <div class="spec-num-l">Fleet scale</div>
-      <div class="spec-num-v">10K<span class="unit">+</span></div>
-      <div class="spec-num-s">devices per deployment</div>
+      <div class="spec-num-l">Auto-heal rollback</div>
+      <div class="spec-num-v">&lt;300<span class="unit">ms</span></div>
+      <div class="spec-num-s">atomic A/B slot switch</div>
     </div>
     <div class="spec-num rv d3">
       <div class="spec-num-l">Sync uptime</div>
@@ -508,22 +524,22 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
     <div class="spec-feat rv d4">
       <div class="sf-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M3 22v-6h6"></path><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path></svg></div>
       <div>
-        <div class="sf-title">Hardware-aware routing</div>
-        <div class="sf-desc">Deploy one model version. The agent automatically pulls the TensorRT engine for Orin, or TFLite for Coral.</div>
+        <div class="sf-title">Hardware-aware Vision &amp; GGUF routing</div>
+        <div class="sf-desc">Compile once from ONNX to TensorRT, Hailo HEF, or RKNN — plus hot-swap quantized GGUF SLMs and 15MB LoRA deltas without container bloat.</div>
       </div>
     </div>
     <div class="spec-feat rv d5">
       <div class="sf-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg></div>
       <div>
-        <div class="sf-title">Zero-trust security</div>
-        <div class="sf-desc">Models are fully encrypted at rest and in transit. Only decrypted in memory via hardware-backed TPM.</div>
+        <div class="sf-title">Ed25519 Signed OTA &amp; cgroups v2</div>
+        <div class="sf-desc">Every delta patch is verified via Ed25519 signature + SHA-256 before slot swap, guarded by Linux cgroups v2 RAM and thermal watchdogs.</div>
       </div>
     </div>
     <div class="spec-feat rv d6">
       <div class="sf-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg></div>
       <div>
-        <div class="sf-title">Immutable audit logs</div>
-        <div class="sf-desc">Every rollout, configuration change, and rollback is permanently logged. Essential for FDA SaMD compliance.</div>
+        <div class="sf-title">Ops Copilot &amp; Active Learning</div>
+        <div class="sf-desc">Control-plane 3B Ops Copilot diagnoses drift incidents and curates perceptual-hash hard examples into immutable signed audit trails.</div>
       </div>
     </div>
   </div>
@@ -730,15 +746,15 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
           <!-- Row 6: Zero-Trust Security & SBOM -->
           <tr>
             <td style="padding:1.1rem 1.4rem; font-weight:700; color:#FFFFFF;">
-              Zero-Trust Supply Chain &amp; TPM
-              <div style="font-size:0.72rem; color:#94A3B8; font-weight:400; margin-top:2px;">Hardware encryption, SLSA L3 provenance, and model signing</div>
+              Cryptographic Ed25519 Supply Chain
+              <div style="font-size:0.72rem; color:#94A3B8; font-weight:400; margin-top:2px;">Signed delta patches, SHA-256 verification, and atomic A/B slots</div>
             </td>
             <td style="padding:1.1rem 1.4rem; background:rgba(198, 244, 50, 0.04); color:#C6F432; font-weight:700;">
               <span style="display:inline-flex; align-items:center; gap:6px;">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C6F432" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-                Hardware TPM + Cosign L3
+                Ed25519 + SHA-256 A/B Gate
               </span>
-              <div style="font-size:0.7rem; color:#94A3B8; font-family:'JetBrains Mono',monospace;">FIPS 140-3 Enclave Verified</div>
+              <div style="font-size:0.7rem; color:#94A3B8; font-family:'JetBrains Mono',monospace;">Zero unverified binary loads</div>
             </td>
             <td style="padding:1.1rem 1.4rem; color:#94A3B8;">
               <span style="color:#F59E0B; font-weight:600;">⚠ Basic S3 SSE</span>
@@ -783,8 +799,8 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
       <div class="how-step rv d2">
         <div class="how-step-n">02</div>
         <div class="how-step-t">Install the agent</div>
-        <div class="how-step-d">One-line install on any Linux ARM device. Open-source agent handles everything autonomously.</div>
-        <div class="how-step-code"><span class="cmd">$ </span>curl -fsSL get.mlops.dev | sh</div>
+        <div class="how-step-d">One-line install on any Linux ARM or x86_64 edge board. Statically compiled Apache 2.0 Go daemon with systemd watchdog.</div>
+        <div class="how-step-code"><span class="cmd">$ </span>curl -fsSL https://mlops.dev/install.sh | sudo bash</div>
       </div>
       <div class="how-step rv d3">
         <div class="how-step-n">03</div>
@@ -873,56 +889,71 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
 <div class="pricing-wrap" id="pricing">
   <div class="sec">
     <span class="sec-ey rv">Pricing</span>
-    <h2 class="sec-h rv d1">Start free. Scale when it matters.</h2>
+    <h2 class="sec-h rv d1">Start free. Scale smoothly from prototype to fleet.</h2>
     <div class="plans-grid">
       <div class="plan rv d1">
         <span class="plan-ey">OPEN SOURCE</span>
         <div class="plan-name">Starter</div>
-        <div class="plan-desc">For your first edge deployment. The agent is free, forever.</div>
+        <div class="plan-desc">For evaluating on lab boards and prototypes.</div>
         <div class="plan-price"><sup>$</sup>0</div>
         <div class="plan-per">Free forever · up to 10 devices</div>
         <div class="plan-div"></div>
         <ul class="plan-features">
           <li>Up to 10 edge devices</li>
-          <li>Open-source agent SDK</li>
-          <li>Basic fleet dashboard</li>
+          <li>Apache 2.0 Go agent (&lt;8MB)</li>
+          <li>SQLite WAL offline buffer</li>
+          <li>BSDiff4 binary delta OTA</li>
           <li>7-day telemetry history</li>
-          <li>Community support</li>
         </ul>
         <button class="plan-btn plan-btn-ghost" onclick="location.href='dashboard.html'">Get started free</button>
       </div>
-      <div class="plan featured border-beam rv d2">
-        <span class="plan-ey">MOST POPULAR</span>
-        <div class="plan-name">Team</div>
-        <div class="plan-desc">For production fleets that need real monitoring and deployment controls.</div>
-        <div class="plan-price"><sup>$</sup>499</div>
-        <div class="plan-per">per month · up to 500 devices</div>
+      <div class="plan rv d2">
+        <span class="plan-ey">PILOT TO PRODUCTION</span>
+        <div class="plan-name">Starter Pro</div>
+        <div class="plan-desc">For robotics &amp; vision teams shipping to first paid customer sites.</div>
+        <div class="plan-price"><sup>$</sup>49</div>
+        <div class="plan-per">per mo (₹3,999/mo) · up to 25 devices</div>
         <div class="plan-div"></div>
         <ul class="plan-features">
-          <li>Up to 500 edge devices</li>
-          <li>Canary deployments + health gates</li>
-          <li>Drift detection + alerting</li>
-          <li>90-day telemetry history</li>
-          <li>Slack + PagerDuty integration</li>
-          <li>Email support — 24h SLA</li>
+          <li>Up to 25 edge devices</li>
+          <li>Ed25519 signed delta OTA</li>
+          <li>&lt;300ms atomic A/B slot rollback</li>
+          <li>cgroups v2 &amp; thermal watchdogs</li>
+          <li>Slack + Discord webhook alerts</li>
         </ul>
-        <button class="plan-btn plan-btn-solid shimmer-btn" onclick="location.href='dashboard.html?plan=team'">Start 14-day trial</button>
+        <button class="plan-btn plan-btn-ghost" onclick="location.href='dashboard.html?plan=starter_pro'">Start Starter Pro →</button>
       </div>
-      <div class="plan rv d3">
-        <span class="plan-ey">ENTERPRISE</span>
-        <div class="plan-name">Enterprise</div>
-        <div class="plan-desc">For regulated industries that need to stay on-premise.</div>
-        <div class="plan-price">Custom</div>
-        <div class="plan-per">Unlimited devices · on-premise</div>
+      <div class="plan featured border-beam rv d3">
+        <span class="plan-ey">MOST POPULAR</span>
+        <div class="plan-name">Growth</div>
+        <div class="plan-desc">For production vision fleets &amp; quantized GGUF SLM deployments.</div>
+        <div class="plan-price"><sup>$</sup>149</div>
+        <div class="plan-per">per month · up to 100 devices</div>
         <div class="plan-div"></div>
         <ul class="plan-features">
-          <li>Unlimited devices</li>
-          <li>On-premise control plane</li>
-          <li>FDA SaMD / ISO 42001 compliance</li>
-          <li>SSO + RBAC</li>
-          <li>Dedicated ML infrastructure engineer</li>
+          <li>Up to 100 edge devices</li>
+          <li>Multi-Silicon Auto-Compiler (TRT/HEF/RKNN)</li>
+          <li>GGUF SLM + 15MB LoRA adapter hot-swap</li>
+          <li>3B Control-Plane Ops Copilot</li>
+          <li>Edge Hard-Example Mining loop</li>
         </ul>
-        <button class="plan-btn plan-btn-ghost" onclick="location.href='dashboard.html?plan=enterprise'">Start Enterprise Plan</button>
+        <button class="plan-btn plan-btn-solid shimmer-btn" onclick="location.href='dashboard.html?plan=growth'">Start 14-day trial</button>
+      </div>
+      <div class="plan rv d4">
+        <span class="plan-ey">FLEET &amp; ON-PREM</span>
+        <div class="plan-name">Fleet / Enterprise</div>
+        <div class="plan-desc">Up to 500 devices ($499/mo) or unlimited air-gapped on-premise clusters.</div>
+        <div class="plan-price"><sup>$</sup>499<span style="font-size:1rem">+</span></div>
+        <div class="plan-per">per mo (500 devices) · Custom On-Prem</div>
+        <div class="plan-div"></div>
+        <ul class="plan-features">
+          <li>500+ devices or unlimited on-prem</li>
+          <li>Self-hosted air-gapped control plane</li>
+          <li>Signed immutable audit logs + CSV/JSON</li>
+          <li>SSO + RBAC access controls</li>
+          <li>Usage add-ons: Delta CDN &amp; 1-yr audit retention</li>
+        </ul>
+        <button class="plan-btn plan-btn-ghost" onclick="location.href='dashboard.html?plan=enterprise'">Contact / Deploy Fleet</button>
       </div>
     </div>
   </div>
@@ -933,9 +964,9 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
   <div class="sec">
     <div class="wl-inner">
       <div class="rvl">
-        <span class="sec-ey">Early access</span>
-        <h2 class="sec-h">50 teams are already building on mlops.dev.</h2>
-        <p class="sec-p">We're onboarding design partners — teams deploying their first or fiftieth edge models who will co-build the platform with us. First 100 get lifetime Starter free.</p>
+        <span class="sec-ey">Design partners · Bengaluru &amp; Global</span>
+        <h2 class="sec-h">Built for industrial machine vision &amp; robotics teams.</h2>
+        <p class="sec-p">We're onboarding early design partners deploying computer vision cameras and autonomous robots across factory floors and intermittent cellular links. Tell us about your hardware stack for direct engineering setup.</p>
         <div class="wl-proof">
           <div class="wl-proof-item"><div class="wl-proof-icon"><svg viewBox="0 0 12 12"><path d="M2 6l3 3 5-5"/></svg></div><span>Free forever for fleets under 10 devices</span></div>
           <div class="wl-proof-item"><div class="wl-proof-icon"><svg viewBox="0 0 12 12"><path d="M2 6l3 3 5-5"/></svg></div><span>No credit card required</span></div>
@@ -1026,14 +1057,14 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
     <div class="footer-col">
       <h4>Company &amp; Investors</h4>
       <ul>
-        <li><a onclick="location.href='investors.html'" style="color:#C6F432; font-weight:700;">🟧 YC / Investor Memo</a></li>
-        <li><a onclick="location.href='about.html'">About</a></li>
-        <li><a onclick="location.href='blog.html'">Blog</a></li>
+        <li><a onclick="location.href='investors.html'" style="color:#C6F432; font-weight:700;">📊 Investor Data Room</a></li>
+        <li><a onclick="location.href='about.html'">About · Bengaluru</a></li>
+        <li><a onclick="location.href='blog.html'">Engineering Blog</a></li>
         <li><a onclick="location.href='careers.html'">Careers</a></li>
-        <li><a onclick="smoothTo('wl')">Contact</a></li>
+        <li><a onclick="smoothTo('wl')">Request Design Partner Setup</a></li>
         <li><a href="mailto:hello@mlops.dev">hello@mlops.dev</a></li>
-        <li><a href="tel:+18005556567">+1 (800) 555-MLOPS</a></li>
-        <li><a onclick="location.href='poster.html'">Motion poster</a></li>
+        <li><a href="https://github.com/Raghunath2604/Raghunath2604-mlops-dev/issues" target="_blank" rel="noopener">GitHub Issues &amp; Security</a></li>
+        <li><a href="poster.html">Motion poster</a></li>
       </ul>
     </div>
   </div>
@@ -1391,13 +1422,14 @@ async function submitNudge(){
 async function loadWLCount(){
   try{
     const d=await api('/waitlist/count');
+    const c = (d && d.data && typeof d.data.count === 'number') ? d.data.count : 0;
     const el=$('wl-count');
-    if(el)el.innerHTML='<strong>'+(d.data.count+50)+'</strong> teams already on the waitlist';
+    if(el) el.innerHTML = c > 0 ? '<strong>'+c+'</strong> design partner requests logged' : 'Open for industrial vision &amp; robotics design partners';
     const sc=$('scta-n');
-    if(sc)sc.textContent=(d.data.count+50)+'+';
+    if(sc) sc.textContent = 'free for up to 10 edge devices.';
   }catch{
     const el=$('wl-count');
-    if(el)el.innerHTML='Join <strong>50+</strong> teams on the waitlist';
+    if(el) el.innerHTML='Open for industrial vision &amp; robotics design partners';
   }
 }
 $('wl-form').addEventListener('submit',async function(e){

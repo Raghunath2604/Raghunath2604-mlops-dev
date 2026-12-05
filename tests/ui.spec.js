@@ -69,6 +69,20 @@ test.describe('Landing Page UI', () => {
     expect(tableText).toContain('17+ Heterogeneous Silicon Targets');
     expect(tableText).toContain('294ms Local Rollback');
     expect(tableText).toContain('97.1% Bandwidth Saved');
+    expect(tableText).toContain('Ed25519');
+  });
+
+  test('Homepage displays transparent 4-tier pricing ladder and zero placeholder claims', async ({ page }) => {
+    const content = await page.content();
+    expect(content).not.toContain('555-MLOPS');
+    expect(content).not.toContain('FIPS 140-3');
+    expect(content).not.toContain('mlopsde.me');
+
+    const pricingText = await page.locator('#pricing').innerText();
+    expect(pricingText).toContain('$0');
+    expect(pricingText).toContain('$49');
+    expect(pricingText).toContain('$149');
+    expect(pricingText).toContain('$499');
   });
 });
 
@@ -80,14 +94,14 @@ test.describe('Dashboard UI & Access Control', () => {
     await expect(authStage).toBeVisible();
   });
 
-  test('Authenticated operator loads fleet control plane and silicon metrics', async ({ page }) => {
+  test('Authenticated demo developer sees fleet telemetry without admin clearance leak', async ({ page }) => {
     await page.goto('/login.html');
     await page.evaluate(() => {
       localStorage.setItem('mlops_user', JSON.stringify({
-        name: 'Lead Architect',
-        email: 'demo@nodepilot.dev',
-        role: 'admin',
-        is_admin: true,
+        name: 'Developer Demo',
+        email: 'demo@mlops.dev',
+        role: 'developer',
+        is_admin: false,
         token: 'demo'
       }));
       localStorage.setItem('mlops_token', 'demo');
@@ -100,9 +114,15 @@ test.describe('Dashboard UI & Access Control', () => {
     const bodyBg = await page.evaluate(() => window.getComputedStyle(document.body).backgroundColor);
     expect(bodyBg).toBe('rgb(11, 11, 12)');
 
-    // Verify KPIs
+    // Verify KPIs and absence of Admin panel exposure for demo developer
     const totalDevices = page.locator('#k-total');
     await expect(totalDevices).toBeVisible();
+    await expect(page.locator('#nav-master-admin')).toBeHidden();
+
+    // Navigate to Ops Copilot & Active Learning workspace
+    await page.locator('button.sb-item', { hasText: 'Ops Copilot' }).click();
+    await expect(page.locator('#page-copilot')).toBeVisible();
+    await expect(page.locator('#copilot-answer')).toBeVisible();
   });
 });
 

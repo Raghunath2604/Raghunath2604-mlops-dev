@@ -45,7 +45,12 @@ def phonepe_checkout():
     
     if PHONEPE_MERCHANT_ID == "PGTESTPAYUAT" and os.environ.get("MOCK_PHONEPE_DIRECT"):
         # Mock successful checkout session directly (testing flow)
-        device_limit = 500 if plan == 'team' else (99999 if plan == 'enterprise' else 10)
+        device_limit = {
+            "starter_pro": 25,
+            "growth": 100,
+            "team": 500,
+            "enterprise": 99999,
+        }.get(plan, 10)
         db.execute(
             "UPDATE api_keys SET subscription_tier=?, subscription_status='active', device_limit=? WHERE id=?", 
             (plan, device_limit, user["id"])
@@ -56,8 +61,10 @@ def phonepe_checkout():
     try:
         # Amount in paise (1 INR = 100 paise)
         amounts = {
-            "team": 42000 * 100,      # Approx $499 USD
-            "enterprise": 100000 * 100 # Custom pricing placeholder
+            "starter_pro": 3999 * 100,   # ₹3,999 / $49 USD (up to 25 devices)
+            "growth": 12499 * 100,       # ₹12,499 / $149 USD (up to 100 devices)
+            "team": 42000 * 100,         # Approx $499 USD (up to 500 devices)
+            "enterprise": 100000 * 100   # Enterprise retainer
         }
         amount = amounts.get(plan)
         if not amount:
@@ -77,7 +84,7 @@ def phonepe_checkout():
             "redirectUrl": f"{FRONTEND_URL}/api/index/v1/billing/redirect/phonepe",
             "redirectMode": "POST",
             "callbackUrl": f"{FRONTEND_URL}/api/index/v1/billing/webhook/phonepe",
-            "mobileNumber": "8660735943",
+            "mobileNumber": os.environ.get("PHONEPE_MERCHANT_MOBILE", "9999999999"),
             "paymentInstrument": {
                 "type": "PAY_PAGE"
             }
@@ -148,7 +155,12 @@ def phonepe_webhook():
             if len(parts) >= 2:
                 plan = parts[-1]
                 safe_id = parts[0]
-                device_limit = 500 if plan == 'team' else (99999 if plan == 'enterprise' else 10)
+                device_limit = {
+                    "starter_pro": 25,
+                    "growth": 100,
+                    "team": 500,
+                    "enterprise": 99999,
+                }.get(plan, 10)
                 
                 from index import get_db
                 db = get_db()

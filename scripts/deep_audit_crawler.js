@@ -2,7 +2,7 @@ const { chromium } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
 
-const BASE_URL = 'http://127.0.0.1:8000';
+const BASE_URL = process.env.BASE_URL || 'http://127.0.0.1:8000';
 const FRONTEND_DIR = path.resolve(__dirname, '../frontend');
 
 const pages = fs.readdirSync(FRONTEND_DIR)

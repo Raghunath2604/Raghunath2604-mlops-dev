@@ -166,69 +166,113 @@ body {
 </section>
 
 <!-- PRICING TIERS -->
-<main class="pricing-grid">
-  <!-- Developer Tier -->
-  <div class="wm-glow-card" style="padding:2.2rem 2rem; display:flex; flex-direction:column; background:#0F1420; border:1px solid rgba(255,255,255,0.08); border-radius:16px;">
-    <div class="tier-name">Developer / Sandbox</div>
-    <div style="font-size:0.82rem; color:#94A3B8;">For testing on up to 3 physical edge nodes.</div>
+<main class="pricing-grid" style="max-width:1280px; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); margin-bottom:3rem;">
+  <!-- Starter Tier -->
+  <div class="wm-glow-card" style="padding:2.2rem 1.8rem; display:flex; flex-direction:column; background:#0F1420; border:1px solid rgba(255,255,255,0.08); border-radius:16px;">
+    <div style="font-family:var(--stitch-font-mono, monospace); font-size:0.7rem; color:#C6F432; font-weight:700; margin-bottom:6px;">OPEN SOURCE</div>
+    <div class="tier-name">Starter</div>
+    <div style="font-size:0.82rem; color:#94A3B8;">For lab prototypes &amp; evaluating up to 10 physical boards.</div>
     <div class="tier-price">$0 <span style="font-size:0.95rem; color:#94A3B8; font-weight:400;">/ month</span></div>
     
     <ul class="tier-features">
-      <li>Up to 3 Connected Silicon Nodes</li>
-      <li>Binary Differential Patching (BSDiff)</li>
-      <li>Local KL Divergence Monitoring</li>
+      <li>Up to 10 Connected Silicon Nodes</li>
+      <li>Apache 2.0 Go Daemon (&lt;8MB)</li>
+      <li>SQLite WAL Offline Buffer</li>
+      <li>BSDiff4 Delta OTA + Local KL Drift</li>
       <li>CLI &amp; Python SDK Access</li>
-      <li>Community Support</li>
     </ul>
 
     <a href="login.html" class="cult-btn" style="width:100%; text-decoration:none; margin-top:auto; padding:12px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12); color:#FFFFFF; border-radius:8px; text-align:center; font-weight:600; display:block;">
-      Start Free Developer Plan →
+      Start Free Starter Plan →
     </a>
   </div>
 
-  <!-- Team Tier -->
-  <div class="wm-glow-card border-beam" style="padding:2.2rem 2rem; display:flex; flex-direction:column; position:relative; background:linear-gradient(180deg, #131A2A, #0F1420); border:1px solid rgba(198,244,50,0.4); border-radius:16px; box-shadow:0 24px 60px rgba(0,0,0,0.7), 0 0 30px rgba(198,244,50,0.12);">
+  <!-- Starter Pro Tier -->
+  <div class="wm-glow-card" style="padding:2.2rem 1.8rem; display:flex; flex-direction:column; background:#0F1420; border:1px solid rgba(255,255,255,0.12); border-radius:16px;">
+    <div style="font-family:var(--stitch-font-mono, monospace); font-size:0.7rem; color:#C6F432; font-weight:700; margin-bottom:6px;">PILOT TO PRODUCTION</div>
+    <div class="tier-name">Starter Pro</div>
+    <div style="font-size:0.82rem; color:#94A3B8;">For robotics &amp; machine vision startups moving into paid sites.</div>
+    <div class="tier-price">$49 <span style="font-size:0.85rem; color:#94A3B8; font-weight:400;">/ mo (₹3,999)</span></div>
+    
+    <ul class="tier-features">
+      <li>Up to 25 Connected Silicon Nodes</li>
+      <li>Ed25519 Signed Delta OTA Verification</li>
+      <li>&lt;300ms Atomic A/B Slot Rollback</li>
+      <li>cgroups v2 RAM &amp; Thermal Watchdogs</li>
+      <li>Slack, Discord &amp; Webhook Alerts</li>
+    </ul>
+
+    <a href="dashboard.html?plan=starter_pro" class="cult-btn" style="width:100%; text-decoration:none; margin-top:auto; padding:12px; background:rgba(198,244,50,0.12); border:1px solid rgba(198,244,50,0.35); color:#C6F432; border-radius:8px; text-align:center; font-weight:700; display:block;">
+      Launch Starter Pro →
+    </a>
+  </div>
+
+  <!-- Growth Tier -->
+  <div class="wm-glow-card border-beam" style="padding:2.2rem 1.8rem; display:flex; flex-direction:column; position:relative; background:linear-gradient(180deg, #131A2A, #0F1420); border:1px solid rgba(198,244,50,0.45); border-radius:16px; box-shadow:0 24px 60px rgba(0,0,0,0.7), 0 0 30px rgba(198,244,50,0.12);">
     <div style="position:absolute; top:12px; right:16px; background:rgba(198, 244, 50, 0.15); border:1px solid #C6F432; color:#C6F432; font-size:0.68rem; font-weight:800; padding:3px 10px; border-radius:999px; font-family:var(--stitch-font-mono, monospace);">
       MOST POPULAR
     </div>
-    <div class="tier-name">Production Fleet</div>
-    <div style="font-size:0.82rem; color:#94A3B8;">For growing production computer vision fleets.</div>
+    <div style="font-family:var(--stitch-font-mono, monospace); font-size:0.7rem; color:#C6F432; font-weight:700; margin-bottom:6px;">SCALE FLEET</div>
+    <div class="tier-name">Growth</div>
+    <div style="font-size:0.82rem; color:#94A3B8;">For heterogeneous vision &amp; quantized GGUF SLM fleets.</div>
     <div class="tier-price">$149 <span style="font-size:0.95rem; color:#94A3B8; font-weight:400;">/ month</span></div>
     
     <ul class="tier-features">
-      <li>Up to 50 Connected Silicon Nodes</li>
-      <li>Automated Canary Staged Rollouts</li>
-      <li>Autonomous Circuit Breaker Rollbacks (294ms)</li>
-      <li>Cloud Auto-Compiler (TensorRT / Hailo / RKNN)</li>
-      <li>Incident Webhooks (Slack / PagerDuty)</li>
-      <li>Priority Email &amp; Discord SLA</li>
+      <li>Up to 100 Connected Silicon Nodes</li>
+      <li>Auto-Compiler (TensorRT / Hailo HEF / RKNN)</li>
+      <li>GGUF SLM + 15MB LoRA Hot-Swap</li>
+      <li>3B Control-Plane Ops Copilot</li>
+      <li>Edge Hard-Example Mining Loop</li>
+      <li>90-Day Telemetry &amp; Audit Retention</li>
     </ul>
 
-    <a href="login.html" class="shimmer-btn" style="background:#C6F432; border:none; color:#08090C; width:100%; text-align:center; margin-top:auto; padding:12px; font-weight:700; text-decoration:none; display:block; border-radius:8px; box-shadow:0 4px 16px rgba(198,244,50,0.3);">
-      <span>Launch Fleet Plan →</span>
+    <a href="dashboard.html?plan=growth" class="shimmer-btn" style="background:#C6F432; border:none; color:#08090C; width:100%; text-align:center; margin-top:auto; padding:12px; font-weight:700; text-decoration:none; display:block; border-radius:8px; box-shadow:0 4px 16px rgba(198,244,50,0.3);">
+      <span>Launch Growth Plan →</span>
     </a>
   </div>
 
-  <!-- Enterprise Tier -->
-  <div class="wm-glow-card" style="padding:2.2rem 2rem; display:flex; flex-direction:column; background:#0F1420; border:1px solid rgba(255,255,255,0.08); border-radius:16px;">
-    <div class="tier-name">Air-Gapped Enterprise</div>
-    <div style="font-size:0.82rem; color:#94A3B8;">For regulated aerospace, defense, and medical devices.</div>
-    <div class="tier-price">Custom <span style="font-size:0.95rem; color:#94A3B8; font-weight:400;">SLA</span></div>
+  <!-- Fleet / Enterprise Tier -->
+  <div class="wm-glow-card" style="padding:2.2rem 1.8rem; display:flex; flex-direction:column; background:#0F1420; border:1px solid rgba(255,255,255,0.08); border-radius:16px;">
+    <div style="font-family:var(--stitch-font-mono, monospace); font-size:0.7rem; color:#C6F432; font-weight:700; margin-bottom:6px;">FLEET &amp; ON-PREM</div>
+    <div class="tier-name">Fleet / Enterprise</div>
+    <div style="font-size:0.82rem; color:#94A3B8;">500 devices ($499/mo) or unlimited air-gapped self-hosted control plane.</div>
+    <div class="tier-price">$499<span style="font-size:1rem;">+</span> <span style="font-size:0.88rem; color:#94A3B8; font-weight:400;">/ mo or Custom</span></div>
     
     <ul class="tier-features">
-      <li>Unlimited Nodes &amp; Fleets</li>
-      <li>Air-Gapped On-Premises Control Plane</li>
-      <li>SLSA Level 3 SBOM &amp; Cosign Attestation</li>
-      <li>FDA SaMD &amp; EU AI Act Compliance Logs</li>
-      <li>Multi-Region Geofencing Enclaves</li>
-      <li>24/7 Dedicated Support &amp; 99.99% SLA</li>
+      <li>500 Nodes ($499/mo) or Unlimited On-Prem</li>
+      <li>Air-Gapped Docker / Binary Control Plane</li>
+      <li>Signed Immutable Audit Logs (CSV/JSON)</li>
+      <li>CycloneDX SBOM &amp; Ed25519 Provenance</li>
+      <li>SSO / SAML 2.0 + Fine-Grained RBAC</li>
+      <li>Direct Founder &amp; Hardware Support</li>
     </ul>
 
-    <a href="mailto:hello@mlops.dev" class="cult-btn" style="width:100%; text-decoration:none; margin-top:auto; padding:12px;">
-      Contact Enterprise Sales →
+    <a href="mailto:hello@mlops.dev?subject=MLOps.dev%20Fleet%20or%20On-Prem%20Plan" class="cult-btn" style="width:100%; text-decoration:none; margin-top:auto; padding:12px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12); color:#FFFFFF; border-radius:8px; text-align:center; font-weight:600; display:block;">
+      Contact Engineering →
     </a>
   </div>
 </main>
+
+<!-- USAGE-BASED ADD-ONS -->
+<section style="max-width:1100px; margin:0 auto 7rem; padding:0 1.5rem;">
+  <div style="background:#0F1420; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:1.8rem 2rem; display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:1.5rem;">
+    <div>
+      <div style="font-family:var(--stitch-font-mono, monospace); font-size:0.72rem; color:#C6F432; font-weight:700; margin-bottom:4px;">ADD-ON: DELTA PATCH CDN</div>
+      <div style="font-weight:700; color:#FFFFFF; margin-bottom:4px;">$0.08 / GB Delta Egress</div>
+      <div style="font-size:0.82rem; color:#94A3B8;">Edge-cached bsdiff4 &amp; LoRA distribution for cellular/4G fleets over included quotas.</div>
+    </div>
+    <div>
+      <div style="font-family:var(--stitch-font-mono, monospace); font-size:0.72rem; color:#C6F432; font-weight:700; margin-bottom:4px;">ADD-ON: AUDIT RETENTION</div>
+      <div style="font-weight:700; color:#FFFFFF; margin-bottom:4px;">$39 / mo for 1-Year Archive</div>
+      <div style="font-size:0.82rem; color:#94A3B8;">Extended cold retention of Ed25519 signed deployment records &amp; active learning hard examples.</div>
+    </div>
+    <div>
+      <div style="font-family:var(--stitch-font-mono, monospace); font-size:0.72rem; color:#C6F432; font-weight:700; margin-bottom:4px;">ADDITIONAL FLEET NODES</div>
+      <div style="font-weight:700; color:#FFFFFF; margin-bottom:4px;">$1.50 / device / mo</div>
+      <div style="font-size:0.82rem; color:#94A3B8;">Scale beyond tier limits anytime without jumping to a custom contract.</div>
+    </div>
+  </div>
+</section>
 
 <!-- FLOATING MANUS.IM COMMAND DOCK -->
 <div class="manus-dock">

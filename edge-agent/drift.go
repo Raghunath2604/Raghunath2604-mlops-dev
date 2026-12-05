@@ -1,23 +1,24 @@
 package main
 
 import (
+	"fmt"
 	"math"
+	"sort"
+	"sync"
 )
 
-// KL Divergence without floating point math using a log table
-// This matches the PDF specification for constrained ARM devices
+// Fixed-point KL divergence using a precomputed scaled integer lookup table
+// so drift monitoring uses negligible CPU across ARM Cortex-A / Jetson devices.
 
 const numBuckets = 256
 
-// precomputed log table scaled by 1000
 var logTable [10000]int32
 
 func init() {
-	// Initialize the lookup table once at startup
 	for i := 1; i < 10000; i++ {
 		logTable[i] = int32(math.Log(float64(i)) * 1000.0)
 	}
-	logTable[0] = logTable[1] // Avoid -Inf for 0
+	logTable[0] = logTable[1]
 }
 
 func getLog(val int32) int32 {
@@ -30,15 +31,12 @@ func getLog(val int32) int32 {
 	return logTable[val]
 }
 
-// ComputeKL calculates KL(P || Q) using int32
-// P and Q are histograms (counts), assumed to be already normalized to sum to 10000
+// ComputeKL calculates fixed-point KL(P || Q) where P and Q are 256-bucket histograms summing to 10000.
 func ComputeKL(p, q []int32) float64 {
 	if len(p) != len(q) || len(p) != numBuckets {
 		return 0.0
 	}
-
-	var klSum int32 = 0
-
+	var klSum int32
 	for i := 0; i < numBuckets; i++ {
 		pi := p[i]
 		qi := q[i]
@@ -46,42 +44,217 @@ func ComputeKL(p, q []int32) float64 {
 			continue
 		}
 		if qi == 0 {
-			qi = 1 // epsilon
+			qi = 1 // Laplace smoothing epsilon
 		}
-
-		// KL = P * log(P/Q) = P * (log(P) - log(Q))
-		logP := getLog(pi)
-		logQ := getLog(qi)
-
-		diff := logP - logQ
-		klSum += (pi * diff)
+		klSum += pi * (getLog(pi) - getLog(qi))
 	}
-
-	// Unscale: we multiplied P by 10000 and log by 1000
 	return float64(klSum) / 10000000.0
 }
 
-// BaselineDistribution generates a calibrated Gaussian distribution normalized to sum to 10000 across 256 buckets
+// BaselineDistribution generates a default Gaussian baseline across 256 buckets summing to 10000.
 func BaselineDistribution() []int32 {
 	dist := make([]int32, numBuckets)
+	dist[127] = 2500
 	dist[128] = 5000
 	dist[129] = 2500
-	dist[127] = 2500
 	return dist
 }
 
-// SampleCurrentDistribution generates an operational inference histogram
-func SampleCurrentDistribution(driftSurge bool) []int32 {
-	dist := make([]int32, numBuckets)
-	if !driftSurge {
-		dist[128] = 4900
-		dist[129] = 2550
-		dist[127] = 2550
-	} else {
-		// Distribution shift indicative of camera lighting or sensor domain shift
-		dist[135] = 4500
-		dist[136] = 3000
-		dist[134] = 2500
+// DriftConfig holds circuit-breaker health gates evaluated locally in <1ms.
+type DriftConfig struct {
+	WindowSize     int
+	KLWarn         float64
+	KLAlert        float64
+	MinConfidence  float64
+	MaxP95LatMs    float64
+	MaxConsecCrash int
+}
+
+// DefaultDriftConfig returns deterministic thresholds for edge vision and SLM workloads.
+func DefaultDriftConfig() DriftConfig {
+	return DriftConfig{
+		WindowSize:     200,
+		KLWarn:         0.40,
+		KLAlert:        0.70,
+		MinConfidence:  0.45,
+		MaxP95LatMs:    150.0,
+		MaxConsecCrash: 3,
 	}
-	return dist
+}
+
+// HealthDecision describes the circuit breaker verdict from live telemetry.
+type HealthDecision struct {
+	Status         string  `json:"status"` // online | warning | drift
+	ShouldRollback bool    `json:"should_rollback"`
+	Reason         string  `json:"reason,omitempty"`
+	KLScore        float64 `json:"kl_score"`
+	AvgConfidence  float64 `json:"avg_confidence"`
+	P95LatencyMs   float64 `json:"p95_latency_ms"`
+	SamplesInWin   int     `json:"samples_in_window"`
+	CrashStreak    int     `json:"crash_streak"`
+}
+
+// DriftWatchdog tracks real inference outputs inside a bounded sliding window.
+type DriftWatchdog struct {
+	mu           sync.Mutex
+	cfg          DriftConfig
+	baseline     []int32
+	buckets      []int
+	confidences  []float64
+	latencies    []float64
+	crashStreak  int
+	totalSamples int64
+}
+
+// NewDriftWatchdog constructs a sliding-window drift and latency circuit breaker.
+func NewDriftWatchdog(cfg DriftConfig, baseline []int32) *DriftWatchdog {
+	if cfg.WindowSize <= 0 {
+		cfg.WindowSize = 200
+	}
+	if len(baseline) != numBuckets {
+		baseline = BaselineDistribution()
+	}
+	return &DriftWatchdog{
+		cfg:      cfg,
+		baseline: baseline,
+	}
+}
+
+// Observe records an inference output sample into the sliding window.
+func (w *DriftWatchdog) Observe(bucket int, confidence, latencyMs float64) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+
+	if bucket < 0 {
+		bucket = 0
+	} else if bucket >= numBuckets {
+		bucket = numBuckets - 1
+	}
+
+	w.buckets = append(w.buckets, bucket)
+	w.confidences = append(w.confidences, confidence)
+	w.latencies = append(w.latencies, latencyMs)
+	w.totalSamples++
+	w.crashStreak = 0
+
+	if len(w.buckets) > w.cfg.WindowSize {
+		w.buckets = w.buckets[len(w.buckets)-w.cfg.WindowSize:]
+		w.confidences = w.confidences[len(w.confidences)-w.cfg.WindowSize:]
+		w.latencies = w.latencies[len(w.latencies)-w.cfg.WindowSize:]
+	}
+}
+
+// RecordCrash increments the runner crash streak when the inference child exits unexpectedly.
+func (w *DriftWatchdog) RecordCrash() int {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.crashStreak++
+	return w.crashStreak
+}
+
+// ResetWindow clears the sliding window after an atomic rollback to Slot A.
+func (w *DriftWatchdog) ResetWindow() {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.buckets = nil
+	w.confidences = nil
+	w.latencies = nil
+	w.crashStreak = 0
+}
+
+// Evaluate checks KL divergence, mean confidence, P95 latency, crash streak, and host thermals/OOM.
+func (w *DriftWatchdog) Evaluate(hw HardwareHealthSnapshot) HealthDecision {
+	w.mu.Lock()
+	n := len(w.buckets)
+	bucketsCopy := make([]int, n)
+	copy(bucketsCopy, w.buckets)
+	confsCopy := make([]float64, n)
+	copy(confsCopy, w.confidences)
+	latsCopy := make([]float64, n)
+	copy(latsCopy, w.latencies)
+	crashes := w.crashStreak
+	w.mu.Unlock()
+
+	dec := HealthDecision{
+		Status:       "online",
+		SamplesInWin: n,
+		CrashStreak:  crashes,
+		AvgConfidence: 0.95,
+	}
+
+	if crashes >= w.cfg.MaxConsecCrash {
+		dec.Status = "drift"
+		dec.ShouldRollback = true
+		dec.Reason = fmt.Sprintf("runtime_crash_streak_%d", crashes)
+		return dec
+	}
+
+	if hw.ThermalCritical || hw.OOMRisk {
+		dec.Status = "drift"
+		dec.ShouldRollback = true
+		dec.Reason = hw.Reason
+		return dec
+	}
+
+	if n == 0 {
+		if hw.ThermalWarning {
+			dec.Status = "warning"
+			dec.Reason = fmt.Sprintf("thermal_warning_%.1fC", hw.TempPeakC)
+		}
+		return dec
+	}
+
+	// Build normalized current histogram summing to 10000.
+	curr := make([]int32, numBuckets)
+	scale := int32(10000 / n)
+	rem := 10000 - (int(scale) * n)
+	var confSum float64
+	for i := 0; i < n; i++ {
+		curr[bucketsCopy[i]] += scale
+		if i < rem {
+			curr[bucketsCopy[i]]++
+		}
+		confSum += confsCopy[i]
+	}
+
+	dec.KLScore = math.Round(ComputeKL(w.baseline, curr)*10000) / 10000
+	dec.AvgConfidence = math.Round((confSum/float64(n))*10000) / 10000
+
+	sort.Float64s(latsCopy)
+	p95Idx := int(math.Ceil(0.95*float64(n))) - 1
+	if p95Idx < 0 {
+		p95Idx = 0
+	}
+	if p95Idx >= n {
+		p95Idx = n - 1
+	}
+	dec.P95LatencyMs = math.Round(latsCopy[p95Idx]*100) / 100
+
+	if dec.KLScore >= w.cfg.KLAlert {
+		dec.Status = "drift"
+		dec.ShouldRollback = true
+		dec.Reason = fmt.Sprintf("kl_divergence_breach_%.3f>=%.2f", dec.KLScore, w.cfg.KLAlert)
+		return dec
+	}
+	if n >= 5 && dec.AvgConfidence < w.cfg.MinConfidence {
+		dec.Status = "drift"
+		dec.ShouldRollback = true
+		dec.Reason = fmt.Sprintf("confidence_drop_%.3f<%.2f", dec.AvgConfidence, w.cfg.MinConfidence)
+		return dec
+	}
+	if w.cfg.MaxP95LatMs > 0 && dec.P95LatencyMs > w.cfg.MaxP95LatMs {
+		dec.Status = "drift"
+		dec.ShouldRollback = true
+		dec.Reason = fmt.Sprintf("p95_latency_breach_%.1fms>%.1fms", dec.P95LatencyMs, w.cfg.MaxP95LatMs)
+		return dec
+	}
+	if dec.KLScore >= w.cfg.KLWarn || hw.ThermalWarning {
+		dec.Status = "warning"
+		if dec.KLScore >= w.cfg.KLWarn {
+			dec.Reason = fmt.Sprintf("kl_warning_%.3f", dec.KLScore)
+		} else {
+			dec.Reason = fmt.Sprintf("thermal_warning_%.1fC", hw.TempPeakC)
+		}
+	}
+	return dec
 }

@@ -1,0 +1,204 @@
+"""Comprehensive integration tests for Modules 2, 3, 4 & 5:
+- Ed25519 artifact signing & verification
+- Cross-language BSDIFF40 binary delta generation
+- Multi-silicon + GGUF/LoRA compiler endpoints
+- Read-only SQL Ops Copilot & automated rollback post-mortem synthesis
+- Closed-loop Active Learning hard-example pHash deduplication & export
+- RBAC clearance isolation (demo developer vs master admin)
+"""
+
+import hashlib
+import io
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SERVER_DIR = REPO_ROOT / "sdk" / "server"
+if str(SERVER_DIR) not in sys.path:
+    sys.path.insert(0, str(SERVER_DIR))
+
+from ota_crypto import (
+    BSDIFF_MAGIC,
+    generate_bsdiff4_patch,
+    load_or_create_signing_key,
+    sign_artifact,
+    verify_artifact_signature,
+)
+from copilot import execute_readonly_sql
+import api as server_api
+
+
+@pytest.fixture
+def flask_client():
+    server_api.app.config["TESTING"] = True
+    with server_api.app.test_client() as client:
+        yield client
+
+
+def test_ed25519_sign_and_tamper_detection():
+    payload = b"INT8_TENSORRT_ENGINE_BLOB_V3"
+    sha = hashlib.sha256(payload).hexdigest()
+    sig_b64, pub_b64 = sign_artifact("defect-detector", "v3.0", "jetson_orin", sha, len(payload))
+    assert verify_artifact_signature(pub_b64, "defect-detector", "v3.0", "jetson_orin", sha, len(payload), sig_b64)
+    # Tampering tag or sha must invalidate verification
+    assert not verify_artifact_signature(pub_b64, "defect-detector", "v3.1", "jetson_orin", sha, len(payload), sig_b64)
+    bad_sha = hashlib.sha256(b"tampered").hexdigest()
+    assert not verify_artifact_signature(pub_b64, "defect-detector", "v3.0", "jetson_orin", bad_sha, len(payload), sig_b64)
+
+
+def test_bsdiff4_patch_generation_and_header():
+    old_data = b"GGUF_BASE_" + b"\x01\x02\x03\x04" * 200
+    new_data = b"GGUF_BASE_" + b"\x01\x02\xaa\x04" * 200 + b"_LORA"
+    patch = generate_bsdiff4_patch(old_data, new_data)
+    assert patch[:8] == BSDIFF_MAGIC
+    assert len(patch) < len(new_data)
+
+
+def test_signed_model_push_delta_and_download_headers(flask_client):
+    headers = {"Authorization": "Bearer admin"}
+    base_bytes = b"ONNX_WEIGHTS_" + b"\x11\x22\x33\x44" * 120
+    r1 = flask_client.post(
+        "/v1/models",
+        headers=headers,
+        data={
+            "name": "test-delta-vision",
+            "tag": "v1.0",
+            "format": "onnx",
+            "variant": "jetson_orin",
+            "model": (io.BytesIO(base_bytes), "vision_v1.onnx"),
+        },
+        content_type="multipart/form-data",
+    )
+    assert r1.status_code == 201, r1.get_json()
+    m1 = r1.get_json()["data"]
+    assert m1["metadata"]["signature_ed25519"]
+    assert m1["metadata"]["public_key_ed25519"]
+
+    v2_bytes = b"ONNX_WEIGHTS_" + b"\x11\x22\x55\x44" * 120 + b"_HEAD"
+    r2 = flask_client.post(
+        "/v1/models",
+        headers=headers,
+        data={
+            "name": "test-delta-vision",
+            "tag": "v2.0",
+            "format": "onnx",
+            "variant": "jetson_orin",
+            "model": (io.BytesIO(v2_bytes), "vision_v2.onnx"),
+        },
+        content_type="multipart/form-data",
+    )
+    assert r2.status_code == 201, r2.get_json()
+    m2 = r2.get_json()["data"]
+    assert m2["metadata"].get("patch_from_tag") == "v1.0"
+
+    dl = flask_client.get(
+        "/v1/models/test-delta-vision/v2.0/download?variant=jetson_orin&from_tag=v1.0",
+        headers=headers,
+    )
+    assert dl.status_code == 200
+    assert dl.headers.get("X-MLOps-Is-Delta") == "true"
+    assert dl.headers.get("X-MLOps-Signature-Ed25519") == m2["metadata"]["signature_ed25519"]
+    assert dl.data[:8] == BSDIFF_MAGIC
+
+    pub_res = flask_client.get("/v1/keys/public")
+    assert pub_res.status_code == 200
+    _, expected_pub = load_or_create_signing_key()
+    assert pub_res.get_json()["public_key_ed25519"] == expected_pub
+
+
+def test_compiler_accepts_gguf_and_vision_targets(flask_client):
+    r = flask_client.post(
+        "/v1/compiler/compile",
+        json={"model_name": "qwen-ops", "precision": "fp16", "filename": "qwen2.5-3b.gguf", "file_size": 50_000_000},
+    )
+    assert r.status_code == 200
+    targets = r.get_json()["data"]["targets"]
+    names = " ".join(t["target"] + " " + t["silicon"] for t in targets)
+    assert "TensorRT" in names
+    assert "Hailo" in names
+    assert "RKNN" in names
+    assert "llama.cpp" in names
+
+
+def test_copilot_postmortem_active_learning_and_readonly_guard(flask_client):
+    headers = {"Authorization": "Bearer admin"}
+
+    # 1. Queue deduplicated hard example
+    ph = "deadbeef01020304"
+    he1 = flask_client.post(
+        "/v1/active-learning/samples",
+        headers=headers,
+        json={
+            "device_id": "jetson-line-04",
+            "model_name": "pcb-inspect",
+            "model_tag": "v2.0",
+            "phash": ph,
+            "kl_score": 0.81,
+            "confidence": 0.29,
+            "metadata": {"camera": "line4-top"},
+        },
+    )
+    assert he1.status_code == 201
+    he_dup = flask_client.post(
+        "/v1/active-learning/samples",
+        headers=headers,
+        json={"device_id": "jetson-line-04", "phash": ph, "kl_score": 0.81, "confidence": 0.29},
+    )
+    assert he_dup.status_code == 200 and he_dup.get_json()["deduplicated"] is True
+
+    # 2. Record edge rollback incident -> generates plain-English postmortem
+    inc = flask_client.post(
+        "/v1/copilot/incidents",
+        headers=headers,
+        json={
+            "device_id": "jetson-line-04",
+            "model_name": "pcb-inspect",
+            "from_tag": "v2.0",
+            "to_tag": "v1.0",
+            "trigger_reason": "kl_divergence_breach",
+            "rollback_ms": 14.5,
+            "kl_score": 0.81,
+            "temp_peak_c": 79.0,
+            "mem_used_pct": 89.5,
+        },
+    )
+    assert inc.status_code == 201
+    pm = inc.get_json()["incident"]["postmortem_md"]
+    assert "14.5 ms" in pm and "jetson-line-04" in pm
+
+    # 3. Query Ops Copilot via natural language
+    qres = flask_client.post(
+        "/v1/copilot/query",
+        headers=headers,
+        json={"question": "Summarize recent rollback incidents and hard examples"},
+    )
+    assert qres.status_code == 200
+    body = qres.get_json()
+    assert "jetson-line-04" in body["answer"]
+
+    # 4. Export dataset manifest
+    exp = flask_client.get("/v1/active-learning/export", headers=headers)
+    assert exp.status_code == 200
+    assert exp.get_json()["total_samples"] >= 1
+
+    # 5. Read-only SQL guard rejects mutations
+    with server_api.app.app_context():
+        db = server_api.get_db()
+        with pytest.raises(ValueError):
+            execute_readonly_sql(db, "DELETE FROM devices")
+
+
+def test_rbac_admin_clearance_isolation(flask_client):
+    r_demo = flask_client.post("/auth/login", json={"email": "demo@mlops.dev", "password": "demo"})
+    assert r_demo.status_code == 200
+    assert r_demo.get_json()["user"]["role"] == "developer"
+    assert r_demo.get_json()["user"]["is_admin"] is False
+
+    r_demo_admin = flask_client.get("/v1/admin/overview", headers={"Authorization": "Bearer demo"})
+    assert r_demo_admin.status_code == 403
+
+    r_admin = flask_client.get("/v1/admin/overview", headers={"Authorization": "Bearer admin"})
+    assert r_admin.status_code == 200

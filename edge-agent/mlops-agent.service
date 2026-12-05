@@ -1,0 +1,24 @@
+[Unit]
+Description=MLOps.dev Edge AI Runtime & Self-Healing Daemon
+Documentation=https://mlops.dev/docs.html
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+User=root
+WorkingDirectory=/var/lib/mlops
+EnvironmentFile=-/etc/mlops/agent.env
+ExecStart=/usr/local/bin/mlops-agent
+Restart=always
+RestartSec=3
+WatchdogSec=15s
+NotifyAccess=main
+MemoryMax=512M
+CPUQuota=80%
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=mlops-agent
+
+[Install]
+WantedBy=multi-user.target

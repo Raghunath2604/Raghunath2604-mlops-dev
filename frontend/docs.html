@@ -220,7 +220,7 @@ print(<span class="cs">f"Deployment Status: {dep.status}"</span>)</div>
       <div class="code-wrap">
         <div class="code-bar"><span class="code-lang">BASH</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
         <div class="code-body"><span class="cm"># One-line install</span>
-curl -fsSL get.mlops.dev | sh
+curl -fsSL https://mlops.dev/install.sh | sudo bash
 
 <span class="cm"># Verify installation</span>
 mlops --version
@@ -492,14 +492,14 @@ logging:
     <!-- COMPLIANCE -->
     <div class="doc-section" id="compliance">
       <h2 class="doc-h2">Compliance &amp; audit logs</h2>
-      <p class="doc-p">Every deployment event, drift alert, and rollback is recorded in an immutable audit log. Required for <strong>FDA SaMD (21 CFR Part 11)</strong>, <strong>ISO 13485</strong>, and <strong>CE MDR Article 10</strong>.</p>
+      <p class="doc-p">Every deployment event, drift alert, Ed25519 verification, and rollback is recorded in an immutable, exportable audit log (CSV &amp; JSON) for engineering post-mortems and internal quality traceability.</p>
       <div class="code-wrap">
         <div class="code-bar"><span class="code-lang">BASH — Export audit log</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
         <div class="code-body"><span class="cm"># Export audit log for a device (JSON or CSV)</span>
-mlops audit export   --device jetson-prod-01   --from 2025-01-01   --to 2025-07-15   --format csv   --output audit-q1q2.csv</div>
+mlops audit export --device jetson-prod-01 --from 2026-01-01 --to 2026-12-01 --format csv --output audit-2026.csv</div>
       </div>
 
-      <p class="doc-p">Enterprise customers receive IQ/OQ/PQ documentation templates and a dedicated ML infrastructure engineer for FDA/CE submission support. Email <a href="mailto:hello@mlops.dev">hello@mlops.dev</a>.</p>
+      <p class="doc-p">On-premise / air-gapped Enterprise deployments keep all telemetry inside your private factory network or VPC. Email <a href="mailto:hello@mlops.dev">hello@mlops.dev</a> to discuss your deployment architecture.</p>
     </div>
 
     <!-- API -->

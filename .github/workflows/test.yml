@@ -7,6 +7,30 @@ on:
     branches: [ "main", "master" ]
 
 jobs:
+  go-agent:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Go 1.25+
+      uses: actions/setup-go@v5
+      with:
+        go-version: '1.25'
+
+    - name: Install UPX compression toolchain
+      run: sudo apt-get update && sudo apt-get install -y upx-ucl
+
+    - name: Run Go Edge Agent Tests & Verify Static ARM64 Binary (<8MB)
+      working-directory: edge-agent
+      run: |
+        go vet ./...
+        go test -v -race ./...
+        CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o dist/mlops-agent-linux-arm64 .
+        upx --best --lzma dist/mlops-agent-linux-arm64
+        SIZE=$(stat -c%s dist/mlops-agent-linux-arm64)
+        echo "Compressed arm64 size: $SIZE bytes"
+        test "$SIZE" -lt 8388608
+
   test:
     runs-on: ubuntu-latest
 

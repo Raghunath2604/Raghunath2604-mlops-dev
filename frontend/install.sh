@@ -1,16 +1,16 @@
 #!/bin/sh
 set -e
 
-# ==========================================
-# MLOps.dev - Edge Agent Installer
-# Version: 2.0.0
-# ==========================================
+# ==========================================================
+# MLOps.dev — Production Go Edge Agent Installer (Apache 2.0)
+# Single <8MB Static Binary · systemd Watchdog · A/B Slots
+# ==========================================================
 
 echo "=================================================="
-echo "  🚀 Starting MLOps.dev Agent Installation"
+echo "  MLOps.dev Go Edge Daemon Installer v0.7.0"
 echo "=================================================="
 
-# Parse flags if passed (e.g. -t, --token, --key)
+MLOPS_RUNTIME=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --token|-t|--key|-k)
@@ -21,6 +21,10 @@ while [ $# -gt 0 ]; do
             MLOPS_API_URL="$2"
             shift 2
             ;;
+        --runtime|-r)
+            MLOPS_RUNTIME="$2"
+            shift 2
+            ;;
         *)
             shift
             ;;
@@ -28,158 +32,111 @@ while [ $# -gt 0 ]; do
 done
 
 if [ -z "$MLOPS_API_KEY" ]; then
-    echo "ℹ️  No MLOPS_API_KEY provided. Defaulting to 'demo' for immediate evaluation."
+    echo "INFO: No MLOPS_API_KEY provided. Using 'demo' evaluation key."
     MLOPS_API_KEY="demo"
 fi
 
 if [ "$(id -u)" -ne 0 ]; then
-    echo "❌ Error: This script must be run as root (or with sudo) to configure systemd."
-    echo "Usage: curl -fsSL https://get.mlops.dev | sudo MLOPS_API_KEY=your_key sh"
+    echo "ERROR: Root privileges are required to configure systemd and cgroups v2."
+    echo "Usage: curl -fsSL https://mlops.dev/install.sh | sudo bash -s -- --token YOUR_KEY"
     exit 1
 fi
 
 API_URL="${MLOPS_API_URL:-https://mlops.dev/v1}"
 ARCH=$(uname -m)
-HOSTNAME=$(hostname)
+case "$ARCH" in
+    aarch64|arm64)
+        GOARCH="arm64"
+        ;;
+    x86_64|amd64)
+        GOARCH="amd64"
+        ;;
+    *)
+        echo "ERROR: Unsupported architecture '$ARCH'. Supported: arm64 (aarch64), amd64 (x86_64)."
+        exit 1
+        ;;
+esac
 
-echo "🔍 Detected architecture: $ARCH"
-echo "📦 Setting up installation directories..."
+echo "Detected architecture: $ARCH ($GOARCH)"
+mkdir -p /etc/mlops /var/lib/mlops/models
 
-INSTALL_DIR="/opt/mlops-agent"
-mkdir -p "$INSTALL_DIR"
+BIN_PATH="/usr/local/bin/mlops-agent"
+REPO_URL="https://github.com/Raghunath2604/Raghunath2604-mlops-dev"
+RELEASE_BIN_URL="$REPO_URL/releases/latest/download/mlops-agent-linux-$GOARCH"
+TMP_BIN="/tmp/mlops-agent.dl"
 
-echo "⬇️  Downloading agent..."
-# In a real scenario, this downloads the Go binary based on $ARCH.
-# Here, we write a lightweight Python polling agent for demonstration.
-cat << 'EOF' > "$INSTALL_DIR/agent.py"
-import os
-import time
-import json
-import urllib.request
-import urllib.error
-import socket
-import platform
+DOWNLOADED=0
+if command -v curl >/dev/null 2>&1; then
+    if curl -fsSL --connect-timeout 10 "$RELEASE_BIN_URL" -o "$TMP_BIN" 2>/dev/null; then
+        chmod +x "$TMP_BIN"
+        mv "$TMP_BIN" "$BIN_PATH"
+        DOWNLOADED=1
+        echo "Installed prebuilt static binary to $BIN_PATH"
+    fi
+fi
 
-API_URL = os.environ.get("MLOPS_API_URL", "https://mlops.dev/v1")
-API_KEY = os.environ.get("MLOPS_API_KEY", "demo")
-DEVICE_NAME = socket.gethostname()
+if [ "$DOWNLOADED" -eq 0 ]; then
+    if command -v go >/dev/null 2>&1; then
+        echo "Building Apache 2.0 static Go binary from source ($REPO_URL)..."
+        SRC_TMP=$(mktemp -d)
+        git clone --depth 1 "$REPO_URL.git" "$SRC_TMP"
+        cd "$SRC_TMP/edge-agent"
+        CGO_ENABLED=0 GOOS=linux GOARCH="$GOARCH" go build -trimpath -ldflags="-s -w" -o "$BIN_PATH" .
+        rm -rf "$SRC_TMP"
+    else
+        echo "ERROR: Neither prebuilt release binary nor Go >=1.22 toolchain found."
+        echo "Install Go 1.22+ or download mlops-agent-linux-$GOARCH manually from $REPO_URL/releases"
+        exit 1
+    fi
+fi
 
-def register():
-    data = json.dumps({"name": DEVICE_NAME, "arch": platform.machine(), "os": platform.system()}).encode()
-    req = urllib.request.Request(f"{API_URL}/devices/register", data=data, headers={"Authorization": f"Bearer {API_KEY}", "Content-Type": "application/json"})
-    try:
-        res = urllib.request.urlopen(req)
-        res_data = json.loads(res.read().decode())
-        print(f"Device registered successfully. ID: {res_data.get('device_id')}")
-        return res_data.get('device_id')
-    except Exception as e:
-        print(f"Failed to register: {e}")
-        return None
+# Fetch Ed25519 control-plane signing public key for zero-trust OTA verification
+PUB_KEY=$(curl -fsSL "$API_URL/keys/public" 2>/dev/null | sed -n 's/.*"public_key_ed25519"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' || true)
 
-def get_telemetry():
-    tel = {}
-    try:
-        with open('/proc/loadavg', 'r') as f:
-            tel['cpu_pct'] = f.read().split()[0]
-    except Exception:
-        tel['cpu_pct'] = "15.2" # fallback if not linux
-    try:
-        with open('/proc/meminfo', 'r') as f:
-            lines = f.readlines()
-            total = int(lines[0].split()[1])
-            free = int(lines[1].split()[1])
-            tel['ram_mb'] = f"{total // 1024} MB"
-    except Exception:
-        tel['ram_mb'] = "2048 MB"
-    try:
-        with open('/sys/class/thermal/thermal_zone0/temp', 'r') as f:
-            tel['temp_c'] = str(round(int(f.read().strip()) / 1000.0, 1))
-    except Exception:
-        tel['temp_c'] = "45.0"
-    tel['latency_ms'] = "12.4"
-    return tel
-
-def heartbeat(device_id):
-    if not device_id: return
-    tel = get_telemetry()
-    data = json.dumps(tel).encode()
-    req = urllib.request.Request(f"{API_URL}/devices/{device_id}/ping", data=data, method="POST", headers={"Authorization": f"Bearer {API_KEY}", "Content-Type": "application/json"})
-    try:
-        urllib.request.urlopen(req)
-    except Exception as e:
-        pass
-
-def sync_model(device_id, current_state):
-    req = urllib.request.Request(f"{API_URL}/devices/{device_id}", headers={"Authorization": f"Bearer {API_KEY}"})
-    try:
-        res = urllib.request.urlopen(req)
-        data = json.loads(res.read().decode())["data"]
-        assigned_name = data.get("model_name")
-        assigned_tag = data.get("model_tag")
-        
-        if assigned_name and assigned_tag:
-            state_key = f"{assigned_name}:{assigned_tag}"
-            if current_state.get("active_model") != state_key:
-                print(f"🚀 New deployment detected! Downloading {state_key}...")
-                dl_req = urllib.request.Request(f"{API_URL}/models/{assigned_name}/{assigned_tag}/download", headers={"Authorization": f"Bearer {API_KEY}"})
-                dl_res = urllib.request.urlopen(dl_req)
-                
-                models_dir = "/opt/mlops-agent/models"
-                os.makedirs(models_dir, exist_ok=True)
-                # Parse filename from Content-Disposition if needed, or just save as model.bin
-                file_path = os.path.join(models_dir, f"{assigned_name}_{assigned_tag}.bin")
-                with open(file_path, "wb") as f:
-                    f.write(dl_res.read())
-                
-                print(f"✅ Successfully downloaded and loaded {state_key}")
-                current_state["active_model"] = state_key
-    except Exception as e:
-        print(f"Sync failed: {e}")
-
-if __name__ == "__main__":
-    print("Starting MLOps.dev Agent...")
-    dev_id = None
-    while not dev_id:
-        dev_id = register()
-        if not dev_id:
-            print("Retrying registration in 10s...")
-            time.sleep(10)
-            
-    state = {"active_model": None}
-    while True:
-        heartbeat(dev_id)
-        sync_model(dev_id, state)
-        time.sleep(30)
+cat << EOF > /etc/mlops/agent.env
+MLOPS_API_KEY=$MLOPS_API_KEY
+MLOPS_API_URL=$API_URL
+MLOPS_STATE_DIR=/var/lib/mlops
+MLOPS_ED25519_PUBKEY=$PUB_KEY
+MLOPS_PREFERRED_RUNTIME=$MLOPS_RUNTIME
 EOF
-chmod +x "$INSTALL_DIR/agent.py"
+chmod 600 /etc/mlops/agent.env
 
-echo "⚙️  Configuring systemd service..."
-cat << EOF > /etc/systemd/system/mlops-agent.service
+echo "Hardware auto-probe:"
+"$BIN_PATH" --probe || true
+
+cat << 'EOF' > /etc/systemd/system/mlops-agent.service
 [Unit]
-Description=MLOps.dev Edge Agent
-After=network.target
+Description=MLOps.dev Edge AI Runtime & Self-Healing Daemon
+Documentation=https://mlops.dev/docs.html
+After=network-online.target
+Wants=network-online.target
 
 [Service]
-Type=simple
+Type=notify
 User=root
-WorkingDirectory=$INSTALL_DIR
-Environment="MLOPS_API_KEY=$MLOPS_API_KEY"
-Environment="MLOPS_API_URL=$API_URL"
-ExecStart=/usr/bin/env python3 $INSTALL_DIR/agent.py
+WorkingDirectory=/var/lib/mlops
+EnvironmentFile=-/etc/mlops/agent.env
+ExecStart=/usr/local/bin/mlops-agent
 Restart=always
-RestartSec=10
+RestartSec=3
+WatchdogSec=15s
+NotifyAccess=main
+MemoryMax=512M
+CPUQuota=80%
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=mlops-agent
 
 [Install]
 WantedBy=multi-user.target
 EOF
 
-echo "🔄 Starting service..."
 systemctl daemon-reload || true
 systemctl enable mlops-agent.service || true
 systemctl restart mlops-agent.service || true
 
 echo "=================================================="
-echo "✅ Installation Complete!"
-echo "📡 The agent is running in the background via systemd."
-echo "📊 View your device online at: https://mlops.dev/dashboard"
+echo "  MLOps.dev Edge Agent Active (systemd + WAL)"
+echo "  Control Plane: https://mlops.dev/dashboard.html"
 echo "=================================================="

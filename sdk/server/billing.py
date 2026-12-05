@@ -42,8 +42,10 @@ def create_checkout_session():
         # Define price IDs based on your Stripe dashboard setup
         # These are placeholders that would be replaced with real Stripe Price IDs
         prices = {
-            "team": "price_team_monthly_mock",
-            "enterprise": "price_enterprise_monthly_mock"
+            "starter_pro": os.environ.get("STRIPE_PRICE_STARTER_PRO", "price_starter_pro_monthly"),
+            "growth": os.environ.get("STRIPE_PRICE_GROWTH", "price_growth_monthly"),
+            "team": os.environ.get("STRIPE_PRICE_TEAM", "price_team_monthly"),
+            "enterprise": os.environ.get("STRIPE_PRICE_ENTERPRISE", "price_enterprise_monthly")
         }
         price_id = prices.get(plan)
         if not price_id:

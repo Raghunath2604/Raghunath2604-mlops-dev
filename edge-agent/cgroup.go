@@ -1,0 +1,188 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+)
+
+// CgroupConfig defines hardware-level memory, CPU, and thermal guardrails to protect
+// unified-memory edge boards (Jetson, RK3588, RPi) against kernel OOM freezes.
+type CgroupConfig struct {
+	SlicePath     string
+	ProcPath      string
+	ThermalGlob   string
+	MemoryMaxMB   int
+	MemoryHighPct int
+	CPUQuotaPct   int
+	ThermalWarnC  float64
+	ThermalCritC  float64
+}
+
+// DefaultCgroupConfig returns production-safe defaults tuned for industrial edge gateways.
+func DefaultCgroupConfig() CgroupConfig {
+	return CgroupConfig{
+		SlicePath:     getEnvOr("MLOPS_CGROUP_SLICE", "/sys/fs/cgroup/mlops-inference.slice"),
+		ProcPath:      "/proc",
+		ThermalGlob:   "/sys/class/thermal/thermal_zone*/temp",
+		MemoryMaxMB:   getEnvInt("MLOPS_MEM_MAX_MB", 3072),
+		MemoryHighPct: getEnvInt("MLOPS_MEM_HIGH_PCT", 90),
+		CPUQuotaPct:   getEnvInt("MLOPS_CPU_QUOTA_PCT", 85),
+		ThermalWarnC:  78.0,
+		ThermalCritC:  85.0,
+	}
+}
+
+// HardwareHealthSnapshot captures real host memory pressure and peak SoC thermal readings.
+type HardwareHealthSnapshot struct {
+	MemTotalMB      int     `json:"mem_total_mb"`
+	MemUsedMB       int     `json:"mem_used_mb"`
+	MemUsedPct      float64 `json:"mem_used_pct"`
+	CgroupCurrentMB int     `json:"cgroup_current_mb"`
+	TempPeakC       float64 `json:"temp_peak_c"`
+	ThermalWarning  bool    `json:"thermal_warning"`
+	ThermalCritical bool    `json:"thermal_critical"`
+	OOMRisk         bool    `json:"oom_risk"`
+	CgroupActive    bool    `json:"cgroup_active"`
+	Reason          string  `json:"reason,omitempty"`
+}
+
+// EnsureCgroupV2 creates the inference slice (when running as root under cgroups v2)
+// and programs memory.max, memory.high (to trigger reclaim prior to OOM), and cpu.max.
+func EnsureCgroupV2(cfg CgroupConfig) error {
+	if cfg.SlicePath == "" {
+		return nil
+	}
+	if err := os.MkdirAll(cfg.SlicePath, 0o755); err != nil {
+		return fmt.Errorf("cgroup mkdir %s: %w", cfg.SlicePath, err)
+	}
+	if cfg.MemoryMaxMB > 0 {
+		maxBytes := int64(cfg.MemoryMaxMB) * 1024 * 1024
+		highBytes := maxBytes * int64(cfg.MemoryHighPct) / 100
+		if err := os.WriteFile(filepath.Join(cfg.SlicePath, "memory.max"), []byte(strconv.FormatInt(maxBytes, 10)), 0o644); err != nil {
+			return fmt.Errorf("write memory.max: %w", err)
+		}
+		_ = os.WriteFile(filepath.Join(cfg.SlicePath, "memory.high"), []byte(strconv.FormatInt(highBytes, 10)), 0o644)
+	}
+	if cfg.CPUQuotaPct > 0 {
+		periodUS := 100000
+		quotaUS := periodUS * cfg.CPUQuotaPct / 100
+		if err := os.WriteFile(filepath.Join(cfg.SlicePath, "cpu.max"), []byte(fmt.Sprintf("%d %d", quotaUS, periodUS)), 0o644); err != nil {
+			return fmt.Errorf("write cpu.max: %w", err)
+		}
+	}
+	return nil
+}
+
+// AttachPIDToCgroup moves the given inference runner PID into the guarded cgroups v2 slice.
+func AttachPIDToCgroup(cfg CgroupConfig, pid int) error {
+	if cfg.SlicePath == "" || pid <= 0 {
+		return nil
+	}
+	procs := filepath.Join(cfg.SlicePath, "cgroup.procs")
+	return os.WriteFile(procs, []byte(strconv.Itoa(pid)), 0o644)
+}
+
+// SampleHardwareHealth inspects Linux /proc/meminfo, cgroup memory.current, and thermal zones.
+func SampleHardwareHealth(cfg CgroupConfig) HardwareHealthSnapshot {
+	snap := HardwareHealthSnapshot{
+		TempPeakC: 45.0,
+	}
+
+	// Read host MemTotal and MemAvailable for unified memory safety (Jetson/ARM SoCs).
+	memInfoPath := filepath.Join(cfg.ProcPath, "meminfo")
+	if raw, err := os.ReadFile(memInfoPath); err == nil {
+		var totalKB, availKB int
+		for _, line := range strings.Split(string(raw), "\n") {
+			if strings.HasPrefix(line, "MemTotal:") {
+				_, _ = fmt.Sscanf(line, "MemTotal: %d kB", &totalKB)
+			} else if strings.HasPrefix(line, "MemAvailable:") {
+				_, _ = fmt.Sscanf(line, "MemAvailable: %d kB", &availKB)
+			}
+		}
+		if totalKB > 0 {
+			snap.MemTotalMB = totalKB / 1024
+			usedKB := totalKB - availKB
+			if usedKB < 0 {
+				usedKB = 0
+			}
+			snap.MemUsedMB = usedKB / 1024
+			snap.MemUsedPct = float64(usedKB) * 100.0 / float64(totalKB)
+			if snap.MemUsedPct >= float64(cfg.MemoryHighPct) {
+				snap.OOMRisk = true
+				snap.Reason = fmt.Sprintf("unified_memory_pressure %.1f%% >= %d%%", snap.MemUsedPct, cfg.MemoryHighPct)
+			}
+		}
+	}
+
+	// Read cgroup v2 memory.current if configured and present.
+	if cfg.SlicePath != "" {
+		if raw, err := os.ReadFile(filepath.Join(cfg.SlicePath, "memory.current")); err == nil {
+			snap.CgroupActive = true
+			if curBytes, perr := strconv.ParseInt(strings.TrimSpace(string(raw)), 10, 64); perr == nil {
+				snap.CgroupCurrentMB = int(curBytes / (1024 * 1024))
+				if cfg.MemoryMaxMB > 0 {
+					cgPct := float64(snap.CgroupCurrentMB) * 100.0 / float64(cfg.MemoryMaxMB)
+					if cgPct >= float64(cfg.MemoryHighPct) {
+						snap.OOMRisk = true
+						snap.Reason = fmt.Sprintf("cgroup_memory_pressure %dMB/%dMB (%.1f%%)", snap.CgroupCurrentMB, cfg.MemoryMaxMB, cgPct)
+					}
+				}
+			}
+		}
+	}
+
+	// Scan all SoC thermal zones and report peak temperature.
+	if cfg.ThermalGlob != "" {
+		if matches, err := filepath.Glob(cfg.ThermalGlob); err == nil && len(matches) > 0 {
+			maxTemp := 0.0
+			found := false
+			for _, m := range matches {
+				raw, err := os.ReadFile(m)
+				if err != nil {
+					continue
+				}
+				var val int
+				if _, err := fmt.Sscanf(strings.TrimSpace(string(raw)), "%d", &val); err == nil && val > 0 {
+					tempC := float64(val)
+					if val > 1000 {
+						tempC = float64(val) / 1000.0
+					}
+					if !found || tempC > maxTemp {
+						maxTemp = tempC
+						found = true
+					}
+				}
+			}
+			if found {
+				snap.TempPeakC = maxTemp
+				if maxTemp >= cfg.ThermalCritC {
+					snap.ThermalCritical = true
+					snap.Reason = fmt.Sprintf("thermal_critical %.1fC >= %.1fC", maxTemp, cfg.ThermalCritC)
+				} else if maxTemp >= cfg.ThermalWarnC {
+					snap.ThermalWarning = true
+				}
+			}
+		}
+	}
+
+	return snap
+}
+
+func getEnvOr(key, def string) string {
+	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
+		return v
+	}
+	return def
+}
+
+func getEnvInt(key string, def int) int {
+	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			return n
+		}
+	}
+	return def
+}

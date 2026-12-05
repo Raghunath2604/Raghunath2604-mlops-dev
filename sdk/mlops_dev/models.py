@@ -230,11 +230,18 @@ class ModelsAPI:
         # Auto-detect format from extension
         if not format:
             ext_map = {
-                ".onnx":   "onnx",
-                ".tflite": "tflite",
-                ".engine": "tensorrt",
-                ".plan":   "tensorrt",
-                ".pt":     "torchscript",
+                ".onnx":        "onnx",
+                ".tflite":      "tflite",
+                ".engine":      "tensorrt",
+                ".plan":        "tensorrt",
+                ".trt":         "tensorrt",
+                ".pt":          "torchscript",
+                ".hef":         "hailo",
+                ".rknn":        "rknn",
+                ".gguf":        "gguf",
+                ".mlc":         "mlc",
+                ".lora":        "lora",
+                ".safetensors": "safetensors",
             }
             format = ext_map.get(p.suffix.lower(), "onnx")
 

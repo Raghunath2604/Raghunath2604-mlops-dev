@@ -268,7 +268,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
   </div>
   <div class="blog-articles-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem;margin-top:2rem"><article class="blog-article-card" onclick="openArt(0)" tabindex="0" role="button" aria-label="Read: Why your MLOps pipeline fails silently at the edge">
   <div class="bac-top">
-    <span class="bac-tag" style="color:#C6F432;border-color:#C6F432;background:#C6F432">Engineering</span>
+    <span class="bac-tag" style="color:#C6F432;border-color:rgba(198,244,50,0.4);background:rgba(198,244,50,0.12)">Engineering</span>
     <span class="bac-meta">July 15, 2025 · 12 min read</span>
   </div>
   <h2 class="bac-title">Why your MLOps pipeline fails silently at the edge</h2>
@@ -279,7 +279,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
   </div>
 </article><article class="blog-article-card" onclick="openArt(1)" tabindex="0" role="button" aria-label="Read: Building an offline-first sync protocol for edge ML agents">
   <div class="bac-top">
-    <span class="bac-tag" style="color:#C6F432;border-color:#C6F432;background:#C6F432">Engineering</span>
+    <span class="bac-tag" style="color:#C6F432;border-color:rgba(198,244,50,0.4);background:rgba(198,244,50,0.12)">Engineering</span>
     <span class="bac-meta">June 28, 2025 · 9 min read</span>
   </div>
   <h2 class="bac-title">Building an offline-first sync protocol for edge ML agents</h2>
@@ -312,7 +312,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
   </div>
 </article><article class="blog-article-card" onclick="openArt(4)" tabindex="0" role="button" aria-label="Read: How we shrunk the mlops-agent binary to under 8MB">
   <div class="bac-top">
-    <span class="bac-tag" style="color:#C6F432;border-color:#C6F432;background:#C6F432">Engineering</span>
+    <span class="bac-tag" style="color:#C6F432;border-color:rgba(198,244,50,0.4);background:rgba(198,244,50,0.12)">Engineering</span>
     <span class="bac-meta">May 12, 2025 · 8 min read</span>
   </div>
   <h2 class="bac-title">How we shrunk the mlops-agent binary to under 8MB</h2>
@@ -356,7 +356,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
   </div>
 </article><article class="blog-article-card" onclick="openArt(8)" tabindex="0" role="button" aria-label="Read: Architecting the MLOps.dev Control Plane">
   <div class="bac-top">
-    <span class="bac-tag" style="color:#C6F432;border-color:#C6F432;background:#C6F432">Engineering</span>
+    <span class="bac-tag" style="color:#C6F432;border-color:rgba(198,244,50,0.4);background:rgba(198,244,50,0.12)">Engineering</span>
     <span class="bac-meta">February 14, 2025 · 15 min read</span>
   </div>
   <h2 class="bac-title">Architecting the MLOps.dev Control Plane</h2>
@@ -438,7 +438,9 @@ function filterPosts(tag, btn){
 function openPost(id){
   var p = POSTS.find(function(x){return x.id===id;});
   if(!p) return;
-  alert('Article: "'+p.title+'"\n\nFull article coming soon at blog.mlops.dev\n\nJoin the waitlist at www.mlops.dev to be notified when we publish.');
+  if(typeof openArt === 'function' && ARTS[id - 1]){
+    openArt(id - 1);
+  }
 }
 
 function subscribeNewsletter(){

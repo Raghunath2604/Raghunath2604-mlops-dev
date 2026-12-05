@@ -9,5 +9,6 @@ Flask-Limiter
 Flask-Talisman
 psycopg2-binary==2.9.9
 bcrypt
+cryptography>=41.0.0
 
 numpy
