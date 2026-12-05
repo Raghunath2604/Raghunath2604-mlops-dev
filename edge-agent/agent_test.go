@@ -402,6 +402,24 @@ func TestMultiSiliconHardwareAutoProbe(t *testing.T) {
 	if coral.HWClass != "coral" || coral.PreferredFormat != "tflite" {
 		t.Fatalf("unexpected Coral probe result: %+v", coral)
 	}
+
+	// 5. Intel OpenVINO x86_64 + MLC-LLM
+	ov := ProbeHardware(mockFS{
+		files: map[string]string{"/dev/dri/renderD128": ""},
+		bins:  map[string]bool{"mlc_llm": true},
+	})
+	if !ov.SupportsMLC || !ov.SupportsLoRASwap || !ov.SupportsVLA {
+		t.Fatalf("unexpected OpenVINO + MLC probe result: %+v", ov)
+	}
+
+	// 6. Apple Silicon / CoreML
+	apple := ProbeHardware(mockFS{
+		files: map[string]string{"/System/Library/Frameworks/CoreML.framework": ""},
+		bins:  map[string]bool{"trtllm-build": true},
+	})
+	if apple.PreferredFormat != "coreml" || !apple.SupportsTRTLLM {
+		t.Fatalf("unexpected Apple CoreML + TRT-LLM probe result: %+v", apple)
+	}
 }
 
 func TestBSDiff4CorruptHeaderSafety(t *testing.T) {

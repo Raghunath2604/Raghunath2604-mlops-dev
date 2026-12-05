@@ -39,13 +39,15 @@ def create_checkout_session():
         return jsonify({"url": f"{FRONTEND_URL}/dashboard?mock_checkout=success"})
         
     try:
-        # Define price IDs based on your Stripe dashboard setup
-        # These are placeholders that would be replaced with real Stripe Price IDs
+        # Price IDs across Starter Pro ($49/25), Growth ($99/50), Fleet ($499/500) + Usage Add-Ons
         prices = {
+            "pro": os.environ.get("STRIPE_PRICE_STARTER_PRO", "price_starter_pro_monthly"),
             "starter_pro": os.environ.get("STRIPE_PRICE_STARTER_PRO", "price_starter_pro_monthly"),
             "growth": os.environ.get("STRIPE_PRICE_GROWTH", "price_growth_monthly"),
             "team": os.environ.get("STRIPE_PRICE_TEAM", "price_team_monthly"),
-            "enterprise": os.environ.get("STRIPE_PRICE_ENTERPRISE", "price_enterprise_monthly")
+            "enterprise": os.environ.get("STRIPE_PRICE_ENTERPRISE", "price_enterprise_monthly"),
+            "delta_cdn": os.environ.get("STRIPE_PRICE_DELTA_CDN", "price_delta_cdn_gb"),
+            "audit_retention": os.environ.get("STRIPE_PRICE_AUDIT_RETENTION", "price_audit_retention_1yr"),
         }
         price_id = prices.get(plan)
         if not price_id:

@@ -11,6 +11,9 @@ echo "  MLOps.dev Go Edge Daemon Installer v0.7.0"
 echo "=================================================="
 
 MLOPS_RUNTIME=""
+DRY_RUN=0
+PROBE_ONLY=0
+EXPECTED_SHA256=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --token|-t|--key|-k)
@@ -25,6 +28,18 @@ while [ $# -gt 0 ]; do
             MLOPS_RUNTIME="$2"
             shift 2
             ;;
+        --sha256)
+            EXPECTED_SHA256="$2"
+            shift 2
+            ;;
+        --dry-run)
+            DRY_RUN=1
+            shift
+            ;;
+        --probe-only)
+            PROBE_ONLY=1
+            shift
+            ;;
         *)
             shift
             ;;
@@ -36,7 +51,14 @@ if [ -z "$MLOPS_API_KEY" ]; then
     MLOPS_API_KEY="demo"
 fi
 
-if [ "$(id -u)" -ne 0 ]; then
+if [ "$DRY_RUN" -eq 1 ]; then
+    echo "DRY-RUN MODE: No files written, no systemd changes."
+    echo "Architecture: $(uname -m) | API URL: ${MLOPS_API_URL:-https://mlops.dev/v1}"
+    echo "Reproducible source: https://github.com/Raghunath2604/Raghunath2604-mlops-dev/tree/main/edge-agent"
+    exit 0
+fi
+
+if [ "$(id -u)" -ne 0 ] && [ "$PROBE_ONLY" -eq 0 ]; then
     echo "ERROR: Root privileges are required to configure systemd and cgroups v2."
     echo "Usage: curl -fsSL https://mlops.dev/install.sh | sudo bash -s -- --token YOUR_KEY"
     exit 1
@@ -63,16 +85,37 @@ mkdir -p /etc/mlops /var/lib/mlops/models
 BIN_PATH="/usr/local/bin/mlops-agent"
 REPO_URL="https://github.com/Raghunath2604/Raghunath2604-mlops-dev"
 RELEASE_BIN_URL="$REPO_URL/releases/latest/download/mlops-agent-linux-$GOARCH"
+RELEASE_SUM_URL="$RELEASE_BIN_URL.sha256"
 TMP_BIN="/tmp/mlops-agent.dl"
+TMP_SUM="/tmp/mlops-agent.sha256"
 
 DOWNLOADED=0
 if command -v curl >/dev/null 2>&1; then
     if curl -fsSL --connect-timeout 10 "$RELEASE_BIN_URL" -o "$TMP_BIN" 2>/dev/null; then
+        # Verify SHA-256 digest when published alongside binary or passed via --sha256
+        if [ -z "$EXPECTED_SHA256" ] && curl -fsSL --connect-timeout 5 "$RELEASE_SUM_URL" -o "$TMP_SUM" 2>/dev/null; then
+            EXPECTED_SHA256=$(awk '{print $1}' "$TMP_SUM" | tr '[:upper:]' '[:lower:]')
+        fi
+        if [ -n "$EXPECTED_SHA256" ] && command -v sha256sum >/dev/null 2>&1; then
+            ACTUAL_SHA256=$(sha256sum "$TMP_BIN" | awk '{print $1}' | tr '[:upper:]' '[:lower:]')
+            if [ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]; then
+                echo "ERROR: SHA-256 checksum mismatch! Expected $EXPECTED_SHA256, got $ACTUAL_SHA256"
+                rm -f "$TMP_BIN" "$TMP_SUM"
+                exit 1
+            fi
+            echo "Verified SHA-256 digest: $ACTUAL_SHA256"
+        fi
         chmod +x "$TMP_BIN"
         mv "$TMP_BIN" "$BIN_PATH"
+        rm -f "$TMP_SUM"
         DOWNLOADED=1
-        echo "Installed prebuilt static binary to $BIN_PATH"
+        echo "Installed verified static binary to $BIN_PATH"
     fi
+fi
+
+if [ "$PROBE_ONLY" -eq 1 ]; then
+    "$BIN_PATH" --probe
+    exit 0
 fi
 
 if [ "$DOWNLOADED" -eq 0 ]; then

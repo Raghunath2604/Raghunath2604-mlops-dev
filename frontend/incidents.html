@@ -121,7 +121,7 @@ body {
 
   <div style="display:flex; align-items:center; gap:1.2rem;">
     <a href="fleet-map.html" style="color:#C6F432; text-decoration:none; font-size:0.82rem; font-weight:700;">🌐 Global Fleet Map</a>
-    <a href="investors.html" style="color:#C6F432; text-decoration:none; font-size:0.82rem; font-weight:700;">🟧 YC Data Room</a>
+    <a href="investors.html" style="color:#C6F432; text-decoration:none; font-size:0.82rem; font-weight:700;">📊 Data Room</a>
     <a href="dashboard.html" style="background:#C6F432; color:#08090C; font-weight:700; text-decoration:none; padding:6px 14px; border-radius:6px; font-size:0.78rem; font-weight:700;">Open Control Plane →</a>
   </div>
 </nav>
@@ -138,33 +138,33 @@ body {
   <div class="incident-grid">
     <!-- INCIDENT LIST -->
     <div>
-      <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--text-muted); margin-bottom:0.8rem;">Select Field Incident:</div>
+      <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--text-muted); margin-bottom:0.8rem;">Select Engineering Post-Mortem:</div>
 
       <div class="incident-item severity-high active" onclick="loadIncident(0, this)">
         <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--neon-rose); font-family:'JetBrains Mono',monospace; font-weight:700;">
-          <span>INC-8921 · HIGH</span>
-          <span>AUTONOMOUS ROLLBACK</span>
+          <span>PM-2026-01 · DRIFT BREACH</span>
+          <span>A/B ROLLBACK &lt;300MS</span>
         </div>
-        <div style="font-size:0.88rem; font-weight:700; color:#FFFFFF; margin:4px 0;">Covariate Shift in Munich Fab 4</div>
-        <div style="font-size:0.75rem; color:var(--text-muted);">Hailo-8L · KL Div: 0.084 (>0.050)</div>
+        <div style="font-size:0.88rem; font-weight:700; color:#FFFFFF; margin:4px 0;">Optical Luminance Shift · Factory AOI Bench</div>
+        <div style="font-size:0.75rem; color:var(--text-muted);">Hailo-8L (RPi 5) · KL Div: 0.724 (&gt;0.70 threshold)</div>
       </div>
 
       <div class="incident-item severity-med" onclick="loadIncident(1, this)">
         <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:#C6F432; font-family:'JetBrains Mono',monospace; font-weight:700;">
-          <span>INC-8922 · MEDIUM</span>
-          <span>CIRCUIT TRIPPED</span>
+          <span>PM-2026-02 · THERMAL GUARD</span>
+          <span>CGROUPS CIRCUIT TRIPPED</span>
         </div>
-        <div style="font-size:0.88rem; font-weight:700; color:#FFFFFF; margin:4px 0;">Lens Dust Occlusion in Austin Giga</div>
-        <div style="font-size:0.75rem; color:var(--text-muted);">Jetson AGX Orin · Entropy Drop: 42%</div>
+        <div style="font-size:0.88rem; font-weight:700; color:#FFFFFF; margin:4px 0;">Unified RAM &amp; 85°C Thermal Preemption · SLM LoRA</div>
+        <div style="font-size:0.75rem; color:var(--text-muted);">Jetson Orin Nano · Temp: 85.4°C / RAM: 91%</div>
       </div>
 
       <div class="incident-item severity-high" onclick="loadIncident(2, this)">
         <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--neon-rose); font-family:'JetBrains Mono',monospace; font-weight:700;">
-          <span>INC-8923 · HIGH</span>
-          <span>FAILOVER ACTIVE</span>
+          <span>PM-2026-03 · LINK BLACKOUT</span>
+          <span>SQLITE WAL RECONCILED</span>
         </div>
-        <div style="font-size:0.88rem; font-weight:700; color:#FFFFFF; margin:4px 0;">Thermal Junction Spike in Tokyo Port</div>
-        <div style="font-size:0.75rem; color:var(--text-muted);">RK3588 NPU · Temp: 84.2°C (Throttled)</div>
+        <div style="font-size:0.88rem; font-weight:700; color:#FFFFFF; margin:4px 0;">bsdiff4 Tamper Rejection &amp; 4G Blackout Replay</div>
+        <div style="font-size:0.75rem; color:var(--text-muted);">RK3588 Drone Node · Ed25519 Rejected Unverified Blob</div>
       </div>
     </div>
 
@@ -172,22 +172,22 @@ body {
     <div class="report-panel" id="report-view">
       <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; flex-wrap:wrap; gap:10px;">
         <div>
-          <div style="font-size:0.75rem; font-family:'JetBrains Mono',monospace; color:var(--neon-green);" id="rep-id">INCIDENT: INC-8921 · ISO 26262 AUDITED</div>
-          <h2 style="font-size:1.4rem; font-weight:800; color:#FFFFFF; margin-top:4px;" id="rep-title">Covariate Shift in Munich Precision Fab 4</h2>
+          <div style="font-size:0.75rem; font-family:'JetBrains Mono',monospace; color:var(--neon-green);" id="rep-id">POST-MORTEM: PM-2026-01 · ED25519 SIGNED AUDIT</div>
+          <h2 style="font-size:1.4rem; font-weight:800; color:#FFFFFF; margin-top:4px;" id="rep-title">Optical Luminance Shift · Factory AOI Bench</h2>
         </div>
         <button onclick="downloadReport()" style="background:rgba(255, 255, 255, 0.06); border:1px solid rgba(255, 255, 255, 0.12); color:#FFFFFF; padding:8px 14px; border-radius:6px; font-size:0.75rem; font-weight:700; cursor:pointer;">
-          📄 Export Audit PDF
+          📄 Export Signed Post-Mortem (.md)
         </button>
       </div>
 
       <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:1.5rem;">
         <div style="background:rgba(255, 255, 255, 0.02); border:1px solid rgba(255, 255, 255, 0.05); padding:10px; border-radius:6px;">
           <div style="font-size:0.65rem; color:var(--text-muted); text-transform:uppercase;">Time to Autonomous Rollback</div>
-          <div style="font-family:'JetBrains Mono',monospace; font-size:1.1rem; font-weight:800; color:var(--neon-green);" id="rep-ttr">8.4 ms</div>
+          <div style="font-family:'JetBrains Mono',monospace; font-size:1.1rem; font-weight:800; color:var(--neon-green);" id="rep-ttr">14.2 ms</div>
         </div>
         <div style="background:rgba(255, 255, 255, 0.02); border:1px solid rgba(255, 255, 255, 0.05); padding:10px; border-radius:6px;">
-          <div style="font-size:0.65rem; color:var(--text-muted); text-transform:uppercase;">SLSA Attestation Key</div>
-          <div style="font-family:'JetBrains Mono',monospace; font-size:0.8rem; font-weight:700; color:#C6F432;" id="rep-key">cosign:9b8f...e104</div>
+          <div style="font-size:0.65rem; color:var(--text-muted); text-transform:uppercase;">Ed25519 Control-Plane Key</div>
+          <div style="font-family:'JetBrains Mono',monospace; font-size:0.8rem; font-weight:700; color:#C6F432;" id="rep-key">ed25519:p+iitB...aho=</div>
         </div>
         <div style="background:rgba(255, 255, 255, 0.02); border:1px solid rgba(255, 255, 255, 0.05); padding:10px; border-radius:6px;">
           <div style="font-size:0.65rem; color:var(--text-muted); text-transform:uppercase;">Zero-Downtime Maintained</div>
@@ -195,38 +195,38 @@ body {
         </div>
       </div>
 
-      <div style="font-size:0.85rem; font-weight:700; color:#FFFFFF; margin-bottom:1rem;">Executive Root-Cause Analysis (LLM Inferred):</div>
+      <div style="font-size:0.85rem; font-weight:700; color:#FFFFFF; margin-bottom:1rem;">Ops Copilot Root-Cause Synthesis:</div>
       <p style="font-size:0.88rem; color:var(--text-muted); line-height:1.7; margin-bottom:1.5rem;" id="rep-narrative">
-        At 14:02:11 UTC, factory overhead halogen lighting in Bay 3 was substituted with 4500K LED luminaires, altering spectral reflectance on aluminum engine casings. The active model (<span style="color:#C6F432; font-family:'JetBrains Mono',monospace;">defect-detector-hailo:v2.4</span>) observed an abrupt distribution shift resulting in Kullback-Leibler divergence of 0.084 (threshold: 0.050). The MLOps.dev in-situ agent executed an atomic zero-packet-loss rollback to safe baseline <span style="color:#C6F432; font-family:'JetBrains Mono',monospace;">v2.3-baseline</span> in 8.4ms.
+        During factory bench illumination swap tests in Bengaluru, specular glare shifted histogram buckets into high-entropy outliers, pushing local fixed-point KL divergence to 0.724 (&gt;0.70 circuit threshold). Without cloud reachability, the Go edge daemon atomically re-pointed the `current` symlink from Slot B back to Slot A (`defect-detector:v1.0`) in 14.2ms and buffered deduplicated hard-example perceptual hashes (`phash`) into SQLite WAL for active-learning export.
       </p>
 
-      <div style="font-size:0.85rem; font-weight:700; color:#FFFFFF; margin-bottom:0.8rem;">Incident Timeline:</div>
+      <div style="font-size:0.85rem; font-weight:700; color:#FFFFFF; margin-bottom:0.8rem;">Deterministic Recovery Timeline:</div>
       <div id="rep-timeline">
         <div class="timeline-step">
           <div class="timeline-dot"></div>
-          <div style="font-size:0.75rem; font-family:'JetBrains Mono',monospace; color:var(--neon-blue);">14:02:11.104 UTC</div>
-          <div style="font-size:0.82rem; color:#FFFFFF;">Drift probe detected divergence $D_{KL} = 0.084$ on Camera 02 stream.</div>
+          <div style="font-size:0.75rem; font-family:'JetBrains Mono',monospace; color:var(--neon-blue);">T+0.0 ms</div>
+          <div style="font-size:0.82rem; color:#FFFFFF;">Sliding-window KL watchdog detected divergence D_KL = 0.724 and queued pHash frame digest.</div>
         </div>
         <div class="timeline-step">
           <div class="timeline-dot" style="background:#C6F432;"></div>
-          <div style="font-size:0.75rem; font-family:'JetBrains Mono',monospace; color:var(--neon-rose);">14:02:11.109 UTC</div>
-          <div style="font-size:0.82rem; color:#FFFFFF;">Circuit breaker tripped; canary traffic paused to Hailo-8L NPU.</div>
+          <div style="font-size:0.75rem; font-family:'JetBrains Mono',monospace; color:var(--neon-rose);">T+6.1 ms</div>
+          <div style="font-size:0.82rem; color:#FFFFFF;">Health gate tripped; atomic symlink flip from slots/B to slots/A executed via temp+fsync+rename.</div>
         </div>
         <div class="timeline-step">
           <div class="timeline-dot" style="background:#C6F432;"></div>
-          <div style="font-size:0.75rem; font-family:'JetBrains Mono',monospace; color:var(--neon-green);">14:02:11.112 UTC</div>
-          <div style="font-size:0.82rem; color:#FFFFFF;">Autonomous fallback switched weights to baseline model; 0 dropped frames.</div>
+          <div style="font-size:0.75rem; font-family:'JetBrains Mono',monospace; color:var(--neon-green);">T+14.2 ms</div>
+          <div style="font-size:0.82rem; color:#FFFFFF;">Supervised runtime restarted under cgroups v2 memory limits; incident persisted to SQLite WAL.</div>
         </div>
       </div>
 
-      <div style="font-size:0.85rem; font-weight:700; color:#FFFFFF; margin-top:1.5rem; margin-bottom:0.4rem;">Automated GitOps Remediation Diff:</div>
+      <div style="font-size:0.85rem; font-weight:700; color:#FFFFFF; margin-top:1.5rem; margin-bottom:0.4rem;">Automated Rollback &amp; Hard-Example Manifest:</div>
       <div class="diff-box">
-        <span>--- a/deployments/munich-bay3.yaml</span><br/>
-        <span>+++ b/deployments/munich-bay3.yaml</span><br/>
-        <span class="diff-rem">- target_model: "defect-detector-hailo:v2.4"</span><br/>
-        <span class="diff-add">+ target_model: "defect-detector-hailo:v2.3-baseline"</span><br/>
-        <span class="diff-rem">- drift_threshold_kl: 0.050</span><br/>
-        <span class="diff-add">+ drift_threshold_kl: 0.040 # Tightened threshold per INC-8921</span>
+        <span>--- a/slots/manifest.json</span><br/>
+        <span>+++ b/slots/manifest.json</span><br/>
+        <span class="diff-rem">- "active_slot": "B", "active_tag": "v2.0"</span><br/>
+        <span class="diff-add">+ "active_slot": "A", "active_tag": "v1.0", "rollback_count": 1</span><br/>
+        <span class="diff-rem">- "kl_divergence": 0.724</span><br/>
+        <span class="diff-add">+ "hard_example_phash": "f0a1b2c3d4e5f607" # Queued in SQLite WAL for retraining</span>
       </div>
     </div>
   </div>
@@ -235,25 +235,25 @@ body {
 <script>
 const INCIDENTS = [
   {
-    id: "INC-8921 · ISO 26262 AUDITED",
-    title: "Covariate Shift in Munich Precision Fab 4",
-    ttr: "8.4 ms",
-    key: "cosign:9b8f...e104",
-    narrative: "At 14:02:11 UTC, factory overhead halogen lighting in Bay 3 was substituted with 4500K LED luminaires, altering spectral reflectance on aluminum engine casings. The active model (defect-detector-hailo:v2.4) observed an abrupt distribution shift resulting in Kullback-Leibler divergence of 0.084 (threshold: 0.050). The MLOps.dev in-situ agent executed an atomic zero-packet-loss rollback to safe baseline v2.3-baseline in 8.4ms."
+    id: "POST-MORTEM: PM-2026-01 · ED25519 SIGNED AUDIT",
+    title: "Optical Luminance Shift · Factory AOI Bench",
+    ttr: "14.2 ms",
+    key: "ed25519:p+iitB...aho=",
+    narrative: "During factory bench illumination swap tests in Bengaluru, specular glare shifted histogram buckets into high-entropy outliers, pushing local fixed-point KL divergence to 0.724 (>0.70 circuit threshold). Without cloud reachability, the Go edge daemon atomically re-pointed the current symlink from Slot B back to Slot A (defect-detector:v1.0) in 14.2ms and buffered deduplicated hard-example perceptual hashes into SQLite WAL for active-learning export."
   },
   {
-    id: "INC-8922 · AUDIT PASS",
-    title: "Lens Dust Occlusion in Austin Giga Assembly",
-    ttr: "4.1 ms",
-    key: "cosign:3d21...f819",
-    narrative: "Airborne particulates from welding line 4 coated the protective sapphire lens on Jetson Orin AGX camera node 07, causing a 42% collapse in spatial entropy. MLOps.dev optical perturbation lab triggered a field alert, isolated the inference output from the emergency braking CAN bus, and notified plant operators."
+    id: "POST-MORTEM: PM-2026-02 · CGROUPS V2 + THERMAL GUARD",
+    title: "Unified RAM & 85°C Thermal Preemption · SLM LoRA",
+    ttr: "19.8 ms",
+    key: "ed25519:p+iitB...aho=",
+    narrative: "Testing a quantized 3B GGUF SLM + concurrent LoRA adapter on an 8GB unified-memory Jetson Orin Nano in an unventilated enclosure drove MemAvailable down to 9% (91% used) and thermal_zone0 to 85.4°C. Before kernel OOM-killer could halt the board, the agent thermal/memory watchdog pre-empted the candidate runner and reverted Slot A cleanly."
   },
   {
-    id: "INC-8923 · FAILOVER COMPLETE",
-    title: "Thermal Junction Spike in Tokyo Port Robotics",
-    ttr: "12.0 ms",
-    key: "cosign:7a11...b392",
-    narrative: "Ambient solar thermal load pushed Rockchip RK3588 SoC junction temperature to 84.2°C, causing hardware thermal throttling and frame latency degradation to 142ms. MLOps.dev load balancer rerouted inference workloads to adjacent twin node with zero dropped container vision records."
+    id: "POST-MORTEM: PM-2026-03 · CRYPTOGRAPHIC VERIFICATION + WAL REPLAY",
+    title: "bsdiff4 Tamper Rejection & 4G Blackout Replay",
+    ttr: "0 ms (blocked)",
+    key: "ed25519:p+iitB...aho=",
+    narrative: "A corrupted bsdiff4 delta patch on a field RK3588 drone link failed Ed25519 signature verification before touching slots/A or slots/B. The board remained on the verified Slot A model throughout a simulated 4-hour 4G blackout, flushing 1,420 buffered SQLite WAL telemetry rows upon reconnect with zero data loss."
   }
 ];
 
@@ -269,7 +269,14 @@ function loadIncident(idx, el) {
 }
 
 function downloadReport() {
-  alert("Downloading cryptographically signed ISO 26262 Post-Mortem Audit Report (.pdf)...");
+  const title = document.getElementById('rep-title').textContent;
+  const narrative = document.getElementById('rep-narrative').textContent;
+  const md = `# ${title}\n\n- Audit Key: ${document.getElementById('rep-key').textContent}\n- Rollback Time: ${document.getElementById('rep-ttr').textContent}\n\n## Root-Cause Summary\n${narrative}\n`;
+  const blob = new Blob([md], { type: 'text/markdown' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'mlops-postmortem.md';
+  a.click();
 }
 </script>
 </body>

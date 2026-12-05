@@ -9,30 +9,10 @@
       "has": [
         {
           "type": "host",
-          "value": "docs.mlopsde.me"
-        }
-      ],
-      "destination": "/docs.html"
-    },
-    {
-      "source": "/(.*)",
-      "has": [
-        {
-          "type": "host",
           "value": "docs.mlops.dev"
         }
       ],
       "destination": "/docs.html"
-    },
-    {
-      "source": "/(.*)",
-      "has": [
-        {
-          "type": "host",
-          "value": "get.mlopsde.me"
-        }
-      ],
-      "destination": "/install.sh"
     },
     {
       "source": "/(.*)",
@@ -49,7 +29,7 @@
       "has": [
         {
           "type": "host",
-          "value": "roadmap.mlopsde.me"
+          "value": "roadmap.mlops.dev"
         }
       ],
       "destination": "/roadmap.html"
@@ -180,17 +160,6 @@
     }
   ],
   "redirects": [
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "docs.mlopsde.me"
-        }
-      ],
-      "destination": "/docs",
-      "permanent": false
-    },
     {
       "source": "/",
       "has": [

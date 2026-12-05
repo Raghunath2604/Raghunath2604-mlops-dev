@@ -32,34 +32,43 @@ func (osFSReader) LookPath(bin string) bool {
 
 // SiliconProfile captures the detected accelerator, runtime backends, and SLM capabilities.
 type SiliconProfile struct {
-	HWClass          string   `json:"hw_class"`
-	Arch             string   `json:"arch"`
-	OS               string   `json:"os"`
-	BoardModel       string   `json:"board_model"`
-	PreferredFormat  string   `json:"preferred_format"`
-	Accelerators     []string `json:"accelerators"`
+	HWClass           string   `json:"hw_class"`
+	Arch              string   `json:"arch"`
+	OS                string   `json:"os"`
+	BoardModel        string   `json:"board_model"`
+	PreferredFormat   string   `json:"preferred_format"`
+	Accelerators      []string `json:"accelerators"`
 	AvailableRuntimes []string `json:"available_runtimes"`
-	SupportsGGUF     bool     `json:"supports_gguf"`
-	SupportsLoRASwap bool     `json:"supports_lora_swap"`
+	SupportsGGUF      bool     `json:"supports_gguf"`
+	SupportsMLC       bool     `json:"supports_mlc"`
+	SupportsTRTLLM    bool     `json:"supports_trtllm"`
+	SupportsLoRASwap  bool     `json:"supports_lora_swap"`
+	SupportsVLA       bool     `json:"supports_vla"`
 }
 
-// ProbeHardware inspects device nodes (/dev/nvhost-ctrl, /dev/hailo0, /dev/rknpu, /dev/apex_0)
-// and runtime binaries (TensorRT, ONNX Runtime, llama.cpp) to route the optimal model artifact.
+// ProbeHardware inspects device nodes (/dev/nvhost-ctrl, /dev/hailo0, /dev/rknpu, /dev/apex_0, /dev/dri/renderD128),
+// Apple CoreML silicon, and SLM/VLA runtimes (llama.cpp GGUF, MLC-LLM, TensorRT-LLM) to route the optimal model artifact.
 func ProbeHardware(fs FSReader) SiliconProfile {
 	if fs == nil {
 		fs = osFSReader{}
 	}
+	hasLlama := fs.LookPath("llama-server") || fs.LookPath("llama-cli")
+	hasMLC := fs.LookPath("mlc_llm") || fs.LookPath("mlc_chat")
+	hasTRTLLM := fs.LookPath("trtllm-build")
 	p := SiliconProfile{
 		HWClass:         "x86_64",
 		Arch:            runtime.GOARCH,
 		OS:              runtime.GOOS,
 		BoardModel:      "Generic Edge Node",
 		PreferredFormat: "onnx",
-		SupportsGGUF:    fs.LookPath("llama-server") || fs.LookPath("llama-cli"),
+		SupportsGGUF:    hasLlama,
+		SupportsMLC:     hasMLC,
+		SupportsTRTLLM:  hasTRTLLM,
 	}
-	p.SupportsLoRASwap = p.SupportsGGUF
+	p.SupportsLoRASwap = hasLlama || hasMLC || hasTRTLLM
+	p.SupportsVLA = hasLlama || hasMLC || hasTRTLLM
 
-	if runtime.GOARCH == "arm64" {
+	if runtime.GOARCH == "arm64" && runtime.GOOS != "darwin" {
 		p.HWClass = "arm_custom"
 	}
 
@@ -69,19 +78,32 @@ func ProbeHardware(fs FSReader) SiliconProfile {
 	}
 	lowerModel := strings.ToLower(p.BoardModel)
 
+	// Apple Silicon / macOS CoreML Neural Engine detection.
+	if runtime.GOOS == "darwin" || fs.Exists("/System/Library/Frameworks/CoreML.framework") || strings.Contains(lowerModel, "apple") {
+		p.Accelerators = append(p.Accelerators, "ane", "metal")
+		p.HWClass = "apple_silicon"
+		p.PreferredFormat = "coreml"
+		p.AvailableRuntimes = append(p.AvailableRuntimes, "coreml")
+		p.SupportsVLA = true
+	}
+
 	// 1. NVIDIA Jetson detection (/dev/nvhost-ctrl / tegra release).
 	if fs.Exists("/dev/nvhost-ctrl") || fs.Exists("/etc/nv_tegra_release") {
 		p.Accelerators = append(p.Accelerators, "cuda", "tensorrt")
 		p.PreferredFormat = "tensorrt"
 		if strings.Contains(lowerModel, "orin") {
 			p.HWClass = "jetson_orin"
+			p.SupportsVLA = true
 		} else {
 			p.HWClass = "jetson_nano"
 		}
 		if fs.LookPath("trtexec") || fs.LookPath("tensorrt") {
 			p.AvailableRuntimes = append(p.AvailableRuntimes, "tensorrt")
 		}
-		if fs.LookPath("llama-server") {
+		if p.SupportsTRTLLM {
+			p.AvailableRuntimes = append(p.AvailableRuntimes, "tensorrt-llm")
+		}
+		if fs.LookPath("llama-server") || fs.LookPath("llama-cli") {
 			p.SupportsGGUF = true
 			p.SupportsLoRASwap = true
 			p.AvailableRuntimes = append(p.AvailableRuntimes, "llama.cpp-cuda")
@@ -133,8 +155,9 @@ func ProbeHardware(fs FSReader) SiliconProfile {
 				p.Accelerators = append(p.Accelerators, "avx2")
 			}
 		}
-		if fs.Exists("/dev/dri/renderD128") {
-			p.Accelerators = append(p.Accelerators, "igpu_vaapi")
+		if fs.Exists("/dev/dri/renderD128") || fs.LookPath("ovc") || fs.LookPath("benchmark_app") {
+			p.Accelerators = append(p.Accelerators, "igpu_vaapi", "openvino")
+			p.PreferredFormat = "openvino"
 			p.AvailableRuntimes = append(p.AvailableRuntimes, "openvino")
 		}
 	}
@@ -144,6 +167,9 @@ func ProbeHardware(fs FSReader) SiliconProfile {
 	}
 	if p.SupportsGGUF {
 		p.AvailableRuntimes = append(p.AvailableRuntimes, "llama.cpp")
+	}
+	if p.SupportsMLC {
+		p.AvailableRuntimes = append(p.AvailableRuntimes, "mlc-llm")
 	}
 	return p
 }

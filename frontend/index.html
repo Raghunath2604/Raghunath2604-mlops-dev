@@ -101,10 +101,10 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
         {
           "@type": "Offer",
           "name": "Growth",
-          "price": "149",
+          "price": "99",
           "priceCurrency": "USD",
           "billingIncrement": "monthly",
-          "description": "Up to 100 devices with Multi-Silicon Auto-Compiler, GGUF LoRA hot-swap, and Ops Copilot"
+          "description": "Up to 50 devices with Compile Once Multi-Silicon Compiler (TRT/HEF/RKNN/OpenVINO/CoreML), GGUF/MLC/TRT-LLM SLMs + LoRA, and Ops Copilot"
         },
         {
           "@type": "Offer",
@@ -294,20 +294,31 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
       </h1>
 
       <p class="hero-sub">
-        <strong>GitOps, signed delta OTA &amp; &lt;300ms self-healing rollback</strong> for industrial machine vision and robotics teams — built in Bengaluru for Jetson Orin/Nano, Raspberry Pi 5 + Hailo-8L, RK3588, and quantized GGUF Small Language Models, even offline.
+        <strong>Compile Once, Deploy Anywhere + &lt;300ms Auto-Rollback.</strong> Turn one ONNX, SLM, or VLA model into native <strong>TensorRT, Hailo HEF, RKNN, OpenVINO, and CoreML</strong> artifacts — plus hot-swap quantized <strong>GGUF / MLC / TensorRT-LLM</strong> LoRA deltas over spotty links for industrial factory vision &amp; autonomous robotics.
       </p>
 
       <!-- 1-Line Physical Hardware Provisioning Bar -->
-      <div style="margin: 18px 0 24px; background: rgba(11, 11, 12, 0.92); border: 1px solid rgba(198, 244, 50, 0.3); border-radius: 8px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 8px 24px rgba(11, 11, 12, 0.6); position: relative; overflow: hidden;">
+      <div style="margin: 18px 0 8px; background: rgba(11, 11, 12, 0.92); border: 1px solid rgba(198, 244, 50, 0.3); border-radius: 8px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 8px 24px rgba(11, 11, 12, 0.6); position: relative; overflow: hidden;">
         <div style="position:absolute; top:0; left:0; width:10px; height:10px; border-top:2px solid #C6F432; border-left:2px solid #C6F432;"></div>
         <div style="position:absolute; bottom:0; right:0; width:10px; height:10px; border-bottom:2px solid #C6F432; border-right:2px solid #C6F432;"></div>
         <div style="display: flex; align-items: center; gap: 10px; overflow: hidden;">
           <span style="color: #C6F432; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; font-weight: 700;">$</span>
           <code style="color: #FFFFFF; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">curl -fsSL https://mlops.dev/install.sh | sudo bash -s -- --token demo</code>
         </div>
-        <button type="button" class="shimmer-btn" onclick="(navigator.clipboard ? navigator.clipboard.writeText('curl -fsSL https://mlops.dev/install.sh | sudo bash -s -- --token demo') : Promise.resolve()).catch(()=>{}); showToast('✓ Copied 1-line edge installer!','ok')" style="background: rgba(198, 244, 50, 0.15); border: 1px solid rgba(198, 244, 50, 0.4); color: #C6F432; border-radius: 4px; padding: 4px 10px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; font-weight: 700; cursor: pointer; transition: all 0.15s; flex-shrink: 0;">
+        <button type="button" class="shimmer-btn" onclick="(navigator.clipboard ? navigator.clipboard.writeText('curl -fsSL https://mlops.dev/install.sh | sudo bash -s -- --token demo') : Promise.resolve()).catch(()=>{}); showToast('✓ Copied edge installer! Inspect first with install.sh --dry-run','ok')" style="background: rgba(198, 244, 50, 0.15); border: 1px solid rgba(198, 244, 50, 0.4); color: #C6F432; border-radius: 4px; padding: 4px 10px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; font-weight: 700; cursor: pointer; transition: all 0.15s; flex-shrink: 0;">
           COPY
         </button>
+      </div>
+      <!-- Radical Open-Source Transparency Strip -->
+      <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; font-family:'JetBrains Mono',monospace; font-size:0.68rem; color:#94A3B8; margin-bottom:20px;">
+        <span>🔍 Don&apos;t trust blindly:</span>
+        <a href="https://github.com/Raghunath2604/Raghunath2604-mlops-dev/tree/main/edge-agent" target="_blank" rel="noopener" style="color:#C6F432; text-decoration:none; border-bottom:1px dashed rgba(198,244,50,0.4);">Apache 2.0 Go Source</a>
+        <span>·</span>
+        <a href="install.sh" target="_blank" rel="noopener" style="color:#FFFFFF; text-decoration:none; border-bottom:1px dashed rgba(255,255,255,0.3);">Inspect install.sh (--dry-run)</a>
+        <span>·</span>
+        <a href="benchmarks.html" style="color:#FFFFFF; text-decoration:none; border-bottom:1px dashed rgba(255,255,255,0.3);">SHA-256 &amp; Benchmarks</a>
+        <span>·</span>
+        <a href="incidents.html" style="color:#FFFFFF; text-decoration:none; border-bottom:1px dashed rgba(255,255,255,0.3);">Post-Mortems</a>
       </div>
 
       <div class="hero-ctas">
@@ -524,8 +535,8 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
     <div class="spec-feat rv d4">
       <div class="sf-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M3 22v-6h6"></path><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path></svg></div>
       <div>
-        <div class="sf-title">Hardware-aware Vision &amp; GGUF routing</div>
-        <div class="sf-desc">Compile once from ONNX to TensorRT, Hailo HEF, or RKNN — plus hot-swap quantized GGUF SLMs and 15MB LoRA deltas without container bloat.</div>
+        <div class="sf-title">Compile Once: Vision + SLM/VLA</div>
+        <div class="sf-desc">Compile ONNX to TensorRT, Hailo HEF, RKNN, OpenVINO, and CoreML — plus hot-swap GGUF, MLC &amp; TensorRT-LLM LoRA adapters via bsdiff4 deltas.</div>
       </div>
     </div>
     <div class="spec-feat rv d5">
@@ -613,13 +624,13 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
           <!-- Row 1: Heterogeneous Silicon Targets -->
           <tr style="border-bottom:1px solid rgba(255, 255, 255, 0.04);">
             <td style="padding:1.1rem 1.4rem; font-weight:700; color:#FFFFFF;">
-              17+ Heterogeneous Silicon Targets
-              <div style="font-size:0.72rem; color:#94A3B8; font-weight:400; margin-top:2px;">NVIDIA Orin, Hailo-8L, Coral, RKNN, OpenVINO</div>
+              Compile Once, Deploy Anywhere (Vision + SLMs)
+              <div style="font-size:0.72rem; color:#94A3B8; font-weight:400; margin-top:2px;">ONNX → TensorRT, Hailo HEF, RKNN, OpenVINO, CoreML + GGUF/MLC/TRT-LLM + LoRA</div>
             </td>
             <td style="padding:1.1rem 1.4rem; background:rgba(198, 244, 50, 0.04); color:#C6F432; font-weight:700;">
               <span style="display:inline-flex; align-items:center; gap:6px;">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C6F432" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-                Full 17-Silicon Matrix
+                Multi-Silicon + LoRA Swap
               </span>
             </td>
             <td style="padding:1.1rem 1.4rem; color:#94A3B8;">
@@ -827,18 +838,24 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
       </div>
 
       <!-- Segmented Hardware Selector -->
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:8px; margin-bottom:1.2rem;">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(165px, 1fr)); gap:8px; margin-bottom:1.2rem;">
         <button type="button" class="action-btn" onclick="selectBoardSnippet('orin', this)" style="background:rgba(198, 244, 50, 0.2); border-color:#C6F432; color:#FFFFFF; padding:8px 12px; font-size:0.78rem; text-align:left;">
-          <strong>NVIDIA Jetson Orin</strong><br><span style="font-size:0.68rem; color:#C6F432;">TensorRT 10.x</span>
+          <strong>NVIDIA Jetson Orin</strong><br><span style="font-size:0.68rem; color:#C6F432;">TensorRT · TRT-LLM</span>
         </button>
         <button type="button" class="action-btn" onclick="selectBoardSnippet('hailo', this)" style="background:rgba(255, 255, 255, 0.04); border-color:rgba(255, 255, 255, 0.1); color:#C6F432; padding:8px 12px; font-size:0.78rem; text-align:left;">
           <strong>RPi 5 + Hailo-8L</strong><br><span style="font-size:0.68rem; color:#C6F432;">13 TOPS HEF</span>
         </button>
-        <button type="button" class="action-btn" onclick="selectBoardSnippet('coral', this)" style="background:rgba(255, 255, 255, 0.04); border-color:rgba(255, 255, 255, 0.1); color:#C6F432; padding:8px 12px; font-size:0.78rem; text-align:left;">
-          <strong>Google Coral TPU</strong><br><span style="font-size:0.68rem; color:#C6F432;">Edge TPU INT8</span>
-        </button>
         <button type="button" class="action-btn" onclick="selectBoardSnippet('rk3588', this)" style="background:rgba(255, 255, 255, 0.04); border-color:rgba(255, 255, 255, 0.1); color:#C6F432; padding:8px 12px; font-size:0.78rem; text-align:left;">
           <strong>Rockchip RK3588</strong><br><span style="font-size:0.68rem; color:#C6F432;">RKNN 6 TOPS</span>
+        </button>
+        <button type="button" class="action-btn" onclick="selectBoardSnippet('openvino', this)" style="background:rgba(255, 255, 255, 0.04); border-color:rgba(255, 255, 255, 0.1); color:#C6F432; padding:8px 12px; font-size:0.78rem; text-align:left;">
+          <strong>Intel x86 / iGPU</strong><br><span style="font-size:0.68rem; color:#C6F432;">OpenVINO IR</span>
+        </button>
+        <button type="button" class="action-btn" onclick="selectBoardSnippet('coreml', this)" style="background:rgba(255, 255, 255, 0.04); border-color:rgba(255, 255, 255, 0.1); color:#C6F432; padding:8px 12px; font-size:0.78rem; text-align:left;">
+          <strong>Apple Silicon</strong><br><span style="font-size:0.68rem; color:#C6F432;">CoreML ANE</span>
+        </button>
+        <button type="button" class="action-btn" onclick="selectBoardSnippet('slm', this)" style="background:rgba(255, 255, 255, 0.04); border-color:rgba(255, 255, 255, 0.1); color:#C6F432; padding:8px 12px; font-size:0.78rem; text-align:left;">
+          <strong>SLM / VLA + LoRA</strong><br><span style="font-size:0.68rem; color:#C6F432;">GGUF · MLC · bsdiff4</span>
         </button>
       </div>
 
@@ -885,11 +902,36 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
   </div>
 </div>
 
+<!-- BEACHHEAD VERTICALS (2 HIGH-URGENCY FOCUSED SEGMENTS) -->
+<div id="verticals" style="max-width:1160px; margin:4rem auto 0; padding:0 1.5rem;">
+  <div style="text-align:center; margin-bottom:2rem;">
+    <span class="sec-ey rv">Beachhead Focus · High-Urgency Physical AI</span>
+    <h2 class="sec-h rv d1">Built for Two Mission-Critical Edge Verticals First.</h2>
+    <p style="color:#94A3B8; font-size:0.96rem; max-width:640px; margin:0 auto;">Instead of diluting engineering across generic IoT, MLOps.dev embeds directly where silent drift and intermittent links cost hardware teams real money.</p>
+  </div>
+  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:1.5rem;">
+    <div style="background:rgba(11,11,12,0.92); border:1px solid rgba(198,244,50,0.35); border-radius:14px; padding:1.8rem;">
+      <div style="font-family:'JetBrains Mono',monospace; font-size:0.7rem; color:#C6F432; font-weight:700; margin-bottom:6px;">BEACHHEAD A · INDIA &amp; GLOBAL</div>
+      <h3 style="font-family:'Space Grotesk',sans-serif; font-size:1.25rem; font-weight:800; color:#FFFFFF; margin-bottom:8px;">Industrial Vision &amp; Factory Automation</h3>
+      <p style="font-size:0.88rem; color:#CBD5E1; line-height:1.65; margin-bottom:14px;">Engineered alongside Bengaluru manufacturing, automotive, and robotics integrators running defect-detection cameras inside shielded factory floors.</p>
+      <div style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:#C6F432;">✓ Swap NVIDIA Jetson ↔ Rockchip RK3588 ↔ Hailo without rewriting pipelines</div>
+      <div style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:#FFFFFF; margin-top:4px;">✓ &lt;300ms local A/B rollback halts false-pass line scrap offline</div>
+    </div>
+    <div style="background:rgba(11,11,12,0.92); border:1px solid rgba(255,255,255,0.12); border-radius:14px; padding:1.8rem;">
+      <div style="font-family:'JetBrains Mono',monospace; font-size:0.7rem; color:#C6F432; font-weight:700; margin-bottom:6px;">BEACHHEAD B · FIELD &amp; AUTONOMOUS</div>
+      <h3 style="font-family:'Space Grotesk',sans-serif; font-size:1.25rem; font-weight:800; color:#FFFFFF; margin-bottom:8px;">Autonomous Drones &amp; Agri / Field Robotics</h3>
+      <p style="font-size:0.88rem; color:#CBD5E1; line-height:1.65; margin-bottom:14px;">Built for autonomous mobile fleets operating over spotty 4G/5G and satellite links where multi-hundred-MB containers never finish syncing.</p>
+      <div style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:#C6F432;">✓ 97.1% smaller bsdiff4 delta patches &amp; 15MB GGUF/VLA LoRA swaps</div>
+      <div style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:#FFFFFF; margin-top:4px;">✓ 85°C thermal guard + SQLite WAL hard-example mining on reconnect</div>
+    </div>
+  </div>
+</div>
+
 <!-- PRICING -->
 <div class="pricing-wrap" id="pricing">
   <div class="sec">
     <span class="sec-ey rv">Pricing</span>
-    <h2 class="sec-h rv d1">Start free. Scale smoothly from prototype to fleet.</h2>
+    <h2 class="sec-h rv d1">Start free. Scale smoothly from 10 to 50 to 500+ devices.</h2>
     <div class="plans-grid">
       <div class="plan rv d1">
         <span class="plan-ey">OPEN SOURCE</span>
@@ -910,7 +952,7 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
       <div class="plan rv d2">
         <span class="plan-ey">PILOT TO PRODUCTION</span>
         <div class="plan-name">Starter Pro</div>
-        <div class="plan-desc">For robotics &amp; vision teams shipping to first paid customer sites.</div>
+        <div class="plan-desc">For robotics &amp; vision startups moving into paid sites.</div>
         <div class="plan-price"><sup>$</sup>49</div>
         <div class="plan-per">per mo (₹3,999/mo) · up to 25 devices</div>
         <div class="plan-div"></div>
@@ -926,14 +968,14 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
       <div class="plan featured border-beam rv d3">
         <span class="plan-ey">MOST POPULAR</span>
         <div class="plan-name">Growth</div>
-        <div class="plan-desc">For production vision fleets &amp; quantized GGUF SLM deployments.</div>
-        <div class="plan-price"><sup>$</sup>149</div>
-        <div class="plan-per">per month · up to 100 devices</div>
+        <div class="plan-desc">Compile Once Multi-Silicon + quantized GGUF / MLC / TRT-LLM SLMs.</div>
+        <div class="plan-price"><sup>$</sup>99</div>
+        <div class="plan-per">per mo (₹7,999/mo) · up to 50 devices</div>
         <div class="plan-div"></div>
         <ul class="plan-features">
-          <li>Up to 100 edge devices</li>
-          <li>Multi-Silicon Auto-Compiler (TRT/HEF/RKNN)</li>
-          <li>GGUF SLM + 15MB LoRA adapter hot-swap</li>
+          <li>Up to 50 edge devices</li>
+          <li>Multi-Silicon (TRT/HEF/RKNN/OpenVINO/CoreML)</li>
+          <li>GGUF / MLC / TRT-LLM + 15MB LoRA hot-swap</li>
           <li>3B Control-Plane Ops Copilot</li>
           <li>Edge Hard-Example Mining loop</li>
         </ul>
@@ -951,9 +993,28 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
           <li>Self-hosted air-gapped control plane</li>
           <li>Signed immutable audit logs + CSV/JSON</li>
           <li>SSO + RBAC access controls</li>
-          <li>Usage add-ons: Delta CDN &amp; 1-yr audit retention</li>
+          <li>Dedicated hardware &amp; SLA support</li>
         </ul>
         <button class="plan-btn plan-btn-ghost" onclick="location.href='dashboard.html?plan=enterprise'">Contact / Deploy Fleet</button>
+      </div>
+    </div>
+
+    <!-- USAGE-BASED ADD-ONS BAR -->
+    <div style="margin-top:1.8rem; background:rgba(11,11,12,0.92); border:1px solid rgba(198,244,50,0.28); border-radius:14px; padding:1.4rem 1.8rem; display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1.2rem;">
+      <div>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:0.68rem; color:#C6F432; font-weight:700;">USAGE ADD-ON · DELTA PATCH CDN</div>
+        <div style="font-weight:700; color:#FFFFFF; font-size:0.95rem; margin-top:2px;">$0.08 / GB Overage</div>
+        <div style="font-size:0.78rem; color:#94A3B8;">Edge-cached bsdiff4 &amp; LoRA distribution for cellular 4G/5G fleets.</div>
+      </div>
+      <div>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:0.68rem; color:#C6F432; font-weight:700;">USAGE ADD-ON · AUDIT RETENTION</div>
+        <div style="font-weight:700; color:#FFFFFF; font-size:0.95rem; margin-top:2px;">$39 / mo · 1-Year Archive</div>
+        <div style="font-size:0.78rem; color:#94A3B8;">Extended cold retention of Ed25519 deployment logs &amp; active-learning frames.</div>
+      </div>
+      <div>
+        <div style="font-family:'JetBrains Mono',monospace; font-size:0.68rem; color:#C6F432; font-weight:700;">USAGE ADD-ON · ADDITIONAL NODES</div>
+        <div style="font-weight:700; color:#FFFFFF; font-size:0.95rem; margin-top:2px;">$1.50 / device / mo</div>
+        <div style="font-size:0.78rem; color:#94A3B8;">Smoothly add cameras or robots above tier limits without forced contract jumps.</div>
       </div>
     </div>
   </div>
@@ -984,15 +1045,13 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
               <div class="fg"><label for="wl-email">Work email *</label><input id="wl-email" type="email" placeholder="you@company.com" required autocomplete="email"/></div>
             </div>
             <div class="fg"><label for="wl-co">Company</label><input id="wl-co" type="text" placeholder="Company name"/></div>
-            <div class="fg"><label for="wl-uc">Use case</label>
+            <div class="fg"><label for="wl-uc">Primary beachhead</label>
               <select id="wl-uc">
-                <option value="">Select your use case</option>
-                <option value="manufacturing">Manufacturing / Industrial IoT</option>
-                <option value="retail">Retail / Smart cameras</option>
-                <option value="healthcare">Healthcare / Medical devices</option>
-                <option value="robotics">Robotics / Autonomous systems</option>
-                <option value="agriculture">Precision agriculture</option>
-                <option value="other">Other</option>
+                <option value="">Select your focus area</option>
+                <option value="manufacturing">Industrial Vision &amp; Factory Automation</option>
+                <option value="robotics">Autonomous Drones &amp; Field / Agri Robotics</option>
+                <option value="slm_vla">Edge SLMs &amp; VLA (GGUF / MLC / TensorRT-LLM)</option>
+                <option value="other">Other Heterogeneous Silicon Fleet</option>
               </select>
             </div>
             <button type="submit" class="wl-submit shimmer-btn" id="wl-btn">Join the waitlist →</button>
@@ -1319,7 +1378,8 @@ function renderFleet(){
     ['SYNC UPTIME','99.7%','↑'],['AVG LATENCY','18ms',''],
     ['DRIFT ALERTS','1',''],['DEPLOYS TODAY','2','↑'],
     ['TELEMETRY','24K events','↑'],['ROLLBACKS','0','↑'],
-    ['AGENT SIZE','<8MB',''],['WAITLIST','50+','↑'],
+    ['AGENT SIZE','<8MB STATIC GO',''],['AGENT LICENSE','APACHE 2.0','✓'],
+    ['COMPILER TARGETS','TRT·HEF·RKNN·OV·CoreML',''],['SLM / VLA','GGUF·MLC·TRT-LLM + LORA',''],
   ];
   const doubled=[...items,...items];
   tk.innerHTML=doubled.map(([k,v,u])=>
@@ -1490,7 +1550,7 @@ $('wl-form').addEventListener('submit',async function(e){
     {g:'Pages',ic:'film',t:'Motion Poster',s:'Cinematic brand experience',a:()=>location.href='poster.html'},
     {g:'Actions',ic:'arr',t:'Join Waitlist',s:'Get early access — free',a:()=>smoothTo('wl')},
     {g:'Actions',ic:'mail',t:'Email the Founder',s:'hello@mlops.dev',a:()=>location.href='mailto:hello@mlops.dev'},
-    {g:'Actions',ic:'gh',t:'GitHub',s:'Open-source edge agent',a:()=>comingSoon('GitHub','github.com/Raghunath2604/Raghunath2604-mlops-dev','https://github.com/Raghunath2604/Raghunath2604-mlops-dev')},
+    {g:'Actions',ic:'gh',t:'GitHub',s:'Apache 2.0 edge agent source',a:()=>window.open('https://github.com/Raghunath2604/Raghunath2604-mlops-dev','_blank')},
     {g:'Sections',ic:'lay',t:'Platform',s:'Spec sheet — jump to section',a:()=>smoothTo('platform')},
     {g:'Sections',ic:'lay',t:'Competitor Battlecard',s:'Head-to-head vs AWS SageMaker & Edge Impulse',a:()=>smoothTo('comparison')},
     {g:'Sections',ic:'tag',t:'Pricing',s:'Plans and pricing',a:()=>smoothTo('pricing')},
@@ -1610,12 +1670,18 @@ function selectBoardSnippet(type, btn){
   } else if(type === 'hailo'){
     chipEl.textContent = 'RASPBERRY PI 5 + HAILO-8L (AUTO-PROBE: /dev/hailo0 · 13 TOPS)';
     codeEl.textContent = 'curl -fsSL https://mlops.dev/install.sh | sudo bash -s -- --token demo --runtime hailo8';
-  } else if(type === 'coral'){
-    chipEl.textContent = 'GOOGLE CORAL EDGE TPU (AUTO-PROBE: /dev/apex_0 · INT8)';
-    codeEl.textContent = 'curl -fsSL https://mlops.dev/install.sh | sudo bash -s -- --token demo --runtime edgetpu';
   } else if(type === 'rk3588'){
     chipEl.textContent = 'ROCKCHIP RK3588 / ORANGE PI 5 (AUTO-PROBE: /dev/rknpu · 6 TOPS)';
     codeEl.textContent = 'curl -fsSL https://mlops.dev/install.sh | sudo bash -s -- --token demo --runtime rknn';
+  } else if(type === 'openvino'){
+    chipEl.textContent = 'INTEL CORE / XEON / ARC (AUTO-PROBE: /dev/dri/renderD128 · OPENVINO IR)';
+    codeEl.textContent = 'curl -fsSL https://mlops.dev/install.sh | sudo bash -s -- --token demo --runtime openvino';
+  } else if(type === 'coreml'){
+    chipEl.textContent = 'APPLE SILICON EDGE NODE (AUTO-PROBE: CoreML ANE .mlpackage)';
+    codeEl.textContent = 'mlops push ./model.mlpackage --tag v3.2 --format coreml && mlops-agent --probe';
+  } else if(type === 'slm'){
+    chipEl.textContent = 'QUANTIZED SLM / VLA + BSDIFF4 LORA (GGUF / MLC / TENSORRT-LLM)';
+    codeEl.textContent = 'mlops push ./qwen3b_lora.lora --name ops-vla --tag lora-v2 && mlops deploy ops-vla:lora-v2 --canary 10%';
   }
 }
 

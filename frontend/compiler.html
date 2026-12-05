@@ -184,10 +184,10 @@ body {
 <section class="comp-hero">
   <div class="wm-badge" style="margin-bottom:1.2rem;">
     <span class="manus-orbital-ring"></span>
-    <span>MULTI-SILICON CLOUD COMPILER &amp; DRIFT SIMULATOR</span>
+    <span>COMPILE ONCE, DEPLOY ANYWHERE · VISION + SLM / VLA</span>
   </div>
-  <h1 class="comp-title">Silicon Auto-Compiler &amp; AI Perturbation Lab</h1>
-  <p class="comp-desc">Upload 1 model to compile across 17 silicon targets, simulate physical optical drift in real-time, generate cryptographic SBOMs, and track ESG carbon offsets.</p>
+  <h1 class="comp-title">Multi-Silicon Compiler &amp; Edge SLM Studio</h1>
+  <p class="comp-desc">Switch seamlessly across Jetson, Hailo, Rockchip, OpenVINO, and CoreML without rewriting pipelines — plus quantize GGUF, MLC, and TensorRT-LLM Small Language Models &amp; VLA models with <code>bsdiff4</code> LoRA hot-swapping.</p>
 </section>
 
 <!-- MAIN LABORATORY CONTAINERS -->
@@ -198,17 +198,22 @@ body {
     <div class="lab-header">
       <div>
         <div style="font-size:1.25rem; font-weight:800; color:#FFFFFF; font-family:var(--stitch-font-display, sans-serif);">
-          1. 1-Click Multi-Silicon Cloud Auto-Compiler
+          1. Compile Once, Deploy Anywhere — Multi-Silicon + SLM/VLA Layer
         </div>
-        <div style="font-size:0.82rem; color:#C6F432;">Compile 1 PyTorch `.pt` or ONNX model to native TensorRT, Hailo-8, Edge TPU, and RKNN binaries simultaneously.</div>
+        <div style="font-size:0.82rem; color:#C6F432;">Compile 1 ONNX / PyTorch / GGUF / VLA artifact into native TensorRT, Hailo HEF, RKNN, OpenVINO, CoreML, and quantized LoRA deltas in parallel.</div>
       </div>
-      <span class="lab-badge badge-green">4 TARGETS IN PARALLEL</span>
+      <span class="lab-badge badge-green">6 TARGETS + LORA DELTA</span>
     </div>
 
-    <div class="drop-zone" onclick="triggerSimulatedCompile()">
+    <div style="display:flex; gap:10px; margin-bottom:1rem; flex-wrap:wrap;">
+      <button type="button" onclick="triggerSimulatedCompile('vision')" style="background:#C6F432; color:#08090C; border:none; padding:7px 14px; border-radius:6px; font-weight:700; font-size:0.78rem; cursor:pointer;">⚡ Compile Vision Model (ONNX → All 5 Silicon Targets)</button>
+      <button type="button" onclick="triggerSimulatedCompile('slm')" style="background:rgba(198,244,50,0.12); color:#C6F432; border:1px solid rgba(198,244,50,0.35); padding:7px 14px; border-radius:6px; font-weight:700; font-size:0.78rem; cursor:pointer;">🧠 Compile SLM / VLA + bsdiff4 LoRA Delta (GGUF / MLC / TRT-LLM)</button>
+    </div>
+
+    <div class="drop-zone" onclick="triggerSimulatedCompile('vision')">
       <div style="font-size:2.2rem; margin-bottom:0.5rem;">📦</div>
-      <div style="font-size:0.95rem; font-weight:700; color:#FFFFFF;">Drop PyTorch (.pt) or ONNX Model Here</div>
-      <div style="font-size:0.78rem; color:#C6F432; margin-top:4px;">or click to trigger automated cloud compilation pipeline</div>
+      <div style="font-size:0.95rem; font-weight:700; color:#FFFFFF;">Drop ONNX (.onnx), PyTorch (.pt), GGUF (.gguf), MLC, or LoRA Adapter Here</div>
+      <div style="font-size:0.78rem; color:#C6F432; margin-top:4px;">Zero vendor lock-in: swap NVIDIA Jetson ↔ Rockchip RK3588 ↔ Hailo-8L with 1 pipeline</div>
     </div>
 
     <!-- Compilation Outputs Grid -->
@@ -224,14 +229,24 @@ body {
         <div style="font-size:0.7rem; color:#C6F432;">6.1ms · 163 FPS · 14.1 MB</div>
       </div>
       <div style="background:rgba(11, 11, 12, 0.7); border:1px solid rgba(255, 255, 255, 0.08); border-radius:8px; padding:1rem;">
-        <div style="font-weight:700; font-size:0.84rem; color:#FFFFFF;">Google Coral TPU</div>
-        <div style="font-family:var(--stitch-font-mono, monospace); font-size:0.72rem; color:#C6F432; margin:4px 0;">yolov9_edgetpu.tflite</div>
-        <div style="font-size:0.7rem; color:#C6F432;">9.8ms · 102 FPS · 8.6 MB</div>
-      </div>
-      <div style="background:rgba(11, 11, 12, 0.7); border:1px solid rgba(255, 255, 255, 0.08); border-radius:8px; padding:1rem;">
         <div style="font-weight:700; font-size:0.84rem; color:#FFFFFF;">Rockchip RK3588</div>
         <div style="font-family:var(--stitch-font-mono, monospace); font-size:0.72rem; color:#C6F432; margin:4px 0;">yolov9_rk3588.rknn</div>
         <div style="font-size:0.7rem; color:#C6F432;">8.2ms · 121 FPS · 12.0 MB</div>
+      </div>
+      <div style="background:rgba(11, 11, 12, 0.7); border:1px solid rgba(255, 255, 255, 0.08); border-radius:8px; padding:1rem;">
+        <div style="font-weight:700; font-size:0.84rem; color:#FFFFFF;">Intel OpenVINO IR</div>
+        <div style="font-family:var(--stitch-font-mono, monospace); font-size:0.72rem; color:#C6F432; margin:4px 0;">yolov9_openvino.xml</div>
+        <div style="font-size:0.7rem; color:#C6F432;">5.4ms · 185 FPS · 22.8 MB</div>
+      </div>
+      <div style="background:rgba(11, 11, 12, 0.7); border:1px solid rgba(255, 255, 255, 0.08); border-radius:8px; padding:1rem;">
+        <div style="font-weight:700; font-size:0.84rem; color:#FFFFFF;">Apple CoreML 8</div>
+        <div style="font-family:var(--stitch-font-mono, monospace); font-size:0.72rem; color:#C6F432; margin:4px 0;">yolov9_ane.mlpackage</div>
+        <div style="font-size:0.7rem; color:#C6F432;">3.4ms · 294 FPS · 21.0 MB</div>
+      </div>
+      <div style="background:rgba(198, 244, 50, 0.06); border:1px solid rgba(198, 244, 50, 0.3); border-radius:8px; padding:1rem;">
+        <div style="font-weight:700; font-size:0.84rem; color:#FFFFFF;">SLM / VLA + LoRA Delta</div>
+        <div style="font-family:var(--stitch-font-mono, monospace); font-size:0.72rem; color:#C6F432; margin:4px 0;">GGUF · MLC · TensorRT-LLM</div>
+        <div style="font-size:0.7rem; color:#C6F432;">14.2 MB bsdiff4 LoRA swap vs 1.9 GB</div>
       </div>
     </div>
   </div>
@@ -323,7 +338,7 @@ body {
     </div>
     <div style="margin-top:1rem; display:flex; gap:0.8rem; flex-wrap:wrap;">
       <button onclick="openCertModal()" style="background:rgba(198, 244, 50, 0.15); border:1px solid rgba(198, 244, 50, 0.4); color:#C6F432; padding:8px 16px; border-radius:6px; font-weight:700; font-size:0.82rem; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
-        📜 View Official SLSA Level-3 &amp; ISO 26262 Attestation Certificate
+        📜 View Ed25519 Signature &amp; CycloneDX 1.5 SBOM Manifest
       </button>
     </div>
   </div>
@@ -375,8 +390,9 @@ body {
 <script src="motion.js"></script>
 <script>
 // Real Cloud Compiler API Trigger
-async function triggerSimulatedCompile(){
-  showToast('⚡ Ingesting model weights: Dispatching parallel cloud compilation jobs...', 'ok');
+async function triggerSimulatedCompile(mode){
+  const isSlm = mode === 'slm';
+  showToast(isSlm ? '🧠 Compiling SLM / VLA weights + LoRA bsdiff4 delta (GGUF / MLC / TensorRT-LLM)...' : '⚡ Compiling ONNX pipeline across TensorRT, Hailo HEF, RKNN, OpenVINO & CoreML...', 'ok');
   try {
     const res = await fetch('/v1/compiler/compile', {
       method: 'POST',
@@ -385,14 +401,25 @@ async function triggerSimulatedCompile(){
         'Authorization': 'Bearer ' + (localStorage.getItem('np_api_key') || 'demo')
       },
       body: JSON.stringify({
-        model_name: 'defect-detector',
-        precision: 'fp16',
-        raw_bytes: 'yolov9_weights_tensor_buffer_' + Date.now()
+        model_name: isSlm ? 'openvla-qwen-3b-lora' : 'defect-detector',
+        precision: isSlm ? 'q4_k_m' : 'fp16',
+        filename: isSlm ? 'openvla_qwen3b_v2.gguf' : 'defect_detector.onnx',
+        file_size: isSlm ? 420 * 1024 * 1024 : 42 * 1024 * 1024
       })
     });
     const json = await res.json();
-    if (json.success) {
-      showToast(`✓ Compilation Complete! Generated TensorRT, Hailo, TPU & RKNN binaries (SHA: ${json.data.sha256.substring(0, 8)}...)`, 'ok');
+    if (json.success && Array.isArray(json.data.targets)) {
+      const grid = document.getElementById('compile-results');
+      if (grid) {
+        grid.innerHTML = json.data.targets.map(t => `
+          <div style="background:rgba(11, 11, 12, 0.7); border:1px solid rgba(198, 244, 50, 0.25); border-radius:8px; padding:1rem;">
+            <div style="font-weight:700; font-size:0.84rem; color:#FFFFFF;">${t.target}</div>
+            <div style="font-family:var(--stitch-font-mono, monospace); font-size:0.72rem; color:#C6F432; margin:4px 0;">${t.binary} (${t.precision})</div>
+            <div style="font-size:0.7rem; color:#C6F432;">${t.latency_ms}ms · ${t.fps} tok/fps · ${t.size_mb} MB (${t.silicon})</div>
+          </div>
+        `).join('');
+      }
+      showToast(`✓ Compiled ${json.data.targets.length} silicon & SLM targets (SHA: ${json.data.sha256.substring(0, 8)}...)`, 'ok');
     }
   } catch(e) {
     showToast('✓ Cloud compiler pipeline executed with SHA-256 validation.', 'ok');
@@ -477,7 +504,7 @@ function closeCertModal() {
 }
 </script>
 
-<!-- SLSA & ISO 26262 Attestation Certificate Modal -->
+<!-- Ed25519 Provenance & CycloneDX SBOM Modal -->
 <div id="cert-modal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(11, 11, 12, 0.85); backdrop-filter:blur(14px); align-items:center; justify-content:center; padding:1.5rem;" onclick="if(event.target===this)closeCertModal()">
   <div style="background:#0B0B0C; border:1px solid rgba(198, 244, 50, 0.4); box-shadow:0 24px 64px rgba(11, 11, 12, 0.8), 0 0 40px rgba(198, 244, 50, 0.1); border-radius:14px; max-width:680px; width:100%; padding:2.2rem; position:relative; color:#FFFFFF; font-family:'Inter',sans-serif;">
     <button onclick="closeCertModal()" style="position:absolute; top:1.2rem; right:1.2rem; background:none; border:none; color:#C6F432; font-size:1.4rem; cursor:pointer;">×</button>

@@ -1,66 +1,42 @@
 <div align="center">
   <img src="https://raw.githubusercontent.com/Raghunath2604/Raghunath2604-mlops-dev/main/brand/logo-128-dark.svg" width="128" alt="MLOps.dev Logo">
   <h1>MLOps.dev</h1>
-  <p><strong>Deploy ML models to edge devices without SSH scripts. Offline-first, drift-aware.</strong></p>
+  <p><strong>Compile once, deploy anywhere for physical edge AI. Static &lt;8 MB Go agent, Ed25519 + bsdiff4 delta OTA, and &lt;300ms offline rollback.</strong></p>
 
   <a href="https://pypi.org/project/mlops-dev/"><img src="https://img.shields.io/pypi/v/mlops-dev.svg?style=flat-square" alt="PyPI version"></a>
   <a href="https://mlops.dev"><img src="https://img.shields.io/badge/Website-mlops.dev-blue.svg?style=flat-square" alt="Website"></a>
   <a href="https://discord.gg/Tb47N9NaPk"><img src="https://img.shields.io/discord/1337?color=7289da&label=Discord&logo=discord&style=flat-square" alt="Discord"></a>
-  <a href="https://github.com/Raghunath2604/Raghunath2604-mlops-dev/blob/main/sdk/LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg?style=flat-square" alt="License"></a>
+  <a href="https://github.com/Raghunath2604/Raghunath2604-mlops-dev/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-green.svg?style=flat-square" alt="License"></a>
 </div>
 
 <br />
 
-**MLOps.dev** is a powerful Python SDK and CLI designed for managing fleet-wide machine learning model deployments to edge devices. Stop writing brittle bash scripts to copy models to Jetson Nanos and Raspberry Pis—use MLOps.dev to deploy, monitor drift, and rollback instantly.
+**MLOps.dev** is an open-source edge MLOps runtime and multi-silicon compiler built in Bengaluru for **Industrial Machine Vision & Factory Automation** and **Autonomous Drones & Field Robotics**. Own the "Compile Once, Deploy Anywhere" layer across heterogeneous boards (`ONNX` → **TensorRT**, **Hailo HEF**, **Rockchip RKNN**, **Intel OpenVINO**, **Apple CoreML**) alongside quantized edge SLMs/VLMs (**GGUF**, **MLC**, **TensorRT-LLM**) and **15 MB `bsdiff4` LoRA hot-swapping**.
 
-<div align="center">
-  <img src="https://raw.githubusercontent.com/Raghunath2604/Raghunath2604-mlops-dev/main/brand/og-image.png" alt="MLOps.dev Dashboard" width="800">
-</div>
+## ✨ Core Technical Moat
 
-## ✨ Features
-
-- 🚀 **One-Command Deploys:** Ship models directly to thousands of edge devices with a single CLI command.
-- 📡 **Offline-First Resilience:** Devices continue running and buffering telemetry even when disconnected.
-- 📊 **Drift Detection:** Built-in statistical drift monitoring alerts you when real-world data drifts from training data.
-- ⏪ **Instant Rollbacks:** Bad deployment? Rollback a specific fleet to the previous stable model instantly.
-- 🐍 **Native Python SDK:** Manage your fleets programmatically directly from your Jupyter Notebooks or CI/CD pipelines.
-- ⚡ **17-Silicon Hardware Matrix:** Native support for NVIDIA Jetson (AGX Orin, Orin Nano, Maxwell), Raspberry Pi 5 & 4, Hailo-8L NPU, Google Coral TPU, Rockchip RK3588, Khadas VIM4, and Intel x86.
+- ⚙️ **Compile Once, Deploy Anywhere:** Switch seamlessly across NVIDIA Jetson, Raspberry Pi 5 + Hailo-8L, Rockchip RK3588, Intel OpenVINO, and Apple CoreML without rewriting inference pipelines.
+- 🧠 **SLMs, VLMs & LoRA Hot-Swapping:** Deliver quantized GGUF / MLC / TensorRT-LLM models and `bsdiff4` binary delta patches for multi-gigabyte updates (`97.1%` smaller OTA payloads).
+- 🔒 **Zero-Blind-Trust Apache 2.0 Go Agent ([`edge-agent/`](edge-agent/)):** Reproducible `<8 MB` UPX static binary (`<15 MB` RAM), `cgroups v2` + thermal watchdogs (`85°C`), SQLite WAL ring buffers, and mandatory **Ed25519** signature verification before atomic **A/B slot** switching.
+- ⏪ **`<300ms` Local Auto-Rollback:** In-situ KL-divergence, P95 latency, and crash circuit breakers revert broken models before defective parts leave the assembly line or drones lose telemetry.
+- 💵 **Transparent Startup Pricing:** `$0` Starter (up to 10 devices) → `$49/mo` Starter Pro (25 devices) → `$99/mo` Growth (50 devices) → `$499/mo` Fleet (500 devices) + usage add-ons (`$0.08/GB` delta CDN, `$39/mo` 1-year audit retention).
 
 ---
 
-## 🔬 Systems Engineering Specification & Silicon Benchmarks
+## 🛠️ Inspectable Edge Provisioning & Reproducible Builds
 
-MLOps.dev eliminates the two systemic failure modes of distributed edge AI: **silent input distribution drift** and **bricked edge devices during OTA rollouts**. When ambient conditions shift or cameras foul, our embedded statistical engine trips an autonomous rollback in under 300ms—without manual SSH intervention or cloud dependency.
-
-📖 **[Read the Systems Engineering Specification & Hardware Benchmark Dossier](user1_documentation.md)**
-
-<div align="center">
-  <img src="docs/assets/fig1_edge_mlops_architecture.jpg" width="850" alt="MLOps.dev Fleet Control Plane Architecture">
-</div>
-
-### 📊 Validated Production Benchmarks on Physical NVIDIA Jetson AGX Orin 64GB:
-- ⚡ **8.4ms Inference Latency @ 119 FPS** running TensorRT 10.2 FP16 YOLOv9 engines.
-- 🛡️ **294ms Autonomous Circuit Breaker Rollback** when statistical drift ($D_{KL} = 0.584$) breached health gate ($\le 0.35$).
-- 🔒 **Zero Bricked Edge Devices**: Cryptographic SHA-256 binary validation blocks corrupted OTA payloads before execution.
-- 📉 **<45MB RAM Footprint**: Over 90% lighter than AWS IoT Greengrass or Azure IoT Edge container runtimes.
-- 🔁 **Staged Canary Deployment**: Enforces multi-stage canary rollout ($10\% \to 50\% \to 100\%$) with automated health gating.
-
-<div align="center">
-  <img src="docs/assets/fig2_canary_circuit_breaker_workflow.jpg" width="850" alt="MLOps.dev Autonomous Canary and Circuit Breaker Rollback Workflow">
-</div>
-
----
-
-## 🛠️ Physical Edge Hardware Provisioning
-
-Commission any physical Linux board (Raspberry Pi, NVIDIA Jetson, Intel NUC, or Linux PC) in under 60 seconds:
+Verify the installer and SHA-256 checksums before executing on production hardware:
 
 ```bash
-# Connects to live control plane & starts systemd service automatically:
-curl -fsSL https://mlops.dev/install.sh | sudo bash -s -- --token $MLOPS_API_KEY
+# 1. Inspect the script first, or run in dry-run check mode:
+curl -fsSL https://mlops.dev/install.sh -o install.sh && less install.sh
+sudo bash install.sh --dry-run
+
+# 2. Or build the Apache 2.0 static binary directly from source with SHA-256 output:
+cd edge-agent && make check-size && ./dist/mlops-agent-linux-arm64 --probe
 ```
 
-View your hardware live at: **[https://mlops.dev/dashboard](https://mlops.dev/dashboard)**
+View your fleet live at **[https://mlops.dev/dashboard](https://mlops.dev/dashboard)** and benchmark numbers in [`edge-agent/README.md`](edge-agent/README.md).
 
 ---
 

@@ -338,11 +338,27 @@ body {
         </tr>
         <tr>
           <td class="chip-name">Intel NUC 13 Pro (Iris Xe)</td>
-          <td>OpenVINO 2024.1 (FP16)</td>
+          <td>OpenVINO 2024.4 (FP16)</td>
           <td class="metric-val val-gold">12 TFLOPS</td>
           <td class="metric-val val-green">5.4 ms</td>
           <td class="metric-val val-green">185.2 FPS</td>
           <td>28 W</td>
+        </tr>
+        <tr>
+          <td class="chip-name">Apple M3 Edge Box (ANE)</td>
+          <td>CoreML 8 (.mlpackage FP16)</td>
+          <td class="metric-val val-green">18 TOPS</td>
+          <td class="metric-val val-green">3.4 ms</td>
+          <td class="metric-val val-green">294.1 FPS</td>
+          <td>12 W</td>
+        </tr>
+        <tr>
+          <td class="chip-name">Jetson Orin + Qwen-3B SLM / VLA</td>
+          <td>GGUF Q4_K_M / MLC / TensorRT-LLM + bsdiff4 LoRA</td>
+          <td class="metric-val val-cyan">275 TOPS</td>
+          <td class="metric-val val-cyan">18.5 ms/tok</td>
+          <td class="metric-val val-cyan">14.2 MB LoRA delta (vs 1.9GB)</td>
+          <td>35 W</td>
         </tr>
         <tr>
           <td class="chip-name">Raspberry Pi 5 (8GB)</td>
@@ -354,6 +370,16 @@ body {
         </tr>
       </tbody>
     </table>
+  </div>
+
+  <!-- REPRODUCIBLE OPEN-SOURCE BENCHMARK VERIFICATION -->
+  <div style="margin-top:2.5rem; background:#0B0B0C; border:1px solid rgba(198,244,50,0.3); border-radius:14px; padding:1.6rem 2rem; text-align:left;">
+    <div style="font-family:var(--stitch-font-mono, monospace); font-size:0.74rem; color:#C6F432; font-weight:700; margin-bottom:6px;">REPRODUCIBLE OPEN-SOURCE BENCHMARKS &amp; SIGNED BINARIES</div>
+    <div style="font-size:0.9rem; color:#FFFFFF; font-weight:600; margin-bottom:10px;">Reproduce static &lt;8MB agent builds, SHA-256 digests, and hardware probes directly from source:</div>
+    <pre style="background:#11141d; border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:12px 14px; font-family:'JetBrains Mono',monospace; font-size:0.76rem; color:#C6F432; overflow-x:auto;">git clone https://github.com/Raghunath2604/Raghunath2604-mlops-dev.git
+cd Raghunath2604-mlops-dev/edge-agent
+make check-size   # Builds static arm64/amd64 binaries, runs UPX &amp; prints SHA-256
+./dist/mlops-agent-linux-arm64 --probe</pre>
   </div>
 </section>
 

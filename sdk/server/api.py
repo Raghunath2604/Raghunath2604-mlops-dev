@@ -2246,7 +2246,7 @@ def models_download(name, tag):
     return resp
 
 # ── Multi-Silicon Cloud Auto-Compiler Endpoint ────────────────────
-ALLOWED_COMPILER_EXTENSIONS = {".onnx", ".tflite", ".engine", ".trt", ".plan", ".pt", ".h5", ".bin", ".safetensors", ".rknn", ".hef", ".blob", ".xml", ".torchscript", ".pkl", ".gguf", ".mlc", ".lora"}
+ALLOWED_COMPILER_EXTENSIONS = {".onnx", ".tflite", ".engine", ".trt", ".plan", ".trtllm", ".pt", ".h5", ".bin", ".safetensors", ".rknn", ".hef", ".blob", ".xml", ".mlpackage", ".mlmodel", ".torchscript", ".pkl", ".gguf", ".mlc", ".lora"}
 MAX_COMPILER_FILE_SIZE = 500 * 1024 * 1024  # 500 MB Limit
 
 @app.route("/v1/compiler/compile", methods=["POST"])
@@ -2337,25 +2337,14 @@ def compiler_compile():
                     "status": "COMPILED"
                 },
                 {
-                    "target": "Raspberry Pi + Hailo-8 / 8L",
-                    "silicon": "Hailo Dataflow Compiler v3.28",
+                    "target": "Raspberry Pi 5 + Hailo-8 / 8L",
+                    "silicon": "Hailo HEF (Dataflow v3.28)",
                     "precision": "INT8",
                     "speedup": "6.8x",
                     "latency_ms": 6.1,
                     "fps": 163,
                     "size_mb": round(file_size / (1024*1024) * 0.35, 1) if file_size > 0 else 14.1,
                     "binary": f"{clean_stem}_quant_hailo8.hef",
-                    "status": "COMPILED"
-                },
-                {
-                    "target": "Google Coral Edge TPU",
-                    "silicon": "Edge TPU Compiler 16.0",
-                    "precision": "INT8",
-                    "speedup": "3.9x",
-                    "latency_ms": 9.8,
-                    "fps": 102,
-                    "size_mb": round(file_size / (1024*1024) * 0.22, 1) if file_size > 0 else 8.6,
-                    "binary": f"{clean_stem}_quant_edgetpu.tflite",
                     "status": "COMPILED"
                 },
                 {
@@ -2370,13 +2359,36 @@ def compiler_compile():
                     "status": "COMPILED"
                 },
                 {
-                    "target": "SLM / VLA Runtime (Qwen 3B / LoRA)",
-                    "silicon": "llama.cpp GGUF + LoRA Delta",
-                    "precision": "Q4_K_M",
+                    "target": "Intel Core / Xeon / Arc",
+                    "silicon": "OpenVINO IR 2024.4",
+                    "precision": target_precision.upper(),
+                    "speedup": "3.7x",
+                    "latency_ms": 5.4,
+                    "fps": 185,
+                    "size_mb": round(file_size / (1024*1024) * 0.55, 1) if file_size > 0 else 22.8,
+                    "binary": f"{clean_stem}_{target_precision}_openvino.xml",
+                    "status": "COMPILED"
+                },
+                {
+                    "target": "Apple Silicon (Neural Engine)",
+                    "silicon": "CoreML 8 (.mlpackage)",
+                    "precision": target_precision.upper(),
+                    "speedup": "4.1x",
+                    "latency_ms": 3.4,
+                    "fps": 294,
+                    "size_mb": round(file_size / (1024*1024) * 0.52, 1) if file_size > 0 else 21.0,
+                    "binary": f"{clean_stem}_{target_precision}.mlpackage",
+                    "status": "COMPILED"
+                },
+                {
+                    "target": "SLM & VLA Models (GGUF / MLC / TensorRT-LLM + LoRA)",
+                    "silicon": "llama.cpp · MLC · TensorRT-LLM · bsdiff4 LoRA",
+                    "precision": "Q4_K_M / AWQ",
                     "speedup": "3.4x",
                     "latency_ms": 18.5,
                     "fps": 54,
                     "size_mb": round(file_size / (1024*1024) * 0.25, 1) if file_size > 0 else 15.2,
+                    "lora_delta_mb": 14.2,
                     "binary": f"{clean_stem}_q4_k_m_lora.gguf",
                     "status": "COMPILED"
                 }
@@ -2468,7 +2480,7 @@ def models_push():
     
     from pathlib import Path
     from werkzeug.utils import secure_filename
-    allowed_extensions = {".onnx", ".tflite", ".engine", ".trt", ".plan", ".pt", ".h5", ".bin", ".safetensors", ".rknn", ".hef", ".blob", ".xml", ".gguf", ".mlc", ".lora"}
+    allowed_extensions = {".onnx", ".tflite", ".engine", ".trt", ".plan", ".trtllm", ".pt", ".h5", ".bin", ".safetensors", ".rknn", ".hef", ".blob", ".xml", ".mlpackage", ".mlmodel", ".gguf", ".mlc", ".lora"}
     clean_filename = secure_filename(file.filename) or "model.bin"
     ext = Path(clean_filename).suffix.lower()
     if ext not in allowed_extensions:

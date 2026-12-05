@@ -11,6 +11,7 @@ import hashlib
 import io
 import json
 import sys
+import uuid
 from pathlib import Path
 
 import pytest
@@ -120,14 +121,18 @@ def test_compiler_accepts_gguf_and_vision_targets(flask_client):
     assert "TensorRT" in names
     assert "Hailo" in names
     assert "RKNN" in names
+    assert "OpenVINO" in names
+    assert "CoreML" in names
     assert "llama.cpp" in names
+    assert "MLC" in names
+    assert "TensorRT-LLM" in names
 
 
 def test_copilot_postmortem_active_learning_and_readonly_guard(flask_client):
     headers = {"Authorization": "Bearer admin"}
 
-    # 1. Queue deduplicated hard example
-    ph = "deadbeef01020304"
+    # 1. Queue deduplicated hard example using unique perceptual hash per run
+    ph = uuid.uuid4().hex[:16]
     he1 = flask_client.post(
         "/v1/active-learning/samples",
         headers=headers,

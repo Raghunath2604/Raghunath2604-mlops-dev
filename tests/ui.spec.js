@@ -66,23 +66,32 @@ test.describe('Landing Page UI', () => {
     expect(upperText).toContain('AWS SAGEMAKER EDGE');
     expect(upperText).toContain('EDGE IMPULSE');
     expect(upperText).toContain('WEIGHTS & BIASES');
-    expect(tableText).toContain('17+ Heterogeneous Silicon Targets');
+    expect(tableText).toContain('Compile Once, Deploy Anywhere');
+    expect(tableText).toContain('CoreML');
+    expect(tableText).toContain('OpenVINO');
     expect(tableText).toContain('294ms Local Rollback');
     expect(tableText).toContain('97.1% Bandwidth Saved');
     expect(tableText).toContain('Ed25519');
   });
 
-  test('Homepage displays transparent 4-tier pricing ladder and zero placeholder claims', async ({ page }) => {
+  test('Homepage displays transparent 4-tier pricing ladder, beachhead focus, and zero placeholder claims', async ({ page }) => {
     const content = await page.content();
     expect(content).not.toContain('555-MLOPS');
     expect(content).not.toContain('FIPS 140-3');
     expect(content).not.toContain('mlopsde.me');
+    expect(content).not.toContain('ISO 26262');
+
+    const verticalsText = await page.locator('#verticals').innerText();
+    expect(verticalsText).toContain('Industrial Vision');
+    expect(verticalsText).toContain('Autonomous Drones');
 
     const pricingText = await page.locator('#pricing').innerText();
     expect(pricingText).toContain('$0');
     expect(pricingText).toContain('$49');
-    expect(pricingText).toContain('$149');
+    expect(pricingText).toContain('$99');
+    expect(pricingText).toContain('50 devices');
     expect(pricingText).toContain('$499');
+    expect(pricingText).toContain('USAGE ADD-ON');
   });
 });
 
