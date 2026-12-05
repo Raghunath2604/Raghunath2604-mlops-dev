@@ -7,59 +7,62 @@
  */
 
 :root {
-  /* ── Precision Spatial Obsidian Surfaces (OLED True Black Layering) ── */
-  --stitch-void: #08090C;
-  --stitch-surface-lowest: #0B0E14;
-  --stitch-surface-low: #0F131D;
-  --stitch-surface-card: #121824;
-  --stitch-surface-container: #161D2B;
-  --stitch-surface-high: #1A2234;
-  --stitch-surface-highest: #202A40;
-  --stitch-surface-elevated: #151C2A;
+  /* ── Swiss Hardware Atelier Warm-Stone Surfaces ── */
+  --stitch-void: #F5F4F0;
+  --stitch-bg-primary: #F5F4F0;
+  --stitch-surface-lowest: #FAF9F6;
+  --stitch-surface-low: #FFFFFF;
+  --stitch-surface-card: #FFFFFF;
+  --stitch-surface-container: #FAF9F6;
+  --stitch-surface-high: #EAE8E1;
+  --stitch-surface-highest: #E0DDD4;
+  --stitch-surface-elevated: #FFFFFF;
 
-  /* ── Signature Brand & Status Accents ── */
-  --stitch-accent: #C6F432;
-  --stitch-accent-glow: rgba(198, 244, 50, 0.28);
-  --stitch-accent-subtle: rgba(198, 244, 50, 0.12);
+  /* ── Hardware Calibration & Swiss KPI Accents ── */
+  --stitch-accent: #FF5A1F;
+  --stitch-accent-glow: rgba(255, 90, 31, 0.22);
+  --stitch-accent-subtle: rgba(255, 90, 31, 0.1);
 
-  --stitch-cobalt: #3B82F6;
-  --stitch-cobalt-glow: rgba(59, 130, 246, 0.28);
-  --stitch-cobalt-subtle: rgba(59, 130, 246, 0.12);
+  --stitch-cobalt: #223B7C;
+  --stitch-cobalt-glow: rgba(34, 59, 124, 0.2);
+  --stitch-cobalt-subtle: #E3EAFC;
   
-  --stitch-emerald: #10B981;
-  --stitch-emerald-glow: rgba(16, 185, 129, 0.28);
-  --stitch-emerald-subtle: rgba(16, 185, 129, 0.12);
+  --stitch-emerald: #135D33;
+  --stitch-emerald-glow: rgba(19, 93, 51, 0.22);
+  --stitch-emerald-subtle: #DFF3E4;
 
-  --stitch-cyan: #06B6D4;
-  --stitch-cyan-glow: rgba(6, 182, 212, 0.25);
+  --stitch-cyan: #223B7C;
+  --stitch-cyan-glow: rgba(34, 59, 124, 0.2);
 
-  --stitch-crimson: #EF4444;
-  --stitch-crimson-glow: rgba(239, 68, 68, 0.25);
-  --stitch-crimson-subtle: rgba(239, 68, 68, 0.12);
+  --stitch-crimson: #A8200D;
+  --stitch-crimson-glow: rgba(168, 32, 13, 0.2);
+  --stitch-crimson-subtle: #FDE2DD;
 
-  --stitch-amber: #F59E0B;
-  --stitch-amber-glow: rgba(245, 158, 11, 0.25);
+  --stitch-amber: #8C4706;
+  --stitch-amber-glow: rgba(140, 71, 6, 0.2);
 
-  /* ── Calibrated High-Contrast Typography (WCAG AAA Compliant) ── */
-  --stitch-text-primary: #FFFFFF;
-  --stitch-text-secondary: #E2E8F0;
-  --stitch-text-dim: #94A3B8;
-  --stitch-text-muted: #64748B;
-  --stitch-text-mono-cyan: #38BDF8;
-  --stitch-text-mono-mint: #34D399;
-  --stitch-text-accent: #C6F432;
+  /* ── Calibrated High-Contrast Obsidian Ink Typography ── */
+  --stitch-text-primary: #111214;
+  --stitch-text-secondary: #4D515A;
+  --stitch-text-dim: #767A84;
+  --stitch-text-muted: #828690;
+  --stitch-text-mono-cyan: #223B7C;
+  --stitch-text-mono-mint: #135D33;
+  --stitch-text-accent: #FF5A1F;
 
   /* ── Precision Font Stacks ── */
-  --stitch-font-display: -apple-system, BlinkMacSystemFont, 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
-  --stitch-font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', Menlo, Monaco, Consolas, monospace;
-  --stitch-font-body: -apple-system, BlinkMacSystemFont, 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  --stitch-font-display: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --stitch-font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --stitch-font-mono: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
+  --stitch-font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
 
-  /* ── Sub-Pixel 1px Borders & Bevels ── */
-  --stitch-border-subtle: rgba(255, 255, 255, 0.08);
-  --stitch-border-default: rgba(255, 255, 255, 0.12);
-  --stitch-border-active: rgba(198, 244, 50, 0.60);
-  --stitch-border-emerald: rgba(16, 185, 129, 0.50);
-  --stitch-border-crimson: rgba(239, 68, 68, 0.40);
+  /* ── Sub-Pixel Hairline Borders ── */
+  --stitch-border-glass: rgba(17, 18, 20, 0.09);
+  --stitch-border-subtle: rgba(17, 18, 20, 0.09);
+  --stitch-border-default: rgba(17, 18, 20, 0.14);
+  --stitch-border-active: rgba(255, 90, 31, 0.55);
+  --stitch-border-emerald: rgba(19, 93, 51, 0.45);
+  --stitch-border-crimson: rgba(168, 32, 13, 0.4);
 
   /* ── Metric Radii & Spacing ── */
   --stitch-radius-xs: 4px;

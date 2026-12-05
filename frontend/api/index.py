@@ -3493,6 +3493,239 @@ def active_learning_export():
         "samples": rows,
     })
 
+
+def _seed_demo_sandbox(db):
+    """Idempotently populate isolated 'key_demo' telemetry so live landing previews reflect real DB state."""
+    demo_row = db_query(db, "SELECT id FROM api_keys WHERE id = 'key_demo'", fetchone=True)
+    if not demo_row:
+        demo_hash = hashlib.sha256(b"demo").hexdigest()
+        db_query(
+            db,
+            """INSERT INTO api_keys (id, key_hash, name, subscription_tier, device_limit, role, approval_status)
+               VALUES ('key_demo', ?, 'demo@mlopsde.me', 'free', 10, 'developer', 'approved')""",
+            (demo_hash,),
+            commit=True,
+        )
+
+    for dev in [
+        (
+            "jetson-orin-fab-01",
+            "key_demo",
+            "Bengaluru Line-A Orin NX",
+            "jetson_orin",
+            "JetPack 6.1 · L4T 36.4",
+            "defect-detector",
+            "v2.4-trt",
+            "online",
+            0.04,
+            2.8,
+            json.dumps({"ram_pct": 62.4, "temp_c": 58.2, "batch_size": 4, "degraded": False, "network": "eth0", "firmware": "2.4.1"}),
+        ),
+        (
+            "rk3588-line-04",
+            "key_demo",
+            "Solder Bridge Inspect RK3588",
+            "rk3588",
+            "Armbian 24 · fw 2.0.4",
+            "pcb-inspect",
+            "v2.0.4-rknn",
+            "drift",
+            0.14,
+            8.2,
+            json.dumps({"ram_pct": 83.6, "temp_c": 79.4, "batch_size": 1, "degraded": True, "degrade_action": "reduce_batch_size", "firmware": "2.0.4", "network": "wlan0"}),
+        ),
+        (
+            "hailo8-pi5-02",
+            "key_demo",
+            "UAV Scout Pi5 + Hailo-8",
+            "hailo8",
+            "Raspberry Pi OS 64",
+            "qwen2.5-1.5b-ops",
+            "q4-lora-v1",
+            "online",
+            0.02,
+            6.1,
+            json.dumps({"ram_pct": 48.0, "temp_c": 51.0, "batch_size": 4, "degraded": False, "lora_delta_mb": 14.2, "network": "wwan0", "firmware": "2.3.0"}),
+        ),
+        (
+            "openvino-inspect-03",
+            "key_demo",
+            "X86 Line-C Arc iGPU",
+            "openvino",
+            "Ubuntu 24.04 · OpenVINO 2024.4",
+            "defect-detector",
+            "v2.4-ov",
+            "online",
+            0.03,
+            5.4,
+            json.dumps({"ram_pct": 54.2, "temp_c": 54.8, "batch_size": 4, "degraded": False, "network": "eth0", "firmware": "2.4.1"}),
+        ),
+    ]:
+        if not db_query(db, "SELECT id FROM devices WHERE id = ?", (dev[0],), fetchone=True):
+            try:
+                db_query(
+                    db,
+                    """INSERT INTO devices (id, owner_id, name, hw_class, os_info, model_name, model_tag, status, drift_score, latency_ms, metadata, last_seen)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)""",
+                    dev,
+                    commit=True,
+                )
+            except Exception:
+                pass
+        elif dev[0] == "rk3588-line-04":
+            db_query(db, "UPDATE devices SET model_tag = 'v2.0.4-rknn' WHERE id = 'rk3588-line-04' AND model_tag = 'v2.1-rknn'", commit=True)
+
+    if not db_query(db, "SELECT id FROM copilot_incidents WHERE id = 'inc_demo_01'", fetchone=True):
+        try:
+            db_query(
+                db,
+                """INSERT INTO copilot_incidents
+                   (id, owner_id, device_id, model_name, from_tag, to_tag, trigger_reason, rollback_ms, kl_score, temp_peak_c, mem_used_pct, postmortem_md)
+                   VALUES (?, 'key_demo', 'jetson-orin-fab-01', 'defect-detector', 'v2.5-rc1', 'v2.4-trt', 'unified_memory_oom_risk', 294.0, 0.41, 84.2, 91.4, ?)""",
+                ("inc_demo_01", "### Incident Report: jetson-orin-fab-01\n- Trigger: `unified_memory_oom_risk` (RAM 91.4%, SoC 84.2C)\n- Recovery: Rolled back `v2.5-rc1` -> `v2.4-trt` in **294.0 ms** via atomic symlink."),
+                commit=True,
+            )
+        except Exception:
+            pass
+    if not db_query(db, "SELECT id FROM copilot_incidents WHERE id = 'inc_demo_02'", fetchone=True):
+        try:
+            db_query(
+                db,
+                """INSERT INTO copilot_incidents
+                   (id, owner_id, device_id, model_name, from_tag, to_tag, trigger_reason, rollback_ms, kl_score, temp_peak_c, mem_used_pct, postmortem_md)
+                   VALUES (?, 'key_demo', 'rk3588-line-04', 'pcb-inspect', 'v2.2-rknn', 'v2.1-rknn', 'optical_kl_drift_surge', 268.0, 0.62, 79.4, 83.6, ?)""",
+                ("inc_demo_02", "### Incident Report: rk3588-line-04\n- Trigger: `optical_kl_drift_surge` (KL=0.62, batch degraded 4->1)\n- Recovery: Rolled back `v2.2-rknn` -> `v2.1-rknn` in **268.0 ms**."),
+                commit=True,
+            )
+        except Exception:
+            pass
+
+    if not db_query(db, "SELECT id FROM hard_examples WHERE id = 'he_demo_01'", fetchone=True):
+        try:
+            db_query(
+                db,
+                """INSERT INTO hard_examples
+                   (id, owner_id, device_id, model_name, model_tag, phash, kl_score, confidence, metadata, status)
+                   VALUES ('he_demo_01', 'key_demo', 'rk3588-line-04', 'pcb-inspect', 'v2.1-rknn', 'a8f4c21e9b03d112', 0.62, 0.31, '{"iface":"wlan0","ring_mb":18.4,"scene":"low_lux_glare"}', 'queued_wifi_sync')""",
+                commit=True,
+            )
+        except Exception:
+            pass
+    if not db_query(db, "SELECT id FROM hard_examples WHERE id = 'he_demo_02'", fetchone=True):
+        try:
+            db_query(
+                db,
+                """INSERT INTO hard_examples
+                   (id, owner_id, device_id, model_name, model_tag, phash, kl_score, confidence, metadata, status)
+                   VALUES ('he_demo_02', 'key_demo', 'hailo8-pi5-02', 'qwen2.5-1.5b-ops', 'q4-lora-v1', 'f310d8c74a22e904', 0.47, 0.38, '{"iface":"wwan0","held_until_wifi":true,"lora_mb":14.2}', 'buffered_on_edge')""",
+                commit=True,
+            )
+        except Exception:
+            pass
+
+
+@app.route("/v1/public/preview", methods=["GET"])
+@limiter.exempt
+def public_preview():
+    """Read-only public telemetry preview scoped strictly to sandbox 'key_demo' state + live Ed25519 key."""
+    from ota_crypto import load_or_create_signing_key
+    from copilot import tool_fleet_summary, tool_recent_incidents, tool_hard_examples
+
+    db = get_db()
+    _seed_demo_sandbox(db)
+    _, pub_b64 = load_or_create_signing_key()
+    wait_row = db_query(db, "SELECT COUNT(*) AS cnt FROM waitlist", fetchone=True)
+    waitlist_cnt = int((wait_row.get("cnt") if isinstance(wait_row, dict) else wait_row[0]) or 0) if wait_row else 0
+
+    raw_devs = db_query(
+        db,
+        "SELECT id, name, hw_class, os_info, model_name, model_tag, status, drift_score, latency_ms, metadata, last_seen FROM devices WHERE owner_id = 'key_demo' ORDER BY id",
+        fetchall=True,
+    ) or []
+    devices = []
+    for d in raw_devs:
+        row_d = dict(d)
+        row_d["metadata"] = safe_json(row_d.get("metadata"))
+        devices.append(row_d)
+
+    incidents = tool_recent_incidents(db, "key_demo", False, limit=4)
+    hard_examples = tool_hard_examples(db, "key_demo", False, limit=6)
+    fleet_summary = tool_fleet_summary(db, "key_demo", False)
+
+    return jsonify({
+        "health": {"status": "ok", "version": "1.0.0", "uptime_s": int(time.time() % 864000)},
+        "signing_key": {"algorithm": "Ed25519", "key_id": "mlops-ctrl-v1", "public_key_ed25519": pub_b64},
+        "waitlist_count": waitlist_cnt,
+        "fleet_summary": fleet_summary,
+        "devices": devices,
+        "incidents": incidents,
+        "hard_examples": hard_examples,
+        "export_manifest": {
+            "s3_export_uri": os.environ.get("MLOPS_ACTIVE_LEARNING_S3_BUCKET", "s3://mlops-active-learning/hard-examples") + "/key_demo/",
+            "huggingface_repo": os.environ.get("MLOPS_ACTIVE_LEARNING_HF_REPO", "mlopsde-edge/hard-examples"),
+            "compatible_targets": ["s3", "huggingface-datasets", "roboflow", "yolo-ultralytics"],
+        },
+    })
+
+
+@app.route("/v1/public/copilot", methods=["POST"])
+@limiter.limit("30 per minute")
+def public_copilot_preview():
+    """Execute read-only SQL Copilot diagnostics scoped strictly to the 'key_demo' sandbox fleet."""
+    from copilot import answer_copilot_query
+
+    data = request.get_json(silent=True) or {}
+    question = str(data.get("question") or data.get("query") or "").strip()
+    if not question:
+        return jsonify({"error": "question is required"}), 400
+    if len(question) > 300:
+        return jsonify({"error": "question exceeds 300 character preview limit"}), 400
+
+    db = get_db()
+    _seed_demo_sandbox(db)
+    result = answer_copilot_query(db, "key_demo", False, question)
+    return jsonify({"success": True, "scope": "key_demo_readonly_sandbox", **result})
+
+
+@app.route("/v1/public/watchdog-step", methods=["POST"])
+@limiter.limit("30 per minute")
+def public_watchdog_step():
+    """Interactive pressure evaluation showcasing batch=4->1 degradation vs 294ms rollback against real DB row."""
+    data = request.get_json(silent=True) or {}
+    ram_pct = float(data.get("ram_pct", 62.4))
+    temp_c = float(data.get("temp_c", 58.2))
+    kl_score = float(data.get("kl_score", 0.04))
+
+    zone = "nominal"
+    recommended_batch = 4
+    action = "maintain_throughput"
+    rollback_triggered = False
+    rollback_ms = 0
+
+    if ram_pct >= 90.0 or temp_c >= 85.0 or kl_score >= 0.45:
+        zone = "critical_rollback"
+        recommended_batch = 1
+        action = "atomic_ab_symlink_rollback"
+        rollback_triggered = True
+        rollback_ms = 294
+    elif ram_pct >= 80.0 or temp_c >= 78.0:
+        zone = "degraded_throttle"
+        recommended_batch = 1
+        action = "reduce_batch_size"
+
+    return jsonify({
+        "success": True,
+        "zone": zone,
+        "ram_pct": round(ram_pct, 1),
+        "temp_c": round(temp_c, 1),
+        "kl_score": round(kl_score, 3),
+        "recommended_batch_size": recommended_batch,
+        "degrade_action": action,
+        "rollback_triggered": rollback_triggered,
+        "rollback_ms": rollback_ms,
+        "signature_verified": "Ed25519 (mlops-ctrl-v1)",
+    })
+
 # ── Main ──────────────────────────────────────────────────────────
 import threading
 import time

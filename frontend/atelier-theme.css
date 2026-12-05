@@ -1,0 +1,318 @@
+/**
+ * mlopsde.me — Shared Swiss Hardware Atelier Theme
+ * Harmonizes secondary pages (docs, faq, status, about, login, dashboard, admin, use-cases)
+ * onto the tactile warm-stone & obsidian design system (#F5F4F0 / #FFFFFF / #111214 / #FF5A1F).
+ */
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+:root {
+  --bg: #F5F4F0 !important;
+  --bg1: #FFFFFF !important;
+  --bg2: #FAF9F6 !important;
+  --bg3: #EAE8E1 !important;
+  --snow: #111214 !important;
+  --muted: #4D515A !important;
+  --dim: #767A84 !important;
+  --blue: #FF5A1F !important;
+  --blue2: #EB4C12 !important;
+  --green: #135D33 !important;
+  --amber: #8C4706 !important;
+  --red: #A8200D !important;
+  --purple: #223B7C !important;
+  --accent: #FF5A1F !important;
+  --border: rgba(17, 18, 20, 0.09) !important;
+  --border2: rgba(17, 18, 20, 0.16) !important;
+
+  /* Login & Dashboard variable overrides */
+  --bg-base: #F5F4F0 !important;
+  --bg-surface: #FAF9F6 !important;
+  --bg-card: #FFFFFF !important;
+  --bg-card-hover: #FAF9F6 !important;
+  --bg-lift: #EAE8E1 !important;
+  --bg-input: #FAF9F6 !important;
+  --bg-panel: rgba(255, 255, 255, 0.92) !important;
+  --bg-slate: #F5F4F0 !important;
+  --bg-gradient: #F5F4F0 !important;
+  --card-bg: #FFFFFF !important;
+  --card-border: rgba(17, 18, 20, 0.09) !important;
+  --card-shadow: 0 24px 60px -28px rgba(17, 18, 20, 0.12) !important;
+  --text-main: #111214 !important;
+  --text-primary: #111214 !important;
+  --text-secondary: #4D515A !important;
+  --text-muted: #52565F !important;
+  --text-dim: #767A84 !important;
+  --text-inverse: #FFFFFF !important;
+  --input-bg: #FAF9F6 !important;
+  --input-bg-focus: #FFFFFF !important;
+  --input-text: #111214 !important;
+  --input-placeholder: #828690 !important;
+
+  --brand-yellow: #FF5A1F !important;
+  --brand-yellow-hover: #EB4C12 !important;
+  --cobalt: #FF5A1F !important;
+  --cobalt-bright: #111214 !important;
+  --cobalt-dim: rgba(255, 90, 31, 0.1) !important;
+  --cobalt-border: rgba(255, 90, 31, 0.3) !important;
+  --emerald: #135D33 !important;
+  --emerald-dim: rgba(19, 93, 51, 0.12) !important;
+  --rose: #A8200D !important;
+  --rose-dim: rgba(168, 32, 13, 0.1) !important;
+  --neon-green: #135D33 !important;
+  --neon-blue: #223B7C !important;
+  --neon-amber: #8C4706 !important;
+  --neon-rose: #A8200D !important;
+
+  --stitch-void: #F5F4F0 !important;
+  --stitch-bg-primary: #F5F4F0 !important;
+  --stitch-surface-lowest: #FAF9F6 !important;
+  --stitch-surface-low: #FFFFFF !important;
+  --stitch-surface-card: #FFFFFF !important;
+  --stitch-surface-container: #FAF9F6 !important;
+  --stitch-surface-high: #EAE8E1 !important;
+  --stitch-text-primary: #111214 !important;
+  --stitch-text-secondary: #4D515A !important;
+  --stitch-text-dim: #767A84 !important;
+  --stitch-text-muted: #828690 !important;
+  --stitch-text-accent: #FF5A1F !important;
+  --stitch-accent: #FF5A1F !important;
+  --stitch-border-glass: rgba(17, 18, 20, 0.09) !important;
+  --stitch-border-subtle: rgba(17, 18, 20, 0.09) !important;
+  --stitch-border-default: rgba(17, 18, 20, 0.14) !important;
+}
+
+html, body {
+  background-color: #F5F4F0 !important;
+  background-image:
+    linear-gradient(to right, rgba(17, 18, 20, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(17, 18, 20, 0.025) 1px, transparent 1px) !important;
+  background-size: 48px 48px !important;
+  color: #111214 !important;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+
+h1, h2, h3, .hero-h, .sec-h, .doc-h1, .doc-h2, .doc-h3 {
+  color: #111214 !important;
+  font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif !important;
+}
+
+p, li, span, td, th, label {
+  color: inherit;
+}
+
+nav, .top-nav, .price-nav, .bench-nav, .comp-nav, .status-nav, header.topbar, .topbar {
+  background: rgba(250, 249, 246, 0.9) !important;
+  backdrop-filter: blur(18px) !important;
+  border-bottom: 1px solid rgba(17, 18, 20, 0.09) !important;
+  color: #111214 !important;
+}
+
+nav .logo, .brand-link, nav a, .logo {
+  color: #111214 !important;
+}
+
+.lm {
+  background: #111214 !important;
+}
+
+.lm svg {
+  stroke: #FFFFFF !important;
+}
+
+.logo em, .doc-eyebrow, .hero-ey, .sec-ey, .uc-ey {
+  color: #FF5A1F !important;
+}
+
+.nav-ghost, .btn-g {
+  color: #111214 !important;
+  border-color: rgba(17, 18, 20, 0.16) !important;
+  background: #FFFFFF !important;
+  border-radius: 9999px !important;
+}
+
+.nav-ghost:hover, .btn-g:hover {
+  background: #EAE8E1 !important;
+  color: #111214 !important;
+}
+
+.nav-cta, .btn-p, .btn-primary, button[type="submit"].primary-btn {
+  background: #111214 !important;
+  color: #FFFFFF !important;
+  border-radius: 9999px !important;
+}
+
+.nav-cta:hover, .btn-p:hover, .btn-primary:hover {
+  background: #FF5A1F !important;
+  color: #FFFFFF !important;
+}
+
+.sidebar, .side-rail {
+  background: #FAF9F6 !important;
+  border-right: 1px solid rgba(17, 18, 20, 0.09) !important;
+}
+
+.sb-link, .sb-item {
+  color: #4D515A !important;
+}
+
+.sb-link:hover, .sb-item:hover {
+  color: #111214 !important;
+  background: #EAE8E1 !important;
+}
+
+.sb-link.active, .sb-item.active {
+  color: #FFFFFF !important;
+  background: #111214 !important;
+  border-left-color: #FF5A1F !important;
+}
+
+/* Keep technical code blocks grounded dark obsidian for legibility */
+pre, .code-wrap, .code-body, .code-bar, .term, .terminal-box {
+  background: #16171A !important;
+  color: #E8EBF0 !important;
+  border-color: rgba(17, 18, 20, 0.14) !important;
+}
+
+.code-bar {
+  background: #1E2025 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.card, .kpi-card, .panel, .stat, .pc, .faq-item, .road-card, .release, .report-panel, .incident-item, .alert-card {
+  background: #FFFFFF !important;
+  border: 1px solid rgba(17, 18, 20, 0.09) !important;
+  color: #111214 !important;
+  box-shadow: 0 12px 32px -24px rgba(17, 18, 20, 0.16) !important;
+}
+
+.doc-p, .hero-p, .sec-p, .stat-l {
+  color: #4D515A !important;
+}
+
+.hero-ey .live-dot, .live-dot, .hn-dot {
+  background: #FF5A1F !important;
+  box-shadow: none !important;
+}
+
+input, select, textarea {
+  background: #FAF9F6 !important;
+  color: #111214 !important;
+  border: 1px solid rgba(17, 18, 20, 0.14) !important;
+}
+
+input::placeholder, textarea::placeholder {
+  color: #828690 !important;
+}
+
+footer {
+  background: #FAF9F6 !important;
+  color: #4D515A !important;
+  border-top: 1px solid rgba(17, 18, 20, 0.09) !important;
+}
+
+/* Login & Dashboard precision refinements */
+.auth-stage-container, .modal-box, .auth-card {
+  background: #FFFFFF !important;
+  border: 1px solid rgba(17, 18, 20, 0.1) !important;
+  box-shadow: 0 28px 70px -30px rgba(17, 18, 20, 0.14) !important;
+}
+
+.input-pill {
+  background: #FAF9F6 !important;
+  color: #111214 !important;
+  border-color: rgba(17, 18, 20, 0.14) !important;
+}
+
+.input-pill:focus {
+  border-color: #FF5A1F !important;
+  box-shadow: 0 0 0 3px rgba(255, 90, 31, 0.15) !important;
+}
+
+.btn-social-auth, .auth-tabs, .table-wrap, table {
+  background: #FAF9F6 !important;
+  color: #111214 !important;
+  border-color: rgba(17, 18, 20, 0.1) !important;
+}
+
+.auth-tab.active {
+  background: #111214 !important;
+  color: #FFFFFF !important;
+}
+
+.btn-signin-primary, .hero-cta-btn, #btn-submit-login, .btn-submit-yellow {
+  background: #111214 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 10px 24px -10px rgba(17, 18, 20, 0.35) !important;
+}
+
+.btn-signin-primary:hover, .btn-submit-yellow:hover {
+  background: #FF5A1F !important;
+  color: #FFFFFF !important;
+}
+
+.form-label {
+  color: #4D515A !important;
+  font-weight: 600 !important;
+}
+
+.btn-social-pill {
+  background: #FAF9F6 !important;
+  border: 1px solid rgba(17, 18, 20, 0.14) !important;
+  color: #111214 !important;
+}
+
+.btn-social-pill:hover {
+  background: #EAE8E1 !important;
+  border-color: rgba(17, 18, 20, 0.25) !important;
+}
+
+.demo-quick-bar, .form-footer-row {
+  color: #4D515A !important;
+}
+
+.demo-quick-btn, .form-footer-row a {
+  color: #111214 !important;
+}
+
+/* Dashboard dark anodized telemetry enclosures (high-contrast industrial instrumentation) */
+.mission-control-ribbon {
+  background: #141518 !important;
+  color: #E8EBF0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+  padding: 6px 18px !important;
+}
+
+.mission-control-ribbon span {
+  color: #D2D6E0 !important;
+}
+
+.btn-emergency-rollback {
+  background: rgba(255, 90, 31, 0.16) !important;
+  color: #FF7A47 !important;
+  border: 1px solid rgba(255, 90, 31, 0.45) !important;
+}
+
+.radar-panel-tactical, .airgap-canary-panel {
+  background: #141518 !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(17, 18, 20, 0.2) !important;
+  border-radius: 16px !important;
+  padding: 18px !important;
+}
+
+.radar-panel-tactical span, .airgap-canary-panel span {
+  color: #D2D6E0 !important;
+}
+
+.hud-val-cyan, .hud-val-mint, .hud-val-gold {
+  color: #4ADE80 !important;
+}
+
+.kpi-card {
+  border-radius: 16px !important;
+}
+
+.silicon-chip, .twin-badge, [class*="twin"] {
+  background: #FAF9F6 !important;
+  color: #111214 !important;
+  border-color: rgba(17, 18, 20, 0.1) !important;
+}

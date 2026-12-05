@@ -11,11 +11,11 @@
 
 <style>
 :root {
-  --yc-orange: #FF6600;
-  --yc-orange-dim: rgba(255, 102, 0, 0.12);
-  --neon-green: #10B981;
-  --neon-blue: #3B82F6;
-  --bg-pitch-card: #121824;
+  --accent-orange: #FF5A1F;
+  --accent-orange-dim: rgba(255, 90, 31, 0.1);
+  --neon-green: #135D33;
+  --neon-blue: #223B7C;
+  --bg-pitch-card: #FFFFFF;
 }
 
 .pitch-hero {
@@ -25,13 +25,13 @@
   text-align: center;
 }
 
-.yc-badge {
+.brief-badge {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: var(--yc-orange-dim);
-  border: 1px solid rgba(255, 102, 0, 0.4);
-  color: #FF6600;
+  background: var(--accent-orange-dim);
+  border: 1px solid rgba(255, 90, 31, 0.35);
+  color: #FF5A1F;
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.75rem;
   font-weight: 700;
@@ -194,6 +194,7 @@
   cursor: pointer;
 }
 </style>
+  <link rel="stylesheet" href="/atelier-theme.css" />
 </head>
 <body>
 
@@ -216,14 +217,14 @@
 
 <!-- PITCH HERO -->
 <section class="pitch-hero">
-  <div class="yc-badge" style="background:rgba(198, 244, 50, 0.12); border-color:rgba(198, 244, 50, 0.4); color:#C6F432;">
+  <div class="brief-badge">
     <span>ARCHITECTURAL &amp; TRACTION BRIEF</span>
-    <span>•</span>
-    <span>CONFIDENTIAL INVESTOR MEMO</span>
+    <span>&middot;</span>
+    <span>TECHNICAL ARCHITECTURE BRIEF</span>
   </div>
 
   <h1 class="pitch-headline">
-    The Universal Control Plane &amp; Auto-Compiler for <span style="color:#C6F432;">Edge AI</span>
+    The Universal Control Plane &amp; Auto-Compiler for <span style="color:#FF5A1F;">Edge AI</span>
   </h1>
 
   <p class="pitch-sub">

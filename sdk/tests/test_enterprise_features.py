@@ -219,3 +219,32 @@ def test_rbac_admin_clearance_isolation(flask_client):
 
     r_admin = flask_client.get("/v1/admin/overview", headers={"Authorization": "Bearer admin"})
     assert r_admin.status_code == 200
+
+
+def test_public_preview_and_sandbox_copilot(flask_client):
+    r_prev = flask_client.get("/v1/public/preview")
+    assert r_prev.status_code == 200
+    payload = r_prev.get_json()
+    assert payload["health"]["status"] == "ok"
+    assert payload["signing_key"]["algorithm"] == "Ed25519"
+    assert len(payload["devices"]) >= 4
+    assert len(payload["incidents"]) >= 2
+
+    r_cop = flask_client.post(
+        "/v1/public/copilot",
+        json={"question": "Show RK3588 boards running firmware <2.1 with >5% drift"},
+    )
+    assert r_cop.status_code == 200
+    cjson = r_cop.get_json()
+    assert cjson["scope"] == "key_demo_readonly_sandbox"
+    assert "rk3588-line-04" in cjson["answer"]
+
+    r_wd = flask_client.post(
+        "/v1/public/watchdog-step",
+        json={"ram_pct": 84.0, "temp_c": 79.5, "kl_score": 0.12},
+    )
+    assert r_wd.status_code == 200
+    wjson = r_wd.get_json()
+    assert wjson["zone"] == "degraded_throttle"
+    assert wjson["recommended_batch_size"] == 1
+    assert wjson["degrade_action"] == "reduce_batch_size"

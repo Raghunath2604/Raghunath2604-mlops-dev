@@ -8,6 +8,10 @@ const FRONTEND_DIR = path.resolve(__dirname, '../frontend');
 const pages = fs.readdirSync(FRONTEND_DIR)
   .filter(f => f.endsWith('.html'))
   .sort();
+const useCasePages = fs.existsSync(path.join(FRONTEND_DIR, 'use-cases'))
+  ? fs.readdirSync(path.join(FRONTEND_DIR, 'use-cases')).filter(f => f.endsWith('.html')).map(f => `use-cases/${f}`)
+  : [];
+const validHtmlTargets = [...pages, ...useCasePages];
 
 console.log(`Auditing ${pages.length} HTML pages on ${BASE_URL}...`);
 
@@ -81,14 +85,14 @@ console.log(`Auditing ${pages.length} HTML pages on ${BASE_URL}...`);
         for (const a of links) {
           const href = a.getAttribute('href');
           if (href && href.endsWith('.html') && !href.startsWith('http') && !href.startsWith('//')) {
-            const clean = href.split('#')[0].split('?')[0];
+            const clean = href.split('#')[0].split('?')[0].replace(/^\//, '');
             if (clean && !allPages.includes(clean)) {
               issues.push(`Broken link to: ${href}`);
             }
           }
         }
         return issues;
-      }, pages);
+      }, validHtmlTargets);
 
       results.push({
         page: pageName,

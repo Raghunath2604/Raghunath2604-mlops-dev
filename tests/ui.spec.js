@@ -40,20 +40,19 @@ test.describe('Landing Page UI', () => {
     await expect(nav).toHaveClass(/scrolled/);
   });
 
-  test('Motion engine is loaded', async ({ page }) => {
-    // Check if the script is in the DOM
-    const motionScript = page.locator('script[src="/motion.js"]');
-    await expect(motionScript).toBeAttached();
+  test('React + Framer Motion + Restrained Three.js Hero and live backend preview load cleanly', async ({ page }) => {
+    await expect(page.locator('#root')).not.toBeEmpty();
+    await expect(page.locator('[data-testid="hero-three-canvas"], svg[aria-label="Silicon Hardware Schematic"]').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('#compiler')).toContainText('NVIDIA Jetson Orin', { timeout: 10000 });
+    await expect(page.locator('#compiler')).toContainText('CoreML', { timeout: 10000 });
   });
 
-  test('Primary CTA buttons exist and are styled correctly', async ({ page }) => {
+  test('Primary CTA buttons exist and use Swiss Hardware Atelier orange accent', async ({ page }) => {
     const primaryBtn = page.locator('.cta-primary').first();
     await expect(primaryBtn).toBeVisible();
-    
-    // Check computed styles to ensure the CSS is loaded properly
+
     const bg = await primaryBtn.evaluate((el) => window.getComputedStyle(el).backgroundColor);
-    // #C6F432 (Lime Green) is rgb(198, 244, 50)
-    expect(bg).toBe('rgb(198, 244, 50)');
+    expect(bg).toBe('rgb(255, 90, 31)');
   });
 
   test('Competitor Battlecard displays head-to-head architectural advantages', async ({ page }) => {
@@ -122,9 +121,9 @@ test.describe('Dashboard UI & Access Control', () => {
     const appEl = page.locator('#app');
     await expect(appEl).toBeVisible();
     
-    // Check dark mode background (--bg-base #0B0B0C -> rgb(11, 11, 12))
+    // Check warm-stone Hardware Atelier background (--bg-base #F5F4F0 -> rgb(245, 244, 240))
     const bodyBg = await page.evaluate(() => window.getComputedStyle(document.body).backgroundColor);
-    expect(bodyBg).toBe('rgb(11, 11, 12)');
+    expect(bodyBg).toBe('rgb(245, 244, 240)');
 
     // Verify KPIs and absence of Admin panel exposure for demo developer
     const totalDevices = page.locator('#k-total');
