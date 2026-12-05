@@ -42,6 +42,26 @@
       "destination": "/api/index"
     },
     {
+      "source": "/api/waitlist",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/api/waitlist/count",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/auth/(.*)",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/agent/(.*)",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/devices/(.*)",
+      "destination": "/api/index"
+    },
+    {
       "source": "/about",
       "destination": "/about.html"
     },
