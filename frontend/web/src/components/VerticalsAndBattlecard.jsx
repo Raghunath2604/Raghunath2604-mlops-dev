@@ -62,9 +62,8 @@ export function VerticalsAndBattlecard() {
         >
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div>
-              <div className="flex items-center gap-3 font-mono-tech text-[11px] tracking-[0.08em] text-[#7C808B] mb-3">
-                <span className="text-[#FF5A1F] font-semibold">[ 5 / 6 ]</span>
-                <span>FOCUSED ENGINEERING BEACHHEADS</span>
+              <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#7C808B] mb-3">
+                Primary Deployments
               </div>
               <h2 className="font-display font-bold text-[clamp(2rem,3.5vw,2.9rem)] leading-[1.06] text-[#111214]">
                 Built for lines &amp; missions where{' '}
@@ -80,15 +79,10 @@ export function VerticalsAndBattlecard() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="rounded-3xl bg-white p-8 md:p-10 flex flex-col justify-between space-y-6">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="w-10 h-10 rounded-xl bg-[#111214] text-white grid place-items-center">
-                    <Factory size={18} />
-                  </span>
-                  <span className="font-mono-tech text-[11px] text-[#7C808B]">
-                    BEACHHEAD A &middot; FACTORY LINES
-                  </span>
+            <div className="rounded-2xl bg-white border border-black/10 p-8 md:p-9 flex flex-col justify-between space-y-6">
+              <div className="space-y-3">
+                <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#FF5A1F]">
+                  01 &middot; Factory Lines
                 </div>
                 <h3 className="font-display font-bold text-2xl text-[#111214]">
                   Industrial Vision &amp; Factory Automation
@@ -100,27 +94,22 @@ export function VerticalsAndBattlecard() {
                 </p>
               </div>
               <div className="flex items-center justify-between pt-4 border-t border-black/8">
-                <span className="font-mono-tech text-xs text-[#111214]">
+                <span className="font-mono-tech text-xs text-[#6E727C]">
                   Air-Gapped SQLite WAL
                 </span>
                 <a
                   href="/use-cases/manufacturing.html"
-                  className="inline-flex items-center gap-1.5 font-mono-tech text-xs font-semibold text-[#FF5A1F] hover:underline"
+                  className="inline-flex items-center gap-1.5 font-mono-tech text-xs font-semibold text-[#111214] hover:text-[#FF5A1F] transition-colors"
                 >
-                  Inspect Architecture <ArrowRight size={13} />
+                  Inspect architecture <ArrowRight size={13} />
                 </a>
               </div>
             </div>
 
-            <div className="rounded-3xl bg-white p-8 md:p-10 flex flex-col justify-between space-y-6">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="w-10 h-10 rounded-xl bg-[#FF5A1F] text-white grid place-items-center">
-                    <Navigation size={18} />
-                  </span>
-                  <span className="font-mono-tech text-[11px] text-[#7C808B]">
-                    BEACHHEAD B &middot; UAV &amp; ROBOTICS
-                  </span>
+            <div className="rounded-2xl bg-white border border-black/10 p-8 md:p-9 flex flex-col justify-between space-y-6">
+              <div className="space-y-3">
+                <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#FF5A1F]">
+                  02 &middot; UAV &amp; Field Robotics
                 </div>
                 <h3 className="font-display font-bold text-2xl text-[#111214]">
                   Autonomous Drones &amp; Agri/Field Robotics
@@ -132,14 +121,14 @@ export function VerticalsAndBattlecard() {
                 </p>
               </div>
               <div className="flex items-center justify-between pt-4 border-t border-black/8">
-                <span className="font-mono-tech text-xs text-[#111214]">
+                <span className="font-mono-tech text-xs text-[#6E727C]">
                   97.1% Smaller Delta OTA
                 </span>
                 <a
                   href="/benchmarks.html"
-                  className="inline-flex items-center gap-1.5 font-mono-tech text-xs font-semibold text-[#FF5A1F] hover:underline"
+                  className="inline-flex items-center gap-1.5 font-mono-tech text-xs font-semibold text-[#111214] hover:text-[#FF5A1F] transition-colors"
                 >
-                  View Cellular ROI <ArrowRight size={13} />
+                  View cellular ROI <ArrowRight size={13} />
                 </a>
               </div>
             </div>

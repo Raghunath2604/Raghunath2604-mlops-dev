@@ -73,9 +73,8 @@ export function MultiSiliconPreview({ standalone = false }) {
           className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center pb-12 border-b border-[rgba(17,18,20,0.08)]"
         >
           <div className="lg:col-span-7 space-y-5">
-            <div className="flex items-center gap-3 font-mono-tech text-[11px] tracking-[0.08em] text-[#7C808B]">
-              <span className="text-[#FF5A1F] font-semibold">[ 2 / 6 ]</span>
-              <span>COMPILE ONCE, DEPLOY ANYWHERE &middot; POST /v1/compiler/compile</span>
+            <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#7C808B]">
+              Multi-Silicon Compiler
             </div>
 
             <h2 className="font-display font-bold text-[clamp(2rem,3.6vw,3.1rem)] leading-[1.06] text-[#111214]">
@@ -173,52 +172,45 @@ export function MultiSiliconPreview({ standalone = false }) {
           </div>
         )}
 
-        {/* Pixelcore-Inspired Open Tile Grid (Flat Stone Cards, Subtle Typography, >> Corner) */}
-        <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {/* Architectural 1px Hairline Target Matrix (Zero Stacked Bento Boxes) */}
+        <div className="mt-10 rounded-2xl border border-black/10 overflow-hidden bg-black/8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[1px]">
           {(data?.targets || []).map((t, idx) => (
-            <motion.div
+            <div
               key={t.target}
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: idx * 0.04, duration: 0.35 }}
-              className="rounded-2xl bg-[#F4F3EE] hover:bg-[#ECEAE3] p-6 flex flex-col justify-between transition-colors"
+              className="bg-white hover:bg-[#FAF9F6] p-6 flex flex-col justify-between transition-colors"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <span className="w-9 h-9 rounded-xl bg-white text-[#FF5A1F] grid place-items-center shrink-0">
-                    {idx === 5 ? <Sparkles size={16} /> : <Cpu size={16} />}
+                  <span className="inline-flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-wider text-[#6E727C]">
+                    {idx === 5 ? <Sparkles size={13} className="text-[#FF5A1F]" /> : <Cpu size={13} className="text-[#FF5A1F]" />}
+                    {t.silicon}
                   </span>
-                  <span className="font-mono-tech text-[11px] font-semibold text-[#135D33] bg-[#DFF3E4] px-2.5 py-0.5 rounded-full">
+                  <span className="font-mono-tech text-[11px] font-semibold text-[#135D33]">
                     {t.speedup}
                   </span>
                 </div>
 
-                <h3 className="mt-5 font-display font-bold text-base text-[#111214]">{t.target}</h3>
-                <div className="text-xs text-[#52565F] mt-0.5">{t.silicon}</div>
+                <h3 className="mt-3 font-display font-bold text-base text-[#111214]">{t.target}</h3>
               </div>
 
-              <div className="mt-5 pt-4 border-t border-black/8 space-y-2 font-mono-tech text-xs">
+              <div className="mt-5 pt-4 border-t border-black/8 space-y-1.5 font-mono-tech text-xs">
                 <div className="flex justify-between">
-                  <span className="text-[#7C808B]">Speed</span>
+                  <span className="text-[#7C808B]">Latency</span>
                   <span className="font-semibold text-[#111214]">
                     {t.latency_ms} ms &middot; {t.fps} FPS
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[#7C808B]">
-                    {t.lora_delta_mb ? 'bsdiff4 LoRA' : 'Binary'}
+                    {t.lora_delta_mb ? 'LoRA Delta' : 'Artifact'}
                   </span>
                   <span className="font-semibold text-[#FF5A1F]">
                     {t.lora_delta_mb ? `${t.lora_delta_mb} MB vs 2.5 GB` : `${t.size_mb} MB`}
                   </span>
                 </div>
-                <div className="flex items-center justify-between pt-1 text-[11px] text-[#4D515A]">
-                  <span className="truncate max-w-[230px]">{t.binary}</span>
-                  <span className="text-[#7C808B]">&gt;&gt;</span>
-                </div>
+                <div className="pt-1 text-[11px] text-[#52565F] truncate">{t.binary}</div>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>

@@ -65,16 +65,16 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  background: rgba(198, 244, 50, 0.08);
-  border: 1px solid rgba(198, 244, 50, 0.3);
+  background: rgba(255, 90, 31, 0.08);
+  border: 1px solid rgba(255, 90, 31, 0.3);
   padding: 12px 24px;
   border-radius: 999px;
   font-family: var(--stitch-font-mono, monospace);
   font-size: 0.95rem;
   font-weight: 700;
-  color: #C6F432;
+  color: #FF5A1F;
   margin-bottom: 1.5rem;
-  box-shadow: 0 0 30px rgba(198, 244, 50, 0.15);
+  box-shadow: 0 0 30px rgba(255, 90, 31, 0.15);
 }
 
 .status-title {
@@ -86,7 +86,7 @@ body {
   color: #FFFFFF;
 }
 .status-desc {
-  color: var(--stitch-text-secondary, #C6F432);
+  color: var(--stitch-text-secondary, #FF5A1F);
   font-size: 1.02rem;
   max-width: 600px;
   margin: 0 auto 2.5rem;
@@ -107,7 +107,7 @@ body {
   transition: all 0.2s ease;
 }
 .service-card:hover {
-  border-color: rgba(198, 244, 50, 0.35);
+  border-color: rgba(255, 90, 31, 0.35);
   transform: translateY(-1px);
 }
 .service-header {
@@ -128,7 +128,7 @@ body {
   font-family: var(--stitch-font-mono, monospace);
   font-size: 0.72rem;
   font-weight: 700;
-  color: #C6F432;
+  color: #FF5A1F;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -145,7 +145,7 @@ body {
 .uptime-bar {
   flex: 1;
   height: 24px;
-  background: #C6F432;
+  background: #FF5A1F;
   border-radius: 2px;
   opacity: 0.85;
   transition: all 0.15s ease;
@@ -154,14 +154,14 @@ body {
 .uptime-bar:hover {
   opacity: 1;
   transform: scaleY(1.15);
-  background: #C6F432;
+  background: #FF5A1F;
 }
 .uptime-labels {
   display: flex;
   justify-content: space-between;
   font-family: var(--stitch-font-mono, monospace);
   font-size: 0.7rem;
-  color: var(--stitch-text-muted, #C6F432);
+  color: var(--stitch-text-muted, #FF5A1F);
 }
 
 /* Regions Grid */
@@ -187,14 +187,14 @@ body {
 .region-code {
   font-family: var(--stitch-font-mono, monospace);
   font-size: 0.7rem;
-  color: #C6F432;
+  color: #FF5A1F;
   margin-bottom: 10px;
 }
 .region-latency {
   font-family: var(--stitch-font-mono, monospace);
   font-size: 1.45rem;
   font-weight: 800;
-  color: #C6F432;
+  color: #FF5A1F;
 }
 
 @media(max-width: 800px) {
@@ -214,13 +214,13 @@ body {
 <!-- NAV -->
 <nav class="status-nav">
   <a href="index.html" class="brand-link">
-    <div style="width:28px; height:28px; background:linear-gradient(135deg, #C6F432, #C6F432); border-radius:6px; display:grid; place-items:center;">
+    <div style="width:28px; height:28px; background:linear-gradient(135deg, #FF5A1F, #FF5A1F); border-radius:6px; display:grid; place-items:center;">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2"><polygon points="12 2 2 7 2 17 12 22 22 17 22 7"/></svg>
     </div>
-    <span>mlopsde<span style="color:#C6F432;">.me</span></span>
+    <span>mlopsde<span style="color:#FF5A1F;">.me</span></span>
   </a>
   <div class="nav-actions">
-    <a href="dashboard.html" class="shimmer-btn" style="background:rgba(198, 244, 50, 0.15); border:1px solid rgba(198, 244, 50, 0.4); color:#C6F432; text-decoration:none; padding:6px 14px; border-radius:6px; font-size:0.8rem; font-weight:700; display:inline-flex; align-items:center; gap:6px;">
+    <a href="dashboard.html" class="shimmer-btn" style="background:rgba(255, 90, 31, 0.15); border:1px solid rgba(255, 90, 31, 0.4); color:#FF5A1F; text-decoration:none; padding:6px 14px; border-radius:6px; font-size:0.8rem; font-weight:700; display:inline-flex; align-items:center; gap:6px;">
       <span>Fleet Dashboard →</span>
     </a>
   </div>
@@ -244,25 +244,25 @@ body {
       <div class="region-name">US East Gateway</div>
       <div class="region-code">iad1 · N. Virginia</div>
       <div class="region-latency" id="lat-iad">14.2ms</div>
-      <div style="font-size:0.68rem; color:#C6F432; font-family:var(--stitch-font-mono, monospace); margin-top:4px;">100% HEALTHY</div>
+      <div style="font-size:0.68rem; color:#FF5A1F; font-family:var(--stitch-font-mono, monospace); margin-top:4px;">100% HEALTHY</div>
     </div>
     <div class="region-card">
       <div class="region-name">EU Central Gateway</div>
       <div class="region-code">fra1 · Frankfurt</div>
       <div class="region-latency" id="lat-fra">21.8ms</div>
-      <div style="font-size:0.68rem; color:#C6F432; font-family:var(--stitch-font-mono, monospace); margin-top:4px;">100% HEALTHY</div>
+      <div style="font-size:0.68rem; color:#FF5A1F; font-family:var(--stitch-font-mono, monospace); margin-top:4px;">100% HEALTHY</div>
     </div>
     <div class="region-card">
       <div class="region-name">AP South Gateway</div>
       <div class="region-code">bom1 · Mumbai</div>
       <div class="region-latency" id="lat-bom">18.4ms</div>
-      <div style="font-size:0.68rem; color:#C6F432; font-family:var(--stitch-font-mono, monospace); margin-top:4px;">100% HEALTHY</div>
+      <div style="font-size:0.68rem; color:#FF5A1F; font-family:var(--stitch-font-mono, monospace); margin-top:4px;">100% HEALTHY</div>
     </div>
     <div class="region-card">
       <div class="region-name">AP East Gateway</div>
       <div class="region-code">hkg1 · Hong Kong</div>
       <div class="region-latency" id="lat-hkg">24.1ms</div>
-      <div style="font-size:0.68rem; color:#C6F432; font-family:var(--stitch-font-mono, monospace); margin-top:4px;">100% HEALTHY</div>
+      <div style="font-size:0.68rem; color:#FF5A1F; font-family:var(--stitch-font-mono, monospace); margin-top:4px;">100% HEALTHY</div>
     </div>
   </div>
 

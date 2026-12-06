@@ -24,9 +24,8 @@ export function BenchmarksPage() {
     <main>
       <section className="band-stone pt-28 pb-16">
         <div className="max-w-[1340px] mx-auto px-5 md:px-10">
-          <div className="flex items-center gap-3 font-mono-tech text-[11px] tracking-[0.08em] text-[#7C808B] mb-3">
-            <span className="text-[#FF5A1F] font-semibold">[ BENCHMARKS ]</span>
-            <span>VERIFIED RUNTIME LATENCY &amp; CELLULAR DELTA ROI</span>
+          <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#7C808B] mb-3">
+            Verified Runtime Latency &amp; Cellular Delta ROI
           </div>
           <h1 className="font-display font-bold text-[clamp(2.2rem,4.2vw,3.4rem)] leading-[1.05] text-[#111214]">
             Measured across{' '}
@@ -41,13 +40,13 @@ export function BenchmarksPage() {
             drones and conveyor cameras.
           </p>
 
-          <div className="mt-10 rounded-3xl bg-white p-7 md:p-9 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="mt-10 rounded-2xl bg-white border border-black/10 p-7 md:p-9 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 space-y-4">
               <div className="flex items-center gap-2 font-mono-tech text-xs font-semibold text-[#111214]">
-                <Gauge size={14} className="text-[#FF5A1F]" /> CELLULAR / SATELLITE OTA ROI ESTIMATOR
+                <Gauge size={14} className="text-[#FF5A1F]" /> Cellular / Satellite OTA Estimator
               </div>
               <div>
-                <div className="flex justify-between font-mono-tech text-xs mb-1">
+                <div className="flex justify-between font-mono-tech text-xs mb-1.5">
                   <span>Fleet Device Count</span>
                   <span className="font-bold">{fleetNodes} devices</span>
                 </div>
@@ -58,11 +57,11 @@ export function BenchmarksPage() {
                   step="5"
                   value={fleetNodes}
                   onChange={(e) => setFleetNodes(Number(e.target.value))}
-                  className="w-full accent-[#FF5A1F]"
+                  className="studio-slider"
                 />
               </div>
               <div>
-                <div className="flex justify-between font-mono-tech text-xs mb-1">
+                <div className="flex justify-between font-mono-tech text-xs mb-1.5">
                   <span>Monthly LoRA / Model Iterations</span>
                   <span className="font-bold">{deploysPerMonth} updates/mo</span>
                 </div>
@@ -72,11 +71,11 @@ export function BenchmarksPage() {
                   max="30"
                   value={deploysPerMonth}
                   onChange={(e) => setDeploysPerMonth(Number(e.target.value))}
-                  className="w-full accent-[#FF5A1F]"
+                  className="studio-slider"
                 />
               </div>
               <div>
-                <div className="flex justify-between font-mono-tech text-xs mb-1">
+                <div className="flex justify-between font-mono-tech text-xs mb-1.5">
                   <span>Unpatched Artifact Weight Size</span>
                   <span className="font-bold">{modelMb} MB</span>
                 </div>
@@ -87,23 +86,23 @@ export function BenchmarksPage() {
                   step="25"
                   value={modelMb}
                   onChange={(e) => setModelMb(Number(e.target.value))}
-                  className="w-full accent-[#111214]"
+                  className="studio-slider"
                 />
               </div>
             </div>
 
             <div className="lg:col-span-5 grid grid-cols-2 gap-3">
-              <div className="rounded-2xl bg-[#E3EAFC] text-[#223B7C] p-5">
-                <div className="font-mono-tech text-[10px] uppercase">Delta Egress / Mo</div>
-                <div className="font-display font-bold text-2xl mt-1">{deltaGb} GB</div>
-                <div className="font-mono-tech text-[11px] opacity-80 mt-0.5">vs {naiveGb} GB naive</div>
+              <div className="rounded-xl bg-[#FAF9F6] border border-black/10 p-5">
+                <div className="font-mono-tech text-[10px] uppercase text-[#7C808B]">Delta Egress / Mo</div>
+                <div className="font-display font-bold text-2xl text-[#111214] mt-1">{deltaGb} GB</div>
+                <div className="font-mono-tech text-[11px] text-[#52565F] mt-0.5">vs {naiveGb} GB naive</div>
               </div>
-              <div className="rounded-2xl bg-[#DFF3E4] text-[#135D33] p-5">
-                <div className="font-mono-tech text-[10px] uppercase">Est. Cellular Saved</div>
-                <div className="font-display font-bold text-2xl mt-1">
+              <div className="rounded-xl bg-[#FAF9F6] border border-black/10 p-5">
+                <div className="font-mono-tech text-[10px] uppercase text-[#7C808B]">Est. Cellular Saved</div>
+                <div className="font-display font-bold text-2xl text-[#135D33] mt-1">
                   ${savedMonthly.toLocaleString()}
                 </div>
-                <div className="font-mono-tech text-[11px] opacity-80 mt-0.5">per month</div>
+                <div className="font-mono-tech text-[11px] text-[#52565F] mt-0.5">per month</div>
               </div>
             </div>
           </div>

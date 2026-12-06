@@ -14,23 +14,23 @@ window.addEventListener('load',function(){setTimeout(function(){var s=document.c
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#08090C;--bg1:#0B0E14;--bg2:#121824;--blue:#3B82F6;--green:#10B981;--snow:#FFFFFF;--muted:#94A3B8;--dim:#64748B;--border:rgba(255, 255, 255, .08);--border2:rgba(255, 255, 255, .16)}
+:root{--bg:#F5F4F0;--bg1:#FFFFFF;--bg2:#FAF9F6;--blue:#3B82F6;--green:#10B981;--snow:#111214;--muted:#4D515A;--dim:#767A84;--border:rgba(255, 255, 255, .08);--border2:rgba(255, 255, 255, .16)}
 html{scroll-behavior:smooth;overflow-x:hidden;-webkit-font-smoothing:antialiased}
 body{background:var(--bg);color:var(--snow);font-family:'Inter',sans-serif;line-height:1.65}
 ::-webkit-scrollbar{width:2px}::-webkit-scrollbar-thumb{background:var(--blue)}
-#sp{position:fixed;top:0;left:0;height:1px;z-index:9999;background:linear-gradient(90deg,#C6F432,#C6F432);pointer-events:none;transition:width .05s linear}
+#sp{position:fixed;top:0;left:0;height:1px;z-index:9999;background:linear-gradient(90deg,#FF5A1F,#FF5A1F);pointer-events:none;transition:width .05s linear}
 /* NAV */
 nav{position:fixed;top:0;left:0;right:0;z-index:500;height:52px;display:flex;align-items:center;padding:0 5%;gap:1rem;background:rgba(11, 11, 12, .96);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
 .logo{display:flex;align-items:center;gap:8px;font-size:.93rem;font-weight:600;text-decoration:none;color:var(--snow)}
-.lm{width:24px;height:24px;border-radius:5px;background:#C6F432;display:grid;place-items:center;flex-shrink:0}
+.lm{width:24px;height:24px;border-radius:5px;background:#FF5A1F;display:grid;place-items:center;flex-shrink:0}
 .lm svg{width:13px;height:13px;fill:none;stroke:#0B0B0C;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.logo em{font-style:normal;font-family:monospace;color:#C6F432;font-size:.8rem}
+.logo em{font-style:normal;font-family:monospace;color:#FF5A1F;font-size:.8rem}
 .nav-slash{color:var(--dim);font-size:.85rem}
 .nav-doc{font-size:.82rem;color:var(--muted)}
 .nav-r{display:flex;gap:.6rem;margin-left:auto}
 .nav-ghost{background:none;border:1px solid var(--border2);border-radius:6px;color:var(--muted);font-size:.78rem;padding:.3rem .75rem;cursor:pointer;font-family:'Inter',sans-serif;transition:all .2s}
 .nav-ghost:hover{color:var(--snow)}
-.nav-cta{background:#C6F432;border:none;border-radius:6px;color:#08090C;font-size:.78rem;font-weight:700;padding:.32rem .9rem;cursor:pointer;font-family:'Inter',sans-serif}
+.nav-cta{background:#FF5A1F;border:none;border-radius:6px;color:#08090C;font-size:.78rem;font-weight:700;padding:.32rem .9rem;cursor:pointer;font-family:'Inter',sans-serif}
 
 /* LAYOUT */
 .docs-layout{display:grid;grid-template-columns:220px 1fr;min-height:100vh;padding-top:52px}
@@ -40,13 +40,13 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:52px;display:flex;ali
 .sb-section-title{font-size:.62rem;font-family:monospace;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;padding:.4rem 1.2rem;display:block}
 .sb-link{display:flex;align-items:center;gap:.5rem;padding:.42rem 1.2rem;font-size:.82rem;color:var(--muted);cursor:pointer;transition:all .15s;text-decoration:none;border-left:2px solid transparent;background:none;border-top:none;border-right:none;border-bottom:none;width:100%;text-align:left;font-family:'Inter',sans-serif}
 .sb-link:hover{color:var(--snow);background:rgba(255, 255, 255, .04);border-left-color:var(--dim)}
-.sb-link.active{color:#C6F432;background:rgba(198, 244, 50, .08);border-left-color:#C6F432}
+.sb-link.active{color:#FF5A1F;background:rgba(255, 90, 31, .08);border-left-color:#FF5A1F}
 .sb-badge{font-family:monospace;font-size:.55rem;padding:.1rem .35rem;border-radius:2px;margin-left:auto;letter-spacing:.04em}
-.sb-new{background:rgba(198, 244, 50, .1);color:#C6F432}
+.sb-new{background:rgba(255, 90, 31, .1);color:#FF5A1F}
 /* CONTENT */
 .doc-content{padding:3rem 4rem 6rem;max-width:780px}
 .doc-section{margin-bottom:4rem;scroll-margin-top:80px}
-.doc-eyebrow{font-family:monospace;font-size:.65rem;color:#C6F432;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.6rem;display:block}
+.doc-eyebrow{font-family:monospace;font-size:.65rem;color:#FF5A1F;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.6rem;display:block}
 .doc-h1{font-size:clamp(1.8rem,3vw,2.5rem);font-weight:700;letter-spacing:-.04em;color:#FFFFFF;margin-bottom:.7rem;line-height:1.1}
 .doc-h2{font-size:1.2rem;font-weight:700;color:#FFFFFF;margin:2.5rem 0 .7rem;letter-spacing:-.02em;padding-top:2rem;border-top:1px solid var(--border)}
 .doc-h3{font-size:1rem;font-weight:600;color:#FFFFFF;margin:1.5rem 0 .5rem}
@@ -68,7 +68,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:52px;display:flex;ali
 /* Callouts */
 .callout{border-radius:7px;padding:.9rem 1.1rem;margin:1rem 0;display:flex;gap:.75rem;align-items:flex-start}
 .callout-info{background:rgba(59, 130, 246, .08);border:1px solid rgba(59, 130, 246, .25)}
-.callout-tip{background:rgba(198, 244, 50, .06);border:1px solid rgba(198, 244, 50, .25)}
+.callout-tip{background:rgba(255, 90, 31, .06);border:1px solid rgba(255, 90, 31, .25)}
 .callout-warn{background:rgba(245, 158, 11, .08);border:1px solid rgba(245, 158, 11, .25)}
 .callout-icon{font-size:.9rem;flex-shrink:0;margin-top:.05rem}
 .callout-body{font-size:.85rem;color:var(--muted);line-height:1.65;font-weight:300}
@@ -77,26 +77,26 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:52px;display:flex;ali
 .step-list{list-style:none;display:flex;flex-direction:column;gap:0;counter-reset:step}
 .step-item{display:grid;grid-template-columns:32px 1fr;gap:1rem;padding:1.2rem 0;border-bottom:1px solid var(--border);position:relative}
 .step-item:last-child{border-bottom:none}
-.step-num{width:28px;height:28px;border-radius:50%;background:rgba(198, 244, 50, .1);border:1px solid rgba(198, 244, 50, .25);display:grid;place-items:center;font-family:monospace;font-size:.72rem;color:#C6F432;flex-shrink:0;margin-top:.1rem}
+.step-num{width:28px;height:28px;border-radius:50%;background:rgba(255, 90, 31, .1);border:1px solid rgba(255, 90, 31, .25);display:grid;place-items:center;font-family:monospace;font-size:.72rem;color:#FF5A1F;flex-shrink:0;margin-top:.1rem}
 .step-body-t{font-size:.92rem;font-weight:600;color:#FFFFFF;margin-bottom:.4rem}
 .step-body-d{font-size:.85rem;color:var(--muted);line-height:1.65;font-weight:300}
 /* Table */
 .doc-table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.84rem}
 .doc-table th{font-family:monospace;font-size:.62rem;color:var(--dim);letter-spacing:.08em;text-transform:uppercase;padding:.6rem .9rem;text-align:left;border-bottom:1px solid var(--border);font-weight:400}
 .doc-table td{padding:.65rem .9rem;border-bottom:1px solid rgba(255, 255, 255, .03);color:var(--muted);vertical-align:top;line-height:1.55;font-weight:300}
-.doc-table td:first-child{font-family:monospace;color:#C6F432;font-size:.8rem}
-.doc-table tr:hover td{background:rgba(198, 244, 50, .02)}
+.doc-table td:first-child{font-family:monospace;color:#FF5A1F;font-size:.8rem}
+.doc-table tr:hover td{background:rgba(255, 90, 31, .02)}
 /* On-page nav */
 .on-page-nav{display:none}
 /* Cookie */
-#cookie-banner{position:fixed;bottom:0;left:0;right:0;z-index:9000;background:rgba(11, 11, 12, .97);backdrop-filter:blur(20px);border-top:1px solid rgba(198, 244, 50, .15);padding:.85rem clamp(1.5rem,5%,4rem);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;transform:translateY(100%);transition:transform .4s cubic-bezier(.22,1,.36,1)}
+#cookie-banner{position:fixed;bottom:0;left:0;right:0;z-index:9000;background:rgba(11, 11, 12, .97);backdrop-filter:blur(20px);border-top:1px solid rgba(255, 90, 31, .15);padding:.85rem clamp(1.5rem,5%,4rem);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;transform:translateY(100%);transition:transform .4s cubic-bezier(.22,1,.36,1)}
 #cookie-banner.show{transform:translateY(0)}
-.cb-text{font-size:.78rem;color:#94A3B8;max-width:580px;font-weight:300}.cb-text a{color:#C6F432;text-decoration:none}
+.cb-text{font-size:.78rem;color:#94A3B8;max-width:580px;font-weight:300}.cb-text a{color:#FF5A1F;text-decoration:none}
 .cb-actions{display:flex;gap:.6rem}
-.cb-accept{background:#C6F432;border:none;border-radius:6px;color:#08090C;font-weight:700;font-family:inherit;font-size:.78rem;font-weight:600;padding:.38rem .9rem;cursor:pointer}
+.cb-accept{background:#FF5A1F;border:none;border-radius:6px;color:#08090C;font-weight:700;font-family:inherit;font-size:.78rem;font-weight:600;padding:.38rem .9rem;cursor:pointer}
 .cb-decline{background:none;border:1px solid rgba(255, 255, 255, .1);border-radius:6px;color:#94A3B8;font-family:inherit;font-size:.78rem;padding:.38rem .9rem;cursor:pointer}
 footer{border-top:1px solid var(--border);padding:1.5rem 5%;text-align:center;font-family:monospace;font-size:.7rem;color:var(--dim);background:var(--bg1)}
-footer a{color:#C6F432;text-decoration:none}
+footer a{color:#FF5A1F;text-decoration:none}
 @media(max-width:800px){.docs-layout{grid-template-columns:1fr}.sidebar{display:none}.doc-content{padding:2rem 1.5rem 4rem}}
 </style>
 <link rel="manifest" href="/manifest.json"/>
@@ -179,16 +179,16 @@ footer a{color:#C6F432;text-decoration:none}
       <p class="doc-p">From <code>curl install</code> to your first edge deployment in under 10 minutes. No Kubernetes. No YAML manifests. Just a 7.4MB binary and a CLI.</p>
 
       <!-- Interactive Colab Quickstart Banner -->
-      <div style="margin: 1.5rem 0 2rem; background: linear-gradient(135deg, rgba(198, 244, 50, 0.12), rgba(198, 244, 50, 0.06)); border: 1px solid rgba(198, 244, 50, 0.3); border-radius: 12px; padding: 1.4rem; position: relative; overflow: hidden; box-shadow: 0 12px 30px rgba(11, 11, 12, 0.4);">
+      <div style="margin: 1.5rem 0 2rem; background: linear-gradient(135deg, rgba(255, 90, 31, 0.12), rgba(255, 90, 31, 0.06)); border: 1px solid rgba(255, 90, 31, 0.3); border-radius: 12px; padding: 1.4rem; position: relative; overflow: hidden; box-shadow: 0 12px 30px rgba(11, 11, 12, 0.4);">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; margin-bottom:1rem;">
           <div style="display:flex; align-items:center; gap:0.75rem;">
             <span style="font-size:1.5rem;">🚀</span>
             <div>
               <div style="font-weight:700; color:#FFFFFF; font-size:1.05rem;">Interactive Google Colab Quickstart (60-Second Demo)</div>
-              <div style="font-size:0.8rem; color:#C6F432;">Train an edge defect-detection model in Colab and deploy live with the Python SDK.</div>
+              <div style="font-size:0.8rem; color:#FF5A1F;">Train an edge defect-detection model in Colab and deploy live with the Python SDK.</div>
             </div>
           </div>
-          <a href="https://colab.research.google.com/github/Raghunath2604/Raghunath2604-mlops-dev/blob/master/notebooks/quickstart.ipynb" target="_blank" rel="noopener" class="shimmer-btn" style="background:rgba(198, 244, 50, 0.18); border:1px solid rgba(198, 244, 50, 0.5); color:#C6F432; text-decoration:none; padding:0.45rem 1rem; border-radius:6px; font-family:'JetBrains Mono',monospace; font-size:0.75rem; font-weight:700; display:inline-flex; align-items:center; gap:6px;">
+          <a href="https://colab.research.google.com/github/Raghunath2604/Raghunath2604-mlops-dev/blob/master/notebooks/quickstart.ipynb" target="_blank" rel="noopener" class="shimmer-btn" style="background:rgba(255, 90, 31, 0.18); border:1px solid rgba(255, 90, 31, 0.5); color:#FF5A1F; text-decoration:none; padding:0.45rem 1rem; border-radius:6px; font-family:'JetBrains Mono',monospace; font-size:0.75rem; font-weight:700; display:inline-flex; align-items:center; gap:6px;">
             <img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab" style="height:18px; vertical-align:middle;"/>
           </a>
         </div>
@@ -300,16 +300,16 @@ deployment = client.deploy(
 
       <ul style="list-style:none;display:flex;flex-direction:column;gap:.5rem;margin:.8rem 0 1rem">
         <li style="font-size:.88rem;color:var(--muted);padding-left:1.1rem;position:relative">
-          <span style="position:absolute;left:0;color:#C6F432;font-family:monospace;font-size:.72rem">→</span>
-          <strong style="color:#C6F432">Tested:</strong> 6-hour outage on 2G connection. Zero data loss.
+          <span style="position:absolute;left:0;color:#FF5A1F;font-family:monospace;font-size:.72rem">→</span>
+          <strong style="color:#FF5A1F">Tested:</strong> 6-hour outage on 2G connection. Zero data loss.
         </li>
         <li style="font-size:.88rem;color:var(--muted);padding-left:1.1rem;position:relative">
-          <span style="position:absolute;left:0;color:#C6F432;font-family:monospace;font-size:.72rem">→</span>
-          <strong style="color:#C6F432">Delta compression:</strong> 95.7% smaller update packages (bsdiff).
+          <span style="position:absolute;left:0;color:#FF5A1F;font-family:monospace;font-size:.72rem">→</span>
+          <strong style="color:#FF5A1F">Delta compression:</strong> 95.7% smaller update packages (bsdiff).
         </li>
         <li style="font-size:.88rem;color:var(--muted);padding-left:1.1rem;position:relative">
-          <span style="position:absolute;left:0;color:#C6F432;font-family:monospace;font-size:.72rem">→</span>
-          <strong style="color:#C6F432">Buffer cap:</strong> 500MB local SQLite, discards oldest records when full.
+          <span style="position:absolute;left:0;color:#FF5A1F;font-family:monospace;font-size:.72rem">→</span>
+          <strong style="color:#FF5A1F">Buffer cap:</strong> 500MB local SQLite, discards oldest records when full.
         </li>
       </ul>
     </div>

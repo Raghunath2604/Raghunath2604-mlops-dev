@@ -44,9 +44,8 @@ export function CopilotActiveLearningFrame({ preview }) {
           className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-black/8"
         >
           <div>
-            <div className="flex items-center gap-3 font-mono-tech text-[11px] tracking-[0.08em] text-[#7C808B] mb-3">
-              <span className="text-[#FF5A1F] font-semibold">[ 4 / 6 ]</span>
-              <span>OPS COPILOT &amp; 500 MB ACTIVE LEARNING BUFFER</span>
+            <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#7C808B] mb-3">
+              Ops Copilot &amp; 500 MB Active Learning Buffer
             </div>
             <h2 className="font-display font-bold text-[clamp(2rem,3.5vw,2.9rem)] leading-[1.06] text-[#111214]">
               Turn field anomalies into{' '}
@@ -57,30 +56,30 @@ export function CopilotActiveLearningFrame({ preview }) {
             </h2>
           </div>
 
-          {/* Twinkle-inspired Flat Swiss Pastel KPI Cards */}
-          <div className="flex items-center gap-3">
-            <div className="px-5 py-3 rounded-2xl bg-[#E3EAFC] text-[#223B7C]">
-              <div className="font-display font-bold text-2xl leading-none">97.1%</div>
-              <div className="text-[11px] font-medium mt-1">Delta BW Saved</div>
+          {/* Clean Hairline Key Telemetry Metrics (Zero Pastel Blocks) */}
+          <div className="flex items-center gap-8 font-mono-tech">
+            <div className="border-l border-black/15 pl-4">
+              <div className="font-display font-bold text-2xl text-[#111214] leading-none">97.1%</div>
+              <div className="text-[11px] text-[#6E727C] mt-1">Delta BW Saved</div>
             </div>
-            <div className="px-5 py-3 rounded-2xl bg-[#DFF3E4] text-[#135D33]">
-              <div className="font-display font-bold text-2xl leading-none">294ms</div>
-              <div className="text-[11px] font-medium mt-1">Atomic Rollback</div>
+            <div className="border-l border-black/15 pl-4">
+              <div className="font-display font-bold text-2xl text-[#111214] leading-none">294ms</div>
+              <div className="text-[11px] text-[#6E727C] mt-1">Atomic Rollback</div>
             </div>
           </div>
         </motion.div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Ops Copilot Card (Flat Stone Well, Zero Clunky Borders) */}
-          <div className="lg:col-span-6 rounded-3xl bg-[#F4F3EE] p-7 md:p-8 flex flex-col justify-between space-y-4">
+          {/* Ops Copilot Card (Crisp White Bordered Spec Surface) */}
+          <div className="lg:col-span-6 rounded-2xl bg-[#FAF9F6] border border-black/10 p-7 flex flex-col justify-between space-y-4">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-2 font-mono-tech text-xs font-semibold text-[#111214]">
-                  <MessageSquareCode size={15} className="text-[#FF5A1F]" />
-                  CONTROL-PLANE OPS COPILOT
+                  <MessageSquareCode size={14} className="text-[#FF5A1F]" />
+                  Fleet SQL Copilot
                 </span>
-                <span className="font-mono-tech text-[10px] px-2.5 py-0.5 rounded-full bg-white text-[#52565F]">
-                  READ-ONLY SQL + SLM
+                <span className="font-mono-tech text-[10px] text-[#6E727C]">
+                  Read-only diagnostics
                 </span>
               </div>
 
@@ -93,10 +92,10 @@ export function CopilotActiveLearningFrame({ preview }) {
                       setQuestion(q);
                       askCopilot(q);
                     }}
-                    className={`text-left px-3 py-1.5 rounded-lg font-mono-tech text-[11px] cursor-pointer transition-colors ${
+                    className={`text-left px-3 py-1.5 rounded-lg font-mono-tech text-[11px] border cursor-pointer transition-colors ${
                       question === q
-                        ? 'bg-[#111214] text-white'
-                        : 'bg-white text-[#4D515A] hover:text-[#111214]'
+                        ? 'bg-[#111214] border-[#111214] text-white'
+                        : 'bg-white border-black/8 text-[#4D515A] hover:text-[#111214]'
                     }`}
                   >
                     {q}
@@ -116,7 +115,7 @@ export function CopilotActiveLearningFrame({ preview }) {
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
                   placeholder="Ask fleet SQL copilot..."
-                  className="flex-1 px-3.5 py-2.5 rounded-xl bg-white text-xs font-mono-tech text-[#111214] focus:outline-none"
+                  className="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-black/10 text-xs font-mono-tech text-[#111214] focus:outline-none focus:border-[#111214]"
                 />
                 <button
                   type="submit"
@@ -128,9 +127,9 @@ export function CopilotActiveLearningFrame({ preview }) {
                 </button>
               </form>
 
-              <div className="rounded-2xl bg-white p-5 space-y-2 min-h-[160px]">
+              <div className="rounded-xl bg-white border border-black/8 p-4 space-y-2 min-h-[156px]">
                 <div className="flex items-center justify-between font-mono-tech text-[10px] text-[#7C808B]">
-                  <span>POST /v1/public/copilot</span>
+                  <span>DIAGNOSTIC RESULT</span>
                   <span>
                     {(copilotResp?.tools_invoked || []).join(' · ') || 'execute_readonly_sql'}
                   </span>
@@ -143,15 +142,15 @@ export function CopilotActiveLearningFrame({ preview }) {
           </div>
 
           {/* 500 MB Wi-Fi Active Learning Card */}
-          <div className="lg:col-span-6 rounded-3xl bg-[#F4F3EE] p-7 md:p-8 flex flex-col justify-between space-y-5">
+          <div className="lg:col-span-6 rounded-2xl bg-[#FAF9F6] border border-black/10 p-7 flex flex-col justify-between space-y-5">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-2 font-mono-tech text-xs font-semibold text-[#111214]">
-                  <HardDrive size={15} className="text-[#FF5A1F]" />
-                  500 MB WI-FI HARD-EXAMPLE BUFFER
+                  <HardDrive size={14} className="text-[#FF5A1F]" />
+                  Wi-Fi Hard-Example Ring Buffer
                 </span>
-                <span className="inline-flex items-center gap-1 font-mono-tech text-[10px] px-2.5 py-0.5 rounded-full bg-[#DFF3E4] text-[#135D33] font-semibold">
-                  <Wifi size={11} /> wlan0 Unmetered Only
+                <span className="inline-flex items-center gap-1 font-mono-tech text-[10px] text-[#135D33] font-semibold">
+                  <Wifi size={11} /> wlan0 unmetered
                 </span>
               </div>
 
@@ -161,11 +160,11 @@ export function CopilotActiveLearningFrame({ preview }) {
                 links, trickling up to S3 or Hugging Face once docked on unmetered Wi-Fi.
               </p>
 
-              <div className="space-y-2">
+              <div className="rounded-xl border border-black/8 bg-white divide-y divide-black/6 overflow-hidden">
                 {examples.slice(0, 3).map((ex) => (
                   <div
                     key={ex.id}
-                    className="flex items-center justify-between p-3.5 rounded-xl bg-white font-mono-tech text-[11px]"
+                    className="flex items-center justify-between p-3.5 font-mono-tech text-[11px]"
                   >
                     <div>
                       <div className="font-semibold text-[#111214]">
@@ -175,7 +174,7 @@ export function CopilotActiveLearningFrame({ preview }) {
                         {ex.model_name} ({ex.model_tag}) · KL {(ex.kl_score || 0).toFixed(2)}
                       </div>
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#F4F3EE] text-[#4D515A]">
+                    <span className="text-[#4D515A]">
                       {ex.status}
                     </span>
                   </div>
@@ -183,7 +182,7 @@ export function CopilotActiveLearningFrame({ preview }) {
               </div>
             </div>
 
-            <div className="rounded-2xl bg-white p-4 space-y-1.5 font-mono-tech text-[11px]">
+            <div className="rounded-xl bg-white border border-black/8 p-4 space-y-1 font-mono-tech text-[11px]">
               <div className="flex items-center gap-1.5 text-[#111214] font-semibold">
                 <Database size={13} className="text-[#FF5A1F]" /> S3 &amp; Hugging Face Dataset Export
               </div>

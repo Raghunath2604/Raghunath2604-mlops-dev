@@ -3,1179 +3,762 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sign In — mlopsde.me Fleet Control Plane</title>
-  <meta name="description" content="Production-grade authentication for mlopsde.me fleet control plane. Secure access via Google, GitHub, or direct developer credentials." />
-  
-  <!-- Encoded SVG Favicon -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%235B8AF0'/%3E%3Cpolygon points='16,4 4,10.5 4,21.5 16,28 28,21.5 28,10.5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%2300FFB3'/%3E%3C/svg%3E" />
+  <title>Sign In — mlopsde.me Control Plane</title>
+  <meta name="description" content="Sign in to mlopsde.me to manage multi-silicon edge compilations, delta OTA rollouts, and fleet telemetry." />
+  <meta name="theme-color" content="#F5F4F0" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111214'/%3E%3Crect x='9' y='9' width='6' height='6' rx='1' fill='%23FFFFFF'/%3E%3Crect x='17' y='9' width='6' height='6' rx='1' fill='%23FF5A1F'/%3E%3Crect x='9' y='17' width='6' height='6' rx='1' fill='%23FFFFFF' fill-opacity='0.45'/%3E%3Crect x='17' y='17' width='6' height='6' rx='1' fill='%23FFFFFF'/%3E%3C/svg%3E" />
 
-  <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-  
-  <!-- Design Tokens & Motion System -->
-  <link rel="stylesheet" href="/tokens.css" />
-  <link rel="stylesheet" href="/login.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
 
   <style>
-/* ═══════════════════════════════════════════════════════════════════
-   mlopsde.me — Clean Minimalist Studio Auth Design System
-   ═══════════════════════════════════════════════════════════════════ */
-
-:root {
-  --bg-slate: #08090C;
-  --bg-gradient: #08090C;
-  
-  --card-bg: #0D1117;
-  --card-border: rgba(255, 255, 255, 0.1);
-  --card-shadow: 0 35px 80px -15px rgba(0, 0, 0, 0.8), 0 0 1px 1px rgba(198, 244, 50, 0.15);
-  
-  --text-main: #FFFFFF;
-  --text-muted: #94A3B8;
-  --text-dim: #64748B;
-  
-  --input-bg: #141923;
-  --input-bg-focus: #181F2C;
-  --input-text: #FFFFFF;
-  --input-placeholder: #64748B;
-  
-  --brand-yellow: #C6F432;
-  --brand-yellow-hover: #D4FF3D;
-  --brand-yellow-active: #B5E025;
-  
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'IBM Plex Mono', 'JetBrains Mono', monospace;
-  
-  --radius-pill: 9999px;
-  --radius-card: 20px;
-  --radius-hero: 16px;
-}
-
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-html, body {
-  min-height: 100vh;
-  background-color: #08090C;
-  background-image: 
-    radial-gradient(circle at 50% 0%, rgba(198, 244, 50, 0.08) 0%, transparent 60%),
-    linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-  background-size: 100% 100%, 32px 32px, 32px 32px;
-  color: var(--text-main);
-  font-family: var(--font-sans);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  -webkit-font-smoothing: antialiased;
-}
-}
-
-/* ── Main Outer Card Container ── */
-.auth-stage-container {
-  width: 100%;
-  max-width: 1060px;
-  height: 620px;
-  max-height: calc(100vh - 40px);
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: var(--radius-card);
-  box-shadow: var(--card-shadow);
-  display: grid;
-  grid-template-columns: 1fr 1.15fr;
-  padding: 16px;
-  gap: 16px;
-  position: relative;
-  overflow: hidden;
-}
-
-/* ── Left Column: Form Panel ── */
-.auth-form-column {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 18px 28px 12px 24px;
-  position: relative;
-  z-index: 2;
-  overflow-y: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-.auth-form-column::-webkit-scrollbar {
-  display: none;
-}
-
-/* Top Pill Badge */
-.brand-pill-link {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: 8px;
-  padding: 6px 18px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: var(--radius-pill);
-  text-decoration: none;
-  color: #FFFFFF;
-  font-size: 0.88rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  background: rgba(255, 255, 255, 0.04);
-  backdrop-filter: blur(8px);
-  transition: all 0.2s ease;
-}
-
-.brand-pill-link:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(198, 244, 50, 0.5);
-  color: #C6F432;
-  transform: translateY(-1px);
-}
-
-.brand-icon-mini {
-  width: 15px !important;
-  height: 15px !important;
-  min-width: 15px !important;
-  max-width: 15px !important;
-  flex-shrink: 0;
-  display: inline-block;
-  vertical-align: middle;
-}
-
-/* Header Text */
-.form-header {
-  text-align: center;
-  margin: 10px 0 16px;
-}
-
-.form-title {
-  font-size: 1.8rem;
-  font-weight: 700;
-  color: #FFFFFF;
-  letter-spacing: -0.03em;
-  margin-bottom: 4px;
-}
-
-.form-subtitle {
-  font-size: 0.84rem;
-  color: var(--text-muted);
-  font-weight: 400;
-}
-
-/* Form Fields */
-.auth-fields-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  text-align: left;
-}
-
-.form-label {
-  font-size: 0.76rem;
-  font-weight: 500;
-  color: #94A3B8;
-  padding-left: 14px;
-  letter-spacing: 0.01em;
-}
-
-.input-pill-wrap {
-  position: relative;
-  width: 100%;
-  display: flex;
-  align-items: center;
-}
-
-.input-pill {
-  width: 100%;
-  background: var(--input-bg);
-  border: 1.5px solid rgba(255, 255, 255, 0.1);
-  border-radius: var(--radius-pill);
-  padding: 12px 20px;
-  font-size: 0.88rem;
-  font-family: var(--font-sans);
-  color: var(--input-text);
-  outline: none;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.input-pill::placeholder {
-  color: var(--input-placeholder);
-  font-weight: 400;
-}
-
-.input-pill:hover {
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-.input-pill:focus {
-  background: var(--input-bg-focus);
-  border-color: #C6F432;
-  box-shadow: 0 0 0 3px rgba(198, 244, 50, 0.2);
-}
-
-.input-btn-eye {
-  position: absolute;
-  right: 16px;
-  background: none;
-  border: none;
-  color: #94A3B8;
-  cursor: pointer;
-  padding: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: color 0.15s ease;
-}
-
-.input-btn-eye:hover {
-  color: #FFFFFF;
-}
-
-/* Submit Yellow Pill Button */
-.btn-submit-yellow {
-  background: var(--brand-yellow);
-  color: #0B0B0C;
-  font-size: 0.94rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  border: none;
-  border-radius: var(--radius-pill);
-  padding: 13px 24px;
-  width: 100%;
-  cursor: pointer;
-  margin-top: 4px;
-  box-shadow: 0 6px 16px -4px rgba(198, 244, 50, 0.45);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.btn-submit-yellow:hover {
-  background: var(--brand-yellow-hover);
-  transform: translateY(-1px);
-  box-shadow: 0 8px 20px -4px rgba(198, 244, 50, 0.55);
-}
-
-.btn-submit-yellow:active {
-  background: var(--brand-yellow-active);
-  transform: translateY(0);
-}
-
-.btn-submit-yellow:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-  transform: none;
-}
-
-/* Social Buttons Grid — 2 Columns (Google & GitHub) */
-.social-buttons-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  margin-top: 8px;
-}
-
-.btn-social-pill {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: var(--radius-pill);
-  padding: 10px 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: #E2E8F0;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  text-decoration: none;
-}
-
-.btn-social-pill:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.25);
-  color: #FFFFFF;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
-}
-
-/* Footer Links */
-.form-footer-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.76rem;
-  color: #94A3B8;
-  padding-top: 10px;
-  margin-top: 6px;
-}
-
-.form-footer-row a {
-  color: #FFFFFF;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  font-weight: 500;
-  transition: color 0.15s ease;
-}
-
-.form-footer-row a:hover {
-  color: #C6F432;
-}
-
-/* ── Right Column: Hero Visual Container ── */
-.auth-hero-column {
-  position: relative;
-  border-radius: var(--radius-hero);
-  overflow: hidden;
-  height: 100%;
-  background: #0B0E17;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 24px;
-}
-  overflow: hidden;
-  height: 100%;
-  background-color: #0B0B0C;
-  background-image: url('login-hero.jpg');
-  background-size: cover;
-  background-position: center 30%;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
-}
-
-/* Subtle Gradient Veil */
-.hero-vignette {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(11, 11, 12, 0.1) 0%, rgba(11, 11, 12, 0.02) 40%, rgba(11, 11, 12, 0.28) 100%);
-  pointer-events: none;
-}
-
-/* Top-Right Circular Close Button (X) */
-.btn-hero-close {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  color: #0B0B0C;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-  cursor: pointer;
-  z-index: 10;
-  box-shadow: 0 4px 14px rgba(11, 11, 12, 0.12);
-  transition: all 0.2s ease;
-}
-
-.btn-hero-close:hover {
-  background: #FFFFFF;
-  transform: scale(1.08) rotate(90deg);
-  box-shadow: 0 6px 18px rgba(11, 11, 12, 0.18);
-}
-
-/* ── Floating Overlaid UI Cards ── */
-
-/* 1. Top Left Floating Task Pill */
-.hero-floating-pill-stack {
-  position: absolute;
-  top: 20px;
-  left: 20px;
-  z-index: 5;
-}
-
-.hero-pill-yellow {
-  background: var(--brand-yellow);
-  color: #0B0B0C;
-  border-radius: 12px;
-  padding: 8px 14px;
-  font-size: 0.78rem;
-  box-shadow: 0 8px 20px rgba(11, 11, 12, 0.18);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  position: relative;
-  z-index: 2;
-}
-
-.pill-row-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.pill-title {
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.pill-dot-dark {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #0B0B0C;
-}
-
-.pill-subtitle {
-  font-size: 0.66rem;
-  font-weight: 500;
-  opacity: 0.85;
-  font-family: var(--font-mono);
-}
-
-.hero-pill-dark-under {
-  position: absolute;
-  top: 16px;
-  left: 32px;
-  background: rgba(11, 11, 12, 0.85);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  color: #FFFFFF;
-  border-radius: 10px;
-  padding: 6px 12px;
-  font-size: 0.66rem;
-  font-family: var(--font-mono);
-  box-shadow: 0 8px 20px rgba(11, 11, 12, 0.28);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  z-index: 1;
-}
-
-.pill-dot-yellow {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--brand-yellow);
-}
-
-/* 2. Overlapping Avatar Cluster on Right */
-.hero-avatar-cluster {
-  position: absolute;
-  top: 36%;
-  right: 50px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  z-index: 5;
-}
-
-.avatar-bubble {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.95);
-  box-shadow: 0 6px 20px rgba(11, 11, 12, 0.22);
-  object-fit: cover;
-  transition: transform 0.25s ease;
-}
-
-.avatar-bubble:hover {
-  transform: scale(1.15);
-}
-
-.avatar-bubble.av-1 { margin-left: 16px; }
-.avatar-bubble.av-2 { margin-left: 38px; }
-.avatar-bubble.av-3 { margin-left: 0; }
-
-/* 3. Center/Mid-Right Frosted Glass Calendar */
-.hero-calendar-glass {
-  position: absolute;
-  top: 52%;
-  right: 24px;
-  background: rgba(255, 255, 255, 0.25);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: 16px;
-  padding: 12px 18px 14px;
-  color: #FFFFFF;
-  box-shadow: 0 14px 36px rgba(11, 11, 12, 0.18);
-  z-index: 6;
-  width: 275px;
-  overflow: hidden;
-}
-
-.calendar-days-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.68rem;
-  font-weight: 500;
-  opacity: 0.88;
-  margin-bottom: 6px;
-  text-align: center;
-}
-
-.calendar-dates-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.9rem;
-  font-weight: 600;
-  text-align: center;
-}
-
-.cal-col {
-  width: 26px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  position: relative;
-}
-
-.cal-col.active-day {
-  color: #FFFFFF;
-  font-weight: 800;
-}
-
-.cal-col.active-day::before {
-  content: '';
-  position: absolute;
-  top: -7px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--brand-yellow);
-  box-shadow: 0 0 6px var(--brand-yellow);
-}
-
-@keyframes pulse-dot {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.35; transform: scale(0.8); }
-}
-
-/* Diagonal stripe hatched texture on Thu-Sat */
-.calendar-hatched-bg {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 48%;
-  height: 34px;
-  pointer-events: none;
-  opacity: 0.35;
-  background: repeating-linear-gradient(
-    45deg,
-    rgba(255, 255, 255, 0.4),
-    rgba(255, 255, 255, 0.4) 2px,
-    transparent 2px,
-    transparent 6px
-  );
-}
-
-/* 4. Bottom-Left Daily Meeting White Card */
-.hero-white-card {
-  position: absolute;
-  bottom: 22px;
-  left: 22px;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  border-radius: 16px;
-  padding: 12px 16px 10px;
-  box-shadow: 0 14px 32px rgba(11, 11, 12, 0.16);
-  z-index: 6;
-  width: 195px;
-}
-
-.white-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 2px;
-}
-
-.white-card-title {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: #0B0B0C;
-  letter-spacing: -0.01em;
-}
-
-.white-card-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--brand-yellow);
-}
-
-.white-card-time {
-  font-size: 0.65rem;
-  font-weight: 500;
-  color: #FFFFFF;
-  font-family: var(--font-mono);
-  margin-bottom: 8px;
-}
-
-.white-card-avatars {
-  display: flex;
-  align-items: center;
-}
-
-.card-avatar-mini {
-  width: 25px;
-  height: 25px;
-  border-radius: 50%;
-  border: 2px solid #FFFFFF;
-  object-fit: cover;
-  margin-left: -6px;
-  box-shadow: 0 2px 5px rgba(11, 11, 12, 0.12);
-}
-
-.card-avatar-mini:first-child {
-  margin-left: 0;
-}
-
-/* ── Interactive OAuth Modals ── */
-.oauth-modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(11, 11, 12, 0.68);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  z-index: 10000;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-}
-
-.oauth-modal-overlay.open {
-  display: flex;
-}
-
-.oauth-modal-card {
-  width: 100%;
-  max-width: 440px;
-  background: #0F1420;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 20px;
-  padding: 28px;
-  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(198, 244, 50, 0.15);
-  position: relative;
-}
-
-.modal-close-btn {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  background: rgba(255, 255, 255, 0.08);
-  border: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.95rem;
-  color: #94A3B8;
-  transition: all 0.15s ease;
-}
-
-.modal-close-btn:hover {
-  background: rgba(255, 255, 255, 0.15);
-  color: #FFFFFF;
-}
-
-/* 6-Digit OTP Verification Modal Styles */
-.otp-inputs-row {
-  display: flex;
-  gap: 8px;
-  justify-content: space-between;
-  margin: 18px 0;
-}
-
-.otp-digit-input {
-  width: 52px;
-  height: 58px;
-  text-align: center;
-  font-size: 1.6rem;
-  font-weight: 700;
-  color: #FFFFFF;
-  background: #151B28;
-  border: 1.5px solid rgba(255, 255, 255, 0.12);
-  border-radius: 12px;
-  outline: none;
-  transition: all 0.2s ease;
-  font-family: inherit;
-}
-
-.otp-digit-input:focus {
-  border-color: #C6F432;
-  box-shadow: 0 0 0 3px rgba(198, 244, 50, 0.25);
-  background: #1B2334;
-}
-
-.otp-digit-input.filled {
-  border-color: #C6F432;
-  background: #151B28;
-}
-
-.otp-resend-wrap {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.82rem;
-  color: #94A3B8;
-  margin-bottom: 18px;
-}
-
-.otp-resend-btn {
-  background: none;
-  border: none;
-  color: #C6F432;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 0;
-  text-decoration: underline;
-  font-family: inherit;
-}
-
-.otp-resend-btn:disabled {
-  color: #FFFFFF;
-  cursor: not-allowed;
-  text-decoration: none;
-}
-
-.quick-chips-row {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 10px 0 14px;
-}
-
-.quick-chip {
-  background: #FFFFFF;
-  border: 1.2px solid #FFFFFF;
-  border-radius: var(--radius-pill);
-  padding: 7px 14px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: #0B0B0C;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  transition: all 0.15s ease;
-}
-
-.quick-chip:hover {
-  background: #FFFFFF;
-  border-color: #C6F432;
-  transform: translateY(-1px);
-}
-
-.quick-chip.founder {
-  background: #FFFFFF;
-  border-color: #C6F432;
-  color: #C6F432;
-}
-
-.gh-preview-box {
-  display: none;
-  align-items: center;
-  gap: 12px;
-  background: #FFFFFF;
-  border: 1px solid #FFFFFF;
-  border-radius: 16px;
-  padding: 10px 14px;
-  margin-bottom: 12px;
-}
-
-.gh-preview-avatar {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.gh-preview-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  overflow: hidden;
-}
-
-.gh-preview-name {
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: #0B0B0C;
-}
-
-.gh-preview-bio {
-  font-size: 0.72rem;
-  color: #FFFFFF;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Toast Notifications */
-.toast {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  background: #0B0B0C;
-  color: #FFFFFF;
-  padding: 12px 20px;
-  border-radius: var(--radius-pill);
-  font-size: 0.84rem;
-  font-weight: 600;
-  box-shadow: 0 16px 36px rgba(11, 11, 12, 0.25);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  z-index: 99999;
-  transform: translateY(100px);
-  opacity: 0;
-  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-  pointer-events: none;
-}
-
-.toast.show {
-  transform: translateY(0);
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.toast.success { background: #0B0B0C; color: #C6F432; border: 1px solid #C6F432; }
-.toast.error { background: #0B0B0C; color: #C6F432; border: 1px solid #C6F432; }
-
-/* Spinner */
-.spinner {
-  display: inline-block;
-  width: 15px;
-  height: 15px;
-  border: 2px solid rgba(11, 11, 12, 0.2);
-  border-top-color: #0B0B0C;
-  border-radius: 50%;
-  animation: spin 0.6s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-/* ── Responsive Adaptations ── */
-@media (max-width: 1024px) and (min-width: 769px) {
-  .auth-stage-container {
-    max-width: 900px;
-    height: 580px;
-    gap: 12px;
-    padding: 14px;
-  }
-  .hero-calendar-glass {
-    width: 220px;
-    right: 14px;
-    padding: 10px 14px;
-  }
-  .hero-white-card {
-    width: 170px;
-    left: 14px;
-    bottom: 14px;
-  }
-}
-
-@media (max-width: 768px) {
-  body {
-    padding: 16px 12px;
-    align-items: center;
-  }
-  
-  .auth-stage-container {
-    grid-template-columns: 1fr;
-    height: auto;
-    max-height: none;
-    max-width: 440px;
-    padding: 24px 20px;
-    border-radius: 26px;
-    box-shadow: 0 20px 50px -10px rgba(11, 11, 12, 0.28);
-  }
-  
-  .auth-hero-column {
-    display: none !important;
-  }
-  
-  .auth-form-column {
-    padding: 0;
-  }
-
-  .form-title {
-    font-size: 1.65rem;
-  }
-  
-  .form-subtitle {
-    font-size: 0.82rem;
-  }
-
-  .social-buttons-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-}
-
-@media (max-width: 420px) {
-  body {
-    padding: 10px;
-  }
-  
-  .auth-stage-container {
-    padding: 20px 14px;
-    border-radius: 20px;
-  }
-  
-  .form-title {
-    font-size: 1.45rem;
-  }
-
-  .social-buttons-grid {
-    grid-template-columns: 1fr;
-  }
-}
+    :root {
+      --stone-bg: #F5F4F0;
+      --paper: #FFFFFF;
+      --bone: #FAF9F6;
+      --ink: #111214;
+      --ink-2: #4D515A;
+      --ink-3: #767A84;
+      --accent: #FF5A1F;
+      --hairline: rgba(17, 18, 20, 0.1);
+      --hairline-focus: #111214;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-display: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+      --font-serif: 'Instrument Serif', Georgia, serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100vh;
+      background-color: var(--stone-bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .auth-stage-container {
+      width: 100%;
+      max-width: 980px;
+      min-height: 590px;
+      background: var(--paper);
+      border: 1px solid var(--hairline);
+      border-radius: 20px;
+      box-shadow: 0 32px 72px -36px rgba(17, 18, 20, 0.16);
+      display: grid;
+      grid-template-columns: 1fr 1.05fr;
+      padding: 12px;
+      gap: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Left Column: Clean Form Architecture */
+    .auth-form-column {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 24px 32px 20px;
+      position: relative;
+    }
+
+    .brand-back-link {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      gap: 9px;
+      text-decoration: none;
+      color: var(--ink);
+      font-family: var(--font-display);
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      transition: opacity 0.15s ease;
+    }
+
+    .brand-back-link:hover {
+      opacity: 0.72;
+    }
+
+    .brand-mark {
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      background: var(--ink);
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 2px;
+      padding: 4px;
+      flex-shrink: 0;
+    }
+
+    .brand-mark span {
+      border-radius: 1px;
+      background: #FFFFFF;
+    }
+
+    .brand-mark span:nth-child(2) {
+      background: var(--accent);
+    }
+
+    .brand-mark span:nth-child(3) {
+      background: rgba(255, 255, 255, 0.42);
+    }
+
+    .form-body {
+      max-width: 360px;
+      width: 100%;
+      margin: 20px auto;
+    }
+
+    .form-header {
+      margin-bottom: 24px;
+    }
+
+    .form-title {
+      font-family: var(--font-display);
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.035em;
+      line-height: 1.15;
+    }
+
+    .form-subtitle {
+      margin-top: 6px;
+      font-size: 0.86rem;
+      color: var(--ink-2);
+      line-height: 1.45;
+    }
+
+    .notice-banner {
+      display: none;
+      margin-bottom: 18px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: #FDF2EE;
+      border: 1px solid rgba(255, 90, 31, 0.25);
+      text-align: left;
+    }
+
+    .notice-banner-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #B9380D;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      margin-bottom: 3px;
+    }
+
+    .notice-banner-text {
+      font-size: 0.76rem;
+      color: #5C2210;
+      line-height: 1.4;
+    }
+
+    .auth-fields-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-field {
+      width: 100%;
+      background: var(--bone);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 0.875rem;
+      font-family: var(--font-sans);
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input-field::placeholder {
+      color: #8E929B;
+    }
+
+    .input-field:hover {
+      border-color: rgba(17, 18, 20, 0.22);
+    }
+
+    .input-field:focus {
+      background: var(--paper);
+      border-color: var(--ink);
+      box-shadow: 0 0 0 3px rgba(17, 18, 20, 0.06);
+    }
+
+    .input-btn-eye {
+      position: absolute;
+      right: 12px;
+      background: none;
+      border: none;
+      color: var(--ink-3);
+      cursor: pointer;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s ease;
+    }
+
+    .input-btn-eye:hover {
+      color: var(--ink);
+    }
+
+    .btn-primary-auth {
+      background: var(--ink);
+      color: #FFFFFF;
+      font-family: var(--font-display);
+      font-size: 0.88rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 20px;
+      width: 100%;
+      cursor: pointer;
+      margin-top: 4px;
+      transition: background-color 0.15s ease, transform 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary-auth:hover {
+      background: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary-auth:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .divider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 4px 0;
+      font-size: 0.72rem;
+      color: var(--ink-3);
+    }
+
+    .divider-row::before,
+    .divider-row::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--hairline);
+    }
+
+    .social-buttons-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .btn-social {
+      background: var(--paper);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .btn-social:hover {
+      background: var(--bone);
+      border-color: rgba(17, 18, 20, 0.24);
+    }
+
+    .form-footer-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      color: var(--ink-2);
+      padding-top: 12px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .form-footer-row a {
+      color: var(--ink);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      font-weight: 600;
+    }
+
+    .form-footer-row a:hover {
+      color: var(--accent);
+    }
+
+    /* Right Column: Clean Editorial Hardware Stage (Zero Mockup Clutter) */
+    .auth-hero-column {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      background-color: #EAE8E3;
+      background-image: url('/hero-hardware.jpg');
+      background-size: cover;
+      background-position: center 45%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 28px;
+      min-height: 540px;
+    }
+
+    .hero-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(17, 18, 20, 0.04) 0%,
+        rgba(17, 18, 20, 0.12) 48%,
+        rgba(17, 18, 20, 0.82) 100%
+      );
+      pointer-events: none;
+    }
+
+    .hero-editorial-copy {
+      position: relative;
+      z-index: 2;
+      color: #FFFFFF;
+      space-y: 10px;
+    }
+
+    .hero-kicker {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.75);
+      margin-bottom: 10px;
+    }
+
+    .hero-statement {
+      font-family: var(--font-display);
+      font-size: 1.45rem;
+      font-weight: 600;
+      line-height: 1.2;
+      letter-spacing: -0.025em;
+      color: #FFFFFF;
+      max-width: 380px;
+    }
+
+    .hero-statement em {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 400;
+      font-size: 1.6rem;
+    }
+
+    .hero-meta-strip {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: rgba(255, 255, 255, 0.82);
+    }
+
+    /* Interactive Light Modals (OAuth Fallback & 6-Digit Email OTP) */
+    .oauth-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 18, 20, 0.42);
+      backdrop-filter: blur(8px);
+      z-index: 10000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .oauth-modal-overlay.open {
+      display: flex;
+    }
+
+    .oauth-modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--paper);
+      border: 1px solid var(--hairline);
+      border-radius: 16px;
+      padding: 26px;
+      box-shadow: 0 32px 72px -24px rgba(17, 18, 20, 0.24);
+      position: relative;
+      color: var(--ink);
+    }
+
+    .modal-close-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: var(--bone);
+      border: 1px solid var(--hairline);
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      color: var(--ink-2);
+    }
+
+    .modal-close-btn:hover {
+      background: var(--stone-bg);
+      color: var(--ink);
+    }
+
+    .otp-inputs-row {
+      display: flex;
+      gap: 8px;
+      justify-content: space-between;
+      margin: 18px 0;
+    }
+
+    .otp-digit-input {
+      width: 50px;
+      height: 54px;
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--ink);
+      background: var(--bone);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      outline: none;
+      font-family: var(--font-mono);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .otp-digit-input:focus {
+      background: var(--paper);
+      border-color: var(--ink);
+      box-shadow: 0 0 0 3px rgba(17, 18, 20, 0.06);
+    }
+
+    .otp-digit-input.filled {
+      border-color: var(--accent);
+    }
+
+    .otp-resend-wrap {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--ink-2);
+      margin-bottom: 16px;
+    }
+
+    .otp-resend-btn {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+      font-family: inherit;
+    }
+
+    .otp-resend-btn:disabled {
+      color: var(--ink-3);
+      cursor: not-allowed;
+      text-decoration: none;
+    }
+
+    .gh-preview-box {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      background: var(--bone);
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+
+    .gh-preview-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    .gh-preview-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      overflow: hidden;
+    }
+
+    .gh-preview-name {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .gh-preview-bio {
+      font-size: 0.72rem;
+      color: var(--ink-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--ink);
+      color: #FFFFFF;
+      padding: 11px 18px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: 0 16px 36px rgba(17, 18, 20, 0.2);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 99999;
+      transform: translateY(90px);
+      opacity: 0;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .toast.success { border-left: 3px solid #22C55E; }
+    .toast.error { border-left: 3px solid var(--accent); }
+
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #FFFFFF;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 820px) {
+      .auth-stage-container {
+        grid-template-columns: 1fr;
+        max-width: 440px;
+        min-height: auto;
+        padding: 16px;
+      }
+
+      .auth-form-column {
+        padding: 14px 12px 12px;
+      }
+
+      .auth-hero-column {
+        display: none;
+      }
+    }
+
+    @media (max-width: 420px) {
+      body { padding: 12px; }
+      .social-buttons-grid { grid-template-columns: 1fr; }
+    }
   </style>
-  <link rel="stylesheet" href="/atelier-theme.css" />
 </head>
 <body>
 
-  <!-- Main Stage Card -->
   <div class="auth-stage-container">
-    
-    <!-- ── Left Column: Form Interface ── -->
+    <!-- Left Column: Calm Architectural Auth -->
     <div class="auth-form-column">
-      
-      <!-- Top Brand Badge Pill -->
-      <a href="index.html" class="brand-pill-link" title="Return to mlopsde.me Home">
-        <svg class="brand-icon-mini" width="16" height="16" viewBox="0 0 32 32" fill="none" style="width:16px;height:16px;min-width:16px;max-width:16px;">
-          <polygon points="16,4 4,10.5 4,21.5 16,28 28,21.5 28,10.5" stroke="#0B0B0C" stroke-width="2.2" stroke-linejoin="round"/>
-          <circle cx="16" cy="16" r="3" fill="#C6F432"/>
-        </svg>
+      <a href="index.html" class="brand-back-link" title="Return to mlopsde.me">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
         <span>mlopsde.me</span>
       </a>
 
-      <!-- Security Notice Banner (if triggered) -->
-      <div id="notice-security-banner" style="display:none; margin-top:14px; padding:10px 14px; border-radius:14px; background:#FFFFFF; border:1px solid #C6F432; text-align:left;">
-        <div style="display:flex; align-items:center; gap:6px; color:#C6F432; font-weight:700; font-size:0.78rem; margin-bottom:2px;">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          <span id="notice-banner-title">RESTRICTED CONTROL PLANE</span>
-        </div>
-        <div id="notice-banner-text" style="font-size:0.72rem; color:#C6F432; line-height:1.4;">
-          Administrator clearance required. Please sign in with your administrator account.
-        </div>
-      </div>
-
-      <!-- Header -->
-      <div class="form-header">
-        <h1 class="form-title" id="auth-main-title">Create an account</h1>
-        <p class="form-subtitle" id="auth-main-sub">Sign up and get 30 day free trial</p>
-      </div>
-
-      <!-- Auth Fields Stack -->
-      <form id="auth-form" onsubmit="handleFormSubmit(event)">
-        <div class="auth-fields-stack">
-          
-          <!-- Full Name Field (visible in Register mode) -->
-          <div class="form-group" id="group-fullname">
-            <label class="form-label" for="inp-fullname">Full name</label>
-            <div class="input-pill-wrap">
-              <input type="text" id="inp-fullname" class="input-pill" placeholder="Aarav Sharma" autocomplete="name" />
-            </div>
+      <div class="form-body">
+        <div id="notice-security-banner" class="notice-banner">
+          <div class="notice-banner-title">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span id="notice-banner-title">RESTRICTED CONTROL PLANE</span>
           </div>
-
-          <!-- Email Field -->
-          <div class="form-group" id="group-email">
-            <label class="form-label" for="inp-email">Email</label>
-            <div class="input-pill-wrap">
-              <input type="email" id="inp-email" class="input-pill" placeholder="engineer@company.com" autocomplete="email" required />
-            </div>
+          <div id="notice-banner-text" class="notice-banner-text">
+            Administrator clearance required. Sign in with your operator account.
           </div>
+        </div>
 
-          <!-- Password Field -->
-          <div class="form-group" id="group-password">
-            <label class="form-label" for="inp-password">Password</label>
-            <div class="input-pill-wrap">
-              <input type="password" id="inp-password" class="input-pill" placeholder="••••••••••••••••" autocomplete="current-password" required />
-              <button type="button" class="input-btn-eye" onclick="togglePasswordVisibility()" title="Show/Hide Password">
-                <svg id="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                  <circle cx="12" cy="12" r="3"></circle>
+        <div class="form-header">
+          <h1 class="form-title" id="auth-main-title">Create an account</h1>
+          <p class="form-subtitle" id="auth-main-sub">Deploy and monitor models across your edge fleet</p>
+        </div>
+
+        <form id="auth-form" onsubmit="handleFormSubmit(event)">
+          <div class="auth-fields-stack">
+            <div class="form-group" id="group-fullname">
+              <label class="form-label" for="inp-fullname">Full name</label>
+              <div class="input-wrap">
+                <input type="text" id="inp-fullname" class="input-field" placeholder="Aarav Sharma" autocomplete="name" />
+              </div>
+            </div>
+
+            <div class="form-group" id="group-email">
+              <label class="form-label" for="inp-email">Work email</label>
+              <div class="input-wrap">
+                <input type="email" id="inp-email" class="input-field" placeholder="engineer@company.com" autocomplete="email" required />
+              </div>
+            </div>
+
+            <div class="form-group" id="group-password">
+              <label class="form-label" for="inp-password">Password</label>
+              <div class="input-wrap">
+                <input type="password" id="inp-password" class="input-field" placeholder="At least 6 characters" autocomplete="current-password" required />
+                <button type="button" class="input-btn-eye" onclick="togglePasswordVisibility()" title="Show/Hide Password">
+                  <svg id="eye-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-primary-auth" id="btn-main-submit">
+              <span id="btn-submit-label">Continue</span>
+            </button>
+
+            <div class="divider-row">or continue with</div>
+
+            <div class="social-buttons-grid">
+              <button type="button" class="btn-social" onclick="handleSocialAuth('google')" title="Sign in with Google">
+                <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
                 </svg>
+                <span>Google</span>
+              </button>
+
+              <button type="button" class="btn-social" onclick="handleSocialAuth('github')" title="Sign in with GitHub">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+                </svg>
+                <span>GitHub</span>
               </button>
             </div>
           </div>
+        </form>
+      </div>
 
-          <!-- Primary Submit Action Button -->
-          <button type="submit" class="btn-submit-yellow shimmer-btn" id="btn-main-submit">
-            <span id="btn-submit-label">Submit</span>
-          </button>
-
-          <!-- Social OAuth Buttons (Google & GitHub only, Apple removed) -->
-          <div class="social-buttons-grid">
-            <button type="button" class="btn-social-pill shimmer-btn" onclick="handleSocialAuth('google')" title="Sign in with Google">
-              <svg width="16" height="16" viewBox="0 0 24 24">
-                <path fill="#C6F432" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                <path fill="#C6F432" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                <path fill="#C6F432" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                <path fill="#C6F432" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-              </svg>
-              <span>Google</span>
-            </button>
-
-            <button type="button" class="btn-social-pill shimmer-btn" onclick="handleSocialAuth('github')" title="Sign in with GitHub">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
-              </svg>
-              <span>GitHub</span>
-            </button>
-          </div>
-        </div>
-      </form>
-
-      <!-- Footer Row -->
       <div class="form-footer-row">
         <div>
           <span id="footer-toggle-prompt">Have an account?</span>
           <a href="javascript:void(0)" id="footer-toggle-link" onclick="toggleAuthMode(event)">Sign in</a>
         </div>
-        <a href="terms.html">Terms &amp; Conditions</a>
+        <a href="terms.html">Terms</a>
       </div>
-
     </div>
 
-    <!-- ── Right Column: Hero Visual Container ── -->
-    <div class="auth-hero-column">
-      <div class="hero-vignette"></div>
-
-      <!-- Circular Close Button (X) -->
-      <a href="index.html" class="btn-hero-close" title="Close and return to site">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="6" x2="6" y2="18"></line>
-          <line x1="6" y1="6" x2="18" y2="18"></line>
-        </svg>
-      </a>
-
-      <!-- Enclave Header Badge & Dynamic Slot -->
-      <div style="position:relative; z-index:5; display:flex; flex-direction:column; gap:12px; max-width:calc(100% - 48px);">
-        <div style="display:inline-flex; align-items:center; gap:8px; align-self:flex-start; background:rgba(255, 255, 255, 0.88); border:1px solid rgba(17, 18, 20, 0.12); padding:5px 12px; border-radius:999px; max-width:100%; backdrop-filter:blur(10px);">
-          <span style="width:7px; height:7px; border-radius:50%; background:#FF5A1F; flex-shrink:0;"></span>
-          <span style="font-family:var(--font-mono); font-size:0.65rem; color:#111214; font-weight:700; letter-spacing:0.04em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">ED25519 SIGNED OTA &middot; SHA-256</span>
+    <!-- Right Column: Editorial Hardware Photography Stage -->
+    <div class="auth-hero-column" aria-hidden="true">
+      <div class="hero-scrim"></div>
+      <div class="hero-editorial-copy">
+        <span class="hero-kicker">Physical AI Control Plane</span>
+        <div class="hero-statement">
+          Compile once across silicon. Recover faults <em>in milliseconds</em>.
         </div>
-
-        <!-- Dynamic Task Pill (Maintains JS bindings) -->
-        <div class="hero-floating-pill-stack" id="live-hero-task-stack" style="position:static; margin-top:4px;">
-          <div class="hero-pill-yellow" style="background:rgba(255,255,255,0.92); border:1px solid rgba(17,18,20,0.08); color:#111214; border-radius:12px; padding:10px 14px; backdrop-filter:blur(12px);">
-            <div class="pill-row-top" style="display:flex; justify-content:space-between; align-items:center;">
-              <span class="pill-title" id="live-task-title" style="color:#111214; font-weight:700; font-size:0.82rem;">Edge Fleet Sync &amp; Triage</span>
-              <span class="pill-dot-dark" style="background:#135D33; width:6px; height:6px; border-radius:50%;"></span>
-            </div>
-            <span class="pill-subtitle" id="live-task-time" style="color:#52565F; font-size:0.72rem;">294ms deterministic rollback ready</span>
-          </div>
-          <div class="hero-pill-dark-under" style="position:static; margin-top:6px; background:rgba(244,243,238,0.92); border:1px solid rgba(17,18,20,0.08); border-radius:10px; padding:6px 12px; display:flex; justify-content:space-between; align-items:center;">
-            <span id="live-task-countdown" style="color:#4D515A; font-size:0.68rem;">Apache 2.0 Go Daemon (&lt;8 MB)</span>
-            <span class="pill-dot-yellow" style="background:#FF5A1F; width:5px; height:5px; border-radius:50%;"></span>
-          </div>
+        <div class="hero-meta-strip">
+          <span>Ed25519 Delta OTA</span>
+          <span>294ms Rollback</span>
+          <span>&lt;8 MB Go Daemon</span>
         </div>
       </div>
-
-      <!-- Live Silicon Matrix Telemetry Card -->
-      <div style="position:relative; z-index:5; background:rgba(255, 255, 255, 0.88); border:1px solid rgba(17, 18, 20, 0.08); border-radius:16px; padding:16px; margin:14px 0; backdrop-filter:blur(14px);">
-        <div style="font-size:0.66rem; font-family:var(--font-mono); color:#7C808B; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:10px; font-weight:600;">Live Silicon Hardware Twins</div>
-        
-        <div style="display:flex; flex-direction:column; gap:8px;">
-          <div style="display:flex; align-items:center; justify-content:space-between; font-size:0.75rem; font-family:var(--font-mono); background:#F4F3EE; padding:7px 10px; border-radius:8px;">
-            <div style="display:flex; align-items:center; gap:8px;">
-              <span style="width:6px; height:6px; border-radius:50%; background:#135D33;"></span>
-              <span style="color:#111214; font-weight:600;">Jetson AGX Orin</span>
-            </div>
-            <span style="color:#135D33; font-weight:600;">2.8ms &middot; 357 FPS</span>
-          </div>
-
-          <div style="display:flex; align-items:center; justify-content:space-between; font-size:0.75rem; font-family:var(--font-mono); background:#F4F3EE; padding:7px 10px; border-radius:8px;">
-            <div style="display:flex; align-items:center; gap:8px;">
-              <span style="width:6px; height:6px; border-radius:50%; background:#FF5A1F;"></span>
-              <span style="color:#111214; font-weight:600;">RK3588 NPU</span>
-            </div>
-            <span style="color:#8C4706; font-weight:600;">batch=1 throttle</span>
-          </div>
-
-          <div style="display:flex; align-items:center; justify-content:space-between; font-size:0.75rem; font-family:var(--font-mono); background:#F4F3EE; padding:7px 10px; border-radius:8px;">
-            <div style="display:flex; align-items:center; gap:8px;">
-              <span style="width:6px; height:6px; border-radius:50%; background:#223B7C;"></span>
-              <span style="color:#111214; font-weight:600;">Hailo-8 + Pi5</span>
-            </div>
-            <span style="color:#223B7C; font-weight:600;">14.2 MB LoRA</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Bottom Status & Telemetry Row (maintaining JS IDs) -->
-      <div style="position:relative; z-index:5; display:flex; align-items:center; justify-content:space-between; margin-top:auto;">
-        <div id="live-operator-badge" style="display:flex; align-items:center; gap:6px; background:rgba(255,255,255,0.9); border:1px solid rgba(17,18,20,0.1); padding:5px 12px; border-radius:999px;">
-          <span style="width:6px; height:6px; border-radius:50%; background:#135D33;"></span>
-          <span id="live-operator-text" style="font-family:var(--font-mono); font-size:0.68rem; color:#111214; font-weight:700;">6 SILICONS ACTIVE</span>
-        </div>
-        <div style="font-family:var(--font-mono); font-size:0.68rem; color:#111214; background:rgba(255,255,255,0.85); padding:4px 10px; border-radius:999px;" id="live-meeting-time">
-          TLS 1.3 &middot; 294ms
-        </div>
-      </div>
-
-      <!-- Hidden hook targets to prevent JS null ref errors -->
-      <div style="display:none;" id="live-hero-calendar"><div id="live-cal-dates"></div></div>
     </div>
-
   </div>
 
-  <!-- Interactive OAuth Modal (Google & GitHub) -->
+  <!-- Interactive OAuth Fallback Modal -->
   <div id="modal-oauth" class="oauth-modal-overlay" onclick="if(event.target===this)closeOauthModal()">
     <div class="oauth-modal-card">
-      <button class="modal-close-btn" type="button" onclick="closeOauthModal()">✕</button>
-      <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
-        <div id="oauth-provider-icon" style="width:38px; height:38px; display:flex; align-items:center; justify-content:center; background:#181F2C; border:1px solid rgba(255,255,255,0.1); border-radius:50%;"></div>
+      <button class="modal-close-btn" type="button" onclick="closeOauthModal()" aria-label="Close">✕</button>
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
+        <div id="oauth-provider-icon" style="width:38px; height:38px; display:flex; align-items:center; justify-content:center; background:#FAF9F6; border:1px solid rgba(17,18,20,0.1); border-radius:10px;"></div>
         <div>
-          <h3 id="oauth-modal-title" style="font-size:1.15rem; font-weight:700; color:#FFFFFF;">Sign In with Google</h3>
-          <p id="oauth-modal-sub" style="font-size:0.75rem; color:#94A3B8;">Sign in to access your Fleet Dashboard</p>
+          <h3 id="oauth-modal-title" style="font-family:var(--font-display); font-size:1.1rem; font-weight:700; color:#111214;">Sign In with Google</h3>
+          <p id="oauth-modal-sub" style="font-size:0.78rem; color:#4D515A;">Sign in to access your Fleet Control Plane</p>
         </div>
       </div>
 
-      <!-- Live GitHub Profile Preview Box -->
-      <div id="gh-live-preview" class="gh-preview-box" style="display:none; background:#141A26; border:1px solid rgba(255,255,255,0.1);">
-        <img id="gh-prev-avatar" class="gh-preview-avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='20' fill='%23111214'/%3E%3Ccircle cx='20' cy='15' r='6' fill='%23EAE8E1'/%3E%3Cpath d='M9 34c2-6 6-9 11-9s9 3 11 9' fill='%23FF5A1F'/%3E%3C/svg%3E" alt="GitHub Profile Photo" />
+      <div id="gh-live-preview" class="gh-preview-box">
+        <img id="gh-prev-avatar" class="gh-preview-avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='20' fill='%23111214'/%3E%3Ccircle cx='20' cy='15' r='6' fill='%23F5F4F0'/%3E%3Cpath d='M9 34c2-6 6-9 11-9s9 3 11 9' fill='%23FF5A1F'/%3E%3C/svg%3E" alt="GitHub Profile" />
         <div class="gh-preview-info">
-          <div id="gh-prev-name" class="gh-preview-name" style="color:#FFFFFF;">Developer</div>
-          <div id="gh-prev-bio" class="gh-preview-bio" style="color:#94A3B8;">Verified Team Member</div>
+          <div id="gh-prev-name" class="gh-preview-name">Developer</div>
+          <div id="gh-prev-bio" class="gh-preview-bio">Verified Team Member</div>
         </div>
       </div>
 
       <div class="form-group" style="margin-bottom:14px;">
         <label class="form-label" id="oauth-input-label">Google Account Email</label>
-        <div class="input-pill-wrap">
-          <input type="email" id="oauth-input-val" class="input-pill" placeholder="yourname@gmail.com" oninput="onOauthInputChange(this.value)" autocomplete="email" />
+        <div class="input-wrap">
+          <input type="email" id="oauth-input-val" class="input-field" placeholder="yourname@gmail.com" oninput="onOauthInputChange(this.value)" autocomplete="email" />
         </div>
       </div>
 
-      <button type="button" class="btn-submit-yellow shimmer-btn" id="btn-oauth-confirm" onclick="submitOauthAction()">
+      <button type="button" class="btn-primary-auth" id="btn-oauth-confirm" onclick="submitOauthAction()">
         <span id="btn-oauth-label">Continue with Google →</span>
       </button>
     </div>
@@ -1184,13 +767,10 @@ html, body {
   <!-- 6-Digit Email OTP Verification Modal -->
   <div id="modal-otp" class="oauth-modal-overlay" onclick="if(event.target===this)closeOtpModal()">
     <div class="oauth-modal-card">
-      <button class="modal-close-btn" type="button" onclick="closeOtpModal()">✕</button>
-      <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
-        <div style="width:38px; height:38px; display:flex; align-items:center; justify-content:center; background:rgba(198, 244, 50, 0.15); border:1px solid rgba(198, 244, 50, 0.3); border-radius:50%; font-size:1.15rem;">✉️</div>
-        <div>
-          <h3 style="font-size:1.15rem; font-weight:700; color:#FFFFFF;">Verify Your Email</h3>
-          <p id="otp-modal-sub" style="font-size:0.75rem; color:#94A3B8;">We sent a 6-digit code to <strong id="otp-target-email" style="color:#C6F432;">your email</strong></p>
-        </div>
+      <button class="modal-close-btn" type="button" onclick="closeOtpModal()" aria-label="Close">✕</button>
+      <div style="margin-bottom:14px;">
+        <h3 style="font-family:var(--font-display); font-size:1.15rem; font-weight:700; color:#111214;">Verify your email</h3>
+        <p id="otp-modal-sub" style="font-size:0.8rem; color:#4D515A; margin-top:4px;">Enter the 6-digit code sent to <strong id="otp-target-email" style="color:#111214;">your email</strong></p>
       </div>
 
       <div class="otp-inputs-row" id="otp-inputs-group">
@@ -1203,16 +783,16 @@ html, body {
       </div>
 
       <div class="otp-resend-wrap">
-        <span>Didn't receive code?</span>
+        <span>Didn&apos;t receive a code?</span>
         <button type="button" id="btn-otp-resend" class="otp-resend-btn" onclick="resendOtpCode()">Resend Code</button>
       </div>
 
-      <button type="button" class="btn-submit-yellow shimmer-btn" id="btn-otp-verify" onclick="submitOtpVerification()">
-        <span id="btn-otp-label">Verify &amp; Launch Dashboard →</span>
+      <button type="button" class="btn-primary-auth" id="btn-otp-verify" onclick="submitOtpVerification()">
+        <span id="btn-otp-label">Verify &amp; Continue →</span>
       </button>
 
       <div style="text-align:center; margin-top:12px;">
-        <a href="javascript:void(0)" onclick="closeOtpModal()" style="font-size:0.78rem; color:#FFFFFF; text-decoration:none;">Wrong email? Change address</a>
+        <a href="javascript:void(0)" onclick="closeOtpModal()" style="font-size:0.78rem; color:#4D515A; text-decoration:underline;">Use a different email</a>
       </div>
     </div>
   </div>
@@ -1258,9 +838,9 @@ html, body {
         footerLink.textContent = 'Create one';
       } else {
         title.textContent = 'Create an account';
-        sub.textContent = 'Sign up and get 30 day free trial';
+        sub.textContent = 'Deploy and monitor models across your edge fleet';
         groupName.style.display = 'flex';
-        btnLabel.textContent = 'Submit';
+        btnLabel.textContent = 'Continue';
         footerPrompt.textContent = 'Have an account?';
         footerLink.textContent = 'Sign in';
       }
@@ -1564,7 +1144,7 @@ html, body {
         inputLabel.textContent = 'Google Account Email';
         input.placeholder = 'yourname@gmail.com';
         input.value = '';
-        icon.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24"><path fill="#C6F432" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#C6F432" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#C6F432" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#C6F432" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>`;
+        icon.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>`;
         const btnLabel = document.getElementById('btn-oauth-label');
         if (btnLabel) btnLabel.textContent = 'Continue with Google →';
       } else if (provider === 'github') {
@@ -1704,119 +1284,7 @@ html, body {
       }
     }
 
-    // === REAL-TIME LIVE HERO TELEMETRY & CALENDAR ENGINE ===
-    function formatTime12(date) {
-      let hours = date.getHours();
-      const minutes = date.getMinutes();
-      const ampm = hours >= 12 ? 'pm' : 'am';
-      hours = hours % 12;
-      hours = hours ? hours : 12;
-      const strHours = hours < 10 ? '0' + hours : hours;
-      const strMinutes = minutes < 10 ? '0' + minutes : minutes;
-      return `${strHours}:${strMinutes}${ampm}`;
-    }
-
-    function updateLiveHeroWidgets() {
-      const now = new Date();
-      
-      // 1. Dynamic Task Schedule & Time Slots (current 30m window)
-      const currentSlotStart = new Date(now);
-      const curMin = now.getMinutes();
-      if (curMin >= 30) {
-        currentSlotStart.setMinutes(30, 0, 0);
-      } else {
-        currentSlotStart.setMinutes(0, 0, 0);
-      }
-      const currentSlotEnd = new Date(currentSlotStart.getTime() + 30 * 60 * 1000);
-      const nextSlotEnd = new Date(currentSlotStart.getTime() + 60 * 60 * 1000);
-
-      const slotStr = `${formatTime12(currentSlotStart)}–${formatTime12(currentSlotEnd)}`;
-      const nextSlotStr = `${formatTime12(currentSlotEnd)}–${formatTime12(nextSlotEnd)}`;
-
-      const taskTitles = [
-        "Task Review With Team",
-        "Edge Fleet Sync & Triage",
-        "SLSA Attestation Audit",
-        "TensorRT Engine Verify",
-        "Multi-Silicon Benchmark",
-        "Kernel Optimization Sync"
-      ];
-      // Rotate topic deterministically by 2-hour blocks
-      const taskIdx = Math.floor(now.getHours() / 2) % taskTitles.length;
-      const taskTitleEl = document.getElementById('live-task-title');
-      if (taskTitleEl) taskTitleEl.textContent = taskTitles[taskIdx];
-
-      const taskTimeEl = document.getElementById('live-task-time');
-      if (taskTimeEl) taskTimeEl.textContent = slotStr;
-
-      const taskCountEl = document.getElementById('live-task-countdown');
-      if (taskCountEl) {
-        const remainingSec = Math.max(0, Math.floor((currentSlotEnd.getTime() - now.getTime()) / 1000));
-        const remMin = Math.floor(remainingSec / 60);
-        const remSec = remainingSec % 60;
-        taskCountEl.textContent = `${nextSlotStr} (${remMin}m ${remSec < 10 ? '0' : ''}${remSec}s left)`;
-      }
-
-      // 2. Real-Time Frosted Glass Calendar (Current Week with Active Day Highlight)
-      const calDatesEl = document.getElementById('live-cal-dates');
-      if (calDatesEl) {
-        const dayOfWeek = now.getDay(); // 0 = Sun, 1 = Mon, ..., 6 = Sat
-        const sunDate = new Date(now);
-        sunDate.setDate(now.getDate() - dayOfWeek);
-        sunDate.setHours(0, 0, 0, 0);
-
-        let html = '';
-        for (let i = 0; i < 7; i++) {
-          const d = new Date(sunDate);
-          d.setDate(sunDate.getDate() + i);
-          const isToday = d.toDateString() === now.toDateString();
-          const dayNum = d.getDate();
-          html += `<div class="cal-col ${isToday ? 'active-day' : ''}" title="${d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}">${dayNum}</div>`;
-        }
-        calDatesEl.innerHTML = html;
-      }
-
-      // 3. Dynamic Daily Sync (UTC Live Ticker)
-      const meetingTimeEl = document.getElementById('live-meeting-time');
-      if (meetingTimeEl) {
-        const utcHours = String(now.getUTCHours()).padStart(2, '0');
-        const utcMinutes = String(now.getUTCMinutes()).padStart(2, '0');
-        const utcSeconds = String(now.getUTCSeconds()).padStart(2, '0');
-        meetingTimeEl.textContent = `Daily Sync · ${utcHours}:${utcMinutes}:${utcSeconds} UTC`;
-      }
-    }
-
-    async function fetchLiveFleetStatusBadge() {
-      const textEl = document.getElementById('live-operator-text');
-      if (!textEl) return;
-      try {
-        const token = localStorage.getItem('mlops_token') || localStorage.getItem('token');
-        if (token) {
-          const headers = { 'Authorization': `Bearer ${token}` };
-          const res = await fetch('/v1/status', { headers }).catch(() => null);
-          if (res && res.ok) {
-            const data = await res.json().catch(() => ({}));
-            const nodes = (data && (data.online_nodes || data.active_nodes || (data.nodes && data.nodes.length))) || 18;
-            const drift = data && typeof data.drift_detected !== 'undefined' ? data.drift_detected : 0;
-            textEl.textContent = `${nodes} NODES ONLINE · ${drift} DRIFT`;
-            return;
-          }
-        }
-      } catch (e) {
-        // graceful fallback
-      }
-      const activeOps = 3 + (new Date().getHours() % 4);
-      textEl.textContent = `${activeOps} OPERATORS ONLINE`;
-    }
-
-    // Check URL parameters for errors and security clearance notices
     window.addEventListener('DOMContentLoaded', () => {
-      // Initialize real-time calendar and telemetry
-      updateLiveHeroWidgets();
-      setInterval(updateLiveHeroWidgets, 1000);
-      fetchLiveFleetStatusBadge();
-      setInterval(fetchLiveFleetStatusBadge, 10000);
-
       const params = new URLSearchParams(window.location.search);
       if (params.get('mode') === 'login') {
         toggleAuthMode();
@@ -1838,20 +1306,15 @@ html, body {
         if (banner) {
           banner.style.display = 'block';
           if (notice === 'admin_clearance_required') {
-            if (bannerTitle) bannerTitle.textContent = 'RESTRICTED: ADMIN LOGIN REQUIRED';
-            if (bannerText) bannerText.innerHTML = 'This area requires administrator clearance. Please sign in with your administrator account.';
-            showToast('🔐 Administrator clearance required.', 'error', 6000);
+            if (bannerTitle) bannerTitle.textContent = 'CLEARANCE REQUIRED';
+            if (bannerText) bannerText.textContent = 'Sign in with an operator or administrator account to access the Fleet Control Console.';
           } else if (notice === 'admin_clearance_denied') {
-            if (bannerTitle) bannerTitle.textContent = 'ACCESS DENIED (403 FORBIDDEN)';
-            if (bannerText) bannerText.innerHTML = 'Your account does not possess administrator clearance for the fleet control plane.';
-            showToast('🛑 Access denied.', 'error', 6000);
+            if (bannerTitle) bannerTitle.textContent = 'ACCESS DENIED (403)';
+            if (bannerText) bannerText.textContent = 'Your account does not possess administrator clearance for the fleet control plane.';
           }
         }
       }
     });
   </script>
-  <script src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js" defer></script>
-  <script src="/motion.js" defer></script>
-  <script src="/canvas-ambient.js" defer></script>
 </body>
 </html>

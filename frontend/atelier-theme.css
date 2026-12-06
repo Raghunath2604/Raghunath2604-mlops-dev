@@ -87,9 +87,17 @@ html, body {
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
 }
 
-h1, h2, h3, .hero-h, .sec-h, .doc-h1, .doc-h2, .doc-h3 {
+h1, h2, h3, h4, .hero-h, .sec-h, .doc-h1, .doc-h2, .doc-h3, .cl-title, .faq-q, .status-title, .card-title {
   color: #111214 !important;
   font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif !important;
+}
+
+.doc-p strong, .cl-items li strong, .hero-p strong, strong {
+  color: #111214;
+}
+
+.cb-accept, .sub-btn2, .btn-primary, .nav-cta {
+  color: #FFFFFF !important;
 }
 
 p, li, span, td, th, label {
@@ -390,4 +398,12 @@ footer {
   background: #F4F3EE !important;
   color: #111214 !important;
   border-color: rgba(17, 18, 20, 0.1) !important;
+}
+
+.leaflet-container {
+  background: #F4F3EE !important;
+}
+
+.leaflet-tile-pane {
+  filter: grayscale(92%) contrast(94%) brightness(103%);
 }

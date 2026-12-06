@@ -16,7 +16,7 @@
   --bg-base: #0B0B0C;
   --bg-panel: rgba(11, 11, 12, 0.85);
   --border: rgba(255, 255, 255, 0.08);
-  --border-glow: rgba(198, 244, 50, 0.3);
+  --border-glow: rgba(255, 90, 31, 0.3);
   --text-main: #FFFFFF;
   --text-muted: #94A3B8;
   --neon-green: #10B981;
@@ -59,10 +59,10 @@ html, body {
 .logo-badge {
   width: 28px; height: 28px;
   border-radius: 6px;
-  background: #C6F432;
+  background: #FF5A1F;
   display: grid;
   place-items: center;
-  box-shadow: 0 0 16px rgba(198, 244, 50, 0.6);
+  box-shadow: 0 0 16px rgba(255, 90, 31, 0.6);
 }
 .nav-links {
   display: flex;
@@ -156,10 +156,10 @@ html, body {
   transition: all 0.2s;
 }
 .layer-btn.active {
-  background: rgba(198, 244, 50, 0.2);
-  border-color: #C6F432;
+  background: rgba(255, 90, 31, 0.2);
+  border-color: #FF5A1F;
   color: #FFFFFF;
-  box-shadow: 0 0 12px rgba(198, 244, 50, 0.3);
+  box-shadow: 0 0 12px rgba(255, 90, 31, 0.3);
 }
 
 /* STATS ROW */
@@ -249,7 +249,7 @@ html, body {
   padding: 10px;
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.7rem;
-  color: #C6F432;
+  color: #FF5A1F;
   height: 120px;
   overflow-y: auto;
   line-height: 1.5;
@@ -267,11 +267,11 @@ html, body {
       <div class="logo-badge">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
       </div>
-      <span>mlopsde<span style="color:#C6F432;">.me</span></span>
+      <span>mlopsde<span style="color:#FF5A1F;">.me</span></span>
     </a>
     <div class="nav-links">
       <a href="dashboard.html" class="nav-link">Control Plane</a>
-      <a href="fleet-map.html" class="nav-link active" style="color:#C6F432;">🌐 Global Fleet Map</a>
+      <a href="fleet-map.html" class="nav-link active" style="color:#FF5A1F;">🌐 Global Fleet Map</a>
       <a href="playground.html" class="nav-link">Hardware Simulator</a>
       <a href="compiler.html" class="nav-link">Auto-Compiler</a>
       <a href="docs.html" class="nav-link">Docs</a>
@@ -279,7 +279,7 @@ html, body {
   </div>
   <div style="display:flex; align-items:center; gap:0.8rem;">
     <span class="pulse-indicator"><span class="pulse-dot"></span> 18 LIVE SATELLITE NODES</span>
-    <a href="dashboard.html" style="background:#C6F432; color:#08090C; font-weight:700; text-decoration:none; padding:6px 14px; border-radius:6px; font-size:0.78rem; font-weight:700;">Open Dashboard →</a>
+    <a href="dashboard.html" style="background:#FF5A1F; color:#08090C; font-weight:700; text-decoration:none; padding:6px 14px; border-radius:6px; font-size:0.78rem; font-weight:700;">Open Dashboard →</a>
   </div>
 </nav>
 
@@ -334,7 +334,7 @@ html, body {
   <button class="drawer-close" onclick="closeDrawer()">×</button>
   
   <div style="display:flex; align-items:center; gap:10px; margin-bottom:1rem;">
-    <div style="width:36px; height:36px; border-radius:8px; background:rgba(198, 244, 50, 0.15); border:1px solid rgba(198, 244, 50, 0.3); display:grid; place-items:center; font-size:1.2rem;" id="drawer-icon">
+    <div style="width:36px; height:36px; border-radius:8px; background:rgba(255, 90, 31, 0.15); border:1px solid rgba(255, 90, 31, 0.3); display:grid; place-items:center; font-size:1.2rem;" id="drawer-icon">
       🤖
     </div>
     <div>
@@ -371,10 +371,10 @@ html, body {
   </div>
 
   <div style="margin-top:auto; display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-    <button onclick="triggerNodeOTA()" style="background:#C6F432; border:none; color:#FFFFFF; padding:10px; border-radius:6px; font-weight:700; font-size:0.78rem; cursor:pointer;">
+    <button onclick="triggerNodeOTA()" style="background:#FF5A1F; border:none; color:#FFFFFF; padding:10px; border-radius:6px; font-weight:700; font-size:0.78rem; cursor:pointer;">
       🚀 Trigger OTA Update
     </button>
-    <button onclick="triggerNodeReboot()" style="background:rgba(198, 244, 50, 0.15); border:1px solid rgba(198, 244, 50, 0.3); color:#C6F432; padding:10px; border-radius:6px; font-weight:700; font-size:0.78rem; cursor:pointer;">
+    <button onclick="triggerNodeReboot()" style="background:rgba(255, 90, 31, 0.15); border:1px solid rgba(255, 90, 31, 0.3); color:#FF5A1F; padding:10px; border-radius:6px; font-weight:700; font-size:0.78rem; cursor:pointer;">
       🔄 Soft Reboot Agent
     </button>
   </div>
@@ -478,7 +478,7 @@ function initMap() {
     const mapEl = document.getElementById('map');
     if (mapEl) {
       mapEl.innerHTML = `
-        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; color:#C6F432; font-family:'JetBrains Mono',monospace; text-align:center; padding:2rem;">
+        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; color:#FF5A1F; font-family:'JetBrains Mono',monospace; text-align:center; padding:2rem;">
           <div style="font-size:2rem; margin-bottom:1rem;">🌐</div>
           <div style="font-size:1rem; font-weight:700; color:#FFFFFF; margin-bottom:0.5rem;">GLOBAL FLEET TOPOLOGY MAP</div>
           <div style="font-size:0.8rem; max-width:400px;">Offline telemetry active · 17 Silicon nodes reporting healthy.</div>
@@ -498,9 +498,8 @@ function initMap() {
 
   L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; OpenStreetMap &copy; CartoDB',
-    subdomains: 'abcd',
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors',
     maxZoom: 19
   }).addTo(map);
 
@@ -509,11 +508,11 @@ function initMap() {
 
 function getMarkerColor(hub) {
   if (currentMode === 'ping') {
-    return hub.ping < 20 ? '#C6F432' : (hub.ping < 40 ? '#C6F432' : '#C6F432');
+    return hub.ping < 20 ? '#135D33' : (hub.ping < 40 ? '#D97706' : '#FF5A1F');
   } else if (currentMode === 'temp') {
-    return hub.temp < 40 ? '#C6F432' : (hub.temp < 50 ? '#C6F432' : '#C6F432');
+    return hub.temp < 40 ? '#135D33' : (hub.temp < 50 ? '#D97706' : '#FF5A1F');
   } else {
-    return hub.drift < 0.04 ? '#C6F432' : (hub.drift < 0.05 ? '#C6F432' : '#C6F432');
+    return hub.drift < 0.04 ? '#FF5A1F' : (hub.drift < 0.05 ? '#FF5A1F' : '#FF5A1F');
   }
 }
 
@@ -586,13 +585,13 @@ function pingAllNodes() {
 
 function triggerNodeOTA() {
   const logsEl = document.getElementById('drawer-logs');
-  logsEl.innerHTML += `<br/><span style="color:#C6F432;">[DEPLOY] Staged OTA Rollout initiated for ${activeHub.name}...</span>`;
+  logsEl.innerHTML += `<br/><span style="color:#FF5A1F;">[DEPLOY] Staged OTA Rollout initiated for ${activeHub.name}...</span>`;
   logsEl.scrollTop = logsEl.scrollHeight;
 }
 
 function triggerNodeReboot() {
   const logsEl = document.getElementById('drawer-logs');
-  logsEl.innerHTML += `<br/><span style="color:#C6F432;">[REBOOT] Sending SIGTERM to edge agent process... ACK received.</span>`;
+  logsEl.innerHTML += `<br/><span style="color:#FF5A1F;">[REBOOT] Sending SIGTERM to edge agent process... ACK received.</span>`;
   logsEl.scrollTop = logsEl.scrollHeight;
 }
 

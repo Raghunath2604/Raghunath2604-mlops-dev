@@ -62,9 +62,8 @@ export function WatchdogFrame({ preview }) {
           {/* Left Open Narrative + Hairline Fleet Rows */}
           <div className="lg:col-span-6 space-y-6">
             <div>
-              <div className="flex items-center gap-3 font-mono-tech text-[11px] tracking-[0.08em] text-[#7C808B] mb-3">
-                <span className="text-[#FF5A1F] font-semibold">[ 3 / 6 ]</span>
-                <span>SHARED-MEMORY &amp; THERMAL WATCHDOG</span>
+              <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#7C808B] mb-3">
+                Shared-Memory &amp; Thermal Watchdog
               </div>
               <h2 className="font-display font-bold text-[clamp(2rem,3.5vw,2.9rem)] leading-[1.06] text-[#111214]">
                 Step down batch sizes{' '}
@@ -80,11 +79,11 @@ export function WatchdogFrame({ preview }) {
               </p>
             </div>
 
-            {/* Clean Hairline Fleet List (Zero Stacked Boxes) */}
+            {/* Clean Hairline Fleet List */}
             <div className="pt-2">
               <div className="flex items-center justify-between font-mono-tech text-[10px] tracking-wider text-[#7C808B] pb-2 border-b border-black/10">
-                <span>LIVE FLEET SNAPSHOT &middot; GET /v1/public/preview</span>
-                <span>{devices.length} NODES</span>
+                <span>ACTIVE HARDWARE NODES</span>
+                <span>{devices.length} CONNECTED</span>
               </div>
 
               <div className="divide-y divide-black/10">
@@ -188,7 +187,7 @@ export function WatchdogFrame({ preview }) {
                     setRamPct(val);
                     pushUpdate(val, tempC, klScore);
                   }}
-                  className="w-full accent-[#FF5A1F] cursor-pointer"
+                  className="studio-slider"
                 />
               </div>
 
@@ -210,7 +209,7 @@ export function WatchdogFrame({ preview }) {
                     setTempC(val);
                     pushUpdate(ramPct, val, klScore);
                   }}
-                  className="w-full accent-[#FF5A1F] cursor-pointer"
+                  className="studio-slider"
                 />
               </div>
 
@@ -232,32 +231,32 @@ export function WatchdogFrame({ preview }) {
                     setKlScore(val);
                     pushUpdate(ramPct, tempC, val);
                   }}
-                  className="w-full accent-[#111214] cursor-pointer"
+                  className="studio-slider"
                 />
               </div>
             </div>
 
-            <div className="rounded-2xl bg-[#111214] text-white p-5 font-mono-tech text-xs space-y-2.5">
-              <div className="flex justify-between text-white/55 text-[10px]">
-                <span>POST /v1/public/watchdog-step</span>
+            <div className="rounded-xl bg-[#FAF9F6] border border-black/10 text-[#111214] p-5 font-mono-tech text-xs space-y-2.5">
+              <div className="flex justify-between text-[#7C808B] text-[10px]">
+                <span>WATCHDOG DECISION STATE</span>
                 <span>{evalResp.signature_verified}</span>
               </div>
-              <div className="grid grid-cols-3 gap-3 pt-1">
+              <div className="grid grid-cols-3 gap-3 pt-1 border-t border-black/8">
                 <div>
-                  <div className="text-white/50 text-[10px]">BATCH SIZE</div>
-                  <div className="text-lg font-bold text-[#FF5A1F]">
+                  <div className="text-[#7C808B] text-[10px]">BATCH SIZE</div>
+                  <div className="text-lg font-bold text-[#FF5A1F] pt-0.5">
                     {evalResp.recommended_batch_size}
                   </div>
                 </div>
                 <div>
-                  <div className="text-white/50 text-[10px]">ACTION</div>
-                  <div className="text-xs font-semibold truncate pt-1.5">
+                  <div className="text-[#7C808B] text-[10px]">ACTION</div>
+                  <div className="text-xs font-semibold text-[#111214] truncate pt-1.5">
                     {evalResp.degrade_action}
                   </div>
                 </div>
                 <div>
-                  <div className="text-white/50 text-[10px]">ROLLBACK</div>
-                  <div className="text-lg font-bold text-[#4ADE80]">
+                  <div className="text-[#7C808B] text-[10px]">ROLLBACK</div>
+                  <div className="text-lg font-bold text-[#135D33] pt-0.5">
                     {evalResp.rollback_triggered ? `${evalResp.rollback_ms}ms` : 'Standby'}
                   </div>
                 </div>

@@ -124,9 +124,8 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
             className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-black/8"
           >
             <div>
-              <div className="flex items-center gap-3 font-mono-tech text-[11px] tracking-[0.08em] text-[#7C808B] mb-3">
-                <span className="text-[#FF5A1F] font-semibold">[ 6 / 6 ]</span>
-                <span>TRANSPARENT PRICING &middot; NO $0 -&gt; $499 CLIFF</span>
+              <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#7C808B] mb-3">
+                Transparent Pricing
               </div>
               <h2 className="font-display font-bold text-[clamp(2rem,3.5vw,2.9rem)] leading-[1.06] text-[#111214]">
                 Scale from 10 pilot boards to 500 nodes{' '}
@@ -144,28 +143,28 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
               <div
                 key={tier.name}
                 className={`rounded-2xl p-6 flex flex-col justify-between transition-colors ${
-                  tier.highlight ? 'bg-[#111214] text-white' : 'bg-[#F4F3EE] text-[#111214]'
+                  tier.highlight
+                    ? 'bg-white border-2 border-[#111214] shadow-[0_20px_50px_-24px_rgba(17,18,20,0.16)]'
+                    : 'bg-[#FAF9F6] border border-black/10'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-display font-bold text-base">{tier.name}</span>
+                    <span className="font-display font-bold text-base text-[#111214]">
+                      {tier.name}
+                    </span>
                     {tier.badge && (
-                      <span className="px-2 py-0.5 rounded-full bg-[#FF5A1F] text-white font-mono-tech text-[10px] font-bold">
-                        {tier.badge}
+                      <span className="px-2 py-0.5 rounded-full bg-[#FDF2EE] border border-[#FF5A1F]/25 text-[#FF5A1F] font-mono-tech text-[10px] font-bold">
+                        Recommended
                       </span>
                     )}
                   </div>
 
                   <div className="mt-4 flex items-baseline gap-1">
-                    <span className="font-display font-bold text-4xl tracking-tight">
+                    <span className="font-display font-bold text-4xl tracking-tight text-[#111214]">
                       {tier.price}
                     </span>
-                    <span
-                      className={`font-mono-tech text-xs ${
-                        tier.highlight ? 'text-white/60' : 'text-[#7C808B]'
-                      }`}
-                    >
+                    <span className="font-mono-tech text-xs text-[#7C808B]">
                       {tier.period}
                     </span>
                   </div>
@@ -179,13 +178,9 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
                       <li key={f} className="flex items-start gap-2">
                         <Check
                           size={14}
-                          className={
-                            tier.highlight
-                              ? 'text-[#4ADE80] shrink-0 mt-0.5'
-                              : 'text-[#135D33] shrink-0 mt-0.5'
-                          }
+                          className="text-[#135D33] shrink-0 mt-0.5"
                         />
-                        <span className={tier.highlight ? 'text-white/85' : 'text-[#4D515A]'}>
+                        <span className="text-[#4D515A]">
                           {f}
                         </span>
                       </li>
@@ -197,8 +192,8 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
                   href={tier.href}
                   className={`mt-7 w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-[10px] font-display font-semibold text-xs transition-colors ${
                     tier.highlight
-                      ? 'bg-[#FF5A1F] hover:bg-[#EB4C12] text-white'
-                      : 'bg-white text-[#111214] hover:bg-[#E7E5DE]'
+                      ? 'bg-[#111214] hover:bg-[#FF5A1F] text-white'
+                      : 'bg-white border border-black/12 text-[#111214] hover:bg-[#EAE8E3]'
                   }`}
                 >
                   {tier.cta} <ArrowRight size={13} />
@@ -207,7 +202,7 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
             ))}
           </div>
 
-          <div className="rounded-2xl bg-[#F4F3EE] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="rounded-2xl bg-[#FAF9F6] border border-black/10 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <div className="font-mono-tech text-[11px] font-bold uppercase tracking-wider text-[#FF5A1F]">
                 USAGE ADD-ON OPTIONS
@@ -218,7 +213,7 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1 max-w-[760px]">
               {USAGE_ADDONS.map((addon) => (
-                <div key={addon.title} className="rounded-xl bg-white px-4 py-3">
+                <div key={addon.title} className="rounded-xl bg-white border border-black/8 px-4 py-3">
                   <div className="font-mono-tech text-xs font-bold text-[#111214]">{addon.rate}</div>
                   <div className="text-xs font-medium text-[#111214]">{addon.title}</div>
                   <div className="text-[11px] text-[#7C808B]">{addon.note}</div>
@@ -324,7 +319,7 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
                   disabled={submitting}
                   className="cta-primary justify-center !py-2.5"
                 >
-                  {submitting ? 'Submitting...' : 'Request Onboarding >>'}
+                  {submitting ? 'Submitting...' : 'Request Onboarding'}
                 </button>
               </div>
             </form>

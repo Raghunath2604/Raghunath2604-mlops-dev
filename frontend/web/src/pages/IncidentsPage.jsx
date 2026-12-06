@@ -29,9 +29,8 @@ export function IncidentsPage({ preview }) {
     <main>
       <section className="band-stone pt-28 pb-16">
         <div className="max-w-[1340px] mx-auto px-5 md:px-10">
-          <div className="flex items-center gap-3 font-mono-tech text-[11px] tracking-[0.08em] text-[#7C808B] mb-3">
-            <span className="text-[#FF5A1F] font-semibold">[ INCIDENTS &amp; COPILOT ]</span>
-            <span>LIVE AUTONOMOUS ROLLBACK POST-MORTEMS</span>
+          <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#7C808B] mb-3">
+            Rollback Post-Mortems &amp; Fleet Diagnostics
           </div>
           <h1 className="font-display font-bold text-[clamp(2.2rem,4.2vw,3.3rem)] leading-[1.06] text-[#111214]">
             Deterministic fault recovery,{' '}
@@ -58,10 +57,10 @@ export function IncidentsPage({ preview }) {
                   key={inc.id}
                   type="button"
                   onClick={() => setSelectedIdx(idx)}
-                  className={`w-full text-left p-5 rounded-2xl transition-colors cursor-pointer ${
+                  className={`w-full text-left p-5 rounded-xl border transition-colors cursor-pointer ${
                     idx === selectedIdx
-                      ? 'bg-[#111214] text-white'
-                      : 'bg-[#F4F3EE] text-[#111214] hover:bg-[#EAE8E3]'
+                      ? 'bg-white border-2 border-[#111214] text-[#111214]'
+                      : 'bg-[#FAF9F6] border-black/10 text-[#111214] hover:bg-white'
                   }`}
                 >
                   <div className="flex items-center justify-between font-mono-tech text-[11px]">
@@ -73,11 +72,7 @@ export function IncidentsPage({ preview }) {
                   <div className="mt-2 font-display font-bold text-base">
                     {inc.device_id} · {inc.model_name}
                   </div>
-                  <div
-                    className={`mt-1 font-mono-tech text-xs ${
-                      idx === selectedIdx ? 'text-white/70' : 'text-[#52565F]'
-                    }`}
-                  >
+                  <div className="mt-1 font-mono-tech text-xs text-[#52565F]">
                     {inc.from_tag} -&gt; {inc.to_tag} · RAM {inc.mem_used_pct}% · Temp{' '}
                     {inc.temp_peak_c}&deg;C
                   </div>
@@ -102,7 +97,7 @@ export function IncidentsPage({ preview }) {
 
             <div className="rounded-3xl bg-[#F4F3EE] p-7 space-y-3">
               <div className="font-mono-tech text-xs font-semibold text-[#111214]">
-                ASK READ-ONLY SQL COPILOT (POST /v1/public/copilot)
+                Ask Read-Only SQL Copilot
               </div>
               <form onSubmit={handleAnalyze} className="flex gap-2">
                 <input

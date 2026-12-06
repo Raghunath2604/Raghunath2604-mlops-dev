@@ -22,7 +22,7 @@
   --bg-card: #121824;
   --bg-card-hover: #161D2B;
   --border-glass: rgba(255, 255, 255, 0.08);
-  --border-focus: #C6F432;
+  --border-focus: #FF5A1F;
   --cyan-glow: #06B6D4;
   --cobalt: #3B82F6;
   --text-main: #FFFFFF;
@@ -66,8 +66,8 @@ body {
   font-size: 1.1rem;
 }
 .nav-badge {
-  background: rgba(198, 244, 50, 0.1);
-  border: 1px solid rgba(198, 244, 50, 0.3);
+  background: rgba(255, 90, 31, 0.1);
+  border: 1px solid rgba(255, 90, 31, 0.3);
   color: var(--cyan-glow);
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.72rem;
@@ -100,7 +100,7 @@ body {
   text-decoration: none;
   transition: all 0.15s;
 }
-.btn-launch:hover { background: #C6F432; }
+.btn-launch:hover { background: #FF5A1F; }
 
 /* Main Layout */
 .pg-container {
@@ -182,9 +182,9 @@ body {
   transition: all 0.15s;
 }
 .sc-btn.active {
-  background: rgba(198, 244, 50, 0.2);
-  color: #C6F432;
-  border: 1px solid rgba(198, 244, 50, 0.4);
+  background: rgba(255, 90, 31, 0.2);
+  color: #FF5A1F;
+  border: 1px solid rgba(255, 90, 31, 0.4);
 }
 
 .canvas-frame {
@@ -327,7 +327,7 @@ input[type="range"]::-webkit-slider-thumb {
   color: var(--text-main);
 }
 .metric-box-val.green { color: var(--cyan-glow); }
-.metric-box-val.blue { color: #C6F432; }
+.metric-box-val.blue { color: #FF5A1F; }
 .metric-box-lbl {
   font-size: 0.68rem;
   color: var(--text-dim);
@@ -337,8 +337,8 @@ input[type="range"]::-webkit-slider-thumb {
 
 .btn-export {
   width: 100%;
-  background: linear-gradient(135deg, rgba(198, 244, 50, 0.15) 0%, rgba(198, 244, 50, 0.15) 100%);
-  border: 1px solid rgba(198, 244, 50, 0.4);
+  background: linear-gradient(135deg, rgba(255, 90, 31, 0.15) 0%, rgba(255, 90, 31, 0.15) 100%);
+  border: 1px solid rgba(255, 90, 31, 0.4);
   color: var(--cyan-glow);
   font-family: 'Space Grotesk', sans-serif;
   font-weight: 700;
@@ -353,9 +353,9 @@ input[type="range"]::-webkit-slider-thumb {
   gap: 8px;
 }
 .btn-export:hover {
-  background: linear-gradient(135deg, rgba(198, 244, 50, 0.25) 0%, rgba(198, 244, 50, 0.25) 100%);
+  background: linear-gradient(135deg, rgba(255, 90, 31, 0.25) 0%, rgba(255, 90, 31, 0.25) 100%);
   border-color: var(--cyan-glow);
-  box-shadow: 0 0 15px rgba(198, 244, 50, 0.25);
+  box-shadow: 0 0 15px rgba(255, 90, 31, 0.25);
 }
 </style>
   <link rel="stylesheet" href="/atelier-theme.css" />
@@ -366,9 +366,9 @@ input[type="range"]::-webkit-slider-thumb {
 <header class="pg-nav">
   <a href="index.html" class="brand-link">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-      <rect width="24" height="24" rx="5" fill="#C6F432" fill-opacity=".2"/>
-      <polygon points="12,3 3,7.5 3,16.5 12,21 21,16.5 21,7.5" stroke="#C6F432" stroke-width="1.5" stroke-linejoin="round"/>
-      <circle cx="12" cy="12" r="2.5" fill="#C6F432"/>
+      <rect width="24" height="24" rx="5" fill="#FF5A1F" fill-opacity=".2"/>
+      <polygon points="12,3 3,7.5 3,16.5 12,21 21,16.5 21,7.5" stroke="#FF5A1F" stroke-width="1.5" stroke-linejoin="round"/>
+      <circle cx="12" cy="12" r="2.5" fill="#FF5A1F"/>
     </svg>
     mlopsde.me <span class="nav-badge">STUDIO PLAYGROUND</span>
   </a>
@@ -416,7 +416,7 @@ input[type="range"]::-webkit-slider-thumb {
         <!-- Live HUD Overlays -->
         <div class="hud-telemetry">
           <div class="hud-pill" id="hud-engine">⚡ TensorRT 10 · FP16 Engine</div>
-          <div class="hud-pill" style="color:#C6F432;" id="hud-target">Target: NVIDIA Jetson AGX Orin (64GB)</div>
+          <div class="hud-pill" style="color:#FF5A1F;" id="hud-target">Target: NVIDIA Jetson AGX Orin (64GB)</div>
         </div>
 
         <div class="hud-status-bottom">
@@ -493,7 +493,7 @@ input[type="range"]::-webkit-slider-thumb {
         <div class="form-field">
           <label>
             <span>NMS IOU Overlap Gate</span>
-            <span id="val-iou" style="font-family:'JetBrains Mono'; color:#C6F432;">0.45</span>
+            <span id="val-iou" style="font-family:'JetBrains Mono'; color:#FF5A1F;">0.45</span>
           </label>
           <input type="range" min="0.10" max="0.90" step="0.05" value="0.45" id="slider-iou" oninput="document.getElementById('val-iou').innerText = this.value;"/>
         </div>
@@ -602,7 +602,7 @@ function renderSimulation() {
     ctx.fillRect(0, 0, w, h);
 
     // Grid lines
-    ctx.strokeStyle = 'rgba(198, 244, 50, 0.08)';
+    ctx.strokeStyle = 'rgba(255, 90, 31, 0.08)';
     ctx.lineWidth = 1;
     for (let x = 0; x < w; x += 40) {
       ctx.beginPath();
@@ -626,30 +626,30 @@ function renderSimulation() {
       const x1 = (Math.sin(time) * 0.3 + 0.5) * w;
       const y1 = (Math.cos(time * 0.7) * 0.2 + 0.5) * h;
       detections = [
-        { label: "AMR-FORKLIFT-01", conf: 0.98, x: x1 - 90, y: y1 - 60, w: 180, h: 120, color: "#C6F432" },
-        { label: "EUROPALLET-STACK", conf: 0.94, x: w * 0.15, y: h * 0.45, w: 140, h: 110, color: "#C6F432" },
-        { label: "SAFETY-ZONE-OBSTACLE", conf: 0.89, x: w * 0.72, y: h * 0.3, w: 90, h: 140, color: "#C6F432" }
+        { label: "AMR-FORKLIFT-01", conf: 0.98, x: x1 - 90, y: y1 - 60, w: 180, h: 120, color: "#FF5A1F" },
+        { label: "EUROPALLET-STACK", conf: 0.94, x: w * 0.15, y: h * 0.45, w: 140, h: 110, color: "#FF5A1F" },
+        { label: "SAFETY-ZONE-OBSTACLE", conf: 0.89, x: w * 0.72, y: h * 0.3, w: 90, h: 140, color: "#FF5A1F" }
       ];
     } else if (currentScenario === 'pcb') {
       // Draw PCB Board with Defect Markers
       detections = [
-        { label: "BGA-IC-U12", conf: 0.99, x: w * 0.35, y: h * 0.25, w: 220, h: 200, color: "#C6F432" },
-        { label: "CRITICAL: SOLDER BRIDGING", conf: 0.96, x: w * 0.52, y: h * 0.42, w: 70, h: 50, color: "#C6F432" },
-        { label: "CAPACITOR-C44", conf: 0.91, x: w * 0.22, y: h * 0.65, w: 60, h: 45, color: "#C6F432" }
+        { label: "BGA-IC-U12", conf: 0.99, x: w * 0.35, y: h * 0.25, w: 220, h: 200, color: "#FF5A1F" },
+        { label: "CRITICAL: SOLDER BRIDGING", conf: 0.96, x: w * 0.52, y: h * 0.42, w: 70, h: 50, color: "#FF5A1F" },
+        { label: "CAPACITOR-C44", conf: 0.91, x: w * 0.22, y: h * 0.65, w: 60, h: 45, color: "#FF5A1F" }
       ];
     } else if (currentScenario === 'adas') {
       // Draw Highway Lane Lines & Tracked Vehicles
       const xCar = (Math.sin(time * 0.8) * 0.2 + 0.45) * w;
       detections = [
-        { label: "COMMERCIAL-FREIGHT", conf: 0.97, x: xCar, y: h * 0.3, w: 160, h: 220, color: "#C6F432" },
-        { label: "PASSENGER-SEDAN", conf: 0.92, x: w * 0.18, y: h * 0.45, w: 120, h: 140, color: "#C6F432" },
-        { label: "PEDESTRIAN-CROSSWALK", conf: 0.88, x: w * 0.82, y: h * 0.52, w: 45, h: 95, color: "#C6F432" }
+        { label: "COMMERCIAL-FREIGHT", conf: 0.97, x: xCar, y: h * 0.3, w: 160, h: 220, color: "#FF5A1F" },
+        { label: "PASSENGER-SEDAN", conf: 0.92, x: w * 0.18, y: h * 0.45, w: 120, h: 140, color: "#FF5A1F" },
+        { label: "PEDESTRIAN-CROSSWALK", conf: 0.88, x: w * 0.82, y: h * 0.52, w: 45, h: 95, color: "#FF5A1F" }
       ];
     } else {
       // Drone Powerline Corridor
       detections = [
-        { label: "HIGH-VOLTAGE-TOWER-76", conf: 0.99, x: w * 0.4, y: h * 0.15, w: 180, h: 320, color: "#C6F432" },
-        { label: "INSULATOR DISCOLORATION", conf: 0.93, x: w * 0.48, y: h * 0.35, w: 65, h: 65, color: "#C6F432" }
+        { label: "HIGH-VOLTAGE-TOWER-76", conf: 0.99, x: w * 0.4, y: h * 0.15, w: 180, h: 320, color: "#FF5A1F" },
+        { label: "INSULATOR DISCOLORATION", conf: 0.93, x: w * 0.48, y: h * 0.35, w: 65, h: 65, color: "#FF5A1F" }
       ];
     }
 
