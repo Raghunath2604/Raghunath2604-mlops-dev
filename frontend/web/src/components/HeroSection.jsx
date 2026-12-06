@@ -146,6 +146,8 @@ export function HeroSection({ preview }) {
             <img
               src="/hero-hardware.jpg"
               alt="Industrial edge AI compute camera module with anodized heatsink and calibration dial"
+              fetchPriority="high"
+              decoding="async"
               className="w-full h-auto object-contain hardware-blend-mask select-none pointer-events-none"
             />
 

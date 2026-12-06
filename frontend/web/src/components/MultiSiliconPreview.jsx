@@ -151,6 +151,8 @@ export function MultiSiliconPreview({ standalone = false }) {
             <img
               src="/silicon-cluster.jpg"
               alt="Isometric neural processor modules and embedded camera sensor on seamless white background"
+              loading="lazy"
+              decoding="async"
               className="w-full max-w-[360px] h-auto object-contain select-none"
             />
             {data && (

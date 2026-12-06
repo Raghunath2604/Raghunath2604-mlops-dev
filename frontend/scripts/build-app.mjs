@@ -51,23 +51,27 @@ async function main() {
   const result = await esbuild.build({
     entryPoints: [path.join(webDir, 'src', 'main.jsx')],
     bundle: true,
+    splitting: true,
     minify: true,
     sourcemap: false,
     format: 'esm',
+    outdir: assetsDir,
+    entryNames: 'app-[hash]',
+    chunkNames: 'chunk-[hash]',
     target: ['es2020', 'chrome96', 'safari15'],
     jsx: 'automatic',
     define: {
       'process.env.NODE_ENV': '"production"',
     },
     plugins: [ignoreCssInJsPlugin],
-    write: false,
-    metafile: false,
+    write: true,
+    metafile: true,
   });
 
-  const jsCode = result.outputFiles[0].contents;
-  const jsHash = shortHash(jsCode);
-  const jsFileName = `app-${jsHash}.js`;
-  fs.writeFileSync(path.join(assetsDir, jsFileName), jsCode);
+  const outputs = Object.entries(result.metafile.outputs || {});
+  const entryOut = outputs.find(([, meta]) => meta.entryPoint);
+  const jsFileName = entryOut ? path.basename(entryOut[0]) : 'app.js';
+  const jsBytes = entryOut ? entryOut[1].bytes : 0;
 
   // 3. Emit entry HTML pages cleanly into frontend/
   const entryHtmlFiles = ['index.html', 'compiler.html', 'pricing.html', 'benchmarks.html', 'incidents.html'];
@@ -82,8 +86,8 @@ async function main() {
 
   console.log(
     `[build-app] Built ${cssFileName} (${(optimizedCss.length / 1024).toFixed(1)} KB) & ${jsFileName} (${(
-      jsCode.length / 1024
-    ).toFixed(1)} KB) across ${entryHtmlFiles.length} entry pages in ${Date.now() - t0}ms.`
+      jsBytes / 1024
+    ).toFixed(1)} KB, ${outputs.length} chunks) across ${entryHtmlFiles.length} entry pages in ${Date.now() - t0}ms.`
   );
 }
 
