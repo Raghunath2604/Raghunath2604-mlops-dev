@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Cpu, Layers, Play, Sparkles } from 'lucide-react';
 import { compileModel } from '../lib/api';
@@ -36,8 +36,10 @@ export function MultiSiliconPreview({ standalone = false }) {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
+  const compileSeqRef = useRef(0);
 
   const handleCompile = async (preset = selectedPreset, prec = precision) => {
+    const seq = ++compileSeqRef.current;
     setLoading(true);
     setError('');
     try {
@@ -47,11 +49,15 @@ export function MultiSiliconPreview({ standalone = false }) {
         precision: prec,
         file_size: preset.file_size,
       });
+      if (seq !== compileSeqRef.current) return;
       setResult(resp);
     } catch (err) {
+      if (seq !== compileSeqRef.current) return;
       setError(err.message || 'Compiler invocation failed');
     } finally {
-      setLoading(false);
+      if (seq === compileSeqRef.current) {
+        setLoading(false);
+      }
     }
   };
 
