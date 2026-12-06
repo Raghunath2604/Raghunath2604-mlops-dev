@@ -136,7 +136,6 @@ export function HeroSection({ preview }) {
                 src="/hero-hardware.jpg"
                 alt="Industrial edge AI compute camera unit with machined cooling fins and calibration dial"
                 fetchPriority="high"
-                decoding="async"
                 className="w-full h-full object-cover object-center select-none pointer-events-none"
               />
             </motion.div>
