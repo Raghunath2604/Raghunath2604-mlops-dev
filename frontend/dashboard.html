@@ -957,6 +957,7 @@ html, body {
   .sidebar { width: 68px; min-width: 68px; }
   .sb-brand span, .sb-group-title, .sb-item span, .sb-badge, .sb-user-info, .btn-logout { display: none; }
   .sb-item { justify-content: center; padding: 0.75rem; }
+}
 /* ═══════════════════════════════════════════════════════════════════
    BESPOKE AEROSPACE MISSION CONTROL & STITCH ZERO-TRUST STYLES
    ═══════════════════════════════════════════════════════════════════ */
@@ -1312,22 +1313,22 @@ html, body {
         </div>
         <div style="display:flex; align-items:center; gap:6px;">
           <input type="file" id="vision-file-input" accept="image/*" style="display:none;" onchange="handleVisionImageUpload(this)"/>
-          <button class="action-btn" onclick="document.getElementById('vision-file-input').click()" style="font-size:0.72rem; padding:3px 8px; background:rgba(198, 244, 50, 0.12); border-color:#C6F432; color:#C6F432;">
+          <button class="action-btn" onclick="document.getElementById('vision-file-input').click()" style="font-size:0.72rem; padding:3px 8px;">
             📷 Test Custom Image
           </button>
           <span class="td-mono" style="font-size:0.72rem; color:var(--text-dim);">Sony IMX477 · 4K GMSL2</span>
         </div>
       </div>
 
-      <div style="position:relative; width:100%; height:200px; background:#0B0B0C; border-radius:6px; overflow:hidden; border:1px solid rgba(255, 255, 255, 0.06);">
+      <div style="position:relative; width:100%; height:200px; background:#F4F3EE; border-radius:6px; overflow:hidden; border:1px solid rgba(17, 18, 20, 0.1);">
         <canvas id="vision-canvas" width="680" height="200" style="width:100%; height:100%; display:block;"></canvas>
-        <div id="mod-fps" style="position:absolute; top:8px; left:10px; background:rgba(11, 11, 12, 0.7); backdrop-filter:blur(4px); border:1px solid rgba(255, 255, 255, 0.1); padding:0.2rem 0.5rem; border-radius:4px; font-family:var(--font-mono); font-size:0.7rem; color:var(--emerald);">
+        <div id="mod-fps" style="position:absolute; top:8px; left:10px; background:rgba(255, 255, 255, 0.9); backdrop-filter:blur(4px); border:1px solid rgba(17, 18, 20, 0.12); padding:0.2rem 0.5rem; border-radius:4px; font-family:var(--font-mono); font-size:0.7rem; color:#135D33;">
           ⚡ 43.4 FPS · TensorRT FP16
         </div>
-        <div id="mod-cur-model" style="position:absolute; bottom:8px; left:10px; background:rgba(11, 11, 12, 0.7); backdrop-filter:blur(4px); border:1px solid rgba(255, 255, 255, 0.1); padding:0.2rem 0.5rem; border-radius:4px; font-family:var(--font-mono); font-size:0.7rem; color:var(--text-muted);">
+        <div id="mod-cur-model" style="position:absolute; bottom:8px; left:10px; background:rgba(255, 255, 255, 0.9); backdrop-filter:blur(4px); border:1px solid rgba(17, 18, 20, 0.12); padding:0.2rem 0.5rem; border-radius:4px; font-family:var(--font-mono); font-size:0.7rem; color:#4D515A;">
           Model: defect-detector:v2.0
         </div>
-        <div id="mod-det-label" style="position:absolute; bottom:8px; right:10px; background:rgba(198, 244, 50, 0.25); border:1px solid var(--rose); padding:0.2rem 0.5rem; border-radius:4px; font-family:var(--font-mono); font-size:0.7rem; color:var(--rose);">
+        <div id="mod-det-label" style="position:absolute; bottom:8px; right:10px; background:rgba(255, 90, 31, 0.14); border:1px solid rgba(255, 90, 31, 0.4); padding:0.2rem 0.5rem; border-radius:4px; font-family:var(--font-mono); font-size:0.7rem; color:#FF5A1F; font-weight:700;">
           DEFECT: [94.2% Surface Scratch]
         </div>
       </div>
@@ -1341,7 +1342,7 @@ html, body {
       </div>
       <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
         <button class="action-btn" onclick="triggerInferencePulse()" id="btn-infer-pulse">⚡ Test Inference Pulse</button>
-        <button class="action-btn" style="color:var(--rose); border-color:rgba(198, 244, 50, 0.35);" onclick="triggerEmergencyRollback()" id="btn-rollback">↺ Rollback (300ms)</button>
+        <button class="action-btn" style="color:var(--rose); border-color:rgba(255, 90, 31, 0.35);" onclick="triggerEmergencyRollback()" id="btn-rollback">↺ Rollback (300ms)</button>
         <button class="action-btn" onclick="rebootDaemon()" id="btn-reboot">↻ Restart Daemon</button>
       </div>
     </div>
@@ -1401,7 +1402,7 @@ html, body {
           </optgroup>
         </select>
       </div>
-      <div style="background:rgba(198, 244, 50, 0.08); border:1px solid rgba(198, 244, 50, 0.25); border-radius:6px; padding:0.75rem 0.9rem; font-size:0.75rem; color:#C6F432; margin-bottom:1rem; line-height:1.45;">
+      <div style="background:#F4F3EE; border:1px solid rgba(17, 18, 20, 0.1); border-radius:6px; padding:0.75rem 0.9rem; font-size:0.75rem; color:#4D515A; margin-bottom:1rem; line-height:1.45;">
         ℹ️ Instant provisioning assigns the hardware to your tenant, sets up the cryptographic device token, and configures the default defect detection model with active circuit breakers.
       </div>
     </div>
@@ -1411,7 +1412,7 @@ html, body {
       <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.6rem; line-height:1.4;">
         Run this command via SSH / terminal on your physical device (NVIDIA Jetson, Raspberry Pi, Intel NUC, or x86 server) with root privileges:
       </div>
-      <div style="position:relative; background:#0B0B0C; border:1px solid var(--border); border-radius:6px; padding:0.8rem 1rem; font-family:var(--font-mono); font-size:0.73rem; color:var(--cobalt-bright); word-break:break-all; line-height:1.5;">
+      <div style="position:relative; background:#111214; border:1px solid rgba(17,18,20,0.2); border-radius:6px; padding:0.8rem 1rem; font-family:var(--font-mono); font-size:0.73rem; color:#F4F3EE; word-break:break-all; line-height:1.5;">
         <span id="curl-cmd-text">curl -fsSL https://mlopsde.me/install.sh | sudo bash -s -- --token YOUR_API_KEY --url https://mlopsde.me/v1</span>
         <button type="button" class="action-btn" onclick="copyHwSnippet('curl-cmd-text')" style="position:absolute; top:6px; right:6px; font-size:0.68rem; padding:3px 8px;">📋 Copy</button>
       </div>
@@ -1426,15 +1427,15 @@ html, body {
       <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.6rem;">
         Use the official Python Edge Client to stream heartbeats and sync models from your embedded script:
       </div>
-      <div style="position:relative; background:#0B0B0C; border:1px solid var(--border); border-radius:6px; padding:0.8rem 1rem; font-family:var(--font-mono); font-size:0.72rem; color:#C6F432; line-height:1.5; white-space:pre-wrap;">
-<span style="color:#C6F432;">pip</span> install mlops-dev
+      <div style="position:relative; background:#111214; border:1px solid rgba(17,18,20,0.2); border-radius:6px; padding:0.8rem 1rem; font-family:var(--font-mono); font-size:0.72rem; color:#F4F3EE; line-height:1.5; white-space:pre-wrap;">
+<span style="color:#FF5A1F;">pip</span> install mlops-dev
 
-<span style="color:#C6F432;">from</span> mlops_dev <span style="color:#C6F432;">import</span> Client
-client = Client(api_key=<span style="color:#C6F432;">"sk_live_..."</span>, base_url=<span style="color:#C6F432;">"https://mlopsde.me/v1"</span>)
+<span style="color:#FF5A1F;">from</span> mlops_dev <span style="color:#FF5A1F;">import</span> Client
+client = Client(api_key=<span style="color:#DFF3E4;">"sk_live_..."</span>, base_url=<span style="color:#DFF3E4;">"https://mlopsde.me/v1"</span>)
 
-<span style="color:#C6F432;"># Register device and start heartbeat</span>
-dev = client.devices.register(name=<span style="color:#C6F432;">"orin-edge-01"</span>, hardware=<span style="color:#C6F432;">"NVIDIA Jetson AGX Orin"</span>)
-client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], cpu_pct=<span style="color:#C6F432;">14.2</span>, temp_c=<span style="color:#C6F432;">42.5</span>)
+<span style="color:#8F949E;"># Register device and start heartbeat</span>
+dev = client.devices.register(name=<span style="color:#DFF3E4;">"orin-edge-01"</span>, hardware=<span style="color:#DFF3E4;">"NVIDIA Jetson AGX Orin"</span>)
+client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], cpu_pct=<span style="color:#FF5A1F;">14.2</span>, temp_c=<span style="color:#FF5A1F;">42.5</span>)
         <button type="button" class="action-btn" onclick="copyHwPythonCode()" style="position:absolute; top:6px; right:6px; font-size:0.68rem; padding:3px 8px;">📋 Copy</button>
       </div>
     </div>
@@ -1444,7 +1445,7 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
       <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.6rem;">
         Deploy as a background container with full GPU/NPU device pass-through:
       </div>
-      <div style="position:relative; background:#0B0B0C; border:1px solid var(--border); border-radius:6px; padding:0.8rem 1rem; font-family:var(--font-mono); font-size:0.72rem; color:var(--emerald); word-break:break-all; line-height:1.5;">
+      <div style="position:relative; background:#111214; border:1px solid rgba(17,18,20,0.2); border-radius:6px; padding:0.8rem 1rem; font-family:var(--font-mono); font-size:0.72rem; color:#F4F3EE; word-break:break-all; line-height:1.5;">
         <span id="docker-cmd-text">docker run -d --restart=always --name mlops-agent -e MLOPS_API_KEY="YOUR_API_KEY" -e MLOPS_API_URL="https://mlopsde.me/v1" -v /dev:/dev --privileged ghcr.io/mlops-dev/agent:latest</span>
         <button type="button" class="action-btn" onclick="copyHwSnippet('docker-cmd-text')" style="position:absolute; top:6px; right:6px; font-size:0.68rem; padding:3px 8px;">📋 Copy</button>
       </div>
@@ -1453,7 +1454,7 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
     <div class="error-msg" id="ad-err"></div>
 
     <!-- Post-Registration Success Box -->
-    <div id="ad-success-box" style="display:none; margin-top:1rem; background:rgba(198, 244, 50, 0.1); border:1px solid rgba(198, 244, 50, 0.3); border-radius:6px; padding:0.8rem 1rem;">
+    <div id="ad-success-box" style="display:none; margin-top:1rem; background:#DFF3E4; border:1px solid rgba(19, 93, 51, 0.28); border-radius:6px; padding:0.8rem 1rem;">
       <div style="font-size:0.84rem; font-weight:700; color:var(--emerald); margin-bottom:0.3rem;">✓ Node Successfully Provisioned!</div>
       <div id="ad-success-details" style="font-size:0.74rem; color:var(--text-muted); line-height:1.4;">Device ID: <span id="ad-new-dev-id" class="td-mono" style="color:var(--text-main);">dev_xxx</span></div>
       <div style="display:flex; gap:0.5rem; margin-top:0.7rem;">
@@ -1716,20 +1717,20 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
           <span class="zulu-clock" id="zulu-mission-clock">00:00:00.000 UTC</span>
         </div>
         <div class="security-chip">
-          <span>🔐 ED25519 SIGNED OTA</span>
+          <span>ED25519 SIGNED OTA</span>
           <span style="opacity:0.75; font-size:0.62rem; margin-left:4px;">SHA-256 VERIFIED</span>
         </div>
-        <div style="display:inline-flex; align-items:center; gap:6px; font-size:0.68rem; color:#C6F432;">
-          <span style="width:6px; height:6px; border-radius:50%; background:#C6F432; box-shadow:0 0 6px #C6F432;"></span>
+        <div style="display:inline-flex; align-items:center; gap:6px; font-size:0.68rem; color:#135D33; font-weight:600;">
+          <span style="width:6px; height:6px; border-radius:50%; background:#15803D;"></span>
           <span id="ribbon-fleet-twins">SYNCING FLEET NODES...</span>
         </div>
       </div>
       <div class="ribbon-group">
-        <span style="color:#C6F432; font-weight:600;">CGROUPS V2 + THERMAL GUARD</span>
-        <span style="color:#C6F432;">•</span>
-        <span style="color:#C6F432; font-weight:600;">SQLITE WAL BUFFER</span>
+        <span style="color:#4D515A; font-weight:600;">CGROUPS V2 + THERMAL GUARD</span>
+        <span style="color:#828690;">&middot;</span>
+        <span style="color:#4D515A; font-weight:600;">SQLITE WAL BUFFER</span>
         <button type="button" class="btn-emergency-rollback" onclick="triggerEmergencyRollback()" title="Guarded Instant Model Rollback Trigger">
-          <span>⚠ ROLLBACK TRIGGER</span>
+          <span>ROLLBACK TRIGGER</span>
         </button>
       </div>
     </div>
@@ -1778,10 +1779,10 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
           <div class="radar-panel-tactical">
             <div class="radar-hud-bar">
               <div style="display:flex; align-items:center; gap:8px;">
-                <span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:#C6F432; box-shadow:0 0 8px #C6F432;"></span>
-                <span style="font-weight:700; color:#FFFFFF; letter-spacing:0.04em;">TACTICAL VECTOR DRIFT RADAR</span>
+                <span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:#FF5A1F;"></span>
+                <span style="font-weight:700; color:#111214; letter-spacing:0.04em;">VECTOR DRIFT TELEMETRY</span>
               </div>
-              <span style="color:#C6F432;">BAND: 5.8 GHz FHSS · AZIMUTH SWEEP</span>
+              <span style="color:#52565F;">5.8 GHz &middot; SILICON SWEEP</span>
             </div>
             
             <div class="radar-stage-flex">
@@ -1793,23 +1794,23 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
               <!-- Real-time HUD Telemetry Data -->
               <div class="radar-live-hud-data">
                 <div class="hud-data-row">
-                  <span style="color:#C6F432;">RADIAL AZIMUTH:</span>
+                  <span style="color:#52565F;">RADIAL AZIMUTH</span>
                   <span class="hud-val-cyan" id="hud-azimuth">314.2° NNE</span>
                 </div>
                 <div class="hud-data-row">
-                  <span style="color:#C6F432;">RADAR ELEVATION:</span>
+                  <span style="color:#52565F;">RADAR ELEVATION</span>
                   <span class="hud-val-cyan" id="hud-elevation">+18.4° TILT</span>
                 </div>
                 <div class="hud-data-row">
-                  <span style="color:#C6F432;">MEAN COSINE SIM:</span>
+                  <span style="color:#52565F;">MEAN COSINE SIM</span>
                   <span class="hud-val-mint" id="hud-cosine">0.9782 (GOLDEN)</span>
                 </div>
                 <div class="hud-data-row">
-                  <span style="color:#C6F432;">DRIFT ANOMALY:</span>
+                  <span style="color:#52565F;">DRIFT ANOMALY</span>
                   <span class="hud-val-mint" id="hud-anomaly">0.012 (BOUNDED)</span>
                 </div>
                 <div class="hud-data-row">
-                  <span style="color:#C6F432;">QUANT STATUS:</span>
+                  <span style="color:#52565F;">QUANT STATUS</span>
                   <span class="hud-val-gold" id="hud-quant">INT8 ACTIVE · 275 TOPS</span>
                 </div>
               </div>
@@ -1821,27 +1822,27 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
             <div>
               <div class="diode-header">
                 <div style="display:flex; align-items:center; gap:6px;">
-                  <span style="color:#C6F432;">⚡</span>
-                  <span style="font-weight:700; color:#FFFFFF;">AIR-GAP OPTICAL DIODE LINK</span>
+                  <span style="color:#FF5A1F;">&#9670;</span>
+                  <span style="font-weight:700; color:#111214;">AIR-GAP SYNC STREAM</span>
                 </div>
-                <span style="color:#C6F432; font-size:0.65rem;">RX-ONLY LASER</span>
+                <span style="color:#52565F; font-size:0.65rem;">ED25519 VERIFIED</span>
               </div>
 
               <div class="diode-queue-stream" id="diode-stream">
                 <div class="diode-packet-item">
-                  <span style="color:#C6F432;">[CHUNK_001]</span>
-                  <span style="color:#FFFFFF;">weights-int8.bin</span>
-                  <span style="color:#C6F432; font-weight:700;">VERIFIED (SHA-256)</span>
+                  <span style="color:#52565F;">[CHUNK_001]</span>
+                  <span style="color:#111214; font-weight:600;">weights-int8.bin</span>
+                  <span style="color:#135D33; font-weight:700;">VERIFIED (SHA-256)</span>
                 </div>
                 <div class="diode-packet-item">
-                  <span style="color:#C6F432;">[CHUNK_002]</span>
-                  <span style="color:#FFFFFF;">yolov8-engine.plan</span>
-                  <span style="color:#C6F432; font-weight:700;">100% INGESTED</span>
+                  <span style="color:#52565F;">[CHUNK_002]</span>
+                  <span style="color:#111214; font-weight:600;">yolov8-engine.plan</span>
+                  <span style="color:#135D33; font-weight:700;">100% INGESTED</span>
                 </div>
                 <div class="diode-packet-item">
-                  <span style="color:#C6F432;">[CHUNK_003]</span>
-                  <span style="color:#FFFFFF;">telemetry-buffer</span>
-                  <span style="color:#C6F432; font-weight:700;">SYNCING (3.2 MB/s)</span>
+                  <span style="color:#52565F;">[CHUNK_003]</span>
+                  <span style="color:#111214; font-weight:600;">telemetry-buffer</span>
+                  <span style="color:#FF5A1F; font-weight:700;">SYNCING (3.2 MB/s)</span>
                 </div>
               </div>
             </div>
@@ -1849,8 +1850,8 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
             <!-- Canary Traffic Splitter -->
             <div class="canary-splitter-box">
               <div style="display:flex; justify-content:space-between; align-items:center;">
-                <span style="font-family:'JetBrains Mono', monospace; font-size:0.72rem; font-weight:700; color:#FFFFFF;">CANARY TRAFFIC SPLITTER</span>
-                <span style="font-family:'JetBrains Mono', monospace; font-size:0.68rem; color:#C6F432;" id="canary-circuit-status">CIRCUIT ARMED</span>
+                <span style="font-family:'JetBrains Mono', monospace; font-size:0.72rem; font-weight:700; color:#111214;">CANARY TRAFFIC SPLITTER</span>
+                <span style="font-family:'JetBrains Mono', monospace; font-size:0.68rem; color:#135D33; font-weight:700;" id="canary-circuit-status">CIRCUIT ARMED</span>
               </div>
 
               <div class="canary-bar-track">
@@ -1859,8 +1860,8 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
               </div>
 
               <div class="canary-labels-row">
-                <span style="color:#C6F432;">Base v4.17.9: <strong id="lbl-canary-base">88%</strong></span>
-                <span style="color:#C6F432;">Canary v4.18.2: <strong id="lbl-canary-canary">12%</strong></span>
+                <span style="color:#111214;">Base v4.17.9: <strong id="lbl-canary-base">88%</strong></span>
+                <span style="color:#FF5A1F;">Canary v4.18.2: <strong id="lbl-canary-canary">12%</strong></span>
               </div>
             </div>
           </div>
@@ -1917,17 +1918,17 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
           </div>
 
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <div id="sim-status-indicator" style="font-family:var(--font-mono); font-size:0.75rem; color:var(--emerald); background:rgba(198, 244, 50, 0.1); border:1px solid rgba(198, 244, 50, 0.3); padding:5px 12px; border-radius:12px; display:flex; align-items:center; gap:6px;">
-              <span style="width:6px; height:6px; background:var(--emerald); border-radius:50%; display:inline-block; box-shadow:0 0 8px var(--emerald);"></span>
+            <div id="sim-status-indicator" style="font-family:var(--font-mono); font-size:0.75rem; color:#135D33; background:#DFF3E4; border:1px solid rgba(19, 93, 51, 0.25); padding:5px 12px; border-radius:12px; display:flex; align-items:center; gap:6px;">
+              <span style="width:6px; height:6px; background:#135D33; border-radius:50%; display:inline-block;"></span>
               <span id="sim-status-label">SIMULATOR READY</span>
             </div>
-            <button class="action-btn" id="btn-toggle-sim" onclick="toggleHardwareSimulation()" style="background:linear-gradient(135deg, var(--cobalt), var(--cobalt-bright)); color:#FFFFFF; border:none; padding:6px 14px; font-size:0.78rem; font-weight:700; border-radius:8px; cursor:pointer;" title="Boot and stream live telemetry from all 17 silicon platforms">
+            <button class="action-btn" id="btn-toggle-sim" onclick="toggleHardwareSimulation()" style="background:#111214; color:#FFFFFF; border:none; padding:6px 14px; font-size:0.78rem; font-weight:700; border-radius:8px; cursor:pointer;" title="Boot and stream live telemetry from all 17 silicon platforms">
               ▶ Boot 17 Silicon Twins
             </button>
-            <button class="action-btn" onclick="injectSimulationDrift()" style="background:rgba(255, 255, 255, 0.06); border:1px solid var(--border); color:var(--text-main); padding:6px 12px; font-size:0.78rem; font-weight:600; border-radius:8px; cursor:pointer;" title="Inject real-time model drift into Jetson Nano">
+            <button class="action-btn" onclick="injectSimulationDrift()" style="background:#F4F3EE; border:1px solid rgba(17,18,20,0.12); color:#111214; padding:6px 12px; font-size:0.78rem; font-weight:600; border-radius:8px; cursor:pointer;" title="Inject real-time model drift into Jetson Nano">
               ⚡ Inject Drift
             </button>
-            <button class="action-btn" onclick="toggleSimulationDisconnect()" style="background:rgba(255, 255, 255, 0.06); border:1px solid var(--border); color:var(--text-main); padding:6px 12px; font-size:0.78rem; font-weight:600; border-radius:8px; cursor:pointer;" title="Simulate edge node network disconnect">
+            <button class="action-btn" onclick="toggleSimulationDisconnect()" style="background:#F4F3EE; border:1px solid rgba(17,18,20,0.12); color:#111214; padding:6px 12px; font-size:0.78rem; font-weight:600; border-radius:8px; cursor:pointer;" title="Simulate edge node network disconnect">
               📶 Disconnect Node
             </button>
           </div>
@@ -1936,20 +1937,20 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
         <!-- INTERACTIVE SILICON MESH TOPOLOGY & LIVE MULTI-WAVEFORM OSCILLOSCOPE -->
         <div class="grid-2col" style="margin-bottom:1.5rem;">
           <!-- 1. Interactive Cluster Topology Mesh -->
-          <div class="panel border-beam">
+          <div class="panel">
             <div class="panel-header">
               <div style="display:flex; align-items:center; gap:8px;">
                 <span class="pulse-dot"></span>
                 <h2 class="panel-title">Interactive Fleet Silicon Topology</h2>
               </div>
-              <span class="panel-tag" style="color:#C6F432;">⚡ 14.8 MB/s · 17 DUAL-TWIN NODES</span>
+              <span class="panel-tag" style="color:#FF5A1F;">⚡ 14.8 MB/s · 17 DUAL-TWIN NODES</span>
             </div>
-            <div style="position:relative; height:260px; background:#0B0B0C; overflow:hidden; border-radius:0 0 var(--radius-md) var(--radius-md);">
+            <div style="position:relative; height:260px; background:#F4F3EE; overflow:hidden; border-radius:0 0 var(--radius-md) var(--radius-md); border-top:1px solid rgba(17,18,20,0.06);">
               <canvas id="mesh-topology-canvas" width="600" height="260" style="width:100%; height:100%; display:block;"></canvas>
-              <div style="position:absolute; bottom:8px; left:12px; display:flex; gap:12px; font-family:var(--font-mono); font-size:0.68rem; color:#C6F432; background:rgba(11, 11, 12, 0.85); padding:4px 10px; border-radius:4px; border:1px solid rgba(255, 255, 255, 0.08);">
-                <span style="display:flex; align-items:center; gap:5px;"><span style="width:7px; height:7px; border-radius:50%; background:#C6F432;"></span> Gateway</span>
-                <span style="display:flex; align-items:center; gap:5px;"><span style="width:7px; height:7px; border-radius:50%; background:#C6F432;"></span> NPU Worker</span>
-                <span style="display:flex; align-items:center; gap:5px;"><span style="width:7px; height:7px; border-radius:50%; background:#C6F432;"></span> Coral TPU</span>
+              <div style="position:absolute; bottom:8px; left:12px; display:flex; gap:12px; font-family:var(--font-mono); font-size:0.68rem; color:#111214; background:rgba(255, 255, 255, 0.9); padding:4px 10px; border-radius:6px; border:1px solid rgba(17, 18, 20, 0.1);">
+                <span style="display:flex; align-items:center; gap:5px;"><span style="width:7px; height:7px; border-radius:50%; background:#111214;"></span> Gateway</span>
+                <span style="display:flex; align-items:center; gap:5px;"><span style="width:7px; height:7px; border-radius:50%; background:#FF5A1F;"></span> NPU Worker</span>
+                <span style="display:flex; align-items:center; gap:5px;"><span style="width:7px; height:7px; border-radius:50%; background:#135D33;"></span> Coral TPU</span>
               </div>
             </div>
           </div>
@@ -1958,17 +1959,17 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
           <div class="panel">
             <div class="panel-header">
               <div style="display:flex; align-items:center; gap:8px;">
-                <span style="color:#C6F432;">⚡</span>
+                <span style="color:#FF5A1F;">⚡</span>
                 <h2 class="panel-title">Real-Time Telemetry Oscilloscope</h2>
               </div>
-              <span class="panel-tag" style="color:#C6F432;">60 FPS · 100ms SAMPLE</span>
+              <span class="panel-tag" style="color:#135D33;">60 FPS · 100ms SAMPLE</span>
             </div>
-            <div style="position:relative; height:260px; background:#0B0B0C; overflow:hidden; border-radius:0 0 var(--radius-md) var(--radius-md); padding:10px;">
-              <canvas id="telemetry-oscilloscope-canvas" width="450" height="200" style="width:100%; height:195px; display:block;"></canvas>
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px; font-family:var(--font-mono); font-size:0.68rem; padding:0 6px;">
-                <span style="color:#C6F432; font-weight:700;">● Latency: <span id="osc-lat-val">2.8ms</span></span>
-                <span style="color:#C6F432; font-weight:700;">● FPS: <span id="osc-fps-val">357.1</span></span>
-                <span style="color:#C6F432; font-weight:700;">● Die Temp: <span id="osc-temp-val">52.8°C</span></span>
+            <div style="position:relative; height:260px; background:#F4F3EE; overflow:hidden; border-radius:0 0 var(--radius-md) var(--radius-md); border-top:1px solid rgba(17,18,20,0.06); padding:10px;">
+              <canvas id="telemetry-oscilloscope-canvas" width="450" height="195" style="width:100%; height:195px; display:block;"></canvas>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-family:var(--font-mono); font-size:0.68rem; padding:0 6px;">
+                <span style="color:#FF5A1F; font-weight:700;">● Latency: <span id="osc-lat-val">2.8ms</span></span>
+                <span style="color:#135D33; font-weight:700;">● FPS: <span id="osc-fps-val">357.1</span></span>
+                <span style="color:#223B7C; font-weight:700;">● Die Temp: <span id="osc-temp-val">52.8°C</span></span>
               </div>
             </div>
           </div>
@@ -2032,23 +2033,23 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
         <!-- ROW 1: OFFLINE STORE-AND-FORWARD REPLAY & HARD-EXAMPLE MINING -->
         <div class="grid-2col" style="margin-bottom:1.5rem;">
           <!-- Offline Replay Timeline -->
-          <div class="panel border-beam">
+          <div class="panel">
             <div class="panel-header">
               <div style="display:flex; align-items:center; gap:8px;">
-                <span style="color:#C6F432;">⏮️</span>
+                <span style="color:#FF5A1F;">⏮️</span>
                 <h2 class="panel-title">Offline Store-and-Forward Replay</h2>
               </div>
-              <span class="panel-tag" style="color:#C6F432;">100% ZERO-LOSS REPLAY</span>
+              <span class="panel-tag" style="color:#135D33;">100% ZERO-LOSS REPLAY</span>
             </div>
             <div class="panel-body">
               <div style="display:flex; justify-content:space-between; font-size:0.75rem; font-family:var(--font-mono); margin-bottom:8px;">
-                <span style="color:#C6F432;">Buffered Telemetry (14m Blackout):</span>
-                <span style="color:#C6F432; font-weight:700;">8,412 frames synced</span>
+                <span style="color:#4D515A;">Buffered Telemetry (14m Blackout):</span>
+                <span style="color:#135D33; font-weight:700;">8,412 frames synced</span>
               </div>
               <input type="range" min="0" max="100" value="75" class="roi-slider" style="width:100%; margin-bottom:12px;"/>
-              <div style="display:flex; justify-content:space-between; font-size:0.7rem; font-family:var(--font-mono); color:#C6F432;">
+              <div style="display:flex; justify-content:space-between; font-size:0.7rem; font-family:var(--font-mono); color:#6E727C;">
                 <span>00:00 (Signal Drop)</span>
-                <span style="color:#C6F432;">00:14 (Reconnected & Synced)</span>
+                <span style="color:#135D33; font-weight:600;">00:14 (Reconnected & Synced)</span>
                 <span>Live Telemetry</span>
               </div>
             </div>
@@ -2061,23 +2062,23 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
                 <span class="pulse-dot"></span>
                 <h2 class="panel-title">Edge Hard-Example Mining</h2>
               </div>
-              <span class="panel-tag" style="color:#C6F432;">AMBIGUOUS SAMPLES (40-60%)</span>
+              <span class="panel-tag" style="color:#FF5A1F;">AMBIGUOUS SAMPLES (40-60%)</span>
             </div>
-            <div class="panel-body" style="font-family:var(--font-mono); font-size:0.72rem; line-height:1.6; color:#C6F432;">
-              <div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid rgba(255, 255, 255, 0.05);">
-                <span style="color:#FFFFFF;">📷 frame_9410.jpg</span>
-                <span style="color:#C6F432;">52.1% [Edge Blur]</span>
-                <span style="color:#C6F432;">Buffered for Fine-Tune</span>
+            <div class="panel-body" style="font-family:var(--font-mono); font-size:0.72rem; line-height:1.6; color:#4D515A;">
+              <div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid rgba(17, 18, 20, 0.08);">
+                <span style="color:#111214; font-weight:600;">📷 frame_9410.jpg</span>
+                <span style="color:#FF5A1F;">52.1% [Edge Blur]</span>
+                <span style="color:#135D33;">Buffered for Fine-Tune</span>
               </div>
-              <div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid rgba(255, 255, 255, 0.05);">
-                <span style="color:#FFFFFF;">📷 frame_9411.jpg</span>
-                <span style="color:#C6F432;">48.8% [Glare Reflection]</span>
-                <span style="color:#C6F432;">Buffered for Fine-Tune</span>
+              <div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid rgba(17, 18, 20, 0.08);">
+                <span style="color:#111214; font-weight:600;">📷 frame_9411.jpg</span>
+                <span style="color:#8C4706;">48.8% [Glare Reflection]</span>
+                <span style="color:#135D33;">Buffered for Fine-Tune</span>
               </div>
               <div style="display:flex; justify-content:space-between; padding:4px 0;">
-                <span style="color:#FFFFFF;">📷 frame_9412.jpg</span>
-                <span style="color:#C6F432;">44.2% [Low Illumination]</span>
-                <span style="color:#C6F432;">Buffered for Fine-Tune</span>
+                <span style="color:#111214; font-weight:600;">📷 frame_9412.jpg</span>
+                <span style="color:#223B7C;">44.2% [Low Illumination]</span>
+                <span style="color:#135D33;">Buffered for Fine-Tune</span>
               </div>
             </div>
           </div>
@@ -2089,23 +2090,23 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
           <div class="panel">
             <div class="panel-header">
               <div style="display:flex; align-items:center; gap:8px;">
-                <span style="color:#C6F432;">⚖️</span>
+                <span style="color:#223B7C;">⚖️</span>
                 <h2 class="panel-title">Multi-Armed Bandit A/B Allocator</h2>
               </div>
-              <span class="panel-tag" style="color:#C6F432;">EPSILON-GREEDY (ε=0.1)</span>
+              <span class="panel-tag" style="color:#223B7C;">EPSILON-GREEDY (ε=0.1)</span>
             </div>
             <div class="panel-body">
               <div style="display:flex; justify-content:space-between; font-size:0.75rem; font-family:var(--font-mono); margin-bottom:6px;">
-                <span style="color:#C6F432;">Model A (YOLOv9-Standard · 80% Traffic):</span>
-                <span style="color:#C6F432; font-weight:700;">98.4% Acc · 2.8ms</span>
+                <span style="color:#4D515A;">Model A (YOLOv9-Standard · 80% Traffic):</span>
+                <span style="color:#111214; font-weight:700;">98.4% Acc · 2.8ms</span>
               </div>
               <div style="display:flex; justify-content:space-between; font-size:0.75rem; font-family:var(--font-mono); margin-bottom:10px;">
-                <span style="color:#C6F432;">Model B (YOLOv10-Nano · 20% Traffic):</span>
-                <span style="color:#C6F432; font-weight:700;">97.8% Acc · 1.6ms</span>
+                <span style="color:#4D515A;">Model B (YOLOv10-Nano · 20% Traffic):</span>
+                <span style="color:#FF5A1F; font-weight:700;">97.8% Acc · 1.6ms</span>
               </div>
-              <div style="height:8px; border-radius:4px; background:#0B0B0C; overflow:hidden; display:flex;">
-                <div style="width:80%; background:#C6F432;"></div>
-                <div style="width:20%; background:#C6F432;"></div>
+              <div style="height:8px; border-radius:4px; background:#EAE8E3; overflow:hidden; display:flex;">
+                <div style="width:80%; background:#111214;"></div>
+                <div style="width:20%; background:#FF5A1F;"></div>
               </div>
             </div>
           </div>
@@ -2114,23 +2115,23 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
           <div class="panel">
             <div class="panel-header">
               <div style="display:flex; align-items:center; gap:8px;">
-                <span style="color:#C6F432;">🌡️</span>
+                <span style="color:#135D33;">🌡️</span>
                 <h2 class="panel-title">Thermal &amp; Battery Governor</h2>
               </div>
-              <span class="panel-tag" style="color:#C6F432;">SAFETY ACTIVE · 52.8°C</span>
+              <span class="panel-tag" style="color:#135D33;">SAFETY ACTIVE · 52.8°C</span>
             </div>
-            <div class="panel-body" style="font-family:var(--font-mono); font-size:0.72rem; line-height:1.6; color:#C6F432;">
+            <div class="panel-body" style="font-family:var(--font-mono); font-size:0.72rem; line-height:1.6; color:#4D515A;">
               <div style="display:flex; justify-content:space-between;">
-                <span>• Die Temp Threshold: <strong style="color:#FFFFFF;">75.0°C (Current: 52.8°C)</strong></span>
-                <span style="color:#C6F432;">NORMAL</span>
+                <span>• Die Temp Threshold: <strong style="color:#111214;">75.0°C (Current: 52.8°C)</strong></span>
+                <span style="color:#135D33; font-weight:700;">NORMAL</span>
               </div>
               <div style="display:flex; justify-content:space-between;">
-                <span>• Battery Reserve Limit: <strong style="color:#FFFFFF;">20.0% (Current: 94.2%)</strong></span>
-                <span style="color:#C6F432;">OPTIMAL</span>
+                <span>• Battery Reserve Limit: <strong style="color:#111214;">20.0% (Current: 94.2%)</strong></span>
+                <span style="color:#135D33; font-weight:700;">OPTIMAL</span>
               </div>
               <div style="display:flex; justify-content:space-between;">
-                <span>• Throttling Policy: <strong style="color:#C6F432;">Auto-Switch FP16 → INT8 on Surge</strong></span>
-                <span style="color:#C6F432;">ARMED</span>
+                <span>• Throttling Policy: <strong style="color:#111214;">Auto-Switch FP16 → INT8 on Surge</strong></span>
+                <span style="color:#FF5A1F; font-weight:700;">ARMED</span>
               </div>
             </div>
           </div>
@@ -2142,23 +2143,23 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
           <div class="panel">
             <div class="panel-header">
               <div style="display:flex; align-items:center; gap:8px;">
-                <span style="color:#C6F432;">🌐</span>
+                <span style="color:#223B7C;">🌐</span>
                 <h2 class="panel-title">Geofencing &amp; Airspace Zones</h2>
               </div>
-              <span class="panel-tag" style="color:#C6F432;">4 ACTIVE ENCLAVES</span>
+              <span class="panel-tag" style="color:#223B7C;">4 ACTIVE ENCLAVES</span>
             </div>
-            <div class="panel-body" style="font-family:var(--font-mono); font-size:0.72rem; line-height:1.6; color:#C6F432;">
-              <div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid rgba(255, 255, 255, 0.05);">
-                <span style="color:#FFFFFF;">🇪🇺 EU-GDPR Enclave (Frankfurt)</span>
-                <span style="color:#C6F432;">Local Weights Locked</span>
+            <div class="panel-body" style="font-family:var(--font-mono); font-size:0.72rem; line-height:1.6; color:#4D515A;">
+              <div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid rgba(17, 18, 20, 0.08);">
+                <span style="color:#111214; font-weight:600;">🇪🇺 EU-GDPR Enclave (Frankfurt)</span>
+                <span style="color:#135D33;">Local Weights Locked</span>
               </div>
-              <div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid rgba(255, 255, 255, 0.05);">
-                <span style="color:#FFFFFF;">🇺🇸 US Defense Facility Enclave</span>
-                <span style="color:#C6F432;">Air-Gap Diode Active</span>
+              <div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid rgba(17, 18, 20, 0.08);">
+                <span style="color:#111214; font-weight:600;">🇺🇸 US Defense Facility Enclave</span>
+                <span style="color:#FF5A1F;">Air-Gap Diode Active</span>
               </div>
               <div style="display:flex; justify-content:space-between; padding:4px 0;">
-                <span style="color:#FFFFFF;">🇮🇳 APAC Smart Logistics Zone</span>
-                <span style="color:#C6F432;">Dynamic OTA Enabled</span>
+                <span style="color:#111214; font-weight:600;">🇮🇳 APAC Smart Logistics Zone</span>
+                <span style="color:#223B7C;">Dynamic OTA Enabled</span>
               </div>
             </div>
           </div>
@@ -2167,23 +2168,23 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
           <div class="panel">
             <div class="panel-header">
               <div style="display:flex; align-items:center; gap:8px;">
-                <span style="color:#C6F432;">🛡️</span>
+                <span style="color:#135D33;">🛡️</span>
                 <h2 class="panel-title">Federated Privacy Aggregator</h2>
               </div>
-              <span class="panel-tag" style="color:#C6F432;">ε = 0.5 (DIFFERENTIAL PRIVACY)</span>
+              <span class="panel-tag" style="color:#135D33;">ε = 0.5 (DIFFERENTIAL PRIVACY)</span>
             </div>
-            <div class="panel-body" style="font-family:var(--font-mono); font-size:0.72rem; line-height:1.6; color:#C6F432;">
+            <div class="panel-body" style="font-family:var(--font-mono); font-size:0.72rem; line-height:1.6; color:#4D515A;">
               <div style="display:flex; justify-content:space-between;">
-                <span>• Global Model Version: <strong style="color:#FFFFFF;">defect-detector:v3.2-fed</strong></span>
-                <span style="color:#C6F432;">ROUND #42</span>
+                <span>• Global Model Version: <strong style="color:#111214;">defect-detector:v3.2-fed</strong></span>
+                <span style="color:#223B7C; font-weight:700;">ROUND #42</span>
               </div>
               <div style="display:flex; justify-content:space-between;">
-                <span>• Gradient Aggregation: <strong style="color:#C6F432;">Secure Multi-Party Compute</strong></span>
-                <span style="color:#C6F432;">ENCRYPTED</span>
+                <span>• Gradient Aggregation: <strong style="color:#111214;">Secure Multi-Party Compute</strong></span>
+                <span style="color:#135D33; font-weight:700;">ENCRYPTED</span>
               </div>
               <div style="display:flex; justify-content:space-between;">
-                <span>• Raw Sensor Data Leaving Edge: <strong style="color:#C6F432;">0.00 KB (ZERO LEAKAGE)</strong></span>
-                <span style="color:#C6F432;">VERIFIED</span>
+                <span>• Raw Sensor Data Leaving Edge: <strong style="color:#111214;">0.00 KB (ZERO LEAKAGE)</strong></span>
+                <span style="color:#135D33; font-weight:700;">VERIFIED</span>
               </div>
             </div>
           </div>
@@ -2445,7 +2446,7 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
               <h2 class="panel-title">Interactive Edge Circuit Breaker & Optical Drift Simulator</h2>
               <span class="panel-tag">Autonomous Self-Healing Hardware Test</span>
             </div>
-            <button class="action-btn" style="color:var(--rose); border-color:rgba(198, 244, 50, 0.4);" onclick="triggerOpticalDriftDemo()" id="btn-drift-demo">
+            <button class="action-btn" style="color:#FF5A1F; border-color:rgba(255, 90, 31, 0.35);" onclick="triggerOpticalDriftDemo()" id="btn-drift-demo">
               ⚡ Simulate Optical Lens Shift & Drift Event (KL &gt; 0.50)
             </button>
           </div>
@@ -2459,7 +2460,7 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
                   The edge agent measures $D_{KL}(P \parallel Q)$, trips the autonomous circuit breaker threshold ($0.50$), and executes a zero-cloud fallback to baseline model in &lt;300ms.
                 </div>
               </div>
-              <div id="drift-sim-log" style="background:#0B0B0C; border:1px solid var(--border); border-radius:6px; padding:0.9rem; font-family:var(--font-mono); font-size:0.75rem; color:#C6F432; height:120px; overflow-y:auto; line-height:1.6;">
+              <div id="drift-sim-log" style="background:#111214; border:1px solid rgba(17,18,20,0.2); border-radius:6px; padding:0.9rem; font-family:var(--font-mono); font-size:0.75rem; color:#F4F3EE; height:120px; overflow-y:auto; line-height:1.6;">
                 <div>[System Standby] Optical distribution normal. Continuous KL divergence sampling active.</div>
               </div>
             </div>
@@ -2505,7 +2506,7 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
                 <button class="action-btn" style="font-size:0.7rem;" onclick="document.getElementById('copilot-q').value='Show all RK3588 boards running firmware <2.1 with >5% drift'; runCopilotQuery();">RK3588 fw &lt;2.1 &amp; &gt;5% drift</button>
                 <button class="action-btn" style="font-size:0.7rem;" onclick="document.getElementById('copilot-q').value='Summarize recent rollback incidents'; runCopilotQuery();">Rollback summary</button>
               </div>
-              <pre id="copilot-answer" style="background:#0B0B0C; border:1px solid var(--border); border-radius:6px; padding:0.9rem; font-family:var(--font-mono); font-size:0.76rem; color:#C6F432; white-space:pre-wrap; min-height:110px; line-height:1.55;">Standby. Query live fleet state via read-only tools.</pre>
+              <pre id="copilot-answer" style="background:#111214; border:1px solid rgba(17,18,20,0.2); border-radius:6px; padding:0.9rem; font-family:var(--font-mono); font-size:0.76rem; color:#F4F3EE; white-space:pre-wrap; min-height:110px; line-height:1.55;">Standby. Query live fleet state via read-only tools.</pre>
             </div>
           </div>
 
@@ -2521,7 +2522,7 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
               <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.8rem; line-height:1.5;">
                 When confidence drops or KL divergence spikes, edge nodes buffer anomalous frames in a 500 MB SQLite WAL ring buffer, deduplicate via perceptual hashing, and trickle-upload over unmetered Wi-Fi to S3 / Hugging Face:
               </div>
-              <div id="hard-examples-list" style="max-height:210px; overflow-y:auto; font-family:var(--font-mono); font-size:0.74rem; color:#CBD5E1;">Loading captured samples...</div>
+              <div id="hard-examples-list" style="max-height:210px; overflow-y:auto; font-family:var(--font-mono); font-size:0.74rem; color:#4D515A;">Loading captured samples...</div>
             </div>
           </div>
         </div>
@@ -2567,7 +2568,7 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
           <div class="panel">
             <div class="panel-header">
               <h2 class="panel-title">Incident Webhooks (Slack / PagerDuty)</h2>
-              <span class="panel-tag" style="color:#C6F432;">LIVE DISPATCH</span>
+              <span class="panel-tag" style="color:#135D33;">LIVE DISPATCH</span>
             </div>
             <div class="panel-body">
               <div class="form-group">
@@ -2613,27 +2614,27 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
               <button class="btn-primary" onclick="generateTeamInvite()">
                 ✉️ Generate Cryptographic Invite Token
               </button>
-              <div id="invite-token-output" style="display:none; margin-top:10px; background:#0B0B0C; padding:10px; border-radius:6px; border:1px solid rgba(198, 244, 50, 0.3); font-family:var(--font-mono); font-size:0.72rem; color:#C6F432; word-break:break-all;"></div>
+              <div id="invite-token-output" style="display:none; margin-top:10px; background:#F4F3EE; padding:10px; border-radius:6px; border:1px solid rgba(19, 93, 51, 0.25); font-family:var(--font-mono); font-size:0.72rem; color:#111214; word-break:break-all;"></div>
             </div>
           </div>
 
           <!-- 1,000-Node Fleet Scalability & Stress Simulator -->
-          <div class="panel border-beam">
+          <div class="panel">
             <div class="panel-header">
               <h2 class="panel-title">1,000-Node Fleet Stress Simulator</h2>
-              <span class="panel-tag" style="color:#C6F432;">CONCURRENCY TEST</span>
+              <span class="panel-tag" style="color:#FF5A1F;">CONCURRENCY TEST</span>
             </div>
             <div class="panel-body">
               <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:0.75rem; margin-bottom:8px;">
                 <span>Concurrent Virtual Nodes:</span>
-                <span id="lbl-stress-count" style="color:#C6F432; font-weight:700;">250 Nodes (89,250 FPS)</span>
+                <span id="lbl-stress-count" style="color:#FF5A1F; font-weight:700;">250 Nodes (89,250 FPS)</span>
               </div>
               <input type="range" min="50" max="1000" value="250" step="50" class="roi-slider" id="rng-stress-nodes" oninput="updateStressSimulation()" style="width:100%; margin-bottom:12px;"/>
               
-              <div style="background:#0B0B0C; padding:10px; border-radius:6px; border:1px solid var(--border); font-family:var(--font-mono); font-size:0.72rem; color:#C6F432; line-height:1.6;">
-                <div>• Ingest Inbound Rate: <strong style="color:#C6F432;" id="val-stress-ingest">2,500 heartbeats/sec</strong></div>
-                <div>• Edge Network Jitter: <strong style="color:#C6F432;">&lt;1.4ms (p99)</strong></div>
-                <div>• Zero Packet Drops: <strong style="color:#C6F432;">100% Ingestion Integrity</strong></div>
+              <div style="background:#F4F3EE; padding:10px; border-radius:6px; border:1px solid rgba(17,18,20,0.08); font-family:var(--font-mono); font-size:0.72rem; color:#4D515A; line-height:1.6;">
+                <div>• Ingest Inbound Rate: <strong style="color:#111214;" id="val-stress-ingest">2,500 heartbeats/sec</strong></div>
+                <div>• Edge Network Jitter: <strong style="color:#135D33;">&lt;1.4ms (p99)</strong></div>
+                <div>• Zero Packet Drops: <strong style="color:#135D33;">100% Ingestion Integrity</strong></div>
               </div>
 
               <button class="action-btn" onclick="showToast('⚡ Stress test active: Ingesting 2,500 samples/sec with 0 dropped frames', 'ok')" style="margin-top:10px; width:100%; text-align:center; display:block;">
@@ -2646,13 +2647,13 @@ client.devices.heartbeat(dev[<span style="color:#C6F432;">"device_id"</span>], c
 
       <!-- PAGE: ADMIN RBAC -->
       <section class="page" id="page-admin">
-        <div style="background:linear-gradient(135deg, rgba(198, 244, 50, 0.12), rgba(11, 11, 12, 0.85)); border:1px solid rgba(198, 244, 50, 0.35); border-radius:12px; padding:1.25rem 1.5rem; margin-bottom:1.5rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem;">
+        <div style="background:#FFFFFF; border:1px solid rgba(17, 18, 20, 0.12); border-radius:12px; padding:1.25rem 1.5rem; margin-bottom:1.5rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem;">
           <div>
-            <div style="font-size:0.75rem; font-weight:800; letter-spacing:0.1em; text-transform:uppercase; color:#C6F432; margin-bottom:4px;">Master Administrative Privileges Active</div>
-            <h3 style="font-size:1.15rem; font-weight:700; color:#FFFFFF; margin:0;">Full-System Manipulation &amp; Fleet Operations</h3>
-            <p style="font-size:0.82rem; color:#C6F432; margin:4px 0 0 0;">Manipulate operator accounts, broadcast OTA rollouts, manage master API keys, and trigger emergency rollbacks.</p>
+            <div style="font-size:0.75rem; font-weight:800; letter-spacing:0.1em; text-transform:uppercase; color:#FF5A1F; margin-bottom:4px;">Master Administrative Privileges Active</div>
+            <h3 style="font-size:1.15rem; font-weight:700; color:#111214; margin:0;">Full-System Manipulation &amp; Fleet Operations</h3>
+            <p style="font-size:0.82rem; color:#4D515A; margin:4px 0 0 0;">Manipulate operator accounts, broadcast OTA rollouts, manage master API keys, and trigger emergency rollbacks.</p>
           </div>
-          <a href="admin.html" style="padding:0.75rem 1.25rem; background:linear-gradient(135deg, #C6F432, #C6F432); color:#FFFFFF; font-weight:700; font-size:0.85rem; border-radius:8px; text-decoration:none; display:inline-flex; align-items:center; gap:8px; box-shadow:0 4px 14px rgba(198, 244, 50, 0.3);">
+          <a href="admin.html" style="padding:0.75rem 1.25rem; background:#111214; color:#FFFFFF; font-weight:700; font-size:0.85rem; border-radius:8px; text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             Launch Standalone Admin Panel →
           </a>
@@ -3014,8 +3015,8 @@ async function doRegister() {
     if (!res.ok) throw new Error(data.error || 'Registration failed');
     
     errBox.textContent = 'Success! Access request submitted. An admin will approve shortly.';
-    errBox.style.color = '#C6F432';
-    errBox.style.background = 'rgba(198, 244, 50, 0.1)';
+    errBox.style.color = '#135D33';
+    errBox.style.background = '#DFF3E4';
     errBox.classList.add('show');
   } catch(e) {
     errBox.textContent = e.message || 'Error submitting access request.';
@@ -3103,17 +3104,21 @@ function updateSimulatorUI(running, nodeCount) {
   if (!lbl || !btn) return;
   if (running) {
     lbl.textContent = `17 TWINS STREAMING`;
-    lbl.parentElement.style.borderColor = 'rgba(198, 244, 50, 0.4)';
-    lbl.parentElement.style.color = 'var(--cobalt-bright)';
+    lbl.parentElement.style.borderColor = 'rgba(255, 90, 31, 0.4)';
+    lbl.parentElement.style.background = 'rgba(255, 90, 31, 0.1)';
+    lbl.parentElement.style.color = '#FF5A1F';
     btn.textContent = '⏹ Stop Simulation';
-    btn.style.background = 'rgba(198, 244, 50, 0.25)';
-    btn.style.borderColor = 'var(--ruby)';
+    btn.style.background = '#FF5A1F';
+    btn.style.color = '#FFFFFF';
+    btn.style.borderColor = 'transparent';
   } else {
     lbl.textContent = nodeCount > 0 ? `${nodeCount} TWINS READY` : `SIMULATOR READY`;
-    lbl.parentElement.style.borderColor = 'rgba(198, 244, 50, 0.3)';
-    lbl.parentElement.style.color = 'var(--emerald)';
+    lbl.parentElement.style.borderColor = 'rgba(19, 93, 51, 0.25)';
+    lbl.parentElement.style.background = '#DFF3E4';
+    lbl.parentElement.style.color = '#135D33';
     btn.textContent = '▶ Boot 17 Silicon Twins';
-    btn.style.background = 'linear-gradient(135deg, var(--cobalt), var(--cobalt-bright))';
+    btn.style.background = '#111214';
+    btn.style.color = '#FFFFFF';
     btn.style.borderColor = 'transparent';
   }
 }
@@ -3575,12 +3580,12 @@ function startVisionLoop(devName, hwClass) {
   const h = canvas.height;
 
   function renderFrame() {
-    // Dark industrial PCB background simulation
-    ctx.fillStyle = '#0B0B0C';
+    // Light Swiss hardware optical bench frame
+    ctx.fillStyle = '#F4F3EE';
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle grid lines
-    ctx.strokeStyle = 'rgba(198, 244, 50, 0.12)';
+    // Subtle calibration grid lines
+    ctx.strokeStyle = 'rgba(17, 18, 20, 0.08)';
     ctx.lineWidth = 1;
     for (let x = 0; x < w; x += 30) {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
@@ -3590,31 +3595,31 @@ function startVisionLoop(devName, hwClass) {
     }
 
     // Draw simulated PCB microchip component
-    ctx.fillStyle = '#0B0B0C';
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+    ctx.fillStyle = '#EAE8E3';
+    ctx.strokeStyle = 'rgba(17, 18, 20, 0.25)';
     ctx.fillRect(80, 40, 160, 110);
     ctx.strokeRect(80, 40, 160, 110);
 
     // Component text
-    ctx.fillStyle = '#C6F432';
-    ctx.font = '10px monospace';
+    ctx.fillStyle = '#111214';
+    ctx.font = 'bold 10px monospace';
     ctx.fillText('MCU-ARM64', 125, 100);
 
     // Defect Bounding Box 1 (Surface Scratch)
-    ctx.strokeStyle = '#C6F432';
+    ctx.strokeStyle = '#FF5A1F';
     ctx.lineWidth = 2;
     ctx.setLineDash([4, 2]);
     ctx.strokeRect(100, 55, 70, 45);
     ctx.setLineDash([]);
-    ctx.fillStyle = '#C6F432';
+    ctx.fillStyle = '#FF5A1F';
     ctx.font = 'bold 9px monospace';
     ctx.fillText('94.2% DEFECT', 100, 50);
 
     // Bounding Box 2 (Capacitor Check - PASS)
-    ctx.strokeStyle = '#C6F432';
+    ctx.strokeStyle = '#135D33';
     ctx.lineWidth = 1.5;
     ctx.strokeRect(340, 50, 110, 80);
-    ctx.fillStyle = '#C6F432';
+    ctx.fillStyle = '#135D33';
     ctx.font = 'bold 9px monospace';
     ctx.fillText('PASS: 99.1%', 340, 45);
 
@@ -3623,13 +3628,13 @@ function startVisionLoop(devName, hwClass) {
     if (scanLineY > h - 10 || scanLineY < 10) scanDir *= -1;
 
     const grad = ctx.createLinearGradient(0, scanLineY - 15, 0, scanLineY + 15);
-    grad.addColorStop(0, 'rgba(198, 244, 50, 0)');
-    grad.addColorStop(0.5, 'rgba(198, 244, 50, 0.65)');
-    grad.addColorStop(1, 'rgba(198, 244, 50, 0)');
+    grad.addColorStop(0, 'rgba(255, 90, 31, 0)');
+    grad.addColorStop(0.5, 'rgba(255, 90, 31, 0.25)');
+    grad.addColorStop(1, 'rgba(255, 90, 31, 0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, scanLineY - 15, w, 30);
 
-    ctx.strokeStyle = '#C6F432';
+    ctx.strokeStyle = '#FF5A1F';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(0, scanLineY);
@@ -3750,7 +3755,7 @@ async function triggerOpticalDriftDemo() {
     refreshAll();
 
     setTimeout(async () => {
-      log.innerHTML += `<div style="color:#C6F432;">[${t()}] AUTONOMOUS SELF-HEALING: Initiating fallback to v1.0-baseline...</div>`;
+      log.innerHTML += `<div style="color:#FF5A1F;">[${t()}] AUTONOMOUS SELF-HEALING: Initiating fallback to v1.0-baseline...</div>`;
       await apiFetch('/devices/hw-jetson-agx-orin-01/rollback', {method: 'POST'});
       log.innerHTML += `<div style="color:var(--emerald);">[${t()}] RECOVERED: Fallback completed in 294ms. KL divergence restored to 0.042 (PASS)</div>`;
       showToast('✓ Autonomous Circuit Breaker: Reverted model in 294ms', 'ok');
@@ -3822,43 +3827,43 @@ function execCliCommand(rawCmd) {
   } else if (lower === 'help') {
     out.innerHTML += `
       <div style="color:var(--text-muted); margin:0.3rem 0;">Available Commands:</div>
-      <div style="color:#C6F432; padding-left:0.8rem;">
-        <div><strong style="color:#FFFFFF;">mlops status</strong> - Display cluster health, active nodes, and TLS state</div>
-        <div><strong style="color:#FFFFFF;">mlops devices list</strong> - Print tabular overview of all 17 silicon nodes</div>
-        <div><strong style="color:#FFFFFF;">mlops drift</strong> - Display live KL divergence distribution scores</div>
-        <div><strong style="color:#FFFFFF;">mlops models</strong> - List compiled model formats in registry</div>
-        <div><strong style="color:#FFFFFF;">mlops deploy &lt;name&gt;:&lt;tag&gt;</strong> - Broadcast canary weights to nodes</div>
-        <div><strong style="color:#FFFFFF;">clear</strong> - Clear console window</div>
+      <div style="color:#4D515A; padding-left:0.8rem;">
+        <div><strong style="color:#111214;">mlops status</strong> - Display cluster health, active nodes, and TLS state</div>
+        <div><strong style="color:#111214;">mlops devices list</strong> - Print tabular overview of all 17 silicon nodes</div>
+        <div><strong style="color:#111214;">mlops drift</strong> - Display live KL divergence distribution scores</div>
+        <div><strong style="color:#111214;">mlops models</strong> - List compiled model formats in registry</div>
+        <div><strong style="color:#111214;">mlops deploy &lt;name&gt;:&lt;tag&gt;</strong> - Broadcast canary weights to nodes</div>
+        <div><strong style="color:#111214;">clear</strong> - Clear console window</div>
       </div>
     `;
   } else if (lower === 'mlops status' || lower === 'status') {
     const online = ST.devices.filter(d => d.status === 'online').length;
     out.innerHTML += `
-      <div style="color:var(--emerald);">[OK] Cluster Status: HEALTHY</div>
-      <div style="color:#C6F432;">Control Plane: https://mlopsde.me/v1 (TLS 1.3 Active)</div>
-      <div style="color:#C6F432;">Total Fleet Nodes: ${ST.devices.length} (${online} Online, ${ST.devices.length - online} Offline/Updating)</div>
-      <div style="color:#C6F432;">Silicon Architectures: 17 Platforms Verified</div>
-      <div style="color:#C6F432;">Delta Weight Compression: bsdiff4 Active (88.4% bandwidth reduction)</div>
+      <div style="color:#135D33; font-weight:700;">[OK] Cluster Status: HEALTHY</div>
+      <div style="color:#111214;">Control Plane: https://mlopsde.me/v1 (TLS 1.3 Active)</div>
+      <div style="color:#111214;">Total Fleet Nodes: ${ST.devices.length} (${online} Online, ${ST.devices.length - online} Offline/Updating)</div>
+      <div style="color:#111214;">Silicon Architectures: 17 Platforms Verified</div>
+      <div style="color:#135D33;">Delta Weight Compression: bsdiff4 Active (88.4% bandwidth reduction)</div>
     `;
   } else if (lower.startsWith('mlops devices') || lower === 'devices') {
     let lines = ST.devices.slice(0, 10).map(d => 
       `${d.id.padEnd(24)} ${(d.hw_class||'x86_64').slice(0, 22).padEnd(24)} ${d.status.padEnd(10)} ${(d.model_tag||'v1.0').padEnd(12)} KL:${(d.drift_score||0).toFixed(3)}`
     ).join('\n');
-    out.innerHTML += `<pre style="color:#C6F432; font-size:0.7rem; margin:0.4rem 0;">${lines}</pre>`;
+    out.innerHTML += `<pre style="color:#111214; font-size:0.7rem; margin:0.4rem 0;">${lines}</pre>`;
   } else if (lower === 'mlops drift' || lower === 'drift') {
     out.innerHTML += `<div style="color:var(--text-muted);">Real-Time KL Divergence Telemetry:</div>`;
     ST.devices.slice(0, 6).forEach(d => {
       const score = (d.drift_score || 0).toFixed(3);
-      const color = d.drift_score > 0.4 ? 'var(--rose)' : 'var(--emerald)';
-      out.innerHTML += `<div style="color:#C6F432;">${d.name}: <span style="color:${color}; font-weight:700;">KL = ${score}</span></div>`;
+      const color = d.drift_score > 0.4 ? '#FF5A1F' : '#135D33';
+      out.innerHTML += `<div style="color:#111214;">${d.name}: <span style="color:${color}; font-weight:700;">KL = ${score}</span></div>`;
     });
   } else if (lower === 'mlops models' || lower === 'models') {
     out.innerHTML += `
-      <div style="color:#C6F432;">Compiled Silicon Formats in Registry:</div>
-      <div style="color:#C6F432;">• defect-detector:v2.0-orin-agx-trt (TensorRT 10 Engine) - 24.2 MB</div>
-      <div style="color:#C6F432;">• defect-detector:v1.4-hailo8l-hef (Hailo HEF INT8) - 4.1 MB</div>
-      <div style="color:#C6F432;">• defect-detector:v1.2-coral-edgetpu (TFLite INT8) - 3.8 MB</div>
-      <div style="color:#C6F432;">• defect-detector:v1.0-baseline (Multi-Architecture Baseline) - 6.2 MB</div>
+      <div style="color:#111214; font-weight:700;">Compiled Silicon Formats in Registry:</div>
+      <div style="color:#4D515A;">• defect-detector:v2.0-orin-agx-trt (TensorRT 10 Engine) - 24.2 MB</div>
+      <div style="color:#4D515A;">• defect-detector:v1.4-hailo8l-hef (Hailo HEF INT8) - 4.1 MB</div>
+      <div style="color:#4D515A;">• defect-detector:v1.2-coral-edgetpu (TFLite INT8) - 3.8 MB</div>
+      <div style="color:#4D515A;">• defect-detector:v1.0-baseline (Multi-Architecture Baseline) - 6.2 MB</div>
     `;
   } else if (lower.startsWith('mlops deploy')) {
     out.innerHTML += `<div style="color:var(--emerald);">[OK] Deployment initiated. Broadcasting compiled delta binary to fleet.</div>`;
@@ -3923,12 +3928,12 @@ async function loadCopilotWorkspace() {
         incEl.innerHTML = '<div style="color:var(--text-dim);">No autonomous rollback incidents recorded yet.</div>';
       } else {
         incEl.innerHTML = list.map(i => `
-          <div style="border:1px solid var(--border); border-radius:8px; padding:0.9rem; margin-bottom:0.7rem; background:#0B0B0C;">
-            <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:0.74rem; color:#C6F432; margin-bottom:6px;">
+          <div style="border:1px solid rgba(17,18,20,0.1); border-radius:8px; padding:0.9rem; margin-bottom:0.7rem; background:#F4F3EE;">
+            <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:0.74rem; color:#FF5A1F; font-weight:600; margin-bottom:6px;">
               <span>${escapeHTML(i.device_id)} · ${escapeHTML(i.model_name || '')} (${escapeHTML(i.from_tag || '')} → ${escapeHTML(i.to_tag || '')})</span>
               <span>${Number(i.rollback_ms || 0).toFixed(1)}ms · KL ${Number(i.kl_score || 0).toFixed(2)}</span>
             </div>
-            <div style="font-size:0.78rem; color:#CBD5E1; white-space:pre-wrap;">${escapeHTML(i.postmortem_md || i.trigger_reason)}</div>
+            <div style="font-size:0.78rem; color:#111214; white-space:pre-wrap;">${escapeHTML(i.postmortem_md || i.trigger_reason)}</div>
           </div>
         `).join('');
       }
@@ -3940,9 +3945,9 @@ async function loadCopilotWorkspace() {
         heEl.innerHTML = '<div style="color:var(--text-dim);">No drift hard examples queued yet. Trigger drift or run inference watchdog on edge nodes.</div>';
       } else {
         heEl.innerHTML = samples.map(s => `
-          <div style="padding:6px 8px; border-bottom:1px solid rgba(255,255,255,0.06); display:flex; justify-content:space-between;">
-            <span><strong>${escapeHTML(s.device_id)}</strong> · ${escapeHTML(s.model_name)}:${escapeHTML(s.model_tag)}</span>
-            <span style="color:#C6F432;">pHash=${escapeHTML(s.phash)} · conf=${Number(s.confidence || 0).toFixed(2)}</span>
+          <div style="padding:6px 8px; border-bottom:1px solid rgba(17,18,20,0.08); display:flex; justify-content:space-between;">
+            <span style="color:#111214;"><strong>${escapeHTML(s.device_id)}</strong> · ${escapeHTML(s.model_name)}:${escapeHTML(s.model_tag)}</span>
+            <span style="color:#FF5A1F;">pHash=${escapeHTML(s.phash)} · conf=${Number(s.confidence || 0).toFixed(2)}</span>
           </div>
         `).join('');
       }
@@ -4001,8 +4006,8 @@ function initChart() {
       datasets: [{
         label: 'Fleet Average KL Divergence',
         data,
-        borderColor: '#C6F432',
-        backgroundColor: 'rgba(198, 244, 50, 0.08)',
+        borderColor: '#FF5A1F',
+        backgroundColor: 'rgba(255, 90, 31, 0.08)',
         borderWidth: 2,
         fill: true,
         tension: 0.35,
@@ -4014,8 +4019,8 @@ function initChart() {
       maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: {
-        x: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#C6F432', maxTicksLimit: 8 } },
-        y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#C6F432' }, beginAtZero: true, max: 0.6 }
+        x: { grid: { color: 'rgba(17, 18, 20, 0.06)' }, ticks: { color: '#4D515A', maxTicksLimit: 8 } },
+        y: { grid: { color: 'rgba(17, 18, 20, 0.06)' }, ticks: { color: '#4D515A' }, beginAtZero: true, max: 0.6 }
       }
     }
   });
@@ -4028,7 +4033,7 @@ function initMap() {
   if (!mapDiv) return;
 
   fleetMap = L.map('fleet-map', {zoomControl: false, attributionControl: false}).setView([20, 0], 2);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
     maxZoom: 18
   }).addTo(fleetMap);
 
@@ -4042,7 +4047,7 @@ function updateMapMarkers() {
 
   ST.devices.forEach(d => {
     const coords = deviceCoords[d.id] || [(Math.random()*40)-20, (Math.random()*60)-30];
-    const color = d.status === 'online' ? '#C6F432' : d.status === 'updating' ? '#C6F432' : '#C6F432';
+    const color = d.status === 'online' ? '#135D33' : d.status === 'updating' ? '#FF5A1F' : '#8C4706';
     const marker = L.circleMarker(coords, {
       radius: 6,
       fillColor: color,
@@ -4201,16 +4206,16 @@ function initMissionControlFX() {
   tickZulu();
   setInterval(tickZulu, 43);
 
-  // 2. Tactical Vector Drift Radar Canvas Sweep
+  // 2. Tactical Vector Drift Radar Canvas Sweep (Calibrated Swiss Light Plot)
   const canvas = document.getElementById('mission-radar-canvas');
   if (canvas) {
     const ctx = canvas.getContext('2d');
     let angle = 0;
     const targets = [
-      { r: 0.65, a: 0.8, name: 'AGX-ORIN', color: '#C6F432' },
-      { r: 0.42, a: 2.1, name: 'HAILO-8', color: '#C6F432' },
-      { r: 0.78, a: 3.9, name: 'CORAL-TPU', color: '#C6F432' },
-      { r: 0.55, a: 5.2, name: 'RPI5-EDGE', color: '#C6F432' }
+      { r: 0.65, a: 0.8, name: 'AGX-ORIN', color: '#135D33' },
+      { r: 0.42, a: 2.1, name: 'HAILO-8', color: '#FF5A1F' },
+      { r: 0.78, a: 3.9, name: 'CORAL-TPU', color: '#111214' },
+      { r: 0.55, a: 5.2, name: 'RPI5-EDGE', color: '#135D33' }
     ];
 
     function drawRadar() {
@@ -4227,7 +4232,7 @@ function initMissionControlFX() {
       for (let i = 1; i <= 3; i++) {
         ctx.beginPath();
         ctx.arc(cx, cy, (radius / 3) * i, 0, Math.PI * 2);
-        ctx.strokeStyle = i === 3 ? 'rgba(198, 244, 50, 0.4)' : 'rgba(198, 244, 50, 0.16)';
+        ctx.strokeStyle = i === 3 ? 'rgba(17, 18, 20, 0.22)' : 'rgba(17, 18, 20, 0.1)';
         ctx.stroke();
       }
 
@@ -4237,7 +4242,7 @@ function initMissionControlFX() {
       ctx.lineTo(cx, cy + radius);
       ctx.moveTo(cx - radius, cy);
       ctx.lineTo(cx + radius, cy);
-      ctx.strokeStyle = 'rgba(198, 244, 50, 0.18)';
+      ctx.strokeStyle = 'rgba(17, 18, 20, 0.1)';
       ctx.stroke();
 
       // Sweeping Beam Gradient
@@ -4246,9 +4251,9 @@ function initMissionControlFX() {
       ctx.translate(cx, cy);
       ctx.rotate(angle);
       const grad = ctx.createLinearGradient(0, 0, radius, 0);
-      grad.addColorStop(0, 'rgba(198, 244, 50, 0)');
-      grad.addColorStop(0.8, 'rgba(198, 244, 50, 0.28)');
-      grad.addColorStop(1, 'rgba(198, 244, 50, 0.75)');
+      grad.addColorStop(0, 'rgba(255, 90, 31, 0)');
+      grad.addColorStop(0.8, 'rgba(255, 90, 31, 0.18)');
+      grad.addColorStop(1, 'rgba(255, 90, 31, 0.45)');
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.arc(0, 0, radius, -0.22, 0);
@@ -4263,16 +4268,13 @@ function initMissionControlFX() {
         const ty = cy + Math.sin(tgt.a) * (radius * tgt.r);
         
         ctx.beginPath();
-        ctx.arc(tx, ty, 3.5, 0, Math.PI * 2);
+        ctx.arc(tx, ty, 3.8, 0, Math.PI * 2);
         ctx.fillStyle = tgt.color;
-        ctx.shadowColor = tgt.color;
-        ctx.shadowBlur = 8;
         ctx.fill();
-        ctx.shadowBlur = 0;
 
         // Label
-        ctx.fillStyle = '#C6F432';
-        ctx.font = '8px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#111214';
+        ctx.font = '600 8px "JetBrains Mono", monospace';
         ctx.fillText(tgt.name, tx + 6, ty + 3);
       });
 
@@ -4288,12 +4290,12 @@ function initMissionControlFX() {
     const ctx = canvas.getContext('2d');
     
     const nodes = [
-      { id: 'gw', x: 0.5, y: 0.45, label: 'Orin AGX Ingest Gateway', type: 'gw', color: '#C6F432', size: 10, ping: '2.8ms' },
-      { id: 'w1', x: 0.2, y: 0.25, label: 'Hailo-8L Worker 01', type: 'npu', color: '#C6F432', size: 7, ping: '6.1ms' },
-      { id: 'w2', x: 0.8, y: 0.25, label: 'Coral TPU QA-Inspector', type: 'tpu', color: '#C6F432', size: 7, ping: '9.4ms' },
-      { id: 'w3', x: 0.18, y: 0.72, label: 'RK3588 Robotics AGV', type: 'npu', color: '#C6F432', size: 7, ping: '8.2ms' },
-      { id: 'w4', x: 0.82, y: 0.72, label: 'RPi 5 Vision Pod', type: 'npu', color: '#C6F432', size: 7, ping: '18.5ms' },
-      { id: 'w5', x: 0.5, y: 0.85, label: 'Intel NUC OpenVINO', type: 'gw', color: '#C6F432', size: 8, ping: '5.4ms' }
+      { id: 'gw', x: 0.5, y: 0.45, label: 'Orin AGX Ingest Gateway', type: 'gw', color: '#111214', size: 10, ping: '2.8ms' },
+      { id: 'w1', x: 0.2, y: 0.25, label: 'Hailo-8L Worker 01', type: 'npu', color: '#FF5A1F', size: 7, ping: '6.1ms' },
+      { id: 'w2', x: 0.8, y: 0.25, label: 'Coral TPU QA-Inspector', type: 'tpu', color: '#135D33', size: 7, ping: '9.4ms' },
+      { id: 'w3', x: 0.18, y: 0.72, label: 'RK3588 Robotics AGV', type: 'npu', color: '#FF5A1F', size: 7, ping: '8.2ms' },
+      { id: 'w4', x: 0.82, y: 0.72, label: 'RPi 5 Vision Pod', type: 'npu', color: '#135D33', size: 7, ping: '18.5ms' },
+      { id: 'w5', x: 0.5, y: 0.85, label: 'Intel NUC OpenVINO', type: 'gw', color: '#223B7C', size: 8, ping: '5.4ms' }
     ];
 
     const links = [
@@ -4324,7 +4326,7 @@ function initMissionControlFX() {
         ctx.beginPath();
         ctx.moveTo(x1, y1);
         ctx.lineTo(x2, y2);
-        ctx.strokeStyle = 'rgba(198, 244, 50, 0.18)';
+        ctx.strokeStyle = 'rgba(17, 18, 20, 0.14)';
         ctx.lineWidth = 1.2;
         ctx.stroke();
 
@@ -4335,11 +4337,8 @@ function initMissionControlFX() {
 
         ctx.beginPath();
         ctx.arc(px, py, 2.5, 0, Math.PI * 2);
-        ctx.fillStyle = '#C6F432';
-        ctx.shadowColor = '#C6F432';
-        ctx.shadowBlur = 6;
+        ctx.fillStyle = '#FF5A1F';
         ctx.fill();
-        ctx.shadowBlur = 0;
       });
 
       // Draw Nodes
@@ -4347,28 +4346,25 @@ function initMissionControlFX() {
         const nx = n.x * w;
         const ny = n.y * h;
 
-        // Outer Glow Pulse Ring
+        // Outer Pulse Ring
         const pulse = Math.sin(t * 2 + (n.x * 10)) * 3;
         ctx.beginPath();
         ctx.arc(nx, ny, n.size + 4 + pulse, 0, Math.PI * 2);
-        ctx.strokeStyle = n.color === '#C6F432' ? 'rgba(198, 244, 50, 0.3)' : 'rgba(198, 244, 50, 0.25)';
+        ctx.strokeStyle = 'rgba(17, 18, 20, 0.18)';
         ctx.stroke();
 
         // Node Body
         ctx.beginPath();
         ctx.arc(nx, ny, n.size, 0, Math.PI * 2);
         ctx.fillStyle = n.color;
-        ctx.shadowColor = n.color;
-        ctx.shadowBlur = 10;
         ctx.fill();
-        ctx.shadowBlur = 0;
 
         // Node Label
-        ctx.fillStyle = '#FFFFFF';
+        ctx.fillStyle = '#111214';
         ctx.font = '600 10px "JetBrains Mono", monospace';
         ctx.fillText(n.label, nx - 40, ny - 14);
 
-        ctx.fillStyle = '#C6F432';
+        ctx.fillStyle = '#52565F';
         ctx.font = '9px "JetBrains Mono", monospace';
         ctx.fillText(n.ping, nx - 12, ny + 20);
       });
@@ -4413,7 +4409,7 @@ function initMissionControlFX() {
       ctx.clearRect(0, 0, w, h);
 
       // Draw Oscilloscope Grid Lines
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.strokeStyle = 'rgba(17, 18, 20, 0.06)';
       ctx.lineWidth = 1;
       for (let y = 0; y < h; y += 24) {
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
@@ -4434,16 +4430,13 @@ function initMissionControlFX() {
         });
         ctx.strokeStyle = color;
         ctx.lineWidth = lineWidth;
-        ctx.shadowColor = color;
-        ctx.shadowBlur = 8;
         ctx.stroke();
-        ctx.shadowBlur = 0;
       }
 
       // Draw 3 Channels
-      drawWave(latHistory, 1.5, 6.0, '#C6F432', 2);
-      drawWave(tempHistory, 45, 65, '#C6F432', 1.8);
-      drawWave(fpsHistory, 300, 400, '#C6F432', 2);
+      drawWave(latHistory, 1.5, 6.0, '#FF5A1F', 2);
+      drawWave(tempHistory, 45, 65, '#223B7C', 1.8);
+      drawWave(fpsHistory, 300, 400, '#135D33', 2);
 
       requestAnimationFrame(renderOscilloscope);
     }
@@ -4584,12 +4577,12 @@ function handleTermKey(e) {
     inp.value = '';
 
     const cmdRow = document.createElement('div');
-    cmdRow.style.color = '#C6F432';
+    cmdRow.style.color = '#FF5A1F';
     cmdRow.textContent = `operator@hw-jetson-agx-orin:~$ ${cmd}`;
     log.appendChild(cmdRow);
 
     const outRow = document.createElement('div');
-    outRow.style.color = '#C6F432';
+    outRow.style.color = '#F4F3EE';
     outRow.style.margin = '4px 0 8px 0';
     if (cmd === 'mlops status' || cmd === 'status') {
       outRow.textContent = '● Daemon: ACTIVE (PID: 1042) · Silicon: Jetson AGX Orin · Model: defect-detector:v3.2 · Latency: 2.8ms · KL: 0.042 (OK)';
@@ -4612,57 +4605,57 @@ window.addEventListener('DOMContentLoaded', checkAuth);
 </script>
 
 <!-- ZERO-INBOUND REMOTE EDGE WEB TERMINAL MODAL -->
-<div id="remote-edge-terminal" style="display:none; position:fixed; bottom:20px; right:20px; width:min(640px, 92vw); height:380px; background:#0B0B0C; border:1px solid rgba(198, 244, 50, 0.4); border-radius:12px; box-shadow:0 24px 60px rgba(11, 11, 12, 0.9); z-index:99999; flex-direction:column; overflow:hidden; backdrop-filter:blur(20px);">
-  <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(198, 244, 50, 0.1); border-bottom:1px solid rgba(198, 244, 50, 0.2); padding:8px 14px; font-family:var(--font-mono); font-size:0.75rem;">
+<div id="remote-edge-terminal" style="display:none; position:fixed; bottom:20px; right:20px; width:min(640px, 92vw); height:380px; background:#111214; border:1px solid rgba(17, 18, 20, 0.35); border-radius:12px; box-shadow:0 24px 60px rgba(17, 18, 20, 0.35); z-index:99999; flex-direction:column; overflow:hidden;">
+  <div style="display:flex; justify-content:space-between; align-items:center; background:#1B1C20; border-bottom:1px solid rgba(255, 255, 255, 0.1); padding:8px 14px; font-family:var(--font-mono); font-size:0.75rem;">
     <div style="display:flex; align-items:center; gap:8px;">
-      <span style="width:8px; height:8px; border-radius:50%; background:#C6F432; box-shadow:0 0 8px #C6F432;"></span>
+      <span style="width:8px; height:8px; border-radius:50%; background:#FF5A1F;"></span>
       <span style="color:#FFFFFF; font-weight:700;">REMOTE EDGE TERMINAL (TLS 1.3 REVERSE TUNNEL)</span>
     </div>
     <div style="display:flex; align-items:center; gap:10px;">
-      <span style="color:#C6F432; font-size:0.68rem;">hw-jetson-agx-orin-01</span>
-      <button onclick="toggleRemoteTerminal()" style="background:none; border:none; color:#C6F432; cursor:pointer; font-size:1rem;">✕</button>
+      <span style="color:#A1A6B0; font-size:0.68rem;">hw-jetson-agx-orin-01</span>
+      <button onclick="toggleRemoteTerminal()" style="background:none; border:none; color:#F4F3EE; cursor:pointer; font-size:1rem;">✕</button>
     </div>
   </div>
-  <div id="term-log" style="flex:1; padding:12px 14px; overflow-y:auto; font-family:var(--font-mono); font-size:0.75rem; line-height:1.6; color:#C6F432;">
-    <div style="color:#C6F432;">[TUNNEL_INIT] Zero-inbound reverse SSH session established over TLS 1.3.</div>
-    <div style="color:#C6F432;">Type 'status', 'models', or 'help' to run edge diagnostic commands.</div>
+  <div id="term-log" style="flex:1; padding:12px 14px; overflow-y:auto; font-family:var(--font-mono); font-size:0.75rem; line-height:1.6; color:#F4F3EE;">
+    <div style="color:#135D33; font-weight:600;">[TUNNEL_INIT] Zero-inbound reverse SSH session established over TLS 1.3.</div>
+    <div style="color:#A1A6B0;">Type 'status', 'models', or 'help' to run edge diagnostic commands.</div>
   </div>
-  <div style="display:flex; align-items:center; background:#0B0B0C; border-top:1px solid rgba(255, 255, 255, 0.08); padding:8px 14px; font-family:var(--font-mono); font-size:0.75rem;">
-    <span style="color:#C6F432; margin-right:8px;">operator@jetson:~$</span>
+  <div style="display:flex; align-items:center; background:#1B1C20; border-top:1px solid rgba(255, 255, 255, 0.08); padding:8px 14px; font-family:var(--font-mono); font-size:0.75rem;">
+    <span style="color:#FF5A1F; margin-right:8px;">operator@jetson:~$</span>
     <input type="text" id="term-input" onkeydown="handleTermKey(event)" placeholder="Type edge command and press Enter..." style="flex:1; background:transparent; border:none; outline:none; color:#FFFFFF; font-family:inherit; font-size:inherit;"/>
   </div>
 </div>
 
 <!-- RESTRICTED AIR-GAPPED CONTROL PLANE LOCK SCREEN (SHOWN TO NON-ADMINS) -->
-<div id="admin-restricted-screen" style="display:none; position:fixed; inset:0; z-index:999999; background:radial-gradient(ellipse at 50% 20%, #0B0B0C 0%, #0B0B0C 100%); flex-direction:column; align-items:center; justify-content:center; padding:2rem; text-align:center;">
-  <div style="max-width:540px; background:rgba(11, 11, 12, 0.88); border:1px solid rgba(198, 244, 50, 0.35); border-radius:18px; padding:2.5rem 2rem; box-shadow:0 24px 60px rgba(11, 11, 12, 0.8), 0 0 40px rgba(198, 244, 50, 0.15); backdrop-filter:blur(24px);">
-    <div style="width:68px; height:68px; border-radius:16px; background:rgba(198, 244, 50, 0.12); border:1px solid rgba(198, 244, 50, 0.4); display:flex; align-items:center; justify-content:center; margin:0 auto 1.5rem;">
-      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#C6F432" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+<div id="admin-restricted-screen" style="display:none; position:fixed; inset:0; z-index:999999; background:#EAE8E3; flex-direction:column; align-items:center; justify-content:center; padding:2rem; text-align:center;">
+  <div style="max-width:540px; background:#FFFFFF; border:1px solid rgba(17, 18, 20, 0.12); border-radius:18px; padding:2.5rem 2rem; box-shadow:0 24px 60px rgba(17, 18, 20, 0.12);">
+    <div style="width:68px; height:68px; border-radius:16px; background:rgba(255, 90, 31, 0.1); border:1px solid rgba(255, 90, 31, 0.3); display:flex; align-items:center; justify-content:center; margin:0 auto 1.5rem;">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#FF5A1F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
         <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
         <line x1="12" y1="15" x2="12" y2="18"/>
       </svg>
     </div>
-    <div style="display:inline-block; font-size:0.72rem; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:#C6F432; background:rgba(198, 244, 50, 0.1); border:1px solid rgba(198, 244, 50, 0.3); border-radius:999px; padding:0.25rem 0.85rem; margin-bottom:1rem;">
+    <div style="display:inline-block; font-size:0.72rem; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:#FF5A1F; background:rgba(255, 90, 31, 0.1); border:1px solid rgba(255, 90, 31, 0.25); border-radius:999px; padding:0.25rem 0.85rem; margin-bottom:1rem;">
       Air-Gapped Control Plane
     </div>
-    <h2 style="font-family:'Space Grotesk',sans-serif; font-size:1.6rem; font-weight:800; color:#FFFFFF; margin-bottom:0.75rem;">
+    <h2 style="font-family:'Space Grotesk',sans-serif; font-size:1.6rem; font-weight:800; color:#111214; margin-bottom:0.75rem;">
       Administrator Clearance Required
     </h2>
-    <p style="color:#C6F432; font-size:0.9rem; line-height:1.55; margin-bottom:1.5rem;">
+    <p style="color:#4D515A; font-size:0.9rem; line-height:1.55; margin-bottom:1.5rem;">
       Real-time fleet control, silicon edge telemetry, and model rollouts are restricted exclusively to the primary administrator. Sign in with your administrator credentials to access this dashboard.
     </p>
-    <div style="background:rgba(11, 11, 12, 0.7); border:1px solid rgba(255, 255, 255, 0.08); border-radius:10px; padding:0.85rem 1rem; margin-bottom:1.75rem; text-align:left; font-size:0.8rem; color:#FFFFFF; font-family:'IBM Plex Mono',monospace;">
-      <div>Authenticated As: <span id="restricted-current-email" style="color:#C6F432;">None</span></div>
-      <div>Access Role: <span id="restricted-current-role" style="color:#C6F432;">Public Visitor</span></div>
-      <div style="margin-top:4px; font-size:0.72rem; color:#C6F432;">Clearance Status: DENIED (Code 403)</div>
+    <div style="background:#F4F3EE; border:1px solid rgba(17, 18, 20, 0.08); border-radius:10px; padding:0.85rem 1rem; margin-bottom:1.75rem; text-align:left; font-size:0.8rem; color:#111214; font-family:'JetBrains Mono',monospace;">
+      <div>Authenticated As: <span id="restricted-current-email" style="color:#FF5A1F; font-weight:600;">None</span></div>
+      <div>Access Role: <span id="restricted-current-role" style="color:#223B7C; font-weight:600;">Public Visitor</span></div>
+      <div style="margin-top:4px; font-size:0.72rem; color:#8C4706;">Clearance Status: DENIED (Code 403)</div>
     </div>
     <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
-      <a href="login.html?notice=admin_clearance_required" style="flex:1; min-width:180px; padding:0.85rem 1.25rem; background:linear-gradient(135deg, #C6F432, #C6F432); color:#FFFFFF; font-weight:700; border-radius:10px; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; font-size:0.88rem; box-shadow:0 4px 14px rgba(198, 244, 50, 0.3);">
+      <a href="login.html?notice=admin_clearance_required" style="flex:1; min-width:180px; padding:0.85rem 1.25rem; background:#FF5A1F; color:#FFFFFF; font-weight:700; border-radius:10px; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; font-size:0.88rem;">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
         Sign In as Administrator
       </a>
-      <a href="index.html" style="padding:0.85rem 1.25rem; background:rgba(255, 255, 255, 0.06); border:1px solid rgba(255, 255, 255, 0.12); color:#FFFFFF; font-weight:600; border-radius:10px; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; font-size:0.88rem;">
+      <a href="index.html" style="padding:0.85rem 1.25rem; background:#EAE8E3; border:1px solid rgba(17, 18, 20, 0.1); color:#111214; font-weight:600; border-radius:10px; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; font-size:0.88rem;">
         Return to Homepage
       </a>
     </div>

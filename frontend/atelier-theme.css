@@ -82,10 +82,7 @@
 
 html, body {
   background-color: #F5F4F0 !important;
-  background-image:
-    linear-gradient(to right, rgba(17, 18, 20, 0.025) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(17, 18, 20, 0.025) 1px, transparent 1px) !important;
-  background-size: 48px 48px !important;
+  background-image: none !important;
   color: #111214 !important;
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
 }
@@ -273,38 +270,116 @@ footer {
   color: #111214 !important;
 }
 
-/* Dashboard dark anodized telemetry enclosures (high-contrast industrial instrumentation) */
+/* Login right showcase card: unified warm-stone industrial hardware studio */
+.auth-hero-column {
+  background-color: #EAE8E3 !important;
+  background-image: url('/hero-hardware.jpg') !important;
+  background-size: cover !important;
+  background-position: center 45% !important;
+  box-shadow: inset 0 0 0 1px rgba(17, 18, 20, 0.08) !important;
+}
+
+.hero-vignette {
+  background: linear-gradient(180deg, rgba(234, 232, 227, 0.45) 0%, rgba(234, 232, 227, 0.08) 45%, rgba(234, 232, 227, 0.55) 100%) !important;
+}
+
+/* Dashboard unified pure Swiss Light Control Plane (Zero jarring black blocks) */
 .mission-control-ribbon {
-  background: #141518 !important;
-  color: #E8EBF0 !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
-  padding: 6px 18px !important;
+  background: #EAE8E3 !important;
+  color: #4D515A !important;
+  border-bottom: 1px solid rgba(17, 18, 20, 0.08) !important;
+  padding: 6px 20px !important;
 }
 
 .mission-control-ribbon span {
-  color: #D2D6E0 !important;
+  color: #4D515A !important;
+}
+
+.zulu-badge, .security-chip {
+  background: #FFFFFF !important;
+  border: 1px solid rgba(17, 18, 20, 0.1) !important;
+  color: #111214 !important;
+}
+
+.zulu-clock {
+  color: #111214 !important;
 }
 
 .btn-emergency-rollback {
-  background: rgba(255, 90, 31, 0.16) !important;
-  color: #FF7A47 !important;
-  border: 1px solid rgba(255, 90, 31, 0.45) !important;
+  background: #FEF1D8 !important;
+  color: #8C4706 !important;
+  border: 1px solid rgba(140, 71, 6, 0.25) !important;
+}
+
+.btn-emergency-rollback:hover {
+  background: #FF5A1F !important;
+  color: #FFFFFF !important;
+  box-shadow: none !important;
 }
 
 .radar-panel-tactical, .airgap-canary-panel {
-  background: #141518 !important;
-  color: #FFFFFF !important;
-  border: 1px solid rgba(17, 18, 20, 0.2) !important;
+  background: #FFFFFF !important;
+  color: #111214 !important;
+  border: 1px solid rgba(17, 18, 20, 0.09) !important;
   border-radius: 16px !important;
   padding: 18px !important;
+  box-shadow: 0 10px 30px -24px rgba(17, 18, 20, 0.14) !important;
 }
 
-.radar-panel-tactical span, .airgap-canary-panel span {
-  color: #D2D6E0 !important;
+.radar-panel-tactical::before,
+.radar-panel-tactical::after {
+  display: none !important;
 }
 
-.hud-val-cyan, .hud-val-mint, .hud-val-gold {
-  color: #4ADE80 !important;
+.radar-stage-flex {
+  display: flex !important;
+  align-items: center !important;
+  gap: 20px !important;
+  flex-wrap: wrap !important;
+}
+
+.radar-screen-wrap {
+  width: 210px !important;
+  height: 210px !important;
+  min-width: 210px !important;
+  max-width: 210px !important;
+  flex: 0 0 210px !important;
+  background: #F4F3EE !important;
+  border: 1px solid rgba(17, 18, 20, 0.12) !important;
+  border-radius: 50% !important;
+  box-shadow: none !important;
+}
+
+.radar-live-hud-data {
+  flex: 1 1 240px !important;
+}
+
+.canary-bar-track {
+  height: 8px !important;
+  border-radius: 999px !important;
+  background: #E0DDD4 !important;
+}
+
+.hud-data-row, .diode-packet-item, .canary-splitter-box {
+  background: #F4F3EE !important;
+  border: 1px solid rgba(17, 18, 20, 0.07) !important;
+  border-radius: 8px !important;
+}
+
+.canary-base-fill {
+  background: #111214 !important;
+}
+
+.canary-canary-fill {
+  background: #FF5A1F !important;
+}
+
+.hud-val-cyan, .hud-val-mint {
+  color: #135D33 !important;
+}
+
+.hud-val-gold {
+  color: #223B7C !important;
 }
 
 .kpi-card {
@@ -312,7 +387,7 @@ footer {
 }
 
 .silicon-chip, .twin-badge, [class*="twin"] {
-  background: #FAF9F6 !important;
+  background: #F4F3EE !important;
   color: #111214 !important;
   border-color: rgba(17, 18, 20, 0.1) !important;
 }

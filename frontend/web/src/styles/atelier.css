@@ -1,18 +1,16 @@
 @import "tailwindcss";
 
 :root {
-  --surface-paper: #F5F4F0;
-  --surface-bone: #FAF9F6;
-  --surface-card: #FFFFFF;
-  --surface-well: #EAE8E1;
-  --surface-glass: rgba(250, 249, 246, 0.82);
+  --stone-canvas: #EAE8E3;
+  --paper-white: #FFFFFF;
+  --bone-surface: #F4F3EE;
+  --ash-well: #DFDDD6;
 
   --ink-primary: #111214;
   --ink-secondary: #4D515A;
-  --ink-muted: #828690;
+  --ink-muted: #7C808B;
 
   --signal-orange: #FF5A1F;
-  --signal-orange-soft: rgba(255, 90, 31, 0.1);
   --kpi-sage-bg: #DFF3E4;
   --kpi-sage-ink: #135D33;
   --kpi-slate-bg: #E3EAFC;
@@ -20,14 +18,14 @@
   --kpi-amber-bg: #FEF1D8;
   --kpi-amber-ink: #8C4706;
 
-  --border-hairline: rgba(17, 18, 20, 0.09);
-  --border-strong: rgba(17, 18, 20, 0.16);
+  --hairline: rgba(17, 18, 20, 0.09);
+  --hairline-strong: rgba(17, 18, 20, 0.16);
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: var(--surface-paper);
+    background-color: var(--stone-canvas);
     color: var(--ink-primary);
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -36,7 +34,7 @@
 
   body {
     margin: 0;
-    background-color: var(--surface-paper);
+    background-color: var(--stone-canvas);
     color: var(--ink-primary);
     overflow-x: hidden;
   }
@@ -59,28 +57,20 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Crisp studio frame & architectural hairlines */
-.atelier-grid-bg {
-  background-image:
-    linear-gradient(to right, rgba(17, 18, 20, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(17, 18, 20, 0.035) 1px, transparent 1px);
-  background-size: 48px 48px;
+/* Edge-to-edge full-bleed surface rhythm (Zero boxes-inside-boxes) */
+.band-stone {
+  background-color: var(--stone-canvas);
 }
 
-.atelier-frame {
-  background-color: var(--surface-card);
-  border: 1px solid var(--border-hairline);
-  border-radius: 24px;
-  box-shadow: 0 24px 60px -28px rgba(17, 18, 20, 0.09);
+.band-white {
+  background-color: var(--paper-white);
 }
 
-.atelier-subcard {
-  background-color: var(--surface-bone);
-  border: 1px solid var(--border-hairline);
-  border-radius: 16px;
+.band-bone {
+  background-color: var(--bone-surface);
 }
 
-/* Primary action styling inspired by Pixelcore & Agent OS */
+/* Primary action styling matched cleanly across Playwright & Pixelcore specs */
 .cta-primary {
   display: inline-flex;
   align-items: center;
@@ -91,8 +81,8 @@
   font-weight: 600;
   font-size: 0.875rem;
   letter-spacing: 0.01em;
-  border-radius: 9999px;
-  padding: 0.72rem 1.35rem;
+  border-radius: 10px;
+  padding: 0.78rem 1.35rem;
   border: none;
   cursor: pointer;
   text-decoration: none;
@@ -102,7 +92,7 @@
 .cta-primary:hover {
   background-color: #EB4C12;
   transform: translateY(-1px);
-  box-shadow: 0 10px 24px -8px rgba(255, 90, 31, 0.45);
+  box-shadow: 0 12px 26px -10px rgba(255, 90, 31, 0.5);
 }
 
 .cta-ink {
@@ -114,8 +104,8 @@
   font-family: 'Space Grotesk', sans-serif;
   font-weight: 600;
   font-size: 0.84rem;
-  border-radius: 9999px;
-  padding: 0.65rem 1.25rem;
+  border-radius: 10px;
+  padding: 0.7rem 1.25rem;
   border: 1px solid var(--ink-primary);
   cursor: pointer;
   text-decoration: none;
@@ -131,58 +121,62 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background-color: var(--surface-well);
+  background-color: #D8D5CD;
   color: var(--ink-primary);
   font-family: 'Space Grotesk', sans-serif;
   font-weight: 600;
   font-size: 0.84rem;
-  border-radius: 9999px;
-  padding: 0.65rem 1.2rem;
-  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  padding: 0.78rem 1.25rem;
+  border: none;
   cursor: pointer;
   text-decoration: none;
-  transition: background-color 0.18s ease, border-color 0.18s ease;
+  transition: background-color 0.18s ease;
 }
 
 .cta-ash:hover {
-  background-color: #E0DDD4;
-  border-color: var(--border-strong);
+  background-color: #CCC8BE;
 }
 
-/* Sticky nav scroll enhancement */
+/* Minimal full-bleed header transition */
 #nav {
-  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, padding 0.25s ease;
+  transition: background-color 0.25s ease, border-color 0.25s ease, backdrop-filter 0.25s ease;
 }
 
-#nav.scrolled .nav-shell {
-  background-color: rgba(250, 249, 246, 0.9);
+#nav.scrolled {
+  background-color: rgba(234, 232, 227, 0.86);
   backdrop-filter: blur(18px);
-  border-color: rgba(17, 18, 20, 0.12);
-  box-shadow: 0 12px 32px -12px rgba(17, 18, 20, 0.12);
+  border-bottom: 1px solid var(--hairline);
 }
 
-/* Subtle halftone / pixel bitmap watermark (Pixelcore-inspired, low-opacity editorial) */
+/* Seamless feather blend for hero studio hardware render */
+.hardware-blend-mask {
+  filter: brightness(1.065) contrast(1.01) saturate(0.94);
+  -webkit-mask-image: radial-gradient(ellipse 62% 62% at 50% 50%, #000000 36%, rgba(0, 0, 0, 0.65) 58%, transparent 86%);
+  mask-image: radial-gradient(ellipse 62% 62% at 50% 50%, #000000 36%, rgba(0, 0, 0, 0.65) 58%, transparent 86%);
+}
+
+/* Subtle halftone / architectural bitmap watermark */
 .bitmap-watermark {
   font-family: 'JetBrains Mono', monospace;
   font-weight: 700;
-  letter-spacing: -0.06em;
-  color: rgba(17, 18, 20, 0.045);
+  letter-spacing: -0.07em;
+  color: rgba(17, 18, 20, 0.032);
   user-select: none;
   pointer-events: none;
 }
 
-/* Scrollbar refinement */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--surface-paper);
+  background: var(--stone-canvas);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(17, 18, 20, 0.22);
+  background: rgba(17, 18, 20, 0.2);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(17, 18, 20, 0.4);
+  background: rgba(17, 18, 20, 0.38);
 }

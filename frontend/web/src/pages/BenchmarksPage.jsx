@@ -18,35 +18,30 @@ export function BenchmarksPage() {
 
   const naiveGb = ((fleetNodes * deploysPerMonth * modelMb) / 1024).toFixed(0);
   const deltaGb = ((fleetNodes * deploysPerMonth * (modelMb * 0.029)) / 1024).toFixed(1);
-  const cellularCostNaive = Math.round(Number(naiveGb) * 8); // ~$8/GB industrial cellular/sat estimate
-  const cellularCostDelta = Math.round(Number(deltaGb) * 8);
-  const savedMonthly = Math.max(0, cellularCostNaive - cellularCostDelta);
+  const savedMonthly = Math.max(0, Math.round(Number(naiveGb) * 8) - Math.round(Number(deltaGb) * 8));
 
   return (
-    <main className="pt-28 pb-20 px-4 md:px-8 atelier-grid-bg">
-      <div className="max-w-[1260px] mx-auto space-y-8">
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="atelier-frame p-6 sm:p-8 md:p-12"
-        >
-          <div className="flex items-center gap-3 mb-3">
-            <span className="font-mono-tech text-xs font-semibold text-[#FF5A1F]">[ BENCHMARKS ]</span>
-            <span className="font-mono-tech text-[11px] uppercase tracking-widest text-[#828690]">
-              Verified Runtime Latency &amp; Cellular Delta ROI
-            </span>
+    <main>
+      <section className="band-stone pt-28 pb-16">
+        <div className="max-w-[1340px] mx-auto px-5 md:px-10">
+          <div className="flex items-center gap-3 font-mono-tech text-[11px] tracking-[0.08em] text-[#7C808B] mb-3">
+            <span className="text-[#FF5A1F] font-semibold">[ BENCHMARKS ]</span>
+            <span>VERIFIED RUNTIME LATENCY &amp; CELLULAR DELTA ROI</span>
           </div>
-          <h1 className="font-display font-bold text-[clamp(2rem,4vw,3.1rem)] leading-[1.06] text-[#111214]">
+          <h1 className="font-display font-bold text-[clamp(2.2rem,4.2vw,3.4rem)] leading-[1.05] text-[#111214]">
             Measured across{' '}
-            <span className="font-serif-accent text-[clamp(2.2rem,4.3vw,3.4rem)]">six physical silicons</span>.
+            <span className="font-serif-accent text-[clamp(2.4rem,4.5vw,3.65rem)]">
+              six physical silicons
+            </span>
+            .
           </h1>
-          <p className="mt-3 text-[15px] text-[#4D515A] max-w-[660px]">
-            Benchmarks compare full model pulls vs Ed25519-signed <code className="font-mono-tech text-xs">bsdiff4</code>{' '}
-            deltas on metered LTE/satellite nodes and local conveyor cameras.
+          <p className="mt-4 text-[15.5px] text-[#4D515A] max-w-[660px]">
+            Benchmarks compare full model pulls against Ed25519-signed{' '}
+            <code className="font-mono-tech text-xs">bsdiff4</code> deltas across cellular/satellite
+            drones and conveyor cameras.
           </p>
 
-          {/* ROI Calculator */}
-          <div className="mt-8 atelier-subcard p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div className="mt-10 rounded-3xl bg-white p-7 md:p-9 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 space-y-4">
               <div className="flex items-center gap-2 font-mono-tech text-xs font-semibold text-[#111214]">
                 <Gauge size={14} className="text-[#FF5A1F]" /> CELLULAR / SATELLITE OTA ROI ESTIMATOR
@@ -98,12 +93,12 @@ export function BenchmarksPage() {
             </div>
 
             <div className="lg:col-span-5 grid grid-cols-2 gap-3">
-              <div className="rounded-2xl bg-[#E3EAFC] text-[#223B7C] p-4">
+              <div className="rounded-2xl bg-[#E3EAFC] text-[#223B7C] p-5">
                 <div className="font-mono-tech text-[10px] uppercase">Delta Egress / Mo</div>
                 <div className="font-display font-bold text-2xl mt-1">{deltaGb} GB</div>
                 <div className="font-mono-tech text-[11px] opacity-80 mt-0.5">vs {naiveGb} GB naive</div>
               </div>
-              <div className="rounded-2xl bg-[#DFF3E4] text-[#135D33] p-4">
+              <div className="rounded-2xl bg-[#DFF3E4] text-[#135D33] p-5">
                 <div className="font-mono-tech text-[10px] uppercase">Est. Cellular Saved</div>
                 <div className="font-display font-bold text-2xl mt-1">
                   ${savedMonthly.toLocaleString()}
@@ -112,42 +107,45 @@ export function BenchmarksPage() {
               </div>
             </div>
           </div>
+        </div>
+      </section>
 
-          {/* Silicon Benchmark Table */}
-          <div className="mt-8 overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[700px]">
-              <thead>
-                <tr className="border-b border-[rgba(17,18,20,0.12)] font-mono-tech text-[11px] uppercase tracking-wider text-[#828690]">
-                  <th className="py-3 pr-4">Target Hardware</th>
-                  <th className="py-3 px-4">Execution Engine</th>
-                  <th className="py-3 px-4">Latency</th>
-                  <th className="py-3 px-4">Throughput</th>
-                  <th className="py-3 px-4">TDP</th>
-                  <th className="py-3 px-4">Delta Savings</th>
+      <section className="band-white py-16">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="max-w-[1340px] mx-auto px-5 md:px-10 overflow-x-auto"
+        >
+          <table className="w-full text-left border-collapse min-w-[700px]">
+            <thead>
+              <tr className="border-b border-black/12 font-mono-tech text-[11px] uppercase tracking-wider text-[#7C808B]">
+                <th className="py-3.5 pr-4">Target Hardware</th>
+                <th className="py-3.5 px-4">Execution Engine</th>
+                <th className="py-3.5 px-4">Latency</th>
+                <th className="py-3.5 px-4">Throughput</th>
+                <th className="py-3.5 px-4">TDP</th>
+                <th className="py-3.5 px-4">Delta Savings</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-black/8 text-sm">
+              {BENCHMARK_ROWS.map((row) => (
+                <tr key={row.hw}>
+                  <td className="py-4 pr-4 font-semibold text-[#111214] flex items-center gap-2">
+                    <Cpu size={14} className="text-[#FF5A1F]" /> {row.hw}
+                  </td>
+                  <td className="py-4 px-4 font-mono-tech text-xs text-[#4D515A]">{row.runtime}</td>
+                  <td className="py-4 px-4 font-mono-tech text-xs font-bold text-[#111214]">{row.latency}</td>
+                  <td className="py-4 px-4 font-mono-tech text-xs text-[#135D33]">{row.fps}</td>
+                  <td className="py-4 px-4 font-mono-tech text-xs text-[#52565F]">{row.power}</td>
+                  <td className="py-4 px-4 font-mono-tech text-xs font-semibold text-[#223B7C]">
+                    {row.deltaSave}
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-[rgba(17,18,20,0.07)] text-sm">
-                {BENCHMARK_ROWS.map((row) => (
-                  <tr key={row.hw} className="hover:bg-[#FAF9F6] transition-colors">
-                    <td className="py-4 pr-4 font-semibold text-[#111214] flex items-center gap-2">
-                      <Cpu size={14} className="text-[#FF5A1F]" /> {row.hw}
-                    </td>
-                    <td className="py-4 px-4 font-mono-tech text-xs text-[#4D515A]">{row.runtime}</td>
-                    <td className="py-4 px-4 font-mono-tech text-xs font-bold text-[#111214]">
-                      {row.latency}
-                    </td>
-                    <td className="py-4 px-4 font-mono-tech text-xs text-[#135D33]">{row.fps}</td>
-                    <td className="py-4 px-4 font-mono-tech text-xs text-[#52565F]">{row.power}</td>
-                    <td className="py-4 px-4 font-mono-tech text-xs font-semibold text-[#223B7C]">
-                      {row.deltaSave}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         </motion.div>
-      </div>
+      </section>
     </main>
   );
 }

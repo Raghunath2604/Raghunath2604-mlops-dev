@@ -603,45 +603,4 @@ a, button, input, select, textarea, [role="button"],
 
 
 
-/* ═══════════════════════════════════════════════════════════════════
-   Enterprise Brand Theme & Utility Bindings
-   ═══════════════════════════════════════════════════════════════════ */
-
-body {
-  background-color: #0B0B0C !important;
-  color: #FFFFFF !important;
-}
-
-/* Primary buttons and actions always use Lime background with Black text */
-.cta-primary, .nav-cta, .btn-primary, .btn-submit-yellow, .plan-btn-solid, .wl-submit, .btn-submit {
-  background: #C6F432 !important;
-  color: #0B0B0C !important;
-  font-weight: 700 !important;
-  border-color: #C6F432 !important;
-}
-.cta-primary:hover, .nav-cta:hover, .btn-primary:hover, .btn-submit-yellow:hover, .plan-btn-solid:hover, .wl-submit:hover, .btn-submit:hover {
-  background: #C6F432 !important;
-  color: #0B0B0C !important;
-  box-shadow: 0 0 20px rgba(198, 244, 50, 0.5) !important;
-}
-
-/* Secondary outline buttons */
-.cta-secondary, .btn-secondary {
-  background: transparent !important;
-  color: #FFFFFF !important;
-  border: 1px solid #FFFFFF !important;
-}
-.cta-secondary:hover, .btn-secondary:hover {
-  border-color: #C6F432 !important;
-  color: #C6F432 !important;
-}
-
-/* Badges & Accents */
-.hero-h .line2, .brand-accent, .nav-logo em, .term-prompt, .term-ok, .magic-badge, .pulse-dot {
-  color: #C6F432 !important;
-}
-
-/* Active navigation */
-.nav-links a:hover, .sb-link.active, .step-tab.active, .tab-btn.active {
-  color: #C6F432 !important;
-}
+/* End of Swiss Hardware Atelier design tokens */

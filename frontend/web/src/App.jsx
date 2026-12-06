@@ -31,7 +31,7 @@ export function App({ initialPage = 'landing' }) {
   const healthStatus = preview?.health?.status || 'ok';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F5F4F0] text-[#111214]">
+    <div className="min-h-screen flex flex-col bg-[#EAE8E3] text-[#111214]">
       <Navbar activePage={initialPage} healthStatus={healthStatus} />
 
       <div className="flex-1">

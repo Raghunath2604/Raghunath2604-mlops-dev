@@ -49,65 +49,59 @@ const COMPARISON_ROWS = [
 
 export function VerticalsAndBattlecard() {
   return (
-    <section className="py-10 px-4 md:px-8 space-y-10">
-      <div className="max-w-[1260px] mx-auto space-y-10">
-        {/* Beachhead Verticals (#verticals) */}
+    <section className="band-bone py-20 md:py-28">
+      <div className="max-w-[1340px] mx-auto px-5 md:px-10 space-y-24">
+        {/* Focused Beachhead Verticals (#verticals) */}
         <motion.div
           id="verticals"
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.55 }}
-          className="atelier-frame p-6 sm:p-8 md:p-12"
+          transition={{ duration: 0.5 }}
+          className="space-y-10"
         >
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-8 border-b border-[rgba(17,18,20,0.08)]">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div>
-              <div className="flex items-center gap-3 mb-3">
-                <span className="font-mono-tech text-xs font-semibold text-[#FF5A1F]">
-                  [ 05 / 06 ]
-                </span>
-                <span className="font-mono-tech text-[11px] uppercase tracking-widest text-[#828690]">
-                  Focused Engineering Beachheads
-                </span>
+              <div className="flex items-center gap-3 font-mono-tech text-[11px] tracking-[0.08em] text-[#7C808B] mb-3">
+                <span className="text-[#FF5A1F] font-semibold">[ 5 / 6 ]</span>
+                <span>FOCUSED ENGINEERING BEACHHEADS</span>
               </div>
-              <h2 className="font-display font-bold text-[clamp(1.85rem,3.3vw,2.65rem)] leading-[1.08] text-[#111214]">
+              <h2 className="font-display font-bold text-[clamp(2rem,3.5vw,2.9rem)] leading-[1.06] text-[#111214]">
                 Built for lines &amp; missions where{' '}
-                <span className="font-serif-accent text-[clamp(2rem,3.5vw,2.9rem)]">
-                  offline failure
+                <span className="font-serif-accent text-[clamp(2.2rem,3.8vw,3.15rem)]">
+                  offline downtime
                 </span>{' '}
-                costs real money.
+                isn&apos;t an option.
               </h2>
             </div>
             <p className="text-sm text-[#4D515A] max-w-[360px]">
-              Focused deeply on two high-urgency deployments where local auto-rollback and cellular
-              delta savings pay back in week one.
+              Deep execution in two urgent edge verticals before broad horizontal sprawl.
             </p>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="atelier-subcard p-7 flex flex-col justify-between space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="rounded-3xl bg-white p-8 md:p-10 flex flex-col justify-between space-y-6">
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="w-10 h-10 rounded-xl bg-[#111214] text-white grid place-items-center">
                     <Factory size={18} />
                   </span>
-                  <span className="font-mono-tech text-[11px] px-2.5 py-1 rounded-full bg-white border border-[rgba(17,18,20,0.09)] text-[#4D515A]">
+                  <span className="font-mono-tech text-[11px] text-[#7C808B]">
                     BEACHHEAD A &middot; FACTORY LINES
                   </span>
                 </div>
-                <h3 className="font-display font-bold text-xl text-[#111214]">
+                <h3 className="font-display font-bold text-2xl text-[#111214]">
                   Industrial Vision &amp; Factory Automation
                 </h3>
                 <p className="text-sm text-[#4D515A] leading-relaxed">
-                  Embedded across Bengaluru and global manufacturing integrators running PCB,
-                  weld, and surface-defect cameras over isolated PoE LANs. Detects lighting drift
-                  and thermal throttling on Jetson Orin or RK3588, rolling back faulty updates in
-                  294ms without halting the conveyor PLC.
+                  Built for factory system integrators running defect-detection cameras on isolated
+                  PoE LANs across Jetson Orin &amp; RK3588. Detects lighting drift and thermal spikes,
+                  rolling back in 294ms without halting the conveyor PLC.
                 </p>
               </div>
-              <div className="flex items-center justify-between pt-4 border-t border-[rgba(17,18,20,0.08)]">
+              <div className="flex items-center justify-between pt-4 border-t border-black/8">
                 <span className="font-mono-tech text-xs text-[#111214]">
-                  SQLite WAL Air-Gap Ready
+                  Air-Gapped SQLite WAL
                 </span>
                 <a
                   href="/use-cases/manufacturing.html"
@@ -118,27 +112,26 @@ export function VerticalsAndBattlecard() {
               </div>
             </div>
 
-            <div className="atelier-subcard p-7 flex flex-col justify-between space-y-6">
+            <div className="rounded-3xl bg-white p-8 md:p-10 flex flex-col justify-between space-y-6">
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="w-10 h-10 rounded-xl bg-[#FF5A1F] text-white grid place-items-center">
                     <Navigation size={18} />
                   </span>
-                  <span className="font-mono-tech text-[11px] px-2.5 py-1 rounded-full bg-white border border-[rgba(17,18,20,0.09)] text-[#4D515A]">
+                  <span className="font-mono-tech text-[11px] text-[#7C808B]">
                     BEACHHEAD B &middot; UAV &amp; ROBOTICS
                   </span>
                 </div>
-                <h3 className="font-display font-bold text-xl text-[#111214]">
+                <h3 className="font-display font-bold text-2xl text-[#111214]">
                   Autonomous Drones &amp; Agri/Field Robotics
                 </h3>
                 <p className="text-sm text-[#4D515A] leading-relaxed">
-                  Designed for spotty 4G/5G/satellite <code className="font-mono-tech text-xs">wwan0</code>{' '}
+                  Engineered for intermittent 4G/5G/satellite <code className="font-mono-tech text-xs">wwan0</code>{' '}
                   links. Ships 14.2 MB <code className="font-mono-tech text-xs">bsdiff4</code> LoRA
-                  patches instead of 2.5 GB base weights, pauses heavy raw uploads until docked on
-                  Wi-Fi, and prevents mid-flight memory panics.
+                  patches instead of 2.5 GB base weights and holds raw frames until docked on Wi-Fi.
                 </p>
               </div>
-              <div className="flex items-center justify-between pt-4 border-t border-[rgba(17,18,20,0.08)]">
+              <div className="flex items-center justify-between pt-4 border-t border-black/8">
                 <span className="font-mono-tech text-xs text-[#111214]">
                   97.1% Smaller Delta OTA
                 </span>
@@ -153,48 +146,45 @@ export function VerticalsAndBattlecard() {
           </div>
         </motion.div>
 
-        {/* Competitor Battlecard (#comparison) */}
+        {/* Open Architectural Matrix (#comparison) */}
         <motion.div
           id="comparison"
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.55 }}
-          className="atelier-frame p-6 sm:p-8 md:p-12 overflow-hidden"
+          transition={{ duration: 0.5 }}
         >
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[rgba(17,18,20,0.08)]">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-black/10">
             <div>
-              <div className="flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-widest text-[#828690] mb-2">
+              <div className="flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-widest text-[#7C808B] mb-2">
                 <Shield size={13} className="text-[#FF5A1F]" />
                 Architecture Matrix
               </div>
-              <h2 className="font-display font-bold text-[clamp(1.6rem,3vw,2.25rem)] text-[#111214]">
-                Why edge teams migrate from hyperscaler wrappers
+              <h2 className="font-display font-bold text-[clamp(1.7rem,3vw,2.35rem)] text-[#111214]">
+                Why edge teams switch from legacy wrappers
               </h2>
             </div>
             <span className="font-mono-tech text-xs text-[#52565F]">
-              Measured against public production behavior
+              Measured against public platform behavior
             </span>
           </div>
 
-          <div className="mt-6 overflow-x-auto">
+          <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[760px]">
               <thead>
-                <tr className="border-b border-[rgba(17,18,20,0.12)] font-mono-tech text-[11px] uppercase tracking-wider text-[#828690]">
-                  <th className="py-3.5 pr-4">Capability</th>
-                  <th className="py-3.5 px-4 bg-[#FAF9F6] text-[#111214] rounded-t-xl border-x border-t border-[rgba(17,18,20,0.08)]">
-                    mlopsde.me
-                  </th>
-                  <th className="py-3.5 px-4">AWS SAGEMAKER EDGE</th>
-                  <th className="py-3.5 px-4">EDGE IMPULSE</th>
-                  <th className="py-3.5 px-4">WEIGHTS &amp; BIASES</th>
+                <tr className="border-b border-black/12 font-mono-tech text-[11px] uppercase tracking-wider text-[#7C808B]">
+                  <th className="py-4 pr-4">Capability</th>
+                  <th className="py-4 px-5 bg-white text-[#111214] rounded-t-2xl">mlopsde.me</th>
+                  <th className="py-4 px-4">AWS SAGEMAKER EDGE</th>
+                  <th className="py-4 px-4">EDGE IMPULSE</th>
+                  <th className="py-4 px-4">WEIGHTS &amp; BIASES</th>
                 </tr>
               </thead>
-              <tbody className="text-[13px] divide-y divide-[rgba(17,18,20,0.07)]">
+              <tbody className="text-[13px] divide-y divide-black/8">
                 {COMPARISON_ROWS.map((row) => (
-                  <tr key={row.capability} className="hover:bg-[#FAF9F6]/60 transition-colors">
+                  <tr key={row.capability}>
                     <td className="py-4 pr-4 font-semibold text-[#111214]">{row.capability}</td>
-                    <td className="py-4 px-4 bg-[#FAF9F6] border-x border-[rgba(17,18,20,0.08)] font-medium text-[#111214]">
+                    <td className="py-4 px-5 bg-white font-medium text-[#111214]">
                       <span className="inline-flex items-start gap-2">
                         <Check size={15} className="text-[#135D33] shrink-0 mt-0.5" />
                         <span>{row.mlops}</span>

@@ -13,116 +13,104 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok' }) {
   }, []);
 
   const navItems = [
-    { label: 'Product', href: '/#watchdog', key: 'landing' },
-    { label: 'Compiler', href: '/compiler.html', key: 'compiler' },
-    { label: 'Benchmarks', href: '/benchmarks.html', key: 'benchmarks' },
-    { label: 'Incidents', href: '/incidents.html', key: 'incidents' },
-    { label: 'Pricing', href: '/pricing.html', key: 'pricing' },
-    { label: 'Docs', href: '/docs.html', key: 'docs' },
+    { label: 'PRODUCT', href: '/#watchdog', key: 'landing' },
+    { label: 'COMPILER', href: '/compiler.html', key: 'compiler' },
+    { label: 'BENCHMARKS', href: '/benchmarks.html', key: 'benchmarks' },
+    { label: 'INCIDENTS', href: '/incidents.html', key: 'incidents' },
+    { label: 'PRICING', href: '/pricing.html', key: 'pricing' },
+    { label: 'DOCS', href: '/docs.html', key: 'docs' },
   ];
 
   return (
-    <header
-      id="nav"
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        scrolled ? 'scrolled py-2.5 px-4 md:px-8' : 'py-4 px-4 md:px-8'
-      }`}
-    >
-      <div className="nav-shell max-w-[1260px] mx-auto rounded-full border border-[rgba(17,18,20,0.09)] bg-[rgba(250,249,246,0.78)] backdrop-blur-md px-3.5 py-2 flex items-center justify-between gap-4">
-        <div className="hidden lg:flex items-center gap-1">
+    <header id="nav" className={`fixed top-0 left-0 right-0 z-50 ${scrolled ? 'scrolled' : ''}`}>
+      <div className="max-w-[1340px] mx-auto px-5 md:px-10 h-16 flex items-center justify-between gap-6">
+        {/* Left Uppercase Tracked Links (Sworo-inspired clarity) */}
+        <nav className="hidden lg:flex items-center gap-6">
           {navItems.slice(0, 4).map((item) => {
             const active = activePage === item.key;
             return (
               <a
                 key={item.label}
                 href={item.href}
-                className={`px-3 py-1.5 rounded-full text-[13px] font-medium transition-colors ${
-                  active
-                    ? 'bg-[#111214] text-white'
-                    : 'text-[#4D515A] hover:text-[#111214] hover:bg-[#EAE8E1]/70'
+                className={`font-mono-tech text-[11px] tracking-[0.09em] transition-colors ${
+                  active ? 'text-[#111214] font-bold' : 'text-[#52565F] hover:text-[#111214]'
                 }`}
               >
                 {item.label}
               </a>
             );
           })}
-        </div>
+        </nav>
 
-        <a
-          href="/"
-          className="flex items-center gap-2.5 px-2.5 py-1 rounded-full hover:bg-[#EAE8E1]/50 transition-colors"
-          aria-label="mlopsde.me Home"
-        >
-          <span className="w-7 h-7 rounded-lg bg-[#111214] grid grid-cols-2 gap-[3px] p-[6px] shrink-0">
+        {/* Center Minimal Wordmark */}
+        <a href="/" className="flex items-center gap-2.5 shrink-0" aria-label="mlopsde.me Home">
+          <span className="w-6 h-6 rounded-[6px] bg-[#111214] grid grid-cols-2 gap-[2px] p-[5px]">
             <span className="rounded-[1px] bg-white" />
             <span className="rounded-[1px] bg-[#FF5A1F]" />
             <span className="rounded-[1px] bg-white/40" />
             <span className="rounded-[1px] bg-white" />
           </span>
-          <span className="font-display font-bold text-[15px] tracking-tight text-[#111214]">
+          <span className="font-display font-bold text-[17px] tracking-tight text-[#111214]">
             mlopsde.me
           </span>
           <span
-            className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#DFF3E4] text-[#135D33] font-mono-tech text-[10px] font-semibold"
-            title="Live backend control-plane health"
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-[#15803D] animate-pulse" />
-            {healthStatus === 'ok' ? 'LIVE v1.0' : 'SYNC'}
-          </span>
+            className="hidden sm:inline-block w-1.5 h-1.5 rounded-full bg-[#15803D]"
+            title={healthStatus === 'ok' ? 'Control plane online' : 'Syncing'}
+          />
         </a>
 
-        <div className="hidden lg:flex items-center gap-2">
+        {/* Right Actions */}
+        <div className="hidden lg:flex items-center gap-6">
           {navItems.slice(4).map((item) => {
             const active = activePage === item.key;
             return (
               <a
                 key={item.label}
                 href={item.href}
-                className={`px-3 py-1.5 rounded-full text-[13px] font-medium transition-colors ${
-                  active
-                    ? 'bg-[#111214] text-white'
-                    : 'text-[#4D515A] hover:text-[#111214] hover:bg-[#EAE8E1]/70'
+                className={`font-mono-tech text-[11px] tracking-[0.09em] transition-colors ${
+                  active ? 'text-[#111214] font-bold' : 'text-[#52565F] hover:text-[#111214]'
                 }`}
               >
                 {item.label}
               </a>
             );
           })}
-          <a
-            href="/login.html"
-            className="px-3.5 py-1.5 rounded-full text-[13px] font-semibold text-[#111214] border border-[rgba(17,18,20,0.14)] hover:bg-[#EAE8E1] transition-colors"
-          >
-            Sign in
-          </a>
-          <a href="/dashboard.html" className="cta-ink !py-1.5 !px-4 !text-[13px]">
-            Console <span className="font-mono-tech text-[11px] opacity-80">&gt;&gt;</span>
-          </a>
+          <div className="flex items-center gap-2.5 pl-2">
+            <a
+              href="/login.html"
+              className="font-display text-[13px] font-medium text-[#111214] hover:text-[#FF5A1F] transition-colors px-2 py-1.5"
+            >
+              Sign in
+            </a>
+            <a href="/dashboard.html" className="cta-ink !py-2 !px-4 !text-[12px]">
+              Console <span className="font-mono-tech text-[11px] opacity-75">&gt;&gt;</span>
+            </a>
+          </div>
         </div>
 
         <button
           type="button"
           onClick={() => setMobileOpen((v) => !v)}
-          className="lg:hidden p-2 rounded-full border border-[rgba(17,18,20,0.12)] text-[#111214]"
+          className="lg:hidden p-2 rounded-lg text-[#111214] hover:bg-black/5"
           aria-label="Toggle navigation menu"
         >
-          {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+          {mobileOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
       </div>
 
       {mobileOpen && (
-        <div className="lg:hidden mt-2 max-w-[1260px] mx-auto rounded-2xl border border-[rgba(17,18,20,0.12)] bg-[#FAF9F6] p-4 shadow-xl flex flex-col gap-2">
+        <div className="lg:hidden bg-[#EAE8E3] border-b border-[rgba(17,18,20,0.1)] px-5 py-4 space-y-2 shadow-lg">
           {navItems.map((item) => (
             <a
               key={item.label}
               href={item.href}
               onClick={() => setMobileOpen(false)}
-              className="px-3 py-2 rounded-lg text-sm font-medium text-[#111214] hover:bg-[#EAE8E1]"
+              className="block py-2 font-mono-tech text-xs tracking-wider text-[#111214]"
             >
               {item.label}
             </a>
           ))}
-          <div className="h-px bg-[rgba(17,18,20,0.08)] my-1" />
-          <div className="flex gap-2">
+          <div className="pt-2 flex gap-2">
             <a href="/login.html" className="cta-ash flex-1 justify-center">
               Sign in
             </a>

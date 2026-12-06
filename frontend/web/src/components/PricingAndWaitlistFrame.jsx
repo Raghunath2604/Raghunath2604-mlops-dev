@@ -113,45 +113,38 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
   };
 
   return (
-    <section id="pricing" className={`${standalone ? 'pt-28' : 'py-10'} pb-20 px-4 md:px-8 space-y-10`}>
-      <div className="max-w-[1260px] mx-auto space-y-10">
-        {/* Pricing Frame */}
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.12 }}
-          transition={{ duration: 0.55 }}
-          className="atelier-frame p-6 sm:p-8 md:p-12"
-        >
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-8 border-b border-[rgba(17,18,20,0.08)]">
+    <>
+      <section id="pricing" className={`band-white ${standalone ? 'pt-28 pb-20' : 'py-20 md:py-28'}`}>
+        <div className="max-w-[1340px] mx-auto px-5 md:px-10 space-y-10">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.12 }}
+            transition={{ duration: 0.5 }}
+            className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-black/8"
+          >
             <div>
-              <div className="flex items-center gap-3 mb-3">
-                <span className="font-mono-tech text-xs font-semibold text-[#FF5A1F]">
-                  [ 06 / 06 ]
-                </span>
-                <span className="font-mono-tech text-[11px] uppercase tracking-widest text-[#828690]">
-                  Transparent Pricing Ladder &middot; No $0 -&gt; $499 Cliff
-                </span>
+              <div className="flex items-center gap-3 font-mono-tech text-[11px] tracking-[0.08em] text-[#7C808B] mb-3">
+                <span className="text-[#FF5A1F] font-semibold">[ 6 / 6 ]</span>
+                <span>TRANSPARENT PRICING &middot; NO $0 -&gt; $499 CLIFF</span>
               </div>
-              <h2 className="font-display font-bold text-[clamp(1.85rem,3.4vw,2.75rem)] leading-[1.08] text-[#111214]">
+              <h2 className="font-display font-bold text-[clamp(2rem,3.5vw,2.9rem)] leading-[1.06] text-[#111214]">
                 Scale from 10 pilot boards to 500 nodes{' '}
-                <span className="font-serif-accent text-[clamp(2rem,3.6vw,3rem)]">smoothly</span>.
+                <span className="font-serif-accent text-[clamp(2.2rem,3.8vw,3.15rem)]">smoothly</span>.
               </h2>
             </div>
             <p className="text-sm text-[#4D515A] max-w-[340px]">
               14-day free trial on Pro &amp; Growth. Self-hostable control plane for air-gapped
               factories.
             </p>
-          </div>
+          </motion.div>
 
-          <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
             {PRICING_TIERS.map((tier) => (
               <div
                 key={tier.name}
-                className={`rounded-2xl p-6 flex flex-col justify-between transition-all border ${
-                  tier.highlight
-                    ? 'bg-[#111214] text-white border-[#111214] shadow-xl'
-                    : 'bg-[#FAF9F6] text-[#111214] border-[rgba(17,18,20,0.09)]'
+                className={`rounded-2xl p-6 flex flex-col justify-between transition-colors ${
+                  tier.highlight ? 'bg-[#111214] text-white' : 'bg-[#F4F3EE] text-[#111214]'
                 }`}
               >
                 <div>
@@ -170,18 +163,14 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
                     </span>
                     <span
                       className={`font-mono-tech text-xs ${
-                        tier.highlight ? 'text-white/60' : 'text-[#828690]'
+                        tier.highlight ? 'text-white/60' : 'text-[#7C808B]'
                       }`}
                     >
                       {tier.period}
                     </span>
                   </div>
 
-                  <div
-                    className={`mt-1.5 font-mono-tech text-xs font-semibold ${
-                      tier.highlight ? 'text-[#FF5A1F]' : 'text-[#FF5A1F]'
-                    }`}
-                  >
+                  <div className="mt-1.5 font-mono-tech text-xs font-semibold text-[#FF5A1F]">
                     {tier.devices}
                   </div>
 
@@ -206,10 +195,10 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
 
                 <a
                   href={tier.href}
-                  className={`mt-7 w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-full font-display font-semibold text-xs transition-colors ${
+                  className={`mt-7 w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-[10px] font-display font-semibold text-xs transition-colors ${
                     tier.highlight
                       ? 'bg-[#FF5A1F] hover:bg-[#EB4C12] text-white'
-                      : 'bg-white border border-[rgba(17,18,20,0.14)] text-[#111214] hover:bg-[#EAE8E1]'
+                      : 'bg-white text-[#111214] hover:bg-[#E7E5DE]'
                   }`}
                 >
                   {tier.cta} <ArrowRight size={13} />
@@ -218,89 +207,80 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
             ))}
           </div>
 
-          {/* Usage Add-ons Bar */}
-          <div className="mt-8 rounded-2xl bg-[#F5F4F0] border border-[rgba(17,18,20,0.08)] p-5">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div>
-                <div className="font-mono-tech text-[11px] font-bold uppercase tracking-wider text-[#FF5A1F]">
-                  USAGE ADD-ON OPTIONS
-                </div>
-                <div className="text-xs text-[#4D515A] mt-0.5">
-                  Metered storage and delta transfer without forcing premature enterprise contracts.
-                </div>
+          <div className="rounded-2xl bg-[#F4F3EE] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div className="font-mono-tech text-[11px] font-bold uppercase tracking-wider text-[#FF5A1F]">
+                USAGE ADD-ON OPTIONS
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1 max-w-[740px]">
-                {USAGE_ADDONS.map((addon) => (
-                  <div
-                    key={addon.title}
-                    className="rounded-xl bg-white border border-[rgba(17,18,20,0.08)] px-3.5 py-2.5"
-                  >
-                    <div className="font-mono-tech text-xs font-bold text-[#111214]">
-                      {addon.rate}
-                    </div>
-                    <div className="text-xs font-medium text-[#111214]">{addon.title}</div>
-                    <div className="text-[11px] text-[#828690]">{addon.note}</div>
-                  </div>
-                ))}
+              <div className="text-xs text-[#4D515A] mt-0.5">
+                Metered storage &amp; delta bandwidth without forcing premature enterprise contracts.
               </div>
             </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1 max-w-[760px]">
+              {USAGE_ADDONS.map((addon) => (
+                <div key={addon.title} className="rounded-xl bg-white px-4 py-3">
+                  <div className="font-mono-tech text-xs font-bold text-[#111214]">{addon.rate}</div>
+                  <div className="text-xs font-medium text-[#111214]">{addon.title}</div>
+                  <div className="text-[11px] text-[#7C808B]">{addon.note}</div>
+                </div>
+              ))}
+            </div>
           </div>
-        </motion.div>
+        </div>
+      </section>
 
-        {/* Open Source Trust + Live Waitlist Band */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Open Source Trust */}
-          <div className="lg:col-span-6 atelier-frame p-7 space-y-5">
+      <section className="band-stone py-20">
+        <div className="max-w-[1340px] mx-auto px-5 md:px-10 grid grid-cols-1 lg:grid-cols-12 gap-10">
+          <div className="lg:col-span-6 space-y-5">
             <div className="flex items-center gap-2 font-mono-tech text-xs font-semibold text-[#111214]">
               <ShieldCheck size={15} className="text-[#135D33]" />
               RADICAL OPEN-SOURCE TRANSPARENCY
             </div>
-            <h3 className="font-display font-bold text-2xl text-[#111214]">
-              Inspect every byte before running <code className="font-mono-tech text-lg">curl | sh</code>.
+            <h3 className="font-display font-bold text-2xl md:text-3xl text-[#111214]">
+              Inspect every byte before running{' '}
+              <code className="font-mono-tech text-xl bg-white px-2 py-0.5 rounded">curl | sh</code>.
             </h3>
-            <p className="text-sm text-[#4D515A] leading-relaxed">
-              Our &lt;8 MB Go daemon, <code className="font-mono-tech text-xs">bsdiff4</code>{' '}
-              patcher, and multi-silicon hardware probes are open source under Apache 2.0 with
-              SHA-256 verified installs and public CI test suites.
+            <p className="text-sm text-[#4D515A] leading-relaxed max-w-[520px]">
+              Our &lt;8 MB Go daemon, <code className="font-mono-tech text-xs">bsdiff4</code> patcher,
+              and hardware probes are open source under Apache 2.0 with SHA-256 verified installs.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
               <a
                 href="https://github.com/Raghunath2604/Raghunath2604-mlops-dev"
                 target="_blank"
                 rel="noreferrer"
-                className="atelier-subcard p-3.5 hover:border-[#111214] transition-colors"
+                className="rounded-2xl bg-white p-4 hover:bg-[#F9F8F6] transition-colors"
               >
                 <GitBranch size={15} className="text-[#FF5A1F] mb-2" />
                 <div className="font-display font-bold text-xs text-[#111214]">GitHub Repo</div>
-                <div className="font-mono-tech text-[11px] text-[#828690]">Apache 2.0 Go</div>
+                <div className="font-mono-tech text-[11px] text-[#7C808B]">Apache 2.0 Go</div>
               </a>
               <a
                 href="/install.sh"
-                className="atelier-subcard p-3.5 hover:border-[#111214] transition-colors"
+                className="rounded-2xl bg-white p-4 hover:bg-[#F9F8F6] transition-colors"
               >
                 <FileCode2 size={15} className="text-[#FF5A1F] mb-2" />
                 <div className="font-display font-bold text-xs text-[#111214]">install.sh</div>
-                <div className="font-mono-tech text-[11px] text-[#828690]">--dry-run flag</div>
+                <div className="font-mono-tech text-[11px] text-[#7C808B]">--dry-run flag</div>
               </a>
               <a
                 href="/incidents.html"
-                className="atelier-subcard p-3.5 hover:border-[#111214] transition-colors"
+                className="rounded-2xl bg-white p-4 hover:bg-[#F9F8F6] transition-colors"
               >
                 <Lock size={15} className="text-[#FF5A1F] mb-2" />
                 <div className="font-display font-bold text-xs text-[#111214]">Post-Mortems</div>
-                <div className="font-mono-tech text-[11px] text-[#828690]">Ed25519 Logs</div>
+                <div className="font-mono-tech text-[11px] text-[#7C808B]">Ed25519 Logs</div>
               </a>
             </div>
           </div>
 
-          {/* Live Onboarding / Waitlist Form */}
-          <div className="lg:col-span-6 atelier-frame p-7 flex flex-col justify-between space-y-5">
+          <div className="lg:col-span-6 rounded-3xl bg-white p-7 md:p-9 flex flex-col justify-between space-y-5">
             <div className="flex items-center justify-between gap-2">
               <div className="font-mono-tech text-xs font-semibold text-[#FF5A1F]">
                 DIRECT ENGINEERING ONBOARDING
               </div>
               {waitlistCount !== null && (
-                <span className="px-2.5 py-0.5 rounded-full bg-[#EAE8E1] font-mono-tech text-[11px] text-[#111214]">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#F4F3EE] font-mono-tech text-[11px] text-[#111214]">
                   Queue #{waitlistCount} teams
                 </span>
               )}
@@ -313,7 +293,7 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Engineer / Company name"
-                  className="px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] border border-[rgba(17,18,20,0.12)] text-sm text-[#111214] focus:outline-none focus:border-[#111214]"
+                  className="px-3.5 py-2.5 rounded-xl bg-[#F4F3EE] text-sm text-[#111214] focus:outline-none"
                 />
                 <input
                   type="email"
@@ -321,7 +301,7 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="work@company.com"
-                  className="px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] border border-[rgba(17,18,20,0.12)] text-sm text-[#111214] focus:outline-none focus:border-[#111214]"
+                  className="px-3.5 py-2.5 rounded-xl bg-[#F4F3EE] text-sm text-[#111214] focus:outline-none"
                 />
               </div>
 
@@ -330,7 +310,7 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
                   value={vertical}
                   onChange={(e) => setVertical(e.target.value)}
                   aria-label="Primary deployment vertical"
-                  className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] border border-[rgba(17,18,20,0.12)] text-sm text-[#111214] focus:outline-none focus:border-[#111214]"
+                  className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#F4F3EE] text-sm text-[#111214] focus:outline-none"
                 >
                   <option value="industrial-vision">
                     Industrial Vision &amp; Factory Automation
@@ -355,13 +335,13 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
               </div>
             )}
             {errorMsg && (
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-mono-tech text-xs">
+              <div className="p-3 rounded-xl bg-red-50 text-red-700 font-mono-tech text-xs">
                 {errorMsg}
               </div>
             )}
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }
