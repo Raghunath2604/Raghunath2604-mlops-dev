@@ -23,7 +23,7 @@ gtag('event','sign_up',{'method':'waitlist'}); //,{'anonymize_ip':true,'send_pag
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#F5F4F0;--bg1:#FFFFFF;--bg2:#FAF9F6;--blue:#FF5A1F;--green:#FF5A1F;--snow:#111214;--muted:#FF5A1F;--dim:#0B0B0C;--border:rgba(255, 90, 31, .12)}
+:root{--bg:#F5F4F0;--bg1:#FFFFFF;--bg2:#FAF9F6;--blue:#FF5A1F;--green:#FF5A1F;--snow:#111214;--muted:#5C5F66;--dim:#8E929B;--border:rgba(17, 18, 20, .09)}
 html,body{min-height:100vh}
 body{background:var(--bg);color:var(--snow);font-family:'Inter',sans-serif;display:flex;align-items:center;justify-content:center;padding:2rem;position:relative;overflow:hidden;animation:pgIn .6s ease both}
 @keyframes pgIn{from{opacity:0}to{opacity:1}}
@@ -230,7 +230,7 @@ function shareHN(){
 <div style="display:none"><a href="https://discord.gg/Tb47N9NaPk">https://discord.gg/Tb47N9NaPk</a></div>
   <script src="/motion.js" defer></script>
   <script src="/canvas-ambient.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js" defer></script>
+  <script>window.addEventListener("load",function(){var m=document.createElement("script");m.src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js";m.async=true;document.head.appendChild(m);});</script>
 </body>
 <!-- pypi ref --><meta name="x-pypi" content="https://pypi.org/project/mlops-dev"/>
 </html>

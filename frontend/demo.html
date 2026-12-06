@@ -35,8 +35,8 @@ window.addEventListener('load',function(){setTimeout(function(){var s=document.c
 :root{
   --bg:#F5F4F0;--bg1:#FFFFFF;--bg2:#FAF9F6;--bg3:#EAE8E1;
   --blue:#FF5A1F;--blue2:#FF5A1F;--green:#FF5A1F;--red:#FF5A1F;--amber:#FF5A1F;
-  --snow:#111214;--muted:#FF5A1F;--dim:#FF5A1F;
-  --border:rgba(255, 90, 31, .15);--border2:rgba(255, 90, 31, .3);
+  --snow:#111214;--muted:#5C5F66;--dim:#8E929B;
+  --border:rgba(17, 18, 20, .09);--border2:rgba(17, 18, 20, .18);
   --fh:'Space Grotesk',sans-serif;--fm:'IBM Plex Mono',monospace;--fb:'Inter',sans-serif;
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -49,7 +49,7 @@ body{background:var(--bg);color:var(--snow);font-family:var(--fb);line-height:1.
 .demo-nav{
   position:fixed;top:0;left:0;right:0;z-index:500;
   height:54px;display:flex;align-items:center;justify-content:space-between;
-  padding:0 4%;background:rgba(11, 11, 12, .96);backdrop-filter:blur(16px);
+  padding:0 4%;background:rgba(245, 244, 240, .92);backdrop-filter:blur(16px);
   border-bottom:1px solid var(--border);
 }
 .dnav-logo{display:flex;align-items:center;gap:9px;font-family:var(--fh);font-weight:700;font-size:1rem;cursor:pointer;text-decoration:none;color:var(--snow)}
@@ -1276,7 +1276,7 @@ function declineCookies(){
   if(b){b.style.transform='translateY(100%)';}
 }
 </script>
-  <script src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js" defer></script>
+  <script>window.addEventListener("load",function(){var m=document.createElement("script");m.src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js";m.async=true;document.head.appendChild(m);});</script>
   <script src="/motion.js" defer></script>
   <script src="/canvas-ambient.js" defer></script>
 </body>
