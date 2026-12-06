@@ -595,7 +595,7 @@ function triggerNodeReboot() {
   logsEl.scrollTop = logsEl.scrollHeight;
 }
 
-window.addEventListener('DOMContentLoaded', initMap);
+window.addEventListener('load', () => setTimeout(initMap, 80), { once: true });
 </script>
 </body>
 </html>

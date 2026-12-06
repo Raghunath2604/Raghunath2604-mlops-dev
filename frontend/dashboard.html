@@ -15,12 +15,13 @@ window.addEventListener('load',function(){
     s.async=true;
     s.src='https://www.googletagmanager.com/gtag/js?id=G-T4N00SB1DN';
     document.head.appendChild(s);
-  },100);
+    var m=document.createElement('script');
+    m.defer=true;
+    m.src='https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js';
+    document.body.appendChild(m);
+  },120);
 });
 </script>
-
-<!-- Cloudflare Turnstile (loaded async after initial frame) -->
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" defer></script>
 
 <link rel="canonical" href="https://mlopsde.me/dashboard"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -2843,7 +2844,11 @@ function bootApp(user) {
 
   refreshAll();
   initChart();
-  initMap();
+  if (document.readyState === 'complete') {
+    setTimeout(initMap, 80);
+  } else {
+    window.addEventListener('load', () => setTimeout(initMap, 80), { once: true });
+  }
   startSSE();
 }
 
@@ -4426,7 +4431,6 @@ window.addEventListener('DOMContentLoaded', checkAuth);
     </div>
   </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js" defer></script>
 <script src="/motion.js" defer></script>
 <script src="/canvas-ambient.js" defer></script>
 </body>
