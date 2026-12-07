@@ -130,7 +130,7 @@ export function RealHardwareFleet({ onSelectBoard }) {
                   <img
                     src={dev.image}
                     alt={dev.alt}
-                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                   />
                   <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-white/92 backdrop-blur-sm border border-black/10 font-mono-tech text-[10px] font-bold tracking-wider text-[#111214]">
