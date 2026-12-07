@@ -1,20 +1,26 @@
 import React, { useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
-import { ArrowRight, Check, Copy, Terminal } from 'lucide-react';
+import { ArrowRight, Check, Copy, Maximize2, Pause, Play, Terminal, X } from 'lucide-react';
 import { HeroThreeCanvas } from './HeroThreeCanvas';
+
+const VIDEO_CHAPTERS = [
+  { id: 'host', label: '01 Silicon', time: 0.4, end: 3.0 },
+  { id: 'compile', label: '02 Compile ×6', time: 3.8, end: 6.4 },
+  { id: 'delta', label: '03 Delta OTA', time: 7.1, end: 9.8 },
+  { id: 'guard', label: '04 294ms Guard', time: 10.6, end: 13.4 },
+];
 
 export function HeroSection({ preview }) {
   const heroRef = useRef(null);
+  const videoRef = useRef(null);
   const { scrollYProgress } = useScroll({
     target: heroRef,
     offset: ['start start', 'end start'],
   });
-  const hardwareY = useTransform(scrollYProgress, [0, 1], [0, -18]);
-  const [scrollProgNum, setScrollProgNum] = useState(0);
-
-  React.useEffect(() => {
-    return scrollYProgress.on('change', (v) => setScrollProgNum(v));
-  }, [scrollYProgress]);
+  const hardwareY = useTransform(scrollYProgress, [0, 1], [0, -14]);
+  const [playing, setPlaying] = useState(true);
+  const [activeBeat, setActiveBeat] = useState('host');
+  const [modalOpen, setModalOpen] = useState(false);
 
   const [installMode, setInstallMode] = useState('standard');
   const [copied, setCopied] = useState(false);
@@ -35,11 +41,43 @@ export function HeroSection({ preview }) {
     }
   };
 
+  const togglePlayback = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (v.paused) {
+      v.play().catch(() => {});
+      setPlaying(true);
+    } else {
+      v.pause();
+      setPlaying(false);
+    }
+  };
+
+  const jumpChapter = (ch) => {
+    const v = videoRef.current;
+    setActiveBeat(ch.id);
+    if (!v) return;
+    v.currentTime = ch.time;
+    v.play().catch(() => {});
+    setPlaying(true);
+  };
+
+  const handleTimeUpdate = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    const t = v.currentTime;
+    const matched = VIDEO_CHAPTERS.find((c) => t >= c.time - 0.5 && t < c.end);
+    if (matched && matched.id !== activeBeat) {
+      setActiveBeat(matched.id);
+    }
+  };
+
   const liveNodes = preview?.fleet_summary?.total_devices ?? preview?.devices?.length ?? 4;
   const edAlgo = preview?.signing_key?.algorithm || 'Ed25519';
 
   return (
     <section
+      id="overview"
       ref={heroRef}
       className="band-stone relative pt-28 md:pt-32 pb-16 md:pb-24 overflow-hidden border-b border-black/8"
     >
@@ -73,8 +111,8 @@ export function HeroSection({ preview }) {
               <span>Deploy first node</span>
               <ArrowRight size={15} />
             </a>
-            <a href="/#compiler" className="cta-ash">
-              Inspect compiler
+            <a href="/#hardware" className="cta-ash">
+              Inspect real boards
             </a>
           </div>
 
@@ -120,37 +158,123 @@ export function HeroSection({ preview }) {
           </div>
         </motion.div>
 
-        {/* Right Architectural Hardware Stage (Clean Framed Studio Photo + Orbital Field + Restrained Glass Bar) */}
+        {/* Right Architectural 3D Product Film Showcase (Zero AI Watermarks) */}
         <div className="lg:col-span-6 relative">
-          <div className="relative rounded-[22px] overflow-hidden bg-[#DDDAD2] border border-black/10 shadow-[0_28px_70px_-34px_rgba(17,18,20,0.18)] aspect-[16/11] flex items-center justify-center">
-            <HeroThreeCanvas scrollProgress={scrollProgNum} />
+          <div className="rounded-[22px] overflow-hidden bg-[#EAE8E3] border border-black/12 shadow-[0_32px_78px_-34px_rgba(17,18,20,0.22)]">
+            <div className="relative aspect-[16/11] bg-[#EAE8E3] overflow-hidden flex items-center justify-center">
+              <HeroThreeCanvas />
 
-            <motion.div
-              style={{ y: hardwareY }}
-              initial={{ opacity: 0, scale: 0.985 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-              className="relative z-10 w-full h-full"
-            >
-              <img
-                src="/hero-hardware.jpg"
-                alt="Industrial edge AI compute camera unit with machined cooling fins and calibration dial"
-                fetchPriority="high"
-                className="w-full h-full object-cover object-center select-none pointer-events-none"
-              />
-            </motion.div>
+              <motion.div
+                style={{ y: hardwareY }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.45 }}
+                className="relative z-10 w-full h-full"
+              >
+                <video
+                  ref={videoRef}
+                  src="/hero-reel.mp4"
+                  poster="/hero-hardware.jpg"
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  preload="metadata"
+                  onTimeUpdate={handleTimeUpdate}
+                  aria-label="3D hardware product animation demonstrating multi-silicon compilation, bsdiff4 delta OTA, and 294ms rollback"
+                  className="w-full h-full object-cover block"
+                />
+              </motion.div>
 
-            {/* Restrained Frosted Telemetry Readout Bar */}
-            <div className="hidden sm:flex items-center justify-between gap-3 absolute inset-x-4 bottom-4 z-20 bg-white/80 backdrop-blur-md rounded-xl px-4 py-2.5 border border-black/8 font-mono-tech text-[11px] text-[#111214]">
-              <span className="inline-flex items-center gap-2 font-medium">
+              {/* Quiet Floating Top-Right Playback Controls */}
+              <div className="absolute top-3.5 right-3.5 z-20 flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={togglePlayback}
+                  aria-label={playing ? 'Pause 3D product animation' : 'Play 3D product animation'}
+                  className="w-8 h-8 rounded-lg bg-white/86 hover:bg-white backdrop-blur-md border border-black/10 text-[#111214] grid place-items-center cursor-pointer transition-colors"
+                >
+                  {playing ? <Pause size={13} /> : <Play size={13} />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(true)}
+                  aria-label="Expand full 3D workflow film"
+                  className="h-8 px-2.5 rounded-lg bg-white/86 hover:bg-white backdrop-blur-md border border-black/10 text-[#111214] font-mono-tech text-[10px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <Maximize2 size={11} /> Full 3D
+                </button>
+              </div>
+            </div>
+
+            {/* Interactive 3D Chapter Scrubber & Live Node Telemetry Strip */}
+            <div className="bg-[#FAF9F6] border-t border-black/8 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1">
+                {VIDEO_CHAPTERS.map((ch) => {
+                  const isActive = activeBeat === ch.id;
+                  return (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      onClick={() => jumpChapter(ch)}
+                      className={`px-2 py-1 rounded-md font-mono-tech text-[10px] transition-colors cursor-pointer ${
+                        isActive
+                          ? 'bg-[#111214] text-white font-semibold'
+                          : 'text-[#52565F] hover:bg-black/5 hover:text-[#111214]'
+                      }`}
+                    >
+                      {ch.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="hidden sm:flex items-center gap-2 font-mono-tech text-[10px] text-[#52565F]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#135D33]" />
-                {liveNodes} sandbox nodes synced
-              </span>
-              <span className="text-[#52565F]">294ms recovery &middot; {edAlgo}</span>
+                <span>
+                  {liveNodes} nodes synced &middot; {edAlgo}
+                </span>
+              </div>
             </div>
           </div>
         </div>
       </div>
+
+      {/* Fullscreen Widescreen 3D Production Film Lightbox */}
+      {modalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="mlopsde.me 3D Product Walkthrough"
+          className="fixed inset-0 z-50 bg-[#111214]/82 backdrop-blur-md flex items-center justify-center p-4 md:p-8"
+          onClick={() => setModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-[1040px] rounded-2xl overflow-hidden bg-[#EAE8E3] border border-white/15 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 py-3 bg-[#FAF9F6] border-b border-black/10 font-mono-tech text-xs text-[#111214]">
+              <span className="font-semibold">mlopsde.me — Full 3D System Walkthrough</span>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="p-1.5 rounded-md hover:bg-black/8 cursor-pointer"
+                aria-label="Close modal"
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <video
+              src="/demo.mp4"
+              controls
+              autoPlay
+              loop
+              playsInline
+              className="w-full aspect-video bg-[#EAE8E3] block"
+            />
+          </div>
+        </div>
+      )}
     </section>
   );
 }

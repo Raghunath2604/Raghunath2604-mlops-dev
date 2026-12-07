@@ -34,7 +34,7 @@ export function CopilotActiveLearningFrame({ preview }) {
   const exportInfo = preview?.export_manifest || {};
 
   return (
-    <section className="band-white py-20 md:py-28">
+    <section id="copilot" className="band-white py-20 md:py-28">
       <div className="max-w-[1340px] mx-auto px-5 md:px-10 space-y-10">
         <motion.div
           initial={{ opacity: 0, y: 20 }}

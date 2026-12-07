@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import { motion, useScroll, useSpring } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 
 export function Navbar({ activePage = 'landing', healthStatus = 'ok' }) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, { stiffness: 180, damping: 28, restDelta: 0.001 });
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 36);
@@ -102,6 +105,13 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok' }) {
             </a>
           </div>
         </div>
+      )}
+      {activePage === 'landing' && (
+        <motion.div
+          style={{ scaleX }}
+          className="h-[2px] w-full bg-[#FF5A1F] origin-left"
+          aria-hidden="true"
+        />
       )}
     </header>
   );

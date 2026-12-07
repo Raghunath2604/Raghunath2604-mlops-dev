@@ -36,6 +36,7 @@ export function MultiSiliconPreview({ standalone = false }) {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
+  const [highlightedTarget, setHighlightedTarget] = useState('');
   const compileSeqRef = useRef(0);
 
   const handleCompile = async (preset = selectedPreset, prec = precision) => {
@@ -63,6 +64,16 @@ export function MultiSiliconPreview({ standalone = false }) {
 
   useEffect(() => {
     handleCompile(PRESET_MODELS[0], 'fp16');
+    const onBoardSelect = (ev) => {
+      const { presetId, targetMatch } = ev.detail || {};
+      const nextPreset = PRESET_MODELS.find((m) => m.id === presetId) || PRESET_MODELS[0];
+      setSelectedPreset(nextPreset);
+      setPrecision(nextPreset.precision);
+      setHighlightedTarget(targetMatch || '');
+      handleCompile(nextPreset, nextPreset.precision);
+    };
+    window.addEventListener('mlops:select-board', onBoardSelect);
+    return () => window.removeEventListener('mlops:select-board', onBoardSelect);
   }, []);
 
   const data = result?.data;
@@ -179,10 +190,16 @@ export function MultiSiliconPreview({ standalone = false }) {
 
         {/* Architectural 1px Hairline Target Matrix (Zero Stacked Bento Boxes) */}
         <div className="mt-10 rounded-2xl border border-black/10 overflow-hidden bg-black/8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[1px]">
-          {(data?.targets || []).map((t, idx) => (
+          {(data?.targets || []).map((t, idx) => {
+            const isHighlighted = highlightedTarget && t.target.includes(highlightedTarget);
+            return (
             <div
               key={t.target}
-              className="bg-white hover:bg-[#FAF9F6] p-6 flex flex-col justify-between transition-colors"
+              className={`p-6 flex flex-col justify-between transition-colors ${
+                isHighlighted
+                  ? 'bg-[#FFF9F6] ring-1 ring-inset ring-[#FF5A1F]'
+                  : 'bg-white hover:bg-[#FAF9F6]'
+              }`}
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
@@ -216,7 +233,8 @@ export function MultiSiliconPreview({ standalone = false }) {
                 <div className="pt-1 text-[11px] text-[#52565F] truncate">{t.binary}</div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>

@@ -346,7 +346,7 @@ body{animation:pgInD .45s ease both}
         <div class="dpb-status" id="video-status-tag"><span class="dpb-dot2"></span>Product Demo</div>
       </div>
       <div class="demo-screen">
-        <video id="demo-video" class="demo-video-el" src="demo.mp4" playsinline preload="auto" poster="og-image.png" onclick="togglePlay()"></video>
+        <video id="demo-video" class="demo-video-el" src="demo.mp4" playsinline preload="auto" poster="hero-hardware.jpg" onclick="togglePlay()"></video>
         <div id="video-play-overlay" onclick="togglePlay()" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(11, 11, 12, 0.35);cursor:pointer;transition:opacity 0.25s ease;">
           <div style="width:68px;height:68px;border-radius:50%;background:rgba(255, 90, 31, 0.92);box-shadow:0 0 35px rgba(255, 90, 31, 0.6);display:flex;align-items:center;justify-content:center;transition:transform 0.2s;cursor:pointer;">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="#FFFFFF" style="margin-left:4px;"><path d="M5 3l14 9-14 9V3z"/></svg>
@@ -363,10 +363,10 @@ body{animation:pgInD .45s ease both}
         </div>
         <div class="demo-time" id="demo-time">0:00 / 0:00</div>
         <div class="demo-chapters">
-          <button class="demo-chapter-btn active" id="ch-0" onclick="gotoChapter(0)">01 Intro</button>
-          <button class="demo-chapter-btn" id="ch-1" onclick="gotoChapter(1)">02 Deploy</button>
-          <button class="demo-chapter-btn" id="ch-2" onclick="gotoChapter(2)">03 Fleet</button>
-          <button class="demo-chapter-btn" id="ch-3" onclick="gotoChapter(3)">04 Drift</button>
+          <button class="demo-chapter-btn active" id="ch-0" onclick="gotoChapter(0)">01 Silicon</button>
+          <button class="demo-chapter-btn" id="ch-1" onclick="gotoChapter(1)">02 Compile</button>
+          <button class="demo-chapter-btn" id="ch-2" onclick="gotoChapter(2)">03 Delta OTA</button>
+          <button class="demo-chapter-btn" id="ch-3" onclick="gotoChapter(3)">04 Rollback</button>
         </div>
         <button class="demo-chapter-btn" id="mute-btn" title="Mute / Unmute" onclick="toggleDemoMute()" style="display:inline-flex;align-items:center;padding:.2rem .45rem">
           <svg id="mute-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>

@@ -3,11 +3,13 @@ import { fetchPublicPreview } from './lib/api';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { HeroSection } from './components/HeroSection';
+import { RealHardwareFleet } from './components/RealHardwareFleet';
 import { MultiSiliconPreview } from './components/MultiSiliconPreview';
 import { WatchdogFrame } from './components/WatchdogFrame';
 import { CopilotActiveLearningFrame } from './components/CopilotActiveLearningFrame';
 import { VerticalsAndBattlecard } from './components/VerticalsAndBattlecard';
 import { PricingAndWaitlistFrame } from './components/PricingAndWaitlistFrame';
+import { ScrollChapterRail } from './components/ScrollChapterRail';
 import { BenchmarksPage } from './pages/BenchmarksPage';
 import { IncidentsPage } from './pages/IncidentsPage';
 
@@ -40,8 +42,10 @@ export function App({ initialPage = 'landing' }) {
         {initialPage === 'benchmarks' && <BenchmarksPage />}
         {initialPage === 'incidents' && <IncidentsPage preview={preview} />}
         {initialPage === 'landing' && (
-          <main>
+          <main className="relative">
+            <ScrollChapterRail />
             <HeroSection preview={preview} />
+            <RealHardwareFleet />
             <MultiSiliconPreview />
             <WatchdogFrame preview={preview} />
             <CopilotActiveLearningFrame preview={preview} />

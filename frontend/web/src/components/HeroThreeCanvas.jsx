@@ -94,14 +94,14 @@ export function HeroThreeCanvas({ scrollProgress = 0 }) {
       const pointCloud = new THREE.Points(ptsGeo, ptsMat);
       group.add(pointCloud);
 
-      const pointer = { x: 0, y: 0 };
-      onMove = (e) => {
-        const r = host.getBoundingClientRect();
-        if (!r.width || !r.height) return;
-        pointer.x = ((e.clientX - r.left) / r.width - 0.5) * 2;
-        pointer.y = ((e.clientY - r.top) / r.height - 0.5) * 2;
+      const renderStaticOrStep = () => {
+        if (disposed) return;
+        const s = scrollRef.current;
+        group.rotation.y = s * 0.4;
+        group.rotation.x = s * 0.12;
+        renderer.render(scene, camera);
       };
-      window.addEventListener('pointermove', onMove, { passive: true });
+      renderStaticOrStep();
 
       ro = new ResizeObserver(() => {
         if (!host || disposed) return;
@@ -110,22 +110,21 @@ export function HeroThreeCanvas({ scrollProgress = 0 }) {
         camera.aspect = nw / nh;
         camera.updateProjectionMatrix();
         renderer.setSize(nw, nh);
+        renderStaticOrStep();
       });
       ro.observe(host);
 
-      const clock = new THREE.Clock();
-      const tick = () => {
-        if (disposed) return;
-        rafId = requestAnimationFrame(tick);
-        const t = clock.getElapsedTime();
-        const s = scrollRef.current;
-        group.rotation.y += (pointer.x * 0.14 + t * 0.05 + s * 0.4 - group.rotation.y) * 0.05;
-        group.rotation.x += (pointer.y * 0.08 + s * 0.12 - group.rotation.x) * 0.05;
-        arc1.rotation.y = t * 0.06;
-        arc2.rotation.y = -t * 0.08;
+      const pointer = { x: 0, y: 0 };
+      onMove = (e) => {
+        const r = host.getBoundingClientRect();
+        if (!r.width || !r.height || disposed) return;
+        pointer.x = ((e.clientX - r.left) / r.width - 0.5) * 2;
+        pointer.y = ((e.clientY - r.top) / r.height - 0.5) * 2;
+        group.rotation.y = pointer.x * 0.14 + scrollRef.current * 0.4;
+        group.rotation.x = pointer.y * 0.08 + scrollRef.current * 0.12;
         renderer.render(scene, camera);
       };
-      tick();
+      window.addEventListener('pointermove', onMove, { passive: true });
     })();
 
     return () => {
