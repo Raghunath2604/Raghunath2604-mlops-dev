@@ -319,12 +319,18 @@ footer a{color:#FF5A1F;text-decoration:none}
 (function(){var p=document.getElementById('sp');window.addEventListener('scroll',function(){var s=window.scrollY,d=document.documentElement.scrollHeight-window.innerHeight;if(p)p.style.width=(d>0?s/d*100:0)+'%';},{passive:true});})();
 (function(){var els=document.querySelectorAll('.rv');var io=new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting)x.target.classList.add('on');});},{threshold:.1});els.forEach(function(el){io.observe(el);});})();
 function subscribeChangelog(){
-  var v=document.getElementById('cl-sub-input').value.trim();
-  if(!v||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){alert('Please enter a valid email.');return;}
+  var inp=document.getElementById('cl-sub-input');
+  var v=inp?inp.value.trim():'';
+  var m=document.getElementById('sub-msg');
+  if(!v||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){
+    if(m){m.style.display='block';m.style.color='#FF5A1F';m.textContent='Enter a valid work email.';}
+    return;
+  }
   fetch('/api/waitlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:v,source:'changelog'})})
     .then(function(){})
     .catch(function(){localStorage.setItem('cl_sub',v);});
-  var m=document.getElementById('sub-msg');if(m){m.style.display='block';}
+  if(m){m.style.display='block';m.style.color='#135D33';m.textContent='Subscribed to release notes.';}
+  if(inp)inp.value='';
   if(typeof gtag!=='undefined')gtag('event','changelog_subscribe');
 }
 (function(){if(localStorage.getItem('cookie_consent'))return;setTimeout(function(){var b=document.getElementById('cookie-banner');if(b)b.classList.add('show');},2200);})();

@@ -4,10 +4,10 @@ import { ArrowRight, Check, Copy, Maximize2, Pause, Play, Terminal, X } from 'lu
 import { HeroThreeCanvas } from './HeroThreeCanvas';
 
 const VIDEO_CHAPTERS = [
-  { id: 'host', label: '01 Silicon', time: 0.4, end: 3.0 },
-  { id: 'compile', label: '02 Compile ×6', time: 3.8, end: 6.4 },
-  { id: 'delta', label: '03 Delta OTA', time: 7.1, end: 9.8 },
-  { id: 'guard', label: '04 294ms Guard', time: 10.6, end: 13.4 },
+  { id: 'host', label: '01 Silicon', time: 0.4, end: 2.7 },
+  { id: 'compile', label: '02 Compile ×6', time: 3.9, end: 6.4 },
+  { id: 'delta', label: '03 Delta OTA', time: 7.4, end: 9.8 },
+  { id: 'guard', label: '04 294ms Guard', time: 11.2, end: 13.5 },
 ];
 
 export function HeroSection({ preview }) {
@@ -90,7 +90,7 @@ export function HeroSection({ preview }) {
           className="lg:col-span-6 space-y-6"
         >
           <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#6E727C]">
-            Physical AI Infrastructure
+            Edge AI Control Plane
           </div>
 
           <h1 className="hero-h font-display font-bold text-[clamp(2.6rem,4.7vw,4.15rem)] leading-[1.03] tracking-[-0.04em] text-[#111214]">
@@ -101,8 +101,8 @@ export function HeroSection({ preview }) {
           </h1>
 
           <p className="text-[16px] text-[#4D515A] max-w-[500px] leading-[1.6]">
-            One control plane for NVIDIA Jetson, Hailo-8, Rockchip RK3588, OpenVINO, CoreML, and
-            quantized <strong className="text-[#111214] font-semibold">GGUF + LoRA models</strong>.
+            Deploy models once across NVIDIA Jetson, Hailo-8, Rockchip RK3588, OpenVINO, CoreML,
+            and quantized <strong className="text-[#111214] font-semibold">GGUF + LoRA runtimes</strong>.
             Ship 97.1% smaller binary deltas with 294ms deterministic local rollback.
           </p>
 
@@ -120,7 +120,7 @@ export function HeroSection({ preview }) {
           <div className="pt-2 space-y-2 max-w-[490px]">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 font-mono-tech text-[11px] text-[#6E727C]">
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <Terminal size={12} className="text-[#FF5A1F]" /> Apache 2.0 Go agent (&lt;8 MB)
+                <Terminal size={12} className="text-[#FF5A1F]" /> Open-source Go agent (&lt;8 MB) · Apache 2.0
               </span>
               <div className="flex gap-3 whitespace-nowrap">
                 {[

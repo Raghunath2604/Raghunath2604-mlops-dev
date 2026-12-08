@@ -30,7 +30,7 @@ export function BenchmarksPage() {
           <h1 className="font-display font-bold text-[clamp(2.2rem,4.2vw,3.4rem)] leading-[1.05] text-[#111214]">
             Measured across{' '}
             <span className="font-serif-accent text-[clamp(2.4rem,4.5vw,3.65rem)]">
-              six physical silicons
+              six hardware targets
             </span>
             .
           </h1>

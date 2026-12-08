@@ -415,6 +415,7 @@ function renderPosts(filter){
   if (!grid) return;
   var filtered = filter==='all' ? POSTS : POSTS.filter(function(p){return p.tag===filter;});
   grid.innerHTML = filtered.map(function(p){
+    var idxNum = (p.id < 10 ? '0' : '') + p.id;
     return '<a class="post-card" href="#post-'+p.id+'" onclick="openPost('+p.id+');return false;">'
       +'<div class="pc-left">'
       +'<div class="pc-meta">'
@@ -425,7 +426,7 @@ function renderPosts(filter){
       +'<div class="pc-title">'+p.title+'</div>'
       +'<div class="pc-desc">'+p.desc+'</div>'
       +'</div>'
-      +'<div class="pc-right"><div class="pc-right-icon">'+p.icon+'</div></div>'
+      +'<div class="pc-right"><div class="pc-right-icon">'+idxNum+'</div></div>'
       +'</a>';
   }).join('');
 }
@@ -444,13 +445,25 @@ function openPost(id){
   }
 }
 
+function showNlNotice(msg, isErr){
+  var inp = document.getElementById('nl-email');
+  var box = document.getElementById('nl-status-msg');
+  if(!box && inp && inp.parentElement){
+    box = document.createElement('div');
+    box.id = 'nl-status-msg';
+    box.style.cssText = 'font-family:"IBM Plex Mono",monospace;font-size:.75rem;margin-top:.55rem;width:100%';
+    inp.parentElement.parentElement.appendChild(box);
+  }
+  if(box){ box.style.color = isErr ? '#FF5A1F' : '#135D33'; box.textContent = msg; }
+}
+
 function subscribeNewsletter(){
   var email = document.getElementById('nl-email').value.trim();
-  if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){alert('Please enter a valid email.');return;}
+  if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ showNlNotice('Enter a valid email address.', true); return; }
   fetch('/api/waitlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email,source:'blog_newsletter'})})
     .then(function(r){return r.json();})
-    .then(function(d){alert('Subscribed! You are #'+(d.data&&d.data.position||'?')+' on the list.');document.getElementById('nl-email').value='';})
-    .catch(function(){alert('Subscribed locally. Will sync when API is online.');localStorage.setItem('nl_sub',email);});
+    .then(function(d){ showNlNotice('Subscribed (#'+(d.data&&d.data.position||'1')+' on list).', false); document.getElementById('nl-email').value=''; })
+    .catch(function(){ showNlNotice('Saved locally. Will sync automatically.', false); localStorage.setItem('nl_sub',email); });
 }
 
 /* Scroll progress */

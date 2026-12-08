@@ -97,15 +97,15 @@ export function MultiSiliconPreview({ standalone = false }) {
             <h2 className="font-display font-bold text-[clamp(2rem,3.6vw,3.1rem)] leading-[1.06] text-[#111214]">
               One source artifact.{' '}
               <span className="font-serif-accent text-[clamp(2.2rem,3.9vw,3.35rem)]">
-                Six production silicons.
+                Six hardware targets.
               </span>
             </h2>
 
             <p className="text-[15.5px] text-[#4D515A] max-w-[600px] leading-relaxed">
-              Supply chains shift from NVIDIA Jetson to Hailo-8 or Rockchip overnight. Dispatch
-              SLSA Level 3 verified TensorRT, HEF, RKNN, OpenVINO IR, Apple CoreML, and 14.2 MB{' '}
+              Avoid vendor SDK lock-in across NVIDIA, Hailo, Rockchip, Intel, and Apple boards.
+              Dispatch SLSA Level 3 verified TensorRT, HEF, RKNN, OpenVINO IR, CoreML, and 14.2 MB{' '}
               <code className="font-mono-tech text-xs bg-[#F4F3EE] px-1.5 py-0.5 rounded">bsdiff4</code>{' '}
-              LoRA updates from one command.
+              LoRA updates from one manifest.
             </p>
 
             {/* Open Presets & Precision Bar */}

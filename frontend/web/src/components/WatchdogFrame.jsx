@@ -66,9 +66,9 @@ export function WatchdogFrame({ preview }) {
                 Shared-Memory &amp; Thermal Watchdog
               </div>
               <h2 className="font-display font-bold text-[clamp(2rem,3.5vw,2.9rem)] leading-[1.06] text-[#111214]">
-                Step down batch sizes{' '}
+                Throttle inference{' '}
                 <span className="font-serif-accent text-[clamp(2.2rem,3.8vw,3.15rem)]">before</span>{' '}
-                the SoC locks up.
+                unified memory locks.
               </h2>
               <p className="mt-4 text-[15.5px] text-[#4D515A] leading-relaxed max-w-[540px]">
                 On unified-memory boards (Jetson Orin, Rockchip RK3588), runaway models crash the

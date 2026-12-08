@@ -73,8 +73,9 @@ export function VerticalsAndBattlecard() {
                 isn&apos;t an option.
               </h2>
             </div>
-            <p className="text-sm text-[#4D515A] max-w-[360px]">
-              Deep execution in two urgent edge verticals before broad horizontal sprawl.
+            <p className="text-sm text-[#4D515A] max-w-[380px]">
+              Built for factory vision cells and autonomous robotics where an unreachable cloud halts
+              operations.
             </p>
           </div>
 

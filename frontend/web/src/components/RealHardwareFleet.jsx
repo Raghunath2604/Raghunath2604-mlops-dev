@@ -97,20 +97,21 @@ export function RealHardwareFleet({ onSelectBoard }) {
         >
           <div className="space-y-3 max-w-[680px]">
             <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#7C808B]">
-              Real-World Physical Targets
+              Verified Silicon Fleet
             </div>
             <h2 className="font-display font-bold text-[clamp(2rem,3.6vw,3rem)] leading-[1.06] text-[#111214]">
-              Verified on bare{' '}
+              Tested on physical{' '}
               <span className="font-serif-accent text-[clamp(2.2rem,3.9vw,3.25rem)]">
-                silicon boards
+                hardware
               </span>
               , never simulated stubs.
             </h2>
           </div>
 
           <p className="text-[15px] text-[#4D515A] max-w-[440px] leading-relaxed">
-            Supply chains shift from Jetson Orin to Rockchip RK3588 or Hailo-8 M.2 overnight. Select
-            any physical board below to inspect its compiled runtime and thermal guardrails.
+            When supply chains shift overnight from NVIDIA Jetson to Rockchip RK3588 or Hailo-8,
+            mlopsde.me keeps every board on one pipeline. Pick any target below to inspect its
+            compiled runtime and thermal guardrails.
           </p>
         </motion.div>
 
