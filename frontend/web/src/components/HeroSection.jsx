@@ -4,10 +4,10 @@ import { ArrowRight, Check, Copy, Maximize2, Pause, Play, Terminal, X } from 'lu
 import { HeroThreeCanvas } from './HeroThreeCanvas';
 
 const VIDEO_CHAPTERS = [
-  { id: 'host', label: '01 Silicon', time: 0.4, end: 2.7 },
-  { id: 'compile', label: '02 Compile ×6', time: 3.9, end: 6.4 },
-  { id: 'delta', label: '03 Delta OTA', time: 7.4, end: 9.8 },
-  { id: 'guard', label: '04 294ms Guard', time: 11.2, end: 13.5 },
+  { id: 'compile', label: '01 Compile ×6', time: 1.0, end: 3.8 },
+  { id: 'delta', label: '02 Delta OTA', time: 5.0, end: 7.8 },
+  { id: 'guard', label: '03 294ms Guard', time: 9.0, end: 11.8 },
+  { id: 'copilot', label: '04 Fleet Copilot', time: 13.0, end: 16.0 },
 ];
 
 export function HeroSection({ preview }) {
@@ -19,7 +19,7 @@ export function HeroSection({ preview }) {
   });
   const hardwareY = useTransform(scrollYProgress, [0, 1], [0, -14]);
   const [playing, setPlaying] = useState(true);
-  const [activeBeat, setActiveBeat] = useState('host');
+  const [activeBeat, setActiveBeat] = useState('compile');
   const [modalOpen, setModalOpen] = useState(false);
 
   const [installMode, setInstallMode] = useState('standard');
