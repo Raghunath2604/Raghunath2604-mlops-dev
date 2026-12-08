@@ -188,28 +188,9 @@ export function HeroSection({ preview }) {
                 />
               </motion.div>
 
-              {/* Quiet Floating Top-Right Playback Controls */}
-              <div className="absolute top-3.5 right-3.5 z-20 flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={togglePlayback}
-                  aria-label={playing ? 'Pause 3D product animation' : 'Play 3D product animation'}
-                  className="w-8 h-8 rounded-lg bg-white/86 hover:bg-white backdrop-blur-md border border-black/10 text-[#111214] grid place-items-center cursor-pointer transition-colors"
-                >
-                  {playing ? <Pause size={13} /> : <Play size={13} />}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(true)}
-                  aria-label="Expand full 3D workflow film"
-                  className="h-8 px-2.5 rounded-lg bg-white/86 hover:bg-white backdrop-blur-md border border-black/10 text-[#111214] font-mono-tech text-[10px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                >
-                  <Maximize2 size={11} /> Full 3D
-                </button>
-              </div>
             </div>
 
-            {/* Interactive 3D Chapter Scrubber & Live Node Telemetry Strip */}
+            {/* Interactive 3D Chapter Scrubber & Controls Strip */}
             <div className="bg-[#FAF9F6] border-t border-black/8 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1">
                 {VIDEO_CHAPTERS.map((ch) => {
@@ -231,11 +212,27 @@ export function HeroSection({ preview }) {
                 })}
               </div>
 
-              <div className="hidden sm:flex items-center gap-2 font-mono-tech text-[10px] text-[#52565F]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#135D33]" />
-                <span>
-                  {liveNodes} nodes synced &middot; {edAlgo}
-                </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <div className="hidden xl:flex items-center gap-1.5 font-mono-tech text-[10px] text-[#52565F] pr-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#135D33]" />
+                  <span>{liveNodes} nodes</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={togglePlayback}
+                  aria-label={playing ? 'Pause 3D product animation' : 'Play 3D product animation'}
+                  className="w-7 h-7 rounded-md bg-white hover:bg-[#EAE8E3] border border-black/10 text-[#111214] grid place-items-center cursor-pointer transition-colors"
+                >
+                  {playing ? <Pause size={12} /> : <Play size={12} />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(true)}
+                  aria-label="Expand full 3D workflow film"
+                  className="h-7 px-2 rounded-md bg-white hover:bg-[#EAE8E3] border border-black/10 text-[#111214] font-mono-tech text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  <Maximize2 size={11} /> Full 3D
+                </button>
               </div>
             </div>
           </div>
