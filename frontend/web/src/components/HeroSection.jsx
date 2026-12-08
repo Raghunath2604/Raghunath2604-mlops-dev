@@ -44,12 +44,14 @@ export function HeroSection({ preview }) {
   const togglePlayback = () => {
     const v = videoRef.current;
     if (!v) return;
-    if (v.paused) {
-      v.play().catch(() => {});
-      setPlaying(true);
-    } else {
+    if (playing) {
+      v.autoplay = false;
       v.pause();
       setPlaying(false);
+    } else {
+      v.autoplay = true;
+      v.play().catch(() => {});
+      setPlaying(true);
     }
   };
 
@@ -182,7 +184,7 @@ export function HeroSection({ preview }) {
                   preload="metadata"
                   onTimeUpdate={handleTimeUpdate}
                   aria-label="3D hardware product animation demonstrating multi-silicon compilation, bsdiff4 delta OTA, and 294ms rollback"
-                  className="w-full h-full object-cover block"
+                  className="w-full h-full object-contain block"
                 />
               </motion.div>
 
