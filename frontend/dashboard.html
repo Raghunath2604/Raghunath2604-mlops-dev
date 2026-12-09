@@ -3211,6 +3211,9 @@ async function loadDevices() {
     renderDevTable();
     renderDrift();
     updateMapMarkers();
+    if (!driftChart || (driftChart.data?.labels?.[0] === 'No Active Nodes' && ST.devices.length)) {
+      initChart();
+    }
   } catch(e) { console.error(e); }
 }
 
@@ -4142,7 +4145,7 @@ async function initChart() {
   let labels = [];
   let data = [];
   try {
-    const firstDev = (ST.devices && ST.devices[0]) || null;
+    const firstDev = (ST.devices && (ST.devices.find(d => d.id === 'jetson-orin-fab-01') || ST.devices.find(d => d.drift_score > 0.03) || ST.devices[0])) || null;
     if (firstDev) {
       const hist = await apiFetch(`/drift/${encodeURIComponent(firstDev.id)}/history?hours=24`);
       const pts = (hist && hist.data) || [];
