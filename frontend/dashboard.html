@@ -2520,6 +2520,7 @@ const API = '/v1';
 let ST = { devices:[], deployments:[], events:[], summary:{}, devFilter:'all', evFilter:'all' };
 let sseSource = null;
 let driftChart = null;
+let driftChartSeq = 0;
 let fleetMap = null;
 let markers = [];
 
@@ -4209,7 +4210,7 @@ async function initChart() {
   if (typeof Chart === 'undefined') return;
   const ctx = document.getElementById('driftChart');
   if (!ctx) return;
-  if (driftChart) driftChart.destroy();
+  const mySeq = ++driftChartSeq;
 
   let labels = [];
   let data = [];
@@ -4236,6 +4237,13 @@ async function initChart() {
   if (!labels.length) {
     labels = ['No Active Nodes'];
     data = [0];
+  }
+
+  if (mySeq !== driftChartSeq) return;
+  const existing = typeof Chart.getChart === 'function' ? Chart.getChart(ctx) : null;
+  if (existing) existing.destroy();
+  else if (driftChart) {
+    try { driftChart.destroy(); } catch (_) {}
   }
 
   driftChart = new Chart(ctx, {
