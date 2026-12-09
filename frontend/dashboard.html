@@ -1875,7 +1875,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
               <button type="button" class="action-btn" style="flex-shrink:0;" onclick="navigator.clipboard.writeText(document.getElementById('qs-cmd-text').textContent); showToast('Copied edge install command', 'ok');">Copy</button>
             </div>
             <div style="font-family:var(--font-mono); font-size:0.72rem; color:#52565F;">
-              Python fallback: <code id="qs-py-text" style="color:#111214; font-weight:600;">pip install mlops-dev &amp;&amp; mlops agent start --token YOUR_MLOPS_API_KEY</code>
+              Zero-Go Python daemon: <code id="qs-py-text" style="color:#111214; font-weight:600;">curl -fsSL https://mlopsde.me/install.sh | sh -s -- --python-agent --token YOUR_MLOPS_API_KEY</code>
             </div>
           </div>
         </div>
@@ -2933,7 +2933,7 @@ function bootApp(user) {
   if (document.getElementById('inp-install-cmd')) document.getElementById('inp-install-cmd').value = `curl -fsSL https://mlopsde.me/install.sh | sh -s -- --token ${activeToken}`;
   if (document.getElementById('curl-cmd-text')) document.getElementById('curl-cmd-text').textContent = `curl -fsSL https://mlopsde.me/install.sh | sudo bash -s -- --token ${activeToken} --url https://mlopsde.me/v1`;
   if (document.getElementById('qs-cmd-text')) document.getElementById('qs-cmd-text').textContent = `curl -fsSL https://mlopsde.me/install.sh | sh -s -- --token ${activeToken}`;
-  if (document.getElementById('qs-py-text')) document.getElementById('qs-py-text').textContent = `pip install mlops-dev && mlops agent start --token ${activeToken}`;
+  if (document.getElementById('qs-py-text')) document.getElementById('qs-py-text').textContent = `curl -fsSL https://mlopsde.me/install.sh | sh -s -- --python-agent --token ${activeToken}`;
 
   refreshAll();
   loadBillingAndKeys();
@@ -3055,7 +3055,7 @@ async function applyMintedTokenUI(rawKey) {
     document.getElementById('qs-cmd-text').textContent = `curl -fsSL https://mlopsde.me/install.sh | sh -s -- --token ${rawKey}`;
   }
   if (document.getElementById('qs-py-text')) {
-    document.getElementById('qs-py-text').textContent = `pip install mlops-dev && mlops agent start --token ${rawKey}`;
+    document.getElementById('qs-py-text').textContent = `curl -fsSL https://mlopsde.me/install.sh | sh -s -- --python-agent --token ${rawKey}`;
   }
 }
 
