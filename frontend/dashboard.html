@@ -4171,7 +4171,8 @@ async function checkAuth() {
     const rawTok = localStorage.getItem('mlops_token') || localStorage.getItem('token') || localStorage.getItem('np_token');
     const token = (rawTok && !rawTok.startsWith('usr_')) ? rawTok : null;
     const authHeaders = token ? { 'Authorization': `Bearer ${token}` } : {};
-    const resp = await fetch(`${API}/auth/me`, {headers: authHeaders, credentials: 'include'}).catch(() => null);
+    const mePath = token ? `${API}/auth/me?set_cookie=1` : `${API}/auth/me`;
+    const resp = await fetch(mePath, {headers: authHeaders, credentials: 'include'}).catch(() => null);
     if (resp && resp.ok) {
       const data = await resp.json().catch(() => ({}));
       if (data && data.user) {

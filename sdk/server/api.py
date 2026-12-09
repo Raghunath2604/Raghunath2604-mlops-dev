@@ -1404,7 +1404,7 @@ def auth_me():
     provider = oa.get("provider") if isinstance(oa, dict) else (oa[0] if oa else None)
     avatar = (user.get("avatar_url") if isinstance(user, dict) else user[4]) or (oa.get("avatar_url") if isinstance(oa, dict) else (oa[2] if oa else ""))
 
-    return jsonify({
+    resp = make_response(jsonify({
         "success": True,
         "user": {
             "id": user["id"] if isinstance(user, dict) else user[0],
@@ -1416,7 +1416,19 @@ def auth_me():
             "provider": provider or "password",
             "avatar": avatar or ""
         }
-    })
+    }))
+    if request.args.get("set_cookie") == "1" and not request.cookies.get("np_token"):
+        is_secure = request.is_secure or request.headers.get("X-Forwarded-Proto", "") == "https"
+        resp.set_cookie(
+            "np_token",
+            _sign_session_token(g.user_id),
+            httponly=True,
+            secure=is_secure,
+            samesite="Lax" if not is_secure else "Strict",
+            path="/",
+            max_age=86400 * 7,
+        )
+    return resp
 
 def _create_auth_response(row):
     if not isinstance(row, dict) and hasattr(row, 'keys'):
