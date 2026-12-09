@@ -25,7 +25,7 @@ window.addEventListener('load',function(){
 
 <link rel="canonical" href="https://mlopsde.me/dashboard"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111214'/%3E%3Crect x='9' y='9' width='6' height='6' rx='1' fill='%23FFFFFF'/%3E%3Crect x='17' y='9' width='6' height='6' rx='1' fill='%23FF5A1F'/%3E%3Crect x='9' y='17' width='6' height='6' rx='1' fill='%23FFFFFF' fill-opacity='0.45'/%3E%3Crect x='17' y='17' width='6' height='6' rx='1' fill='%23FFFFFF'/%3E%3C/svg%3E"/>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><rect width='36' height='36' rx='8.5' fill='%23111214'/><circle cx='30' cy='6' r='2.1' fill='%23FF5A1F'/><path d='M8.5 26V11.2C8.5 10.26 9.64 9.79 10.31 10.45L18 18.05L25.69 10.45C26.36 9.79 27.5 10.26 27.5 11.2V26' fill='none' stroke='%23F5F4F0' stroke-width='3.3' stroke-linecap='round' stroke-linejoin='round'/><path d='M12.5 26L18 20.5L23.5 26' fill='none' stroke='%23FF5A1F' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/><circle cx='18' cy='18.05' r='2.4' fill='%23FF5A1F'/></svg>'http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111214'/%3E%3Crect x='9' y='9' width='6' height='6' rx='1' fill='%23FFFFFF'/%3E%3Crect x='17' y='9' width='6' height='6' rx='1' fill='%23FF5A1F'/%3E%3Crect x='9' y='17' width='6' height='6' rx='1' fill='%23FFFFFF' fill-opacity='0.45'/%3E%3Crect x='17' y='17' width='6' height='6' rx='1' fill='%23FFFFFF'/%3E%3C/svg%3E"/>
 <title>Fleet Dashboard — mlopsde.me</title>
 <meta name="description" content="Enterprise Edge MLOps Fleet Control Plane — Telemetry, Canary Deployments, and Drift Detection across heterogeneous silicon."/>
 <meta property="og:title" content="mlopsde.me — Edge Fleet Control Plane"/>
@@ -1510,9 +1510,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
 <div id="auth-screen">
   <div class="auth-card">
     <div class="auth-header">
-      <div class="auth-logo-box">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#C6F432" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><polygon points="12 2 2 7 2 17 12 22 22 17 22 7"/><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="7" x2="22" y2="17"/><line x1="22" y1="7" x2="22" y2="17"/></svg>
-      </div>
+      <div class="auth-logo-box" style="background:transparent;border:none;box-shadow:none"><img src="/logo.svg" alt="mlopsde.me" style="width:36px;height:36px;display:block;flex-shrink:0;border-radius:8px;" /></div>
       <div class="auth-title-wrap">
         <span class="auth-title-text">mlopsde.me</span>
         <span class="auth-subtitle-text">Fleet Control Plane Access</span>
@@ -1641,12 +1639,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
   <!-- SIDEBAR -->
   <aside class="sidebar">
     <a href="index.html" class="sb-brand">
-      <div style="width:24px; height:24px; border-radius:6px; background:#111214; display:grid; grid-template-columns:repeat(2,1fr); gap:2px; padding:4px; flex-shrink:0;">
-        <span style="border-radius:1px; background:#FFFFFF;"></span>
-        <span style="border-radius:1px; background:#FF5A1F;"></span>
-        <span style="border-radius:1px; background:rgba(255,255,255,0.42);"></span>
-        <span style="border-radius:1px; background:#FFFFFF;"></span>
-      </div>
+      <img src="/logo.svg" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" />
       <span>mlopsde.me</span>
     </a>
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
+import { BrandMark } from './BrandMark';
 
 export function Footer() {
   return (
@@ -8,12 +9,7 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-black/10">
           <div className="space-y-4">
             <div className="flex items-center gap-2.5">
-              <span className="w-6 h-6 rounded-[6px] bg-[#111214] grid grid-cols-2 gap-[2px] p-[5px]">
-                <span className="rounded-[1px] bg-white" />
-                <span className="rounded-[1px] bg-[#FF5A1F]" />
-                <span className="rounded-[1px] bg-white/40" />
-                <span className="rounded-[1px] bg-white" />
-              </span>
+              <BrandMark size={26} />
               <span className="font-display font-bold text-base tracking-tight">mlopsde.me</span>
             </div>
             <p className="text-sm text-[#4D515A] leading-relaxed max-w-[280px]">

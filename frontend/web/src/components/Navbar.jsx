@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion, useScroll, useSpring } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
+import { BrandMark } from './BrandMark';
 
 export function Navbar({ activePage = 'landing', healthStatus = 'ok' }) {
   const [scrolled, setScrolled] = useState(false);
@@ -28,12 +29,7 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok' }) {
       <div className="max-w-[1320px] mx-auto px-5 md:px-10 h-16 flex items-center justify-between gap-6">
         {/* Left Calm Wordmark */}
         <a href="/" className="flex items-center gap-2.5 shrink-0" aria-label="mlopsde.me Home">
-          <span className="w-6 h-6 rounded-[6px] bg-[#111214] grid grid-cols-2 gap-[2px] p-[5px]">
-            <span className="rounded-[1px] bg-white" />
-            <span className="rounded-[1px] bg-[#FF5A1F]" />
-            <span className="rounded-[1px] bg-white/40" />
-            <span className="rounded-[1px] bg-white" />
-          </span>
+          <BrandMark size={26} />
           <span className="font-display font-bold text-[16.5px] tracking-tight text-[#111214]">
             mlopsde.me
           </span>

@@ -1,13 +1,13 @@
 import React, { useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
-import { ArrowRight, Check, Copy, Maximize2, Pause, Play, Terminal, X } from 'lucide-react';
+import { ArrowRight, Check, Copy, Maximize2, Pause, Play, Terminal, Volume2, VolumeX, X } from 'lucide-react';
 import { HeroThreeCanvas } from './HeroThreeCanvas';
 
 const VIDEO_CHAPTERS = [
-  { id: 'compile', label: '01 Compile ×6', time: 1.0, end: 3.8 },
-  { id: 'delta', label: '02 Delta OTA', time: 5.0, end: 7.8 },
-  { id: 'guard', label: '03 294ms Guard', time: 9.0, end: 11.8 },
-  { id: 'copilot', label: '04 Fleet Copilot', time: 13.0, end: 16.0 },
+  { id: 'compile', label: '01 Compile ×6', time: 1.0, end: 8.8 },
+  { id: 'delta', label: '02 Delta OTA', time: 9.5, end: 17.8 },
+  { id: 'guard', label: '03 294ms Guard', time: 18.5, end: 26.8 },
+  { id: 'copilot', label: '04 Fleet Copilot', time: 27.5, end: 36.0 },
 ];
 
 export function HeroSection({ preview }) {
@@ -19,6 +19,7 @@ export function HeroSection({ preview }) {
   });
   const hardwareY = useTransform(scrollYProgress, [0, 1], [0, -14]);
   const [playing, setPlaying] = useState(true);
+  const [muted, setMuted] = useState(true);
   const [activeBeat, setActiveBeat] = useState('compile');
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -38,6 +39,30 @@ export function HeroSection({ preview }) {
       setTimeout(() => setCopied(false), 1800);
     } catch {
       setCopied(false);
+    }
+  };
+
+  const openFullFilmModal = () => {
+    const v = videoRef.current;
+    if (v) {
+      v.muted = true;
+      v.pause();
+    }
+    setMuted(true);
+    setPlaying(false);
+    setModalOpen(true);
+  };
+
+  const toggleAudio = () => {
+    const v = videoRef.current;
+    const nextMuted = !muted;
+    setMuted(nextMuted);
+    if (v) {
+      v.muted = nextMuted;
+      if (!nextMuted && v.paused) {
+        v.play().catch(() => {});
+        setPlaying(true);
+      }
     }
   };
 
@@ -178,7 +203,7 @@ export function HeroSection({ preview }) {
                   src="/hero-reel.mp4"
                   poster="/hero-hardware.jpg"
                   autoPlay
-                  muted
+                  muted={muted}
                   loop
                   playsInline
                   preload="auto"
@@ -219,19 +244,32 @@ export function HeroSection({ preview }) {
                 </div>
                 <button
                   type="button"
+                  onClick={toggleAudio}
+                  aria-label={muted ? 'Unmute brand voiceover' : 'Mute brand voiceover'}
+                  className={`h-7 px-2 rounded-md border font-mono-tech text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                    muted
+                      ? 'bg-white hover:bg-[#EAE8E3] border-black/10 text-[#111214]'
+                      : 'bg-[#FF5A1F] border-[#FF5A1F] text-white'
+                  }`}
+                >
+                  {muted ? <VolumeX size={11} /> : <Volume2 size={11} />}
+                  <span className="hidden sm:inline">{muted ? 'Voiceover' : 'Audio On'}</span>
+                </button>
+                <button
+                  type="button"
                   onClick={togglePlayback}
-                  aria-label={playing ? 'Pause 3D product animation' : 'Play 3D product animation'}
+                  aria-label={playing ? 'Pause product film' : 'Play product film'}
                   className="w-7 h-7 rounded-md bg-white hover:bg-[#EAE8E3] border border-black/10 text-[#111214] grid place-items-center cursor-pointer transition-colors"
                 >
                   {playing ? <Pause size={12} /> : <Play size={12} />}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setModalOpen(true)}
-                  aria-label="Expand full 3D workflow film"
+                  onClick={openFullFilmModal}
+                  aria-label="Expand full product film"
                   className="h-7 px-2 rounded-md bg-white hover:bg-[#EAE8E3] border border-black/10 text-[#111214] font-mono-tech text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
                 >
-                  <Maximize2 size={11} /> Full 3D
+                  <Maximize2 size={11} /> Full Film
                 </button>
               </div>
             </div>
@@ -244,7 +282,7 @@ export function HeroSection({ preview }) {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="mlopsde.me 3D Product Walkthrough"
+          aria-label="mlopsde.me Brand Product Film"
           className="fixed inset-0 z-50 bg-[#111214]/82 backdrop-blur-md flex items-center justify-center p-4 md:p-8"
           onClick={() => setModalOpen(false)}
         >
@@ -253,7 +291,7 @@ export function HeroSection({ preview }) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-4 py-3 bg-[#FAF9F6] border-b border-black/10 font-mono-tech text-xs text-[#111214]">
-              <span className="font-semibold">mlopsde.me — Full 3D System Walkthrough</span>
+              <span className="font-semibold">mlopsde.me — Full Brand Product Film (Audio Enabled)</span>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
