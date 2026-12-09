@@ -3,7 +3,7 @@
  * Harmonizes secondary pages (docs, faq, status, about, login, dashboard, admin, use-cases)
  * onto the tactile warm-stone & obsidian design system (#F5F4F0 / #FFFFFF / #111214 / #FF5A1F).
  */
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
   --bg: #F5F4F0 !important;
@@ -84,12 +84,32 @@ html, body {
   background-color: #F5F4F0 !important;
   background-image: none !important;
   color: #111214 !important;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3, h4, .hero-h, .sec-h, .doc-h1, .doc-h2, .doc-h3, .cl-title, .faq-q, .status-title, .card-title {
   color: #111214 !important;
-  font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  letter-spacing: -0.025em !important;
+}
+
+.hero-h {
+  font-size: clamp(2.1rem, 3.6vw, 3rem) !important;
+  line-height: 1.08 !important;
+  font-weight: 700 !important;
+}
+
+.doc-h1 {
+  font-size: clamp(1.75rem, 2.8vw, 2.35rem) !important;
+  line-height: 1.15 !important;
+  font-weight: 700 !important;
+}
+
+code, pre, kbd, .mono, .font-mono, .code-lang, .sb-section-title, .uc-ey, .sec-ey, .doc-eyebrow, .stat-v, .pc-n, .zulu-clock {
+  font-family: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, monospace !important;
+  font-variant-numeric: tabular-nums !important;
 }
 
 .doc-p strong, .cl-items li strong, .hero-p strong, strong {
@@ -406,4 +426,92 @@ footer {
 
 .leaflet-tile-pane {
   filter: grayscale(92%) contrast(94%) brightness(103%);
+}
+
+/* Fix legacy dark-surface inline text & borders on cream-stone pages */
+.step-body-t, .callout-body strong, .pc-t, .si-t, .tname, .specs-tbl td:first-child, .doc-table td:first-child {
+  color: #111214 !important;
+}
+
+.step-body-d, .callout-body, .pc-d, .si-d, .trole, .specs-tbl td, .doc-table td {
+  color: #4D515A !important;
+  border-bottom-color: rgba(17, 18, 20, 0.08) !important;
+}
+
+.specs-tbl th, .doc-table th, .pc-n {
+  color: #767A84 !important;
+  border-bottom-color: rgba(17, 18, 20, 0.12) !important;
+}
+
+.testi, .prob {
+  background: #FAF9F6 !important;
+  border-color: rgba(17, 18, 20, 0.09) !important;
+}
+
+.testi-q {
+  color: #111214 !important;
+  font-style: normal !important;
+}
+
+.si-icon {
+  background: rgba(255, 90, 31, 0.08) !important;
+  border-color: rgba(255, 90, 31, 0.22) !important;
+}
+
+.si-icon svg {
+  stroke: #FF5A1F !important;
+}
+
+.tav {
+  background: #111214 !important;
+  border-color: #111214 !important;
+  color: #FFFFFF !important;
+}
+
+.uc-cta, .cs {
+  background: #111214 !important;
+  color: #FFFFFF !important;
+}
+
+.uc-cta .cta-h, .uc-cta h2, .cs .csh {
+  color: #FFFFFF !important;
+}
+
+.uc-cta .cta-p, .cs .csp {
+  color: rgba(255, 255, 255, 0.72) !important;
+}
+
+.uc-cta .btn-white, .cs .bw {
+  background: #FF5A1F !important;
+  color: #FFFFFF !important;
+}
+
+#cookie-banner {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border-top: 1px solid rgba(17, 18, 20, 0.12) !important;
+  color: #4D515A !important;
+}
+
+#cookie-banner .cb-text {
+  color: #4D515A !important;
+}
+
+#cookie-banner .cb-text a {
+  color: #FF5A1F !important;
+}
+
+#cookie-banner .cb-accept {
+  background: #111214 !important;
+  color: #FFFFFF !important;
+}
+
+#cookie-banner .cb-decline {
+  color: #4D515A !important;
+  border-color: rgba(17, 18, 20, 0.16) !important;
+}
+
+@media (max-width: 768px) {
+  body {
+    overflow-x: hidden;
+  }
 }

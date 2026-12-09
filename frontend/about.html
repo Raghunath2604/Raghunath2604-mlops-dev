@@ -32,15 +32,15 @@ window.addEventListener('load',function(){setTimeout(function(){var s=document.c
 <meta name="author" content="Raghunathareddy GR"/>
 <meta name="theme-color" content="#FF5A1F"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
   --bg:#F5F4F0;--bg1:#FFFFFF;--bg2:#FAF9F6;--bg3:#EAE8E1;
   --blue:#FF5A1F;--blue2:#FF5A1F;--green:#FF5A1F;--red:#FF5A1F;--amber:#FF5A1F;
-  --snow:#111214;--muted:#5C5F66;--dim:#8E929B;
+  --snow:#111214;--muted:#5C5F66;--dim:#6E727C;
   --border:rgba(17, 18, 20, .09);--border2:rgba(17, 18, 20, .18);
-  --fh:'Space Grotesk',sans-serif;--fm:'IBM Plex Mono',monospace;--fb:'Inter',sans-serif;
+  --fh:'Inter',sans-serif;--fm:'IBM Plex Mono',monospace;--fb:'Inter',sans-serif;
 }
 html{scroll-behavior:smooth;overflow-x:hidden}
 body{background:var(--bg);color:var(--snow);font-family:var(--fb);line-height:1.65;overflow-x:hidden;animation:pgIn .5s ease both}
@@ -325,6 +325,21 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
   <div class="bqa rv d2">Raghunathareddy GR · CEO &amp; Founder · mlopsde.me · mlopsde.me</div>
 </section>
 
+<!-- ═══════ HARDWARE BENCH SHOWCASE ═══════ -->
+<div class="sec" style="background:#FFFFFF;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:4.5rem 5%">
+  <div class="ctr" style="display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:center">
+    <div>
+      <span class="ey rv">Hardware verification bench · Bengaluru</span>
+      <h2 class="sh rv d1">Every binary is validated on physical SoCs before release.</h2>
+      <p class="rv d2" style="color:var(--muted);font-size:.95rem;line-height:1.75;margin-bottom:1.2rem">We test thermal cgroups limits, SQLite WAL power-cut safety, and Ed25519 atomic slot rollbacks directly on Jetson Orin, Raspberry Pi 5, and Rockchip RK3588 hardware — never stubbed cloud VMs.</p>
+      <div style="font-family:var(--fm);font-size:.76rem;color:#111214;background:#FAF9F6;border:1px solid var(--border);border-radius:8px;padding:.8rem 1rem">7.4 MB static Go binary · ARM64 / ARMv7 / x86_64 · Apache 2.0</div>
+    </div>
+    <div class="rv d1" style="border-radius:14px;overflow:hidden;border:1px solid var(--border2);background:#FAF9F6">
+      <img src="/lab-bench-real.jpg" alt="Embedded AI systems lab bench with Jetson heatsink carrier, logic analyzer probes, and aluminum edge nodes" style="width:100%;aspect-ratio:16/10;object-fit:cover;display:block"/>
+    </div>
+  </div>
+</div>
+
 <!-- ═══════ MISSION ═══════ -->
 <div class="msec sec" id="mission">
   <div class="ctr">
@@ -467,7 +482,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
 
   var titleEl = document.createElement('div');
   titleEl.id = 'sf-modal-title';
-  titleEl.style.cssText = "font-family:'Space Grotesk',sans-serif;font-size:1rem;font-weight:600;color:#FFFFFF;margin-bottom:.45rem";
+  titleEl.style.cssText = "font-family:'Inter',sans-serif;font-size:1rem;font-weight:600;color:#FFFFFF;margin-bottom:.45rem";
 
   var bodyEl = document.createElement('div');
   bodyEl.id = 'sf-modal-body';
@@ -484,18 +499,18 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
 
   var closeBtn = document.createElement('button');
   closeBtn.textContent = 'Close';
-  closeBtn.style.cssText = "background:#FF5A1F;border:none;border-radius:6px;color:#08090C;font-weight:700;font-family:'Space Grotesk',sans-serif;font-size:.84rem;font-weight:600;padding:.52rem 1.1rem;cursor:pointer";
+  closeBtn.style.cssText = "background:#FF5A1F;border:none;border-radius:6px;color:#08090C;font-weight:700;font-family:'Inter',sans-serif;font-size:.84rem;padding:.52rem 1.1rem;cursor:pointer";
   closeBtn.onclick = function(){ ov.style.display='none'; document.body.style.overflow=''; };
 
   var wlBtn = document.createElement('button');
   wlBtn.id = 'sf-wl-btn';
   wlBtn.textContent = 'Join waitlist';
-  wlBtn.style.cssText = "background:none;border:1px solid rgba(255, 90, 31, .3);border-radius:6px;color:#FFFFFF;font-family:'Space Grotesk',sans-serif;font-size:.84rem;font-weight:500;padding:.52rem 1.1rem;cursor:pointer";
+  wlBtn.style.cssText = "background:none;border:1px solid rgba(255, 90, 31, .3);border-radius:6px;color:#FFFFFF;font-family:'Inter',sans-serif;font-size:.84rem;font-weight:500;padding:.52rem 1.1rem;cursor:pointer";
   wlBtn.onclick = function(){
     ov.style.display='none'; document.body.style.overflow='';
     var wl = document.getElementById('wl');
     if(wl) wl.scrollIntoView({behavior:'smooth'});
-    else window.location.href = 'index.html#wl';
+    else window.location.href = '/#waitlist';
   };
 
   btns.appendChild(closeBtn);

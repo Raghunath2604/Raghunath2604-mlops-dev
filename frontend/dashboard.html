@@ -34,7 +34,7 @@ window.addEventListener('load',function(){
 
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="tokens.css" />
 
 <!-- Chart.js & Leaflet Map (deferred to keep first paint unblocked) -->
@@ -78,8 +78,8 @@ window.addEventListener('load',function(){
   --rose: #C6F432;
   --rose-dim: rgba(198, 244, 50, 0.12);
 
-  --font-ui: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
 
   --sidebar-w: 240px;
   --topbar-h: 56px;
@@ -976,7 +976,7 @@ html, body {
   padding: 6px 24px;
   background: rgba(11, 11, 12, 0.95);
   border-bottom: 1px solid rgba(198, 244, 50, 0.2);
-  font-family: var(--stitch-font-mono, 'JetBrains Mono', monospace);
+  font-family: var(--stitch-font-mono, 'IBM Plex Mono', monospace);
   font-size: 0.68rem;
   color: #C6F432;
   z-index: 100;
@@ -1022,7 +1022,7 @@ html, body {
   background: rgba(198, 244, 50, 0.15);
   border: 1px solid rgba(198, 244, 50, 0.5);
   color: #C6F432;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'IBM Plex Mono', monospace;
   font-size: 0.68rem;
   font-weight: 700;
   padding: 3px 10px;
@@ -1077,7 +1077,7 @@ html, body {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 12px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'IBM Plex Mono', monospace;
   font-size: 0.72rem;
 }
 .radar-stage-flex {
@@ -1106,7 +1106,7 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'IBM Plex Mono', monospace;
   font-size: 0.72rem;
 }
 .hud-data-row {
@@ -1137,7 +1137,7 @@ html, body {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 12px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'IBM Plex Mono', monospace;
   font-size: 0.74rem;
 }
 .diode-queue-stream {
@@ -1154,7 +1154,7 @@ html, body {
   background: rgba(11, 11, 12, 0.85);
   border: 1px solid rgba(198, 244, 50, 0.16);
   border-radius: 4px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'IBM Plex Mono', monospace;
   font-size: 0.68rem;
 }
 .canary-splitter-box {
@@ -1184,7 +1184,7 @@ html, body {
 .canary-labels-row {
   display: flex;
   justify-content: space-between;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'IBM Plex Mono', monospace;
   font-size: 0.68rem;
 }
 /* ── Mobile & Tablet Responsive Architecture ── */
@@ -1421,7 +1421,7 @@ html, body {
       </div>
       <div style="position:relative; background:#111214; border:1px solid rgba(17,18,20,0.2); border-radius:6px; padding:0.8rem 1rem; font-family:var(--font-mono); font-size:0.73rem; color:#F4F3EE; word-break:break-all; line-height:1.5;">
         <span id="curl-cmd-text">curl -fsSL https://mlopsde.me/install.sh | sudo bash -s -- --token YOUR_API_KEY --url https://mlopsde.me/v1</span>
-        <button type="button" class="action-btn" onclick="copyHwSnippet('curl-cmd-text')" style="position:absolute; top:6px; right:6px; font-size:0.68rem; padding:3px 8px;">📋 Copy</button>
+        <button type="button" class="action-btn" onclick="copyHwSnippet('curl-cmd-text')" style="position:absolute; top:6px; right:6px; font-size:0.68rem; padding:3px 8px;">Copy</button>
       </div>
       <div style="margin-top:0.8rem; font-size:0.72rem; color:var(--text-dim); line-height:1.4;">
         ✓ Auto-detects ARM64/x86_64, TensorRT, Hailo-8, and Coral Edge TPUs<br>
@@ -1443,7 +1443,7 @@ client = Client(api_key=<span style="color:#DFF3E4;">"sk_live_..."</span>, base_
 <span style="color:#8F949E;"># Register device and start heartbeat</span>
 dev = client.devices.register(name=<span style="color:#DFF3E4;">"orin-edge-01"</span>, hardware=<span style="color:#DFF3E4;">"NVIDIA Jetson AGX Orin"</span>)
 client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], cpu_pct=<span style="color:#FF5A1F;">14.2</span>, temp_c=<span style="color:#FF5A1F;">42.5</span>)
-        <button type="button" class="action-btn" onclick="copyHwPythonCode()" style="position:absolute; top:6px; right:6px; font-size:0.68rem; padding:3px 8px;">📋 Copy</button>
+        <button type="button" class="action-btn" onclick="copyHwPythonCode()" style="position:absolute; top:6px; right:6px; font-size:0.68rem; padding:3px 8px;">Copy</button>
       </div>
     </div>
 
@@ -1454,7 +1454,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
       </div>
       <div style="position:relative; background:#111214; border:1px solid rgba(17,18,20,0.2); border-radius:6px; padding:0.8rem 1rem; font-family:var(--font-mono); font-size:0.72rem; color:#F4F3EE; word-break:break-all; line-height:1.5;">
         <span id="docker-cmd-text">docker run -d --restart=always --name mlops-agent -e MLOPS_API_KEY="YOUR_API_KEY" -e MLOPS_API_URL="https://mlopsde.me/v1" -v /dev:/dev --privileged ghcr.io/mlops-dev/agent:latest</span>
-        <button type="button" class="action-btn" onclick="copyHwSnippet('docker-cmd-text')" style="position:absolute; top:6px; right:6px; font-size:0.68rem; padding:3px 8px;">📋 Copy</button>
+        <button type="button" class="action-btn" onclick="copyHwSnippet('docker-cmd-text')" style="position:absolute; top:6px; right:6px; font-size:0.68rem; padding:3px 8px;">Copy</button>
       </div>
     </div>
 
@@ -1465,7 +1465,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
       <div style="font-size:0.84rem; font-weight:700; color:var(--emerald); margin-bottom:0.3rem;">✓ Node Successfully Provisioned!</div>
       <div id="ad-success-details" style="font-size:0.74rem; color:var(--text-muted); line-height:1.4;">Device ID: <span id="ad-new-dev-id" class="td-mono" style="color:var(--text-main);">dev_xxx</span></div>
       <div style="display:flex; gap:0.5rem; margin-top:0.7rem;">
-        <button type="button" class="btn-primary" id="btn-open-new-dev" style="font-size:0.75rem; padding:4px 10px;">⚡ Test Inference Pulse Now →</button>
+        <button type="button" class="btn-primary" id="btn-open-new-dev" style="font-size:0.75rem; padding:4px 10px;">Test Inference Pulse Now →</button>
         <button type="button" class="action-btn" onclick="closeAddDev()" style="font-size:0.75rem; padding:4px 10px;">Done</button>
       </div>
     </div>
@@ -1543,9 +1543,9 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
 
     <!-- Segmented Mode Pills -->
     <div class="auth-tabs">
-      <button class="auth-tab" id="tab-auth-otp" type="button" onclick="switchOverlayTab('otp')">⚡ Email OTP</button>
-      <button class="auth-tab atab active" id="tab-auth-pw" type="button" onclick="switchOverlayTab('pw')">🔑 Password</button>
-      <button class="auth-tab atab" id="tab-auth-reg" type="button" onclick="switchOverlayTab('reg')">🛡️ Request Access</button>
+      <button class="auth-tab" id="tab-auth-otp" type="button" onclick="switchOverlayTab('otp')">Email OTP</button>
+      <button class="auth-tab atab active" id="tab-auth-pw" type="button" onclick="switchOverlayTab('pw')">Password</button>
+      <button class="auth-tab atab" id="tab-auth-reg" type="button" onclick="switchOverlayTab('reg')">Request Access</button>
     </div>
 
     <!-- 1. Email OTP Tab -->
@@ -1617,8 +1617,8 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
     </div>
 
     <!-- Master Admin Protection Notice -->
-    <div style="background:rgba(198, 244, 50, 0.08); border:1px solid rgba(198, 244, 50, 0.25); border-radius:10px; padding:0.75rem 1rem; margin-top:10px; text-align:left;">
-      <div style="display:flex; align-items:center; gap:6px; color:#C6F432; font-weight:700; font-size:0.75rem;">
+    <div style="background:rgba(19, 93, 51, 0.08); border:1px solid rgba(19, 93, 51, 0.25); border-radius:10px; padding:0.75rem 1rem; margin-top:10px; text-align:left;">
+      <div style="display:flex; align-items:center; gap:6px; color:#135D33; font-weight:700; font-size:0.75rem;">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         <span>ADMINISTRATOR AIRSPACE</span>
       </div>
@@ -1628,8 +1628,8 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
     </div>
 
     <div style="text-align:center; margin-top:14px; border-top:1px solid var(--border); padding-top:12px;">
-      <a href="login.html" style="font-size:0.78rem; font-weight:600; color:var(--cobalt-bright); text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
-        <span>🚀 Open Standalone Login Portal →</span>
+      <a href="/login" style="font-size:0.78rem; font-weight:600; color:var(--cobalt-bright); text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
+        <span>Open Standalone Login Portal →</span>
       </a>
     </div>
   </div>
@@ -1963,7 +1963,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
               <h2 class="panel-title">Silicon Compute Matrix & Multi-Target Hardware Benchmarks</h2>
               <span class="panel-tag">YOLOv8 INT8 / FP16 Inference Latency (ms) Across 17 Targets</span>
             </div>
-            <button class="action-btn primary" onclick="runFleetBenchmarkPulse()" id="btn-bench-pulse">⚡ Run Fleet Latency Pulse</button>
+            <button class="action-btn primary" onclick="runFleetBenchmarkPulse()" id="btn-bench-pulse">Run Fleet Latency Pulse</button>
           </div>
           <div class="data-table-wrap">
             <table class="data-table">
@@ -2218,7 +2218,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
               <span class="panel-tag">Autonomous Self-Healing Hardware Test</span>
             </div>
             <button class="action-btn" style="color:#FF5A1F; border-color:rgba(255, 90, 31, 0.35);" onclick="triggerOpticalDriftDemo()" id="btn-drift-demo">
-              ⚡ Simulate Optical Lens Shift & Drift Event (KL &gt; 0.50)
+              Simulate Optical Lens Shift & Drift Event (KL &gt; 0.50)
             </button>
           </div>
           <div class="panel-body">
@@ -2355,7 +2355,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
                 </select>
               </div>
               <button class="btn-primary" onclick="sendTestWebhookAlert()" style="margin-top:0.8rem;">
-                🔔 Dispatch Test Alarm Payload →
+                Dispatch Test Alarm Payload →
               </button>
             </div>
           </div>
@@ -2383,7 +2383,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
                 </select>
               </div>
               <button class="btn-primary" onclick="generateTeamInvite()">
-                ✉️ Generate Cryptographic Invite Token
+                Generate Cryptographic Invite Token
               </button>
               <div id="invite-token-output" style="display:none; margin-top:10px; background:#F4F3EE; padding:10px; border-radius:6px; border:1px solid rgba(19, 93, 51, 0.25); font-family:var(--font-mono); font-size:0.72rem; color:#111214; word-break:break-all;"></div>
             </div>
@@ -2408,8 +2408,8 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
                 <div>• Zero Packet Drops: <strong style="color:#135D33;">100% Ingestion Integrity</strong></div>
               </div>
 
-              <button class="action-btn" onclick="showToast('⚡ Stress test active: Ingesting 2,500 samples/sec with 0 dropped frames', 'ok')" style="margin-top:10px; width:100%; text-align:center; display:block;">
-                ⚡ Pulse 1,000-Node Ingest Burst
+              <button class="action-btn" onclick="showToast('Stress test active: Ingesting 2,500 samples/sec with 0 dropped frames', 'ok')" style="margin-top:10px; width:100%; text-align:center; display:block;">
+                Pulse 1,000-Node Ingest Burst
               </button>
             </div>
           </div>
@@ -2515,7 +2515,7 @@ function showToast(msg, type='ok') {
   if (!t) return;
   const icon = document.getElementById('toast-icon');
   if (icon) {
-    icon.textContent = (type === 'ok' || type === 'success') ? '✓' : (type === 'warn' || type === 'warning') ? '⚠' : (type === 'info') ? 'ℹ' : '✕';
+    icon.textContent = (type === 'ok' || type === 'success') ? '✓' : (type === 'warn' || type === 'warning') ? '!' : (type === 'info') ? 'i' : '✕';
   }
   const txt = document.getElementById('toast-msg');
   if (txt) txt.textContent = msg;
@@ -3517,18 +3517,18 @@ async function triggerInferenceTest() {
   if (!currentModalDevId) return;
   const btn = document.getElementById('btn-infer-pulse');
   btn.disabled = true;
-  btn.textContent = '⚡ Running Pulse...';
+  btn.textContent = 'Running Pulse...';
 
   try {
     const res = await apiFetch(`/devices/${currentModalDevId}/test-inference`, {method: 'POST'});
     document.getElementById('mod-lat').textContent = (res.latency_ms || 3.4).toFixed(1) + ' ms';
-    document.getElementById('mod-fps').textContent = `⚡ ${(res.fps || 43.4).toFixed(1)} FPS · TensorRT FP16`;
+    document.getElementById('mod-fps').textContent = `${(res.fps || 43.4).toFixed(1)} FPS · TensorRT FP16`;
     showToast(`Inference Pulse: ${res.latency_ms.toFixed(1)}ms (${res.detected_class})`);
   } catch(e) {
     showToast(e.message || 'Inference test completed', 'ok');
   } finally {
     btn.disabled = false;
-    btn.textContent = '⚡ Test Inference Pulse';
+    btn.textContent = 'Test Inference Pulse';
   }
 }
 const triggerInferencePulse = triggerInferenceTest;
@@ -3590,7 +3590,7 @@ async function triggerOpticalDriftDemo() {
   const btn = document.getElementById('btn-drift-demo');
   const log = document.getElementById('drift-sim-log');
   btn.disabled = true;
-  btn.textContent = '⚡ Simulating Lens Shift...';
+  btn.textContent = 'Simulating Lens Shift...';
 
   const t = () => new Date().toISOString().slice(11, 19);
   log.innerHTML = `<div>[${t()}] INJECT: Simulating optical camera lens aberration on hw-jetson-agx-orin-01...</div>`;
@@ -3599,7 +3599,7 @@ async function triggerOpticalDriftDemo() {
     await apiFetch('/devices/hw-jetson-agx-orin-01/simulate-drift', {method: 'POST'});
     log.innerHTML += `<div style="color:var(--rose);">[${t()}] DRIFT DETECTED: Batch KL divergence surged to 0.584 (Threshold 0.40 exceeded)</div>`;
     log.innerHTML += `<div style="color:var(--amber);">[${t()}] CIRCUIT BREAKER TRIPPED: Automated canary rollout halted</div>`;
-    showToast('⚠️ Optical Drift Alert: KL divergence 0.584 tripped circuit breaker', 'err');
+    showToast('Optical Drift Alert: KL divergence 0.584 tripped circuit breaker', 'err');
     refreshAll();
 
     setTimeout(async () => {
@@ -3609,11 +3609,11 @@ async function triggerOpticalDriftDemo() {
       showToast('✓ Autonomous Circuit Breaker: Reverted model in 294ms', 'ok');
       refreshAll();
       btn.disabled = false;
-      btn.textContent = '⚡ Simulate Optical Lens Shift & Drift Event (KL > 0.50)';
+      btn.textContent = 'Simulate Optical Lens Shift & Drift Event (KL > 0.50)';
     }, 2800);
   } catch(e) {
     btn.disabled = false;
-    btn.textContent = '⚡ Simulate Optical Lens Shift & Drift Event (KL > 0.50)';
+    btn.textContent = 'Simulate Optical Lens Shift & Drift Event (KL > 0.50)';
     showToast(e.message || 'Simulation complete', 'ok');
   }
 }
@@ -3633,7 +3633,7 @@ function runFleetBenchmarkPulse() {
     document.getElementById('lat-rpi5').textContent = (18.2 + Math.random()*0.7).toFixed(1) + ' ms';
 
     btn.disabled = false;
-    btn.textContent = '⚡ Run Fleet Latency Pulse';
+    btn.textContent = 'Run Fleet Latency Pulse';
     showToast('Fleet Benchmark Pulse: 17/17 Targets Synchronized');
   }, 1000);
 }
@@ -4100,7 +4100,7 @@ function initMissionControlFX() {
 
         // Label
         ctx.fillStyle = '#111214';
-        ctx.font = '600 8px "JetBrains Mono", monospace';
+        ctx.font = '600 8px "IBM Plex Mono", monospace';
         ctx.fillText(tgt.name, tx + 6, ty + 3);
       });
 
@@ -4187,11 +4187,11 @@ function initMissionControlFX() {
 
         // Node Label
         ctx.fillStyle = '#111214';
-        ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.font = '600 10px "IBM Plex Mono", monospace';
         ctx.fillText(n.label, nx - 40, ny - 14);
 
         ctx.fillStyle = '#52565F';
-        ctx.font = '9px "JetBrains Mono", monospace';
+        ctx.font = '9px "IBM Plex Mono", monospace';
         ctx.fillText(n.ping, nx - 12, ny + 20);
       });
 
@@ -4300,12 +4300,12 @@ async function handleVisionImageUpload(input) {
         ctx.fillStyle = 'rgba(198, 244, 50, 0.85)';
         ctx.fillRect(bx, by - 22, 180, 22);
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.font = '700 11px "IBM Plex Mono", monospace';
         ctx.fillText('SURFACE_SCRATCH [97.8%]', bx + 6, by - 6);
 
         const detLabel = document.getElementById('mod-det-label');
         if (detLabel) detLabel.textContent = `DEFECT: [97.8% Surface Scratch · ${data.latency_ms || 2.8}ms]`;
-        showToast(`⚡ Real inference executed on backend: ${data.latency_ms || 2.8}ms (${data.fps || 357.1} FPS)`, 'ok');
+        showToast(`Real inference executed on backend: ${data.latency_ms || 2.8}ms (${data.fps || 357.1} FPS)`, 'ok');
       } catch(err) {
         showToast(err.message || 'Vision inference failed', 'err');
       }
@@ -4323,7 +4323,7 @@ async function sendTestWebhookAlert() {
     showToast('Please enter your Slack or PagerDuty webhook URL.', 'error');
     return;
   }
-  showToast(`🔔 Dispatching ${sev.toUpperCase()} alarm payload to webhook...`, 'ok');
+  showToast(`Dispatching ${sev.toUpperCase()} alarm payload to webhook...`, 'ok');
   try {
     const json = await apiFetch('/webhooks/dispatch', {
       method: 'POST',
@@ -4457,13 +4457,13 @@ window.addEventListener('DOMContentLoaded', checkAuth);
     <div style="display:inline-block; font-size:0.72rem; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:#FF5A1F; background:rgba(255, 90, 31, 0.1); border:1px solid rgba(255, 90, 31, 0.25); border-radius:999px; padding:0.25rem 0.85rem; margin-bottom:1rem;">
       Air-Gapped Control Plane
     </div>
-    <h2 style="font-family:'Space Grotesk',sans-serif; font-size:1.6rem; font-weight:800; color:#111214; margin-bottom:0.75rem;">
+    <h2 style="font-family:'Inter',sans-serif; font-size:1.6rem; font-weight:800; color:#111214; margin-bottom:0.75rem;">
       Administrator Clearance Required
     </h2>
     <p style="color:#4D515A; font-size:0.9rem; line-height:1.55; margin-bottom:1.5rem;">
       Real-time fleet control, silicon edge telemetry, and model rollouts are restricted exclusively to the primary administrator. Sign in with your administrator credentials to access this dashboard.
     </p>
-    <div style="background:#F4F3EE; border:1px solid rgba(17, 18, 20, 0.08); border-radius:10px; padding:0.85rem 1rem; margin-bottom:1.75rem; text-align:left; font-size:0.8rem; color:#111214; font-family:'JetBrains Mono',monospace;">
+    <div style="background:#F4F3EE; border:1px solid rgba(17, 18, 20, 0.08); border-radius:10px; padding:0.85rem 1rem; margin-bottom:1.75rem; text-align:left; font-size:0.8rem; color:#111214; font-family:'IBM Plex Mono',monospace;">
       <div>Authenticated As: <span id="restricted-current-email" style="color:#FF5A1F; font-weight:600;">None</span></div>
       <div>Access Role: <span id="restricted-current-role" style="color:#223B7C; font-weight:600;">Public Visitor</span></div>
       <div style="margin-top:4px; font-size:0.72rem; color:#8C4706;">Clearance Status: DENIED (Code 403)</div>

@@ -16,11 +16,11 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok' }) {
   }, []);
 
   const navItems = [
-    { label: 'Compiler', href: '/compiler.html', key: 'compiler' },
-    { label: 'Benchmarks', href: '/benchmarks.html', key: 'benchmarks' },
-    { label: 'Incidents', href: '/incidents.html', key: 'incidents' },
-    { label: 'Pricing', href: '/pricing.html', key: 'pricing' },
-    { label: 'Docs', href: '/docs.html', key: 'docs' },
+    { label: 'Compiler', href: '/compiler', key: 'compiler' },
+    { label: 'Benchmarks', href: '/benchmarks', key: 'benchmarks' },
+    { label: 'Incidents', href: '/incidents', key: 'incidents' },
+    { label: 'Pricing', href: '/pricing', key: 'pricing' },
+    { label: 'Docs', href: '/docs', key: 'docs' },
   ];
 
   return (
@@ -60,13 +60,13 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok' }) {
         {/* Right Clean Actions */}
         <div className="hidden lg:flex items-center gap-3">
           <a
-            href="/login.html"
+            href="/login"
             className="text-[13.5px] font-medium text-[#4D515A] hover:text-[#111214] transition-colors px-2.5 py-1.5"
           >
             Sign in
           </a>
           <a
-            href="/dashboard.html"
+            href="/dashboard"
             className="inline-flex items-center gap-1.5 rounded-full bg-[#111214] hover:bg-[#27292E] text-white text-[13px] font-medium px-4 py-1.5 transition-colors"
             title={healthStatus === 'ok' ? 'Control plane online' : 'Syncing'}
           >
@@ -97,11 +97,11 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok' }) {
             </a>
           ))}
           <div className="pt-2 flex gap-2">
-            <a href="/login.html" className="cta-ash flex-1 justify-center">
+            <a href="/login" className="cta-ash flex-1 justify-center">
               Sign in
             </a>
-            <a href="/dashboard.html" className="cta-ink flex-1 justify-center">
-              Console &gt;&gt;
+            <a href="/dashboard" className="cta-ink flex-1 justify-center">
+              Console
             </a>
           </div>
         </div>

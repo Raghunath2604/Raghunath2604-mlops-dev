@@ -34,9 +34,10 @@ type SlotManifest struct {
 
 // SlotManager orchestrates power-loss-safe A/B staging and <300ms deterministic rollbacks.
 type SlotManager struct {
-	mu       sync.Mutex
-	baseDir  string
-	manifests map[string]*SlotManifest
+	mu          sync.Mutex
+	baseDir     string
+	manifests   map[string]*SlotManifest
+	WarmupCheck func(modelName, tag, binPath string) error
 }
 
 // NewSlotManager initializes A/B slot storage under <stateDir>/models.
@@ -251,6 +252,13 @@ func (sm *SlotManager) StageAndActivate(manifest ArtifactManifest, binary []byte
 	}
 	if err := os.Rename(tmpFile, finalFile); err != nil {
 		return nil, err
+	}
+
+	// Step 6 (atomic update): run warm-up inference check in inactive slot before flipping current symlink.
+	if sm.WarmupCheck != nil {
+		if werr := sm.WarmupCheck(manifest.ModelName, manifest.Tag, finalFile); werr != nil {
+			return nil, fmt.Errorf("staging warm-up check failed (active slot preserved): %w", werr)
+		}
 	}
 
 	if err := sm.atomicSwapCurrentLink(manifest.ModelName, nextSlot); err != nil {

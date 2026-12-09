@@ -27,7 +27,7 @@
     scroll-behavior: smooth;
     background-color: var(--stone-canvas);
     color: var(--ink-primary);
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -41,19 +41,19 @@
 }
 
 .font-display {
-  font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
-  letter-spacing: -0.035em;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  letter-spacing: -0.032em;
 }
 
 .font-serif-accent {
-  font-family: 'Instrument Serif', Georgia, serif;
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: -0.015em;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: -0.032em;
 }
 
 .font-mono-tech {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
 }
 
@@ -77,10 +77,10 @@
   gap: 10px;
   background-color: var(--signal-orange);
   color: #FFFFFF;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   font-weight: 600;
   font-size: 0.875rem;
-  letter-spacing: 0.01em;
+  letter-spacing: -0.01em;
   border-radius: 10px;
   padding: 0.78rem 1.35rem;
   border: none;
@@ -101,7 +101,7 @@
   gap: 8px;
   background-color: var(--ink-primary);
   color: #FFFFFF;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   font-weight: 600;
   font-size: 0.84rem;
   border-radius: 10px;
@@ -123,7 +123,7 @@
   gap: 8px;
   background-color: #D8D5CD;
   color: var(--ink-primary);
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   font-weight: 600;
   font-size: 0.84rem;
   border-radius: 10px;

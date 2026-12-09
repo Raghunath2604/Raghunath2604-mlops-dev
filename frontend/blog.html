@@ -30,10 +30,10 @@ window.addEventListener('load',function(){setTimeout(function(){var s=document.c
 <meta name="author" content="Raghunathareddy GR"/>
 <meta name="theme-color" content="#FF5A1F"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#F5F4F0;--bg1:#FFFFFF;--bg2:#FAF9F6;--bg3:#EAE8E1;--blue:#FF5A1F;--green:#FF5A1F;--red:#FF5A1F;--amber:#FF5A1F;--snow:#111214;--muted:#5C5F66;--dim:#8E929B;--border:rgba(17, 18, 20, .09);--border2:rgba(17, 18, 20, .18);--fh:'Space Grotesk',sans-serif;--fm:'IBM Plex Mono',monospace;--fb:'Inter',sans-serif;}
+:root{--bg:#F5F4F0;--bg1:#FFFFFF;--bg2:#FAF9F6;--bg3:#EAE8E1;--blue:#FF5A1F;--green:#FF5A1F;--red:#FF5A1F;--amber:#FF5A1F;--snow:#111214;--muted:#5C5F66;--dim:#6E727C;--border:rgba(17, 18, 20, .09);--border2:rgba(17, 18, 20, .18);--fh:'Inter',sans-serif;--fm:'IBM Plex Mono',monospace;--fb:'Inter',sans-serif;}
 html{scroll-behavior:smooth;overflow-x:hidden}
 body{background:var(--bg);color:var(--snow);font-family:var(--fb);line-height:1.65;animation:pgIn .5s ease both}
 @keyframes pgIn{from{opacity:0}to{opacity:1}}
@@ -149,7 +149,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
 #art-reader.open{display:block}
 @keyframes arIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .ar-nav{position:sticky;top:0;z-index:10;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 5%;background:rgba(245, 244, 240, .92);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255, 90, 31, .1)}
-.ar-back{background:#FFFFFF;border:1px solid rgba(17, 18, 20, .14);border-radius:6px;color:#111214;font-size:.78rem;padding:.3rem .75rem;cursor:pointer;transition:all .2s;font-family:'Inter','Space Grotesk',sans-serif}
+.ar-back{background:#FFFFFF;border:1px solid rgba(17, 18, 20, .14);border-radius:6px;color:#111214;font-size:.78rem;padding:.3rem .75rem;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif}
 .ar-back:hover{color:#FF5A1F;border-color:rgba(255, 90, 31, .5)}
 .ar-tag-pill{font-family:monospace;font-size:.68rem;letter-spacing:.06em}
 .ar-wrap{max-width:720px;margin:0 auto;padding:3rem 5% 6rem}
@@ -399,15 +399,15 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
 <script>
 'use strict';
 var POSTS = [
-  {id:1,tag:'engineering',label:'Engineering',title:'Why your MLOps pipeline fails silently at the edge',date:'July 2025',time:'12 min',desc:'SSH scripts, cron jobs, and the architecture pattern that replaces them.',icon:'⚙️'},
-  {id:2,tag:'engineering',label:'Engineering',title:'Building an offline-first sync protocol for edge ML agents',date:'June 2025',time:'9 min',desc:'How we designed the delta-sync protocol that keeps model state consistent across 2G connections and 6-hour outages.',icon:'🔄'},
-  {id:3,tag:'research',label:'Research',title:'Statistical drift detection without the cloud: KL divergence at the edge',date:'June 2025',time:'11 min',desc:'Running Kullback-Leibler divergence checks on a Jetson Nano with 4GB RAM. Spoiler: it works, if you batch it right.',icon:'📊'},
-  {id:4,tag:'devops',label:'DevOps',title:'Canary deployments to heterogeneous ARM fleets',date:'May 2025',time:'7 min',desc:'Not all Jetson Nanos are equal. How we target canary rollouts by hardware capability, not just device count.',icon:'🚀'},
-  {id:5,tag:'engineering',label:'Engineering',title:'How we shrunk the mlops-agent binary to under 8MB',date:'May 2025',time:'8 min',desc:'Go, musl, and a lot of feature flags. A forensic walkthrough of every KB we stripped from the agent build.',icon:'📦'},
-  {id:6,tag:'research',label:'Research',title:'Latency benchmarks: ONNX vs TFLite vs TensorRT on Jetson Orin',date:'April 2025',time:'14 min',desc:'Real numbers from real hardware. Not cloud VMs pretending to be edge devices.',icon:'⚡'},
-  {id:7,tag:'research',label:'Research',title:'Model Quantization: INT8 vs FP16 on Edge Hardware',date:'March 2025',time:'10 min',desc:'The hidden costs of quantization and when the accuracy drop is actually worth the speedup.',icon:'📉'},
-  {id:8,tag:'devops',label:'DevOps',title:'Zero-Trust Security for Edge ML Deployments',date:'February 2025',time:'8 min',desc:'How we secure model weights at rest and in transit against physical device tampering.',icon:'🔒'},
-  {id:9,tag:'engineering',label:'Engineering',title:'Architecting the mlopsde.me Control Plane',date:'February 2025',time:'15 min',desc:'Building a hyper-scalable control plane that handles millions of edge heartbeats.',icon:'🏗️'},
+  {id:1,tag:'engineering',label:'Engineering',title:'Why your MLOps pipeline fails silently at the edge',date:'July 2025',time:'12 min',desc:'SSH scripts, cron jobs, and the architecture pattern that replaces them.',icon:'SYS'},
+  {id:2,tag:'engineering',label:'Engineering',title:'Building an offline-first sync protocol for edge ML agents',date:'June 2025',time:'9 min',desc:'How we designed the delta-sync protocol that keeps model state consistent across 2G connections and 6-hour outages.',icon:'SYN'},
+  {id:3,tag:'research',label:'Research',title:'Statistical drift detection without the cloud: KL divergence at the edge',date:'June 2025',time:'11 min',desc:'Running Kullback-Leibler divergence checks on a Jetson Nano with 4GB RAM. Spoiler: it works, if you batch it right.',icon:'KL'},
+  {id:4,tag:'devops',label:'DevOps',title:'Canary deployments to heterogeneous ARM fleets',date:'May 2025',time:'7 min',desc:'Not all Jetson Nanos are equal. How we target canary rollouts by hardware capability, not just device count.',icon:'OTA'},
+  {id:5,tag:'engineering',label:'Engineering',title:'How we shrunk the mlops-agent binary to under 8MB',date:'May 2025',time:'8 min',desc:'Go, musl, and a lot of feature flags. A forensic walkthrough of every KB we stripped from the agent build.',icon:'BIN'},
+  {id:6,tag:'research',label:'Research',title:'Latency benchmarks: ONNX vs TFLite vs TensorRT on Jetson Orin',date:'April 2025',time:'14 min',desc:'Real numbers from real hardware. Not cloud VMs pretending to be edge devices.',icon:'TRT'},
+  {id:7,tag:'research',label:'Research',title:'Model Quantization: INT8 vs FP16 on Edge Hardware',date:'March 2025',time:'10 min',desc:'The hidden costs of quantization and when the accuracy drop is actually worth the speedup.',icon:'INT8'},
+  {id:8,tag:'devops',label:'DevOps',title:'Zero-Trust Security for Edge ML Deployments',date:'February 2025',time:'8 min',desc:'How we secure model weights at rest and in transit against physical device tampering.',icon:'SEC'},
+  {id:9,tag:'engineering',label:'Engineering',title:'Architecting the mlopsde.me Control Plane',date:'February 2025',time:'15 min',desc:'Building a hyper-scalable control plane that handles millions of edge heartbeats.',icon:'CTL'},
 ];
 
 function renderPosts(filter){
@@ -514,7 +514,7 @@ function subscribeNewsletter(){
       ctx.fillStyle='#FF5A1F';ctx.beginPath();ctx.arc(px,py,3,0,Math.PI*2);ctx.fill();
     }
     /* Center text */
-    ctx.fillStyle='rgba(255, 90, 31, .08)';ctx.font='bold '+(H*.35)+'px "Space Grotesk",sans-serif';
+    ctx.fillStyle='rgba(255, 90, 31, .08)';ctx.font='700 '+(H*.35)+'px "Inter",sans-serif';
     ctx.textAlign='center';ctx.fillText('EDGE',W/2,H*.65);
     requestAnimationFrame(draw);
   }

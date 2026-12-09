@@ -91,7 +91,10 @@ type HealthDecision struct {
 	Reason               string  `json:"reason,omitempty"`
 	KLScore              float64 `json:"kl_score"`
 	AvgConfidence        float64 `json:"avg_confidence"`
+	P50LatencyMs         float64 `json:"p50_latency_ms"`
 	P95LatencyMs         float64 `json:"p95_latency_ms"`
+	P99LatencyMs         float64 `json:"p99_latency_ms"`
+	FPS                  float64 `json:"fps"`
 	SamplesInWin         int     `json:"samples_in_window"`
 	CrashStreak          int     `json:"crash_streak"`
 }
@@ -238,14 +241,23 @@ func (w *DriftWatchdog) Evaluate(hw HardwareHealthSnapshot) HealthDecision {
 	dec.AvgConfidence = math.Round((confSum/float64(n))*10000) / 10000
 
 	sort.Float64s(latsCopy)
+	p50Idx := int(math.Ceil(0.50*float64(n))) - 1
 	p95Idx := int(math.Ceil(0.95*float64(n))) - 1
-	if p95Idx < 0 {
-		p95Idx = 0
+	p99Idx := int(math.Ceil(0.99*float64(n))) - 1
+	for _, idx := range []*int{&p50Idx, &p95Idx, &p99Idx} {
+		if *idx < 0 {
+			*idx = 0
+		}
+		if *idx >= n {
+			*idx = n - 1
+		}
 	}
-	if p95Idx >= n {
-		p95Idx = n - 1
-	}
+	dec.P50LatencyMs = math.Round(latsCopy[p50Idx]*100) / 100
 	dec.P95LatencyMs = math.Round(latsCopy[p95Idx]*100) / 100
+	dec.P99LatencyMs = math.Round(latsCopy[p99Idx]*100) / 100
+	if dec.P50LatencyMs > 0 {
+		dec.FPS = math.Round((1000.0/dec.P50LatencyMs)*10) / 10
+	}
 
 	if dec.KLScore >= w.cfg.KLAlert {
 		dec.Status = "drift"

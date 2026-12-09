@@ -5,7 +5,8 @@ from typing import Any, Dict, Optional
 
 from .exceptions import (
     MLOpsError, AuthenticationError,
-    RateLimitError, NetworkError,
+    DeploymentGateFailure, DeviceLimitExceeded,
+    ModelIntegrityError, RateLimitError, NetworkError,
 )
 
 DEFAULT_BASE = "https://mlopsde.me/v1"
@@ -74,10 +75,35 @@ class HTTPClient:
             raise AuthenticationError(
                 "Invalid API key. Get yours at https://mlopsde.me/dashboard → Settings."
             )
+        if resp.status_code == 402:
+            try:
+                body = resp.json()
+                detail = body.get("error", "Device quota reached.")
+            except Exception:
+                detail = "Device quota reached for your current plan."
+            raise DeviceLimitExceeded(
+                f"{detail}\n"
+                "  Why: Your workspace has reached its active hardware limit.\n"
+                "  Fix: Upgrade at https://mlopsde.me/pricing or remove stale nodes with: mlops devices deregister <device_id>"
+            )
         if resp.status_code == 404:
             try:    detail = resp.json().get("error", "not found")
             except: detail = "not found"
             raise MLOpsError(f"Not found ({path}): {detail}")
+        if resp.status_code in (400, 422):
+            try:
+                body = resp.json()
+                detail = str(body.get("error", resp.text[:160]))
+            except Exception:
+                detail = resp.text[:160]
+            low = detail.lower()
+            if any(tok in low for tok in ("sha256", "checksum", "signature", "corrupt", "integrity")):
+                raise ModelIntegrityError(
+                    f"Model artifact verification failed ({path}): {detail}\n"
+                    "  Fix: Recompute SHA-256 and push again with: mlops models push <file> --name <name> --tag <tag>"
+                )
+            if "health gate" in low or "gate" in low:
+                raise DeploymentGateFailure(detail)
         if resp.status_code == 429:
             retry = resp.headers.get("Retry-After", "60")
             raise RateLimitError(

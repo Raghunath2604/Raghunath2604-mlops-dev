@@ -550,6 +550,16 @@ def _init_postgres(db_url):
                 status TEXT DEFAULT 'queued',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
+            CREATE TABLE IF NOT EXISTS tenant_api_keys (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL,
+                key_hash TEXT UNIQUE NOT NULL,
+                prefix TEXT NOT NULL,
+                name TEXT DEFAULT 'default',
+                revoked INTEGER DEFAULT 0,
+                last_used_at TIMESTAMP,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
         ''')
         # Safe column migrations for PostgreSQL
         migrations = [
@@ -832,6 +842,16 @@ def init_db():
                 status TEXT DEFAULT 'queued',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
+            CREATE TABLE IF NOT EXISTS tenant_api_keys (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL,
+                key_hash TEXT UNIQUE NOT NULL,
+                prefix TEXT NOT NULL,
+                name TEXT DEFAULT 'default',
+                revoked INTEGER DEFAULT 0,
+                last_used_at TIMESTAMP,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
         ''')
         
         # Safely migrate columns onto existing tables
@@ -958,7 +978,28 @@ def _resolve_authenticated_user(require_explicit_bearer=False):
                 row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE id = 'key_demo'", fetchone=True)
             return row, "sandbox"
         row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE key_hash = ?", (key_hash,), fetchone=True)
-        return row, ("bearer" if row else None)
+        if row:
+            return row, "bearer"
+        sub = db_query(
+            db,
+            "SELECT id, tenant_id FROM tenant_api_keys WHERE key_hash = ? AND (revoked IS NULL OR revoked = 0)",
+            (key_hash,),
+            fetchone=True,
+        )
+        if sub:
+            tenant_row = db_query(
+                db,
+                "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE id = ?",
+                (sub["tenant_id"],),
+                fetchone=True,
+            )
+            if tenant_row:
+                try:
+                    db_query(db, "UPDATE tenant_api_keys SET last_used_at = CURRENT_TIMESTAMP WHERE id = ?", (sub["id"],), commit=True)
+                except Exception:
+                    pass
+                return tenant_row, "bearer"
+        return None, None
 
     if cookie_token and not require_explicit_bearer:
         uid = _verify_session_token(cookie_token)
@@ -1988,6 +2029,102 @@ def agent_register():
 
     return jsonify({"success": True, "device_id": device_id, "name": name, "hw_class": hw_class, "status": "online"}), 200
 
+def _parse_event_ts(raw_val) -> float:
+    if raw_val is None or raw_val == "":
+        return 0.0
+    if isinstance(raw_val, (int, float)):
+        return float(raw_val)
+    s = str(raw_val).strip()
+    try:
+        return float(s)
+    except ValueError:
+        pass
+    try:
+        return datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp()
+    except Exception:
+        return 0.0
+
+
+def _resolve_pending_deployment_for_device(db, dev_owner, hw, dev_id, meta, active_model, active_tag, quarantined_dep=""):
+    dep = db_query(
+        db,
+        """SELECT id, model_name, model_tag FROM deployments
+           WHERE owner_id = ? AND (target = 'all' OR target = ? OR target = ?) AND status NOT IN ('failed', 'rolled_back')
+           ORDER BY created_at DESC LIMIT 1""",
+        (dev_owner, hw, dev_id),
+        fetchone=True,
+    )
+    if not dep or dep["id"] == quarantined_dep or (dep["model_name"] == active_model and dep["model_tag"] == active_tag):
+        return None
+    from ota_crypto import sign_artifact
+    preferred_variant = meta.get("preferred_format") or hw or "all"
+    m_row = db_query(
+        db,
+        """SELECT format, variant, size_bytes, sha256, metadata FROM models
+           WHERE owner_id=? AND name=? AND tag=? AND (variant=? OR variant=? OR variant='all')
+           ORDER BY CASE WHEN variant=? THEN 0 WHEN variant=? THEN 1 ELSE 2 END LIMIT 1""",
+        (dev_owner, dep["model_name"], dep["model_tag"], hw, preferred_variant, preferred_variant, hw),
+        fetchone=True,
+    )
+    m_fmt = (m_row.get("format") if m_row else None) or "onnx"
+    m_var = (m_row.get("variant") if m_row else None) or "all"
+    m_size = int((m_row.get("size_bytes") if m_row else 0) or 0)
+    m_sha = (m_row.get("sha256") if m_row else "") or ""
+    m_meta = safe_json(m_row.get("metadata") if m_row else "{}")
+    sig_b64 = m_meta.get("signature_ed25519") or ""
+    if not sig_b64 and m_sha:
+        try:
+            sig_b64, _ = sign_artifact(dep["model_name"], dep["model_tag"], m_var, m_sha, m_size)
+        except Exception:
+            sig_b64 = ""
+    return {
+        "id": dep["id"],
+        "name": dep["model_name"],
+        "model_name": dep["model_name"],
+        "tag": dep["model_tag"],
+        "model_tag": dep["model_tag"],
+        "format": m_fmt,
+        "variant": m_var,
+        "sha256": m_sha,
+        "size_bytes": m_size,
+        "signature_ed25519": sig_b64,
+        "url": f"/v1/models/{dep['model_name']}/{dep['model_tag']}/download?variant={m_var}",
+    }
+
+
+@app.route("/v1/sync", methods=["GET"])
+@require_auth
+def device_pull_sync():
+    """Pull-based control-plane sync endpoint for firewall/air-gapped NAT edge daemons."""
+    dev_id = (request.args.get("device_id") or "").strip()
+    if not dev_id:
+        return jsonify({"error": "device_id query parameter is required"}), 400
+    db = get_db()
+    dev = db_query(db, "SELECT * FROM devices WHERE id=?", (dev_id,), fetchone=True)
+    if not dev:
+        return jsonify({"error": "Device not found"}), 404
+    if not g.is_admin and dev.get("owner_id") != g.tenant_id:
+        return jsonify({"error": "Forbidden: device belongs to another tenant"}), 403
+    meta = safe_json(dev.get("metadata"))
+    deployment_info = _resolve_pending_deployment_for_device(
+        db,
+        dev.get("owner_id") or g.tenant_id,
+        dev.get("hw_class", ""),
+        dev_id,
+        meta,
+        dev.get("model_name"),
+        dev.get("model_tag"),
+        quarantined_dep=(request.args.get("quarantined_deployment_id") or "").strip(),
+    )
+    return jsonify({
+        "status": "ok",
+        "device_id": dev_id,
+        "deployment": deployment_info,
+        "config": meta.get("config", {}),
+        "server_time": now_iso(),
+    })
+
+
 @app.route("/v1/agent/heartbeat", methods=["POST"])
 @app.route("/agent/heartbeat", methods=["POST"])
 @app.route("/v1/devices/<device_id>/heartbeat", methods=["POST"])
@@ -2017,12 +2154,14 @@ def agent_heartbeat(device_id=None):
 
     meta = safe_json((dev or {}).get("metadata"))
     # Guard against out-of-order replayed SQLite offline buffer heartbeats overwriting newer state
-    event_ts = data.get("event_ts") or 0
-    last_ts = float(meta.get("last_heartbeat_ts") or 0)
-    is_stale_replay = bool(event_ts and float(event_ts) < last_ts)
+    event_ts = _parse_event_ts(data.get("event_ts"))
+    last_ts = _parse_event_ts(meta.get("last_heartbeat_ts"))
+    is_stale_replay = bool(event_ts and event_ts < last_ts)
 
     drift_score = data.get("drift_score")
     drift_score = float(drift_score) if drift_score is not None else float((dev or {}).get("drift_score") or 0.0)
+    latency_ms = data.get("latency_ms") if data.get("latency_ms") is not None else data.get("p50_latency_ms")
+    latency_ms = float(latency_ms) if latency_ms is not None else float((dev or {}).get("latency_ms") or 0.0)
 
     status = data.get("status")
     if not status:
@@ -2034,67 +2173,28 @@ def agent_heartbeat(device_id=None):
     if not is_stale_replay:
         if event_ts:
             meta["last_heartbeat_ts"] = float(event_ts)
-        for fld in ("ram_mb", "cpu_pct", "temp_c", "active_slot", "agent_version", "arch", "preferred_format"):
+        for fld in (
+            "ram_mb", "cpu_pct", "temp_c", "active_slot", "agent_version",
+            "arch", "preferred_format", "p50_latency_ms", "p95_latency_ms", "p99_latency_ms", "fps"
+        ):
             if data.get(fld) is not None:
                 meta[fld] = data.get(fld)
         uptime_s = int(data.get("uptime_s") or (dev or {}).get("uptime_s") or 0)
         db_query(
             db,
             """UPDATE devices
-               SET last_seen=CURRENT_TIMESTAMP, status=?, drift_score=?, model_name=?, model_tag=?, uptime_s=?, metadata=?
+               SET last_seen=CURRENT_TIMESTAMP, status=?, drift_score=?, latency_ms=?, model_name=?, model_tag=?, uptime_s=?, metadata=?
                WHERE id=? AND owner_id=?""",
-            (status, drift_score, active_model, active_tag, uptime_s, json.dumps(meta), dev_id, (dev or {}).get("owner_id") or owner),
+            (status, drift_score, latency_ms, active_model, active_tag, uptime_s, json.dumps(meta), dev_id, (dev or {}).get("owner_id") or owner),
             commit=True,
         )
 
     hw = (dev or {}).get("hw_class", "")
     dev_owner = (dev or {}).get("owner_id") or owner
     quarantined_dep = str(data.get("quarantined_deployment_id") or "")
-    dep = db_query(
-        db,
-        """SELECT id, model_name, model_tag FROM deployments
-           WHERE owner_id = ? AND (target = 'all' OR target = ? OR target = ?) AND status NOT IN ('failed', 'rolled_back')
-           ORDER BY created_at DESC LIMIT 1""",
-        (dev_owner, hw, dev_id),
-        fetchone=True,
+    deployment_info = _resolve_pending_deployment_for_device(
+        db, dev_owner, hw, dev_id, meta, active_model, active_tag, quarantined_dep=quarantined_dep
     )
-
-    deployment_info = None
-    if dep and dep["id"] != quarantined_dep and (dep["model_name"] != active_model or dep["model_tag"] != active_tag):
-        from ota_crypto import sign_artifact
-        preferred_variant = meta.get("preferred_format") or hw or "all"
-        m_row = db_query(
-            db,
-            """SELECT format, variant, size_bytes, sha256, metadata FROM models
-               WHERE owner_id=? AND name=? AND tag=? AND (variant=? OR variant=? OR variant='all')
-               ORDER BY CASE WHEN variant=? THEN 0 WHEN variant=? THEN 1 ELSE 2 END LIMIT 1""",
-            (dev_owner, dep["model_name"], dep["model_tag"], hw, preferred_variant, preferred_variant, hw),
-            fetchone=True,
-        )
-        m_fmt = (m_row.get("format") if m_row else None) or "onnx"
-        m_var = (m_row.get("variant") if m_row else None) or "all"
-        m_size = int((m_row.get("size_bytes") if m_row else 0) or 0)
-        m_sha = (m_row.get("sha256") if m_row else "") or ""
-        m_meta = safe_json(m_row.get("metadata") if m_row else "{}")
-        sig_b64 = m_meta.get("signature_ed25519") or ""
-        if not sig_b64 and m_sha:
-            try:
-                sig_b64, _ = sign_artifact(dep["model_name"], dep["model_tag"], m_var, m_sha, m_size)
-            except Exception:
-                sig_b64 = ""
-        deployment_info = {
-            "id": dep["id"],
-            "name": dep["model_name"],
-            "model_name": dep["model_name"],
-            "tag": dep["model_tag"],
-            "model_tag": dep["model_tag"],
-            "format": m_fmt,
-            "variant": m_var,
-            "sha256": m_sha,
-            "size_bytes": m_size,
-            "signature_ed25519": sig_b64,
-            "url": f"/v1/models/{dep['model_name']}/{dep['model_tag']}/download?variant={m_var}",
-        }
 
     return jsonify({
         "status": "ok",
@@ -2273,6 +2373,101 @@ def devices_config(device_id):
         db_query(db, "UPDATE devices SET status='online' WHERE id=? AND drift_score < ?", (device_id, data["drift_alert"]), commit=True)
 
     return jsonify({"device_id": device_id, "config": data, "applied": True})
+
+@app.route("/v1/keys", methods=["GET", "POST"])
+@require_auth
+def tenant_keys_collection():
+    if request.method == "GET":
+        db = get_db()
+        rows = db_query(
+            db,
+            "SELECT id, prefix, name, revoked, last_used_at, created_at FROM tenant_api_keys WHERE tenant_id = ? ORDER BY created_at DESC",
+            (g.user_id,),
+            fetchall=True,
+        ) or []
+        return jsonify({
+            "keys": [
+                {
+                    "id": r["id"],
+                    "prefix": r["prefix"],
+                    "name": r["name"],
+                    "revoked": bool(r.get("revoked")),
+                    "last_used_at": r.get("last_used_at"),
+                    "created_at": r.get("created_at"),
+                }
+                for r in rows
+            ]
+        })
+
+    if g.user_id == "key_demo":
+        return jsonify({"error": "Demo accounts cannot create API keys. Register a workspace."}), 403
+    data = request.get_json(silent=True) or {}
+    key_name = str(data.get("name") or "default").strip()[:64] or "default"
+    raw_key = f"mlops_live_{secrets.token_urlsafe(24)}"
+    key_hash = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
+    key_id = f"k_{secrets.token_hex(8)}"
+    prefix = raw_key[:16] + "..."
+    db = get_db()
+    db_query(
+        db,
+        "INSERT INTO tenant_api_keys (id, tenant_id, key_hash, prefix, name, revoked) VALUES (?, ?, ?, ?, ?, 0)",
+        (key_id, g.user_id, key_hash, prefix, key_name),
+        commit=True,
+    )
+    _record_audit("api_key_created", key_id, f"Created scoped API key {key_name} for {g.user_id}")
+    return jsonify({
+        "success": True,
+        "id": key_id,
+        "name": key_name,
+        "prefix": prefix,
+        "key": raw_key,
+        "note": "Store safely — raw key is shown only once.",
+    }), 201
+
+
+@app.route("/v1/keys/<key_id>", methods=["DELETE"])
+@require_auth
+def revoke_tenant_key(key_id):
+    if g.user_id == "key_demo":
+        return jsonify({"error": "Forbidden in demo sandbox"}), 403
+    db = get_db()
+    row = db_query(db, "SELECT id, tenant_id FROM tenant_api_keys WHERE id = ?", (key_id,), fetchone=True)
+    if not row:
+        return jsonify({"error": "API key not found"}), 404
+    if not g.is_admin and row.get("tenant_id") != g.user_id:
+        return jsonify({"error": "Forbidden: API key belongs to another tenant"}), 403
+    db_query(db, "UPDATE tenant_api_keys SET revoked = 1 WHERE id = ?", (key_id,), commit=True)
+    _record_audit("api_key_revoked", key_id, f"Revoked API key {key_id}")
+    return jsonify({"success": True, "revoked": True, "id": key_id})
+
+
+@app.route("/v1/account", methods=["GET"])
+@require_auth
+def get_account():
+    db = get_db()
+    user = db_query(
+        db,
+        "SELECT id, name, role, subscription_tier, subscription_status, device_limit, avatar_url, created_at FROM api_keys WHERE id = ?",
+        (g.tenant_id,),
+        fetchone=True,
+    )
+    if not user:
+        return jsonify({"error": "Account not found"}), 404
+    cnt_row = db_query(db, "SELECT COUNT(*) AS cnt FROM devices WHERE owner_id = ?", (g.tenant_id,), fetchone=True)
+    device_count = int((cnt_row.get("cnt") if isinstance(cnt_row, dict) else cnt_row[0]) if cnt_row else 0)
+    return jsonify({
+        "id": user.get("id"),
+        "email": user.get("name"),
+        "tenant_id": g.tenant_id,
+        "role": g.role,
+        "tier": user.get("subscription_tier") or "starter",
+        "subscription_status": user.get("subscription_status") or "active",
+        "device_limit": int(user.get("device_limit") or 10),
+        "device_count": device_count,
+        "avatar": user.get("avatar_url") or "",
+        "created_at": user.get("created_at"),
+    })
+
 
 @app.route("/v1/keys/generate", methods=["POST"])
 @require_auth
@@ -4068,6 +4263,7 @@ def prometheus_metrics():
 
 @app.route('/v1/auth/register', methods=['POST'])
 @app.route('/auth/register', methods=['POST'])
+@app.route('/v1/account/register', methods=['POST'])
 @limiter.limit("15 per minute")
 def register():
     data = request.get_json(silent=True) or {}

@@ -99,12 +99,8 @@ export function RealHardwareFleet({ onSelectBoard }) {
             <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#7C808B]">
               Verified Silicon Fleet
             </div>
-            <h2 className="font-display font-bold text-[clamp(2rem,3.6vw,3rem)] leading-[1.06] text-[#111214]">
-              Tested on physical{' '}
-              <span className="font-serif-accent text-[clamp(2.2rem,3.9vw,3.25rem)]">
-                hardware
-              </span>
-              , never simulated stubs.
+            <h2 className="font-display font-bold text-[clamp(1.85rem,3vw,2.55rem)] leading-[1.1] tracking-[-0.028em] text-[#111214]">
+              Tested on physical hardware, never simulated stubs.
             </h2>
           </div>
 

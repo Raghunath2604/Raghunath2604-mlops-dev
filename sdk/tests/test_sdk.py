@@ -240,3 +240,45 @@ def test_health_ok():
     )
     client = make_client()
     assert client.health() is True
+
+
+@skip_if_no_responses
+@responses.activate
+def test_typed_exceptions_quota_integrity_and_gate():
+    from mlops_dev import (
+        DeviceLimitExceeded,
+        ModelIntegrityError,
+        DeploymentGateFailure,
+        DeviceUnreachable,
+    )
+    assert issubclass(DeviceUnreachable, Exception)
+
+    responses.add(
+        responses.POST,
+        "https://mlopsde.me/v1/devices",
+        json={"error": "Device limit (10) reached", "code": "DEVICE_QUOTA_EXCEEDED"},
+        status=402,
+    )
+    client = make_client()
+    with pytest.raises(DeviceLimitExceeded):
+        client._http.request("POST", "/devices", json={"name": "edge-11"})
+
+    responses.add(
+        responses.POST,
+        "https://mlopsde.me/v1/models",
+        json={"error": "SHA256 checksum mismatch"},
+        status=422,
+    )
+    with pytest.raises(ModelIntegrityError):
+        client._http.request("POST", "/models", json={"name": "m"})
+
+    responses.add(
+        responses.GET,
+        "https://mlopsde.me/v1/deployments/dep_fail",
+        json={"data": {**MOCK_DEPLOYMENT, "id": "dep_fail", "status": "rolled_back"}},
+        status=200,
+    )
+    from mlops_dev.deployments import Deployment
+    dep = Deployment.from_dict({**MOCK_DEPLOYMENT, "id": "dep_fail", "status": "running"}, http=client._http)
+    with pytest.raises(DeploymentGateFailure):
+        dep.wait(poll_interval=0.01, timeout=1.0, raise_on_failure=True)

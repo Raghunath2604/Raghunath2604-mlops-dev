@@ -17,7 +17,7 @@ const PRICING_TIERS = [
       'Local SQLite WAL & 294ms rollback',
     ],
     cta: 'Install Free Agent',
-    href: '/dashboard.html',
+    href: '/dashboard',
   },
   {
     name: 'Starter Pro',
@@ -32,7 +32,7 @@ const PRICING_TIERS = [
       '500 MB Wi-Fi active learning queue',
     ],
     cta: 'Upgrade to Pro',
-    href: '/dashboard.html?upgrade=starter_pro',
+    href: '/dashboard?upgrade=starter_pro',
   },
   {
     name: 'Growth Fleet',
@@ -48,7 +48,7 @@ const PRICING_TIERS = [
       'Canary staged rollout health gates',
     ],
     cta: 'Start Growth Trial',
-    href: '/dashboard.html?upgrade=growth',
+    href: '/dashboard?upgrade=growth',
   },
   {
     name: 'Fleet Scale',
@@ -63,7 +63,7 @@ const PRICING_TIERS = [
       'Priority silicon kernel support',
     ],
     cta: 'Deploy Fleet Control',
-    href: '/dashboard.html?upgrade=team',
+    href: '/dashboard?upgrade=team',
   },
 ];
 
@@ -127,10 +127,15 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
               <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#7C808B] mb-3">
                 Transparent Pricing
               </div>
-              <h2 className="font-display font-bold text-[clamp(2rem,3.5vw,2.9rem)] leading-[1.06] text-[#111214]">
-                Scale from 10 pilot boards to 500 nodes{' '}
-                <span className="font-serif-accent text-[clamp(2.2rem,3.8vw,3.15rem)]">smoothly</span>.
-              </h2>
+              {standalone ? (
+                <h1 className="hero-h font-display font-bold text-[clamp(2rem,3.3vw,2.75rem)] leading-[1.08] tracking-[-0.03em] text-[#111214]">
+                  Scale from 10 pilot boards to 500 nodes smoothly.
+                </h1>
+              ) : (
+                <h2 className="font-display font-bold text-[clamp(1.85rem,3vw,2.55rem)] leading-[1.1] tracking-[-0.028em] text-[#111214]">
+                  Scale from 10 pilot boards to 500 nodes smoothly.
+                </h2>
+              )}
             </div>
             <p className="text-sm text-[#4D515A] max-w-[340px]">
               14-day free trial on Pro &amp; Growth. Self-hostable control plane for air-gapped

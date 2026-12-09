@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' fill='none'%3E%3Crect width='32' height='32' rx='7' fill='%23080C16'/%3E%3Cpolygon points='16,4 4,10.5 4,21.5 16,28 28,21.5 28,10.5' fill='none' stroke='%23FBBF24' stroke-width='2' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23FBBF24'/%3E%3C/svg%3E"/>
 <link rel="stylesheet" href="tokens.css"/>
 <link rel="stylesheet" href="landing.css"/>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 
 <style>
 :root {
@@ -20,7 +20,7 @@
 body {
   background: #0B0B0C;
   color: #FFFFFF;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   min-height: 100vh;
 }
 
@@ -67,7 +67,7 @@ body {
   padding: 10px 12px;
   color: #FFFFFF;
   font-size: 0.85rem;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'IBM Plex Mono', monospace;
   outline: none;
   transition: border-color 0.2s;
 }
@@ -105,7 +105,7 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 8px;
   padding: 1rem;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'IBM Plex Mono', monospace;
   font-size: 0.75rem;
   color: #FF5A1F;
   height: 220px;
@@ -127,32 +127,32 @@ body {
   </a>
 
   <div style="display:flex; align-items:center; gap:1.2rem;">
-    <a href="fleet-map.html" style="color:#FF5A1F; text-decoration:none; font-size:0.82rem; font-weight:700;">🌐 Fleet Map</a>
-    <a href="incidents.html" style="color:#FF5A1F; text-decoration:none; font-size:0.82rem; font-weight:700;">AI Post-Mortems</a>
-    <a href="investors.html" style="color:#FF5A1F; text-decoration:none; font-size:0.82rem; font-weight:700;">📊 Data Room</a>
-    <a href="dashboard.html" style="background:#FF5A1F; color:#08090C; font-weight:700; text-decoration:none; padding:6px 14px; border-radius:6px; font-size:0.78rem; font-weight:700;">Open Console →</a>
+    <a href="/fleet-map" style="color:#4D515A; text-decoration:none; font-size:0.82rem; font-weight:600;">Fleet Map</a>
+    <a href="/incidents" style="color:#4D515A; text-decoration:none; font-size:0.82rem; font-weight:600;">Post-Mortems</a>
+    <a href="/investors" style="color:#4D515A; text-decoration:none; font-size:0.82rem; font-weight:600;">Data Room</a>
+    <a href="/dashboard" style="background:#111214; color:#FFFFFF; font-weight:600; text-decoration:none; padding:6px 14px; border-radius:9999px; font-size:0.78rem;">Open Console →</a>
   </div>
 </nav>
 
 <div class="alerts-wrapper">
   <div style="margin-bottom:2rem;">
-    <div style="display:inline-flex; align-items:center; gap:6px; font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:var(--neon-amber); background:rgba(255, 90, 31, 0.1); border:1px solid rgba(255, 90, 31, 0.3); padding:4px 10px; border-radius:6px; margin-bottom:8px;">
-      <span>⚡ MULTI-CHANNEL EDGE DISPATCHER</span>
+    <div style="display:inline-flex; align-items:center; gap:6px; font-family:'IBM Plex Mono',monospace; font-size:0.72rem; color:#FF5A1F; background:rgba(255, 90, 31, 0.08); border:1px solid rgba(255, 90, 31, 0.25); padding:4px 10px; border-radius:6px; margin-bottom:8px;">
+      <span>MULTI-CHANNEL EDGE DISPATCHER</span>
     </div>
-    <h1 style="font-family:'Space Grotesk',sans-serif; font-size:2.2rem; font-weight:800; color:#FFFFFF;">Live Alert &amp; Webhook Hub</h1>
+    <h1 style="font-size:clamp(1.75rem,3vw,2.2rem); font-weight:700; color:#111214;">Live Alert &amp; Webhook Hub</h1>
     <p style="color:var(--text-muted); font-size:0.95rem;">Configure real-time notifications for covariate drift, hardware thermal throttling, and autonomous rollbacks to your team’s chat and on-call tools.</p>
   </div>
 
   <div class="alert-grid">
     <!-- CONFIGURATION -->
     <div class="card-box">
-      <div style="font-size:1.1rem; font-weight:800; color:#FFFFFF; margin-bottom:1rem;">1. Configure Alert Channel</div>
+      <div style="font-size:1.1rem; font-weight:700; color:#111214; margin-bottom:1rem;">1. Configure Alert Channel</div>
 
       <div class="channel-tabs">
-        <button class="channel-btn active" onclick="setChannel('slack', this)">💬 Slack</button>
-        <button class="channel-btn" onclick="setChannel('discord', this)">🎮 Discord</button>
-        <button class="channel-btn" onclick="setChannel('pagerduty', this)">🚨 PagerDuty</button>
-        <button class="channel-btn" onclick="setChannel('webhook', this)">🔗 Custom Webhook</button>
+        <button class="channel-btn active" onclick="setChannel('slack', this)">Slack</button>
+        <button class="channel-btn" onclick="setChannel('discord', this)">Discord</button>
+        <button class="channel-btn" onclick="setChannel('pagerduty', this)">PagerDuty</button>
+        <button class="channel-btn" onclick="setChannel('webhook', this)">Custom Webhook</button>
       </div>
 
       <div class="input-grp">
@@ -163,25 +163,25 @@ body {
       <div class="input-grp">
         <label class="input-lbl">Trigger Event Type:</label>
         <select class="input-ctrl" id="event-type" onchange="updatePayloadPreview()">
-          <option value="drift">⚠️ Covariate Drift Threshold Exceeded ($D_{KL} > 0.05$)</option>
-          <option value="rollback">🔄 Autonomous Zero-Downtime Rollback Executed</option>
-          <option value="thermal">🌡️ SoC Thermal Junction Alert (>80°C)</option>
-          <option value="diode">🛡️ Air-Gap Diode Offline Buffer Sync Complete</option>
+          <option value="drift">Covariate Drift Threshold Exceeded (D_KL &gt; 0.40)</option>
+          <option value="rollback">Autonomous Zero-Downtime Rollback Executed</option>
+          <option value="thermal">SoC Thermal Junction Alert (&gt;78°C)</option>
+          <option value="diode">Air-Gap Diode Offline Buffer Sync Complete</option>
         </select>
       </div>
 
       <div class="input-grp">
         <label class="input-lbl">Target Fleet Cluster:</label>
         <select class="input-ctrl" id="fleet-target" onchange="updatePayloadPreview()">
-          <option value="all">🌐 All Global Satellite Hubs (18 Nodes)</option>
-          <option value="austin">⚡ Austin Gigafactory Hub (Jetson AGX Orin)</option>
-          <option value="munich">🏭 Munich Precision Fab 4 (Hailo-8L NPU)</option>
-          <option value="tokyo">🤖 Tokyo Robotics Testbed (RK3588)</option>
+          <option value="all">All Global Satellite Hubs (18 Nodes)</option>
+          <option value="austin">Austin Gigafactory Hub (Jetson AGX Orin)</option>
+          <option value="munich">Munich Precision Fab 4 (Hailo-8L NPU)</option>
+          <option value="tokyo">Tokyo Robotics Testbed (RK3588)</option>
         </select>
       </div>
 
-      <button onclick="dispatchLiveTest()" style="width:100%; background:#FF5A1F; color:#08090C; font-weight:700; border:none; padding:12px; border-radius:6px; font-weight:700; font-size:0.85rem; cursor:pointer; box-shadow:0 0 20px rgba(255, 90, 31, 0.4); margin-top:0.5rem;">
-        🚀 Dispatch Live Test Webhook
+      <button onclick="dispatchLiveTest()" style="width:100%; background:#FF5A1F; color:#FFFFFF; font-weight:600; border:none; padding:12px; border-radius:6px; font-size:0.85rem; cursor:pointer; margin-top:0.5rem;">
+        Dispatch Live Test Webhook
       </button>
     </div>
 
@@ -189,7 +189,7 @@ body {
     <div class="card-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
         <span style="font-size:1.1rem; font-weight:800; color:#FFFFFF;">2. Payload &amp; Delivery Telemetry</span>
-        <span style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:var(--neon-green);" id="dispatch-status">READY</span>
+        <span style="font-family:'IBM Plex Mono',monospace; font-size:0.75rem; color:var(--neon-green);" id="dispatch-status">READY</span>
       </div>
 
       <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:6px; font-weight:700;">Serialized JSON Webhook Payload:</div>

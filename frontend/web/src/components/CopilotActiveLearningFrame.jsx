@@ -47,12 +47,8 @@ export function CopilotActiveLearningFrame({ preview }) {
             <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#7C808B] mb-3">
               Ops Copilot &amp; 500 MB Active Learning Buffer
             </div>
-            <h2 className="font-display font-bold text-[clamp(2rem,3.5vw,2.9rem)] leading-[1.06] text-[#111214]">
-              Turn field anomalies into{' '}
-              <span className="font-serif-accent text-[clamp(2.2rem,3.8vw,3.15rem)]">
-                retrainable datasets
-              </span>
-              .
+            <h2 className="font-display font-bold text-[clamp(1.85rem,3vw,2.55rem)] leading-[1.1] tracking-[-0.028em] text-[#111214]">
+              Turn field anomalies into retrainable datasets.
             </h2>
           </div>
 

@@ -11,53 +11,54 @@
 <!-- Google Analytics 4 | mlopsde.me | G-T4N00SB1DN -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-T4N00SB1DN"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{'analytics_storage':'denied','wait_for_update':500});gtag('js',new Date());gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});</script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#0B0B0C;--bg1:#0B0B0C;--bg2:#0B0B0C;--blue:#C6F432;--snow:#FFFFFF;--muted:#C6F432;--dim:#0B0B0C;--border:rgba(198, 244, 50, .12);--border2:rgba(198, 244, 50, .25);--accent:#C6F432}
+:root{--bg:#F5F4F0;--bg1:#FFFFFF;--bg2:#FAF9F6;--blue:#FF5A1F;--snow:#111214;--muted:#4D515A;--dim:#767A84;--border:rgba(17,18,20,.09);--border2:rgba(17,18,20,.16);--accent:#FF5A1F}
 html{scroll-behavior:smooth;overflow-x:hidden;-webkit-font-smoothing:antialiased}
-body{background:var(--bg);color:var(--snow);font-family:'Inter',sans-serif;line-height:1.65;animation:pgIn .4s ease both}
+body{background:var(--bg);color:var(--snow);font-family:'Inter',sans-serif;line-height:1.65;animation:pgIn .35s ease both}
 @keyframes pgIn{from{opacity:0}to{opacity:1}}
-::-webkit-scrollbar{width:2px}::-webkit-scrollbar-thumb{background:var(--blue)}
-#sp{position:fixed;top:0;left:0;height:1px;z-index:9999;background:linear-gradient(90deg,#C6F432,#C6F432);pointer-events:none;transition:width .05s linear}
-nav{position:fixed;top:0;left:0;right:0;z-index:500;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 5%;background:rgba(11, 11, 12, .95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
-.logo{display:flex;align-items:center;gap:8px;font-size:.93rem;font-weight:600;text-decoration:none;color:var(--snow)}
-.lm{width:24px;height:24px;border-radius:5px;background:#C6F432;display:grid;place-items:center}
-.lm svg{width:13px;height:13px;fill:none;stroke:#0B0B0C;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.logo em{font-style:normal;font-family:monospace;color:#C6F432;font-size:.8rem}
+#sp{position:fixed;top:0;left:0;height:2px;z-index:9999;background:#FF5A1F;pointer-events:none;transition:width .05s linear}
+nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 5%;background:rgba(250,249,246,.92);backdrop-filter:blur(18px);border-bottom:1px solid var(--border)}
+.logo{display:flex;align-items:center;gap:8px;font-size:.95rem;font-weight:700;text-decoration:none;color:var(--snow)}
+.lm{width:24px;height:24px;border-radius:6px;background:#111214;display:grid;place-items:center}
+.lm svg{width:13px;height:13px;fill:none;stroke:#FFFFFF;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.logo em{font-style:normal;font-family:'IBM Plex Mono',monospace;color:#FF5A1F;font-size:.82rem}
 .nav-r{display:flex;gap:.6rem}
-.nav-ghost{background:none;border:1px solid var(--border2);border-radius:6px;color:var(--muted);font-size:.78rem;padding:.3rem .75rem;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif}
-.nav-ghost:hover{color:var(--snow);border-color:rgba(198, 244, 50, .5)}
-.nav-cta{background:#C6F432;border:none;border-radius:6px;color:#FFFFFF;font-size:.78rem;font-weight:600;padding:.32rem .9rem;cursor:pointer;font-family:'Inter',sans-serif;transition:all .2s}
-.nav-cta:hover{background:#C6F432}
-.hero{padding:90px 5% 4rem;max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:clamp(2rem,5vw,6rem);align-items:center}
-.uc-ey{font-family:monospace;font-size:.68rem;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.7rem;display:inline-block;border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);background:color-mix(in srgb,var(--accent) 8%,transparent);padding:.25rem .65rem;border-radius:3px}
-.hero-h{font-size:clamp(2rem,3.8vw,3.2rem);font-weight:700;letter-spacing:-.04em;color:#FFFFFF;margin-bottom:.8rem;line-height:1.08}
-.hero-p{font-size:.97rem;color:var(--muted);line-height:1.75;margin-bottom:1.8rem;font-weight:300}
+.nav-ghost{background:#FFFFFF;border:1px solid var(--border2);border-radius:9999px;color:var(--snow);font-size:.78rem;font-weight:600;padding:.35rem .85rem;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif;text-decoration:none}
+.nav-ghost:hover{background:#EAE8E1}
+.nav-cta{background:#111214;border:none;border-radius:9999px;color:#FFFFFF;font-size:.78rem;font-weight:600;padding:.38rem .95rem;cursor:pointer;font-family:'Inter',sans-serif;transition:all .2s}
+.nav-cta:hover{background:#FF5A1F}
+.hero{padding:96px 5% 4rem;max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(2rem,5vw,4.5rem);align-items:center}
+.uc-ey{font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.75rem;display:inline-block;border:1px solid rgba(255,90,31,.25);background:rgba(255,90,31,.08);padding:.25rem .65rem;border-radius:4px}
+.hero-h{font-size:clamp(2.1rem,3.6vw,3rem);font-weight:700;letter-spacing:-.03em;color:#111214;margin-bottom:.85rem;line-height:1.08}
+.hero-p{font-size:.98rem;color:var(--muted);line-height:1.72;margin-bottom:1.8rem;font-weight:400}
 .hero-btns{display:flex;gap:.7rem;flex-wrap:wrap}
-.btn-p{background:#C6F432;border:none;border-radius:7px;color:#FFFFFF;font-size:.88rem;font-weight:600;padding:.65rem 1.4rem;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif;text-decoration:none;display:inline-block}
-.btn-p:hover{background:#C6F432;transform:translateY(-1px)}
-.btn-g{background:none;border:1px solid var(--border2);border-radius:7px;color:var(--snow);font-size:.88rem;font-weight:500;padding:.65rem 1.2rem;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif;text-decoration:none;display:inline-block}
-.btn-g:hover{border-color:rgba(198, 244, 50, .5);background:rgba(198, 244, 50, .06)}
-.stats{display:flex;flex-direction:column;gap:.7rem}
-.stat{background:var(--bg1);border:1px solid var(--border);border-radius:8px;padding:1rem 1.3rem;display:flex;align-items:center;gap:1rem}
-.stat:hover{border-color:var(--border2)}
-.stat-v{font-family:monospace;font-size:1.5rem;font-weight:700;color:var(--accent);letter-spacing:-.02em;min-width:72px}
-.stat-l{font-size:.82rem;color:var(--muted);font-weight:300;line-height:1.4}
-.prob{background:var(--bg1);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:4rem 5%}
+.btn-p{background:#FF5A1F;border:none;border-radius:8px;color:#FFFFFF;font-size:.88rem;font-weight:600;padding:.7rem 1.45rem;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif;text-decoration:none;display:inline-block}
+.btn-p:hover{background:#EB4C12;transform:translateY(-1px)}
+.btn-g{background:#FFFFFF;border:1px solid var(--border2);border-radius:8px;color:var(--snow);font-size:.88rem;font-weight:600;padding:.7rem 1.25rem;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif;text-decoration:none;display:inline-block}
+.btn-g:hover{background:#EAE8E1}
+.hero-media{display:flex;flex-direction:column;gap:.8rem}
+.field-photo{border-radius:14px;overflow:hidden;border:1px solid var(--border2);background:#FFFFFF;box-shadow:0 18px 44px -26px rgba(17,18,20,.25)}
+.field-photo img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block}
+.field-cap{padding:.55rem .9rem;font-family:'IBM Plex Mono',monospace;font-size:.66rem;color:var(--dim);border-top:1px solid var(--border);background:#FAF9F6}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem}
+.stat{background:var(--bg1);border:1px solid var(--border);border-radius:10px;padding:.85rem .95rem}
+.stat-v{font-family:'IBM Plex Mono',monospace;font-size:1.25rem;font-weight:700;color:var(--accent);letter-spacing:-.02em}
+.stat-l{font-size:.73rem;color:var(--muted);line-height:1.35;margin-top:.2rem}
+.prob{background:var(--bg2);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:4rem 5%}
 .prob-in{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:start}
-.sec-ey{font-family:monospace;font-size:.68rem;color:#C6F432;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.6rem;display:block}
-.sec-h{font-size:clamp(1.5rem,2.8vw,2rem);font-weight:700;letter-spacing:-.04em;color:#FFFFFF;margin-bottom:.7rem;line-height:1.15}
-.sec-p{font-size:.9rem;color:var(--muted);line-height:1.75;font-weight:300}
-.prob-cards{display:flex;flex-direction:column;gap:1px;background:rgba(255, 255, 255, .04)}
-.pc{background:var(--bg1);padding:1.1rem 1.3rem;transition:background .2s}
-.pc:hover{background:var(--bg2)}
-.pc-n{font-family:monospace;font-size:.6rem;color:var(--dim);margin-bottom:.3rem;letter-spacing:.06em}
-.pc-t{font-size:.88rem;font-weight:600;color:#C6F432;margin-bottom:.3rem}
-.pc-d{font-size:.82rem;color:var(--muted);line-height:1.6;font-weight:300}
+.sec-ey{font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:#FF5A1F;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.6rem;display:block}
+.sec-h{font-size:clamp(1.5rem,2.6vw,2rem);font-weight:700;letter-spacing:-.025em;color:#111214;margin-bottom:.7rem;line-height:1.15}
+.sec-p{font-size:.92rem;color:var(--muted);line-height:1.72}
+.prob-cards{display:flex;flex-direction:column;gap:12px}
+.pc{background:var(--bg1);border:1px solid var(--border);border-radius:10px;padding:1.1rem 1.3rem}
+.pc-n{font-family:'IBM Plex Mono',monospace;font-size:.62rem;color:var(--dim);margin-bottom:.3rem;letter-spacing:.06em}
+.pc-t{font-size:.92rem;font-weight:700;color:#111214;margin-bottom:.3rem}
+.pc-d{font-size:.84rem;color:var(--muted);line-height:1.6}
 .sol{padding:4rem 5%}
 .sol-in{max-width:1200px;margin:0 auto}
-.sol-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(255, 255, 255, .04);margin-top:1.8rem}
+.sol-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:1.8rem}
 .si{background:var(--bg);padding:1.4rem;transition:background .2s}
 .si:hover{background:var(--bg1)}
 .si-icon{width:30px;height:30px;border-radius:6px;background:rgba(198, 244, 50, .08);border:1px solid var(--border);display:grid;place-items:center;margin-bottom:.7rem}
@@ -123,13 +124,13 @@ footer a{color:#C6F432;text-decoration:none}
   </div>
 </div>
 <nav>
-  <a href="../index.html" class="logo">
+  <a href="/" class="logo">
     <div class="lm"><svg viewBox="0 0 24 24"><polygon points="12 2 2 7 2 17 12 22 22 17 22 7"/><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="7" x2="22" y2="17"/><line x1="22" y1="7" x2="2" y2="17"/></svg></div>
     mlopsde<em>.me</em>
   </a>
   <div class="nav-r">
-    <button class="nav-ghost" onclick="location.href='../index.html'">Home</button>
-    <button class="nav-cta" onclick="location.href='../index.html#wl'">Join waitlist</button>
+    <button class="nav-ghost" onclick="location.href='/'">Home</button>
+    <button class="nav-cta" onclick="location.href='/dashboard'">Console</button>
   </div>
 </nav>
 
@@ -139,14 +140,20 @@ footer a{color:#C6F432;text-decoration:none}
     <h1 class="hero-h">Shelf cameras, checkout AI, and loss prevention models — managed at scale.</h1>
     <p class="hero-p">Deploy and monitor computer vision models across thousands of retail locations. Drift detection catches product changes before accuracy degrades. Canary rollouts protect high-traffic stores.</p>
     <div class="hero-btns">
-      <a href="../index.html#wl" class="btn-p">Get early access →</a>
-      <a href="../demo.html" class="btn-g">Watch demo</a>
+      <a href="/pricing" class="btn-p">Get early access →</a>
+      <a href="/demo" class="btn-g">Watch demo</a>
     </div>
   </div>
-  <div class="stats rv d1">
-    <div class="stat"><div class="stat-v">&lt;300ms</div><div class="stat-l">Local A/B atomic rollback on optical drift</div></div>
-    <div class="stat"><div class="stat-v"><4min</div><div class="stat-l">Drift alert latency after distribution shift</div></div>
-    <div class="stat"><div class="stat-v">95.7%</div><div class="stat-l">Bandwidth reduction on model updates</div></div>
+  <div class="hero-media rv d1">
+    <div class="field-photo">
+      <img src="/use-cases/retail-real.jpg" alt="Specialty store checkout POS unit and ceiling-mounted PoE edge vision dome camera" />
+      <div class="field-cap">POE DOME VISION · STORE CHECKOUT POS · ON-DEVICE KL DRIFT</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-v">&lt;300ms</div><div class="stat-l">Local A/B atomic rollback</div></div>
+      <div class="stat"><div class="stat-v">&lt;4min</div><div class="stat-l">Drift alert on planogram shift</div></div>
+      <div class="stat"><div class="stat-v">97.1%</div><div class="stat-l">bsdiff4 cellular delta savings</div></div>
+    </div>
   </div>
 </div>
 
@@ -203,11 +210,11 @@ footer a{color:#C6F432;text-decoration:none}
 
 <footer>
   <div>© 2026 mlopsde.me Technologies Pvt. Ltd. · Raghunathareddy GR · <a href="https://mlopsde.me">mlopsde.me</a></div>
-  <div class="foot-links"><a href="https://pypi.org/project/mlops-dev" target="_blank" rel="noopener" style="color:#C6F432;text-decoration:none">PyPI</a>
-    <a href="../index.html">Home</a><a href="../about.html">About</a><a href="../blog.html">Blog</a>
-    <a href="../faq.html">FAQ</a><a href="../privacy.html">Privacy</a><a href="../terms.html">Terms</a>
+  <div class="foot-links"><a href="https://pypi.org/project/mlops-dev" target="_blank" rel="noopener">PyPI</a>
+    <a href="/">Home</a><a href="/about">About</a><a href="/blog">Blog</a>
+    <a href="/faq">FAQ</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>
   </div>
-<div style="margin-top:.4rem;font-size:.68rem;color:#0B0B0C;font-family:monospace;text-align:center"><a href="https://github.com/Raghunath2604/Raghunath2604-mlops-dev" target="_blank" rel="noopener" style="color:#C6F432;text-decoration:none">GitHub</a> · <a href="https://discord.gg/Tb47N9NaPk" target="_blank" rel="noopener" style="color:#C6F432;text-decoration:none">Discord</a></div>
+<div style="margin-top:.4rem;font-size:.68rem;color:#767A84;font-family:monospace;text-align:center"><a href="https://github.com/Raghunath2604/Raghunath2604-mlops-dev" target="_blank" rel="noopener">GitHub</a> · <a href="https://discord.gg/Tb47N9NaPk" target="_blank" rel="noopener">Discord</a></div>
 </footer>
 <script>
 (function(){var p=document.getElementById('sp');window.addEventListener('scroll',function(){var s=window.scrollY,d=document.documentElement.scrollHeight-window.innerHeight;if(p)p.style.width=(d>0?s/d*100:0)+'%';},{passive:true});})();

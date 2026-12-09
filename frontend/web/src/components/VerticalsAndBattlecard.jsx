@@ -65,74 +65,144 @@ export function VerticalsAndBattlecard() {
               <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#7C808B] mb-3">
                 Primary Deployments
               </div>
-              <h2 className="font-display font-bold text-[clamp(2rem,3.5vw,2.9rem)] leading-[1.06] text-[#111214]">
-                Built for lines &amp; missions where{' '}
-                <span className="font-serif-accent text-[clamp(2.2rem,3.8vw,3.15rem)]">
-                  offline downtime
-                </span>{' '}
-                isn&apos;t an option.
+              <h2 className="font-display font-bold text-[clamp(1.85rem,3vw,2.55rem)] leading-[1.1] tracking-[-0.028em] text-[#111214]">
+                Built for lines &amp; missions where offline downtime isn&apos;t an option.
               </h2>
             </div>
             <p className="text-sm text-[#4D515A] max-w-[380px]">
-              Built for factory vision cells and autonomous robotics where an unreachable cloud halts
-              operations.
+              Built for factory vision cells, clinical imaging carts, retail checkout, and autonomous
+              robotics where an unreachable cloud halts operations.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="rounded-2xl bg-white border border-black/10 p-8 md:p-9 flex flex-col justify-between space-y-6">
-              <div className="space-y-3">
-                <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#FF5A1F]">
-                  01 &middot; Factory Lines
-                </div>
-                <h3 className="font-display font-bold text-2xl text-[#111214]">
-                  Industrial Vision &amp; Factory Automation
-                </h3>
-                <p className="text-sm text-[#4D515A] leading-relaxed">
-                  Built for factory system integrators running defect-detection cameras on isolated
-                  PoE LANs across Jetson Orin &amp; RK3588. Detects lighting drift and thermal spikes,
-                  rolling back in 294ms without halting the conveyor PLC.
-                </p>
+            <div className="rounded-2xl bg-white border border-black/10 overflow-hidden flex flex-col justify-between">
+              <div className="aspect-[16/9] bg-[#EAE8E3] border-b border-black/8 overflow-hidden">
+                <img
+                  src="/use-cases/manufacturing-real.jpg"
+                  alt="SMT PCB inspection camera wired to a fanless industrial AI edge controller"
+                  className="w-full h-full object-cover object-center"
+                />
               </div>
-              <div className="flex items-center justify-between pt-4 border-t border-black/8">
-                <span className="font-mono-tech text-xs text-[#6E727C]">
-                  Air-Gapped SQLite WAL
-                </span>
-                <a
-                  href="/use-cases/manufacturing.html"
-                  className="inline-flex items-center gap-1.5 font-mono-tech text-xs font-semibold text-[#111214] hover:text-[#FF5A1F] transition-colors"
-                >
-                  Inspect architecture <ArrowRight size={13} />
-                </a>
+              <div className="p-8 md:p-9 flex flex-col justify-between flex-1 space-y-6">
+                <div className="space-y-3">
+                  <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#FF5A1F]">
+                    01 &middot; Factory Lines
+                  </div>
+                  <h3 className="font-display font-bold text-2xl text-[#111214]">
+                    Industrial Vision &amp; Factory Automation
+                  </h3>
+                  <p className="text-sm text-[#4D515A] leading-relaxed">
+                    Built for factory system integrators running defect-detection cameras on isolated
+                    PoE LANs across Jetson Orin &amp; RK3588. Detects lighting drift and thermal spikes,
+                    rolling back in 294ms without halting the conveyor PLC.
+                  </p>
+                </div>
+                <div className="flex items-center justify-between pt-4 border-t border-black/8">
+                  <span className="font-mono-tech text-xs text-[#6E727C]">
+                    Air-Gapped SQLite WAL
+                  </span>
+                  <a
+                    href="/use-cases/manufacturing"
+                    className="inline-flex items-center gap-1.5 font-mono-tech text-xs font-semibold text-[#111214] hover:text-[#FF5A1F] transition-colors"
+                  >
+                    Inspect architecture <ArrowRight size={13} />
+                  </a>
+                </div>
               </div>
             </div>
 
-            <div className="rounded-2xl bg-white border border-black/10 p-8 md:p-9 flex flex-col justify-between space-y-6">
-              <div className="space-y-3">
-                <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#FF5A1F]">
-                  02 &middot; UAV &amp; Field Robotics
-                </div>
-                <h3 className="font-display font-bold text-2xl text-[#111214]">
-                  Autonomous Drones &amp; Agri/Field Robotics
-                </h3>
-                <p className="text-sm text-[#4D515A] leading-relaxed">
-                  Engineered for intermittent 4G/5G/satellite <code className="font-mono-tech text-xs">wwan0</code>{' '}
-                  links. Ships 14.2 MB <code className="font-mono-tech text-xs">bsdiff4</code> LoRA
-                  patches instead of 2.5 GB base weights and holds raw frames until docked on Wi-Fi.
-                </p>
+            <div className="rounded-2xl bg-white border border-black/10 overflow-hidden flex flex-col justify-between">
+              <div className="aspect-[16/9] bg-[#EAE8E3] border-b border-black/8 overflow-hidden">
+                <img
+                  src="/lab-bench-real.jpg"
+                  alt="Edge hardware workbench running embedded Jetson carrier telemetry and logic probing"
+                  className="w-full h-full object-cover object-center"
+                />
               </div>
-              <div className="flex items-center justify-between pt-4 border-t border-black/8">
-                <span className="font-mono-tech text-xs text-[#6E727C]">
-                  97.1% Smaller Delta OTA
-                </span>
-                <a
-                  href="/benchmarks.html"
-                  className="inline-flex items-center gap-1.5 font-mono-tech text-xs font-semibold text-[#111214] hover:text-[#FF5A1F] transition-colors"
-                >
-                  View cellular ROI <ArrowRight size={13} />
-                </a>
+              <div className="p-8 md:p-9 flex flex-col justify-between flex-1 space-y-6">
+                <div className="space-y-3">
+                  <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#FF5A1F]">
+                    02 &middot; UAV &amp; Field Robotics
+                  </div>
+                  <h3 className="font-display font-bold text-2xl text-[#111214]">
+                    Autonomous Drones &amp; Agri/Field Robotics
+                  </h3>
+                  <p className="text-sm text-[#4D515A] leading-relaxed">
+                    Engineered for intermittent 4G/5G/satellite <code className="font-mono-tech text-xs">wwan0</code>{' '}
+                    links. Ships 14.2 MB <code className="font-mono-tech text-xs">bsdiff4</code> LoRA
+                    patches instead of 2.5 GB base weights and holds raw frames until docked on Wi-Fi.
+                  </p>
+                </div>
+                <div className="flex items-center justify-between pt-4 border-t border-black/8">
+                  <span className="font-mono-tech text-xs text-[#6E727C]">
+                    97.1% Smaller Delta OTA
+                  </span>
+                  <a
+                    href="/benchmarks"
+                    className="inline-flex items-center gap-1.5 font-mono-tech text-xs font-semibold text-[#111214] hover:text-[#FF5A1F] transition-colors"
+                  >
+                    View cellular ROI <ArrowRight size={13} />
+                  </a>
+                </div>
               </div>
             </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <a
+              href="/use-cases/medical"
+              className="group rounded-2xl bg-white border border-black/10 overflow-hidden flex flex-col sm:flex-row items-stretch hover:border-black/25 transition-colors"
+            >
+              <div className="sm:w-48 aspect-[16/10] sm:aspect-auto shrink-0 bg-[#EAE8E3] overflow-hidden">
+                <img
+                  src="/use-cases/medical-real.jpg"
+                  alt="Hospital diagnostic imaging cart powered by an embedded edge inference unit"
+                  className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300"
+                />
+              </div>
+              <div className="p-6 flex flex-col justify-between gap-2">
+                <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#FF5A1F]">
+                  03 &middot; Clinical Edge
+                </div>
+                <h3 className="font-display font-bold text-lg text-[#111214]">
+                  Medical Imaging &amp; Diagnostic Carts
+                </h3>
+                <p className="text-xs text-[#4D515A] leading-relaxed">
+                  Air-gapped FDA 21 CFR Part 11 immutable audit logs with local patient-data residency.
+                </p>
+                <span className="inline-flex items-center gap-1 font-mono-tech text-[11px] font-semibold text-[#111214] group-hover:text-[#FF5A1F]">
+                  Read clinical architecture <ArrowRight size={12} />
+                </span>
+              </div>
+            </a>
+
+            <a
+              href="/use-cases/retail"
+              className="group rounded-2xl bg-white border border-black/10 overflow-hidden flex flex-col sm:flex-row items-stretch hover:border-black/25 transition-colors"
+            >
+              <div className="sm:w-48 aspect-[16/10] sm:aspect-auto shrink-0 bg-[#EAE8E3] overflow-hidden">
+                <img
+                  src="/use-cases/retail-real.jpg"
+                  alt="Retail aisle and self-checkout POS vision counter with PoE ceiling camera"
+                  className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300"
+                />
+              </div>
+              <div className="p-6 flex flex-col justify-between gap-2">
+                <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#FF5A1F]">
+                  04 &middot; Store Fleets
+                </div>
+                <h3 className="font-display font-bold text-lg text-[#111214]">
+                  Retail Checkout &amp; Shelf Vision
+                </h3>
+                <p className="text-xs text-[#4D515A] leading-relaxed">
+                  Detect SKU packaging drift across 1,000+ store nodes and gate rollouts by store traffic.
+                </p>
+                <span className="inline-flex items-center gap-1 font-mono-tech text-[11px] font-semibold text-[#111214] group-hover:text-[#FF5A1F]">
+                  Read retail architecture <ArrowRight size={12} />
+                </span>
+              </div>
+            </a>
           </div>
         </motion.div>
 

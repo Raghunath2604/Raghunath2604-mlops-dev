@@ -95,10 +95,10 @@ export function HeroSection({ preview }) {
             Edge AI Control Plane
           </div>
 
-          <h1 className="hero-h font-display font-bold text-[clamp(2.6rem,4.7vw,4.15rem)] leading-[1.03] tracking-[-0.04em] text-[#111214]">
+          <h1 className="hero-h font-display font-bold text-[clamp(2.35rem,4.1vw,3.55rem)] leading-[1.06] tracking-[-0.034em] text-[#111214]">
             Compile once.{' '}
-            <span className="block">
-              Never <span className="font-serif-accent font-normal text-[clamp(2.9rem,5.1vw,4.5rem)]">brick</span> the edge.
+            <span className="block text-[#111214]">
+              Never <span className="text-[#FF5A1F]">brick</span> the edge.
             </span>
           </h1>
 
@@ -109,7 +109,7 @@ export function HeroSection({ preview }) {
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            <a href="/#pricing" className="cta-primary">
+            <a href="/pricing" className="cta-primary">
               <span>Deploy first node</span>
               <ArrowRight size={15} />
             </a>

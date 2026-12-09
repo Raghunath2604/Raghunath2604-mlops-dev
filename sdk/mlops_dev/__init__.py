@@ -58,7 +58,9 @@ from .drift import DriftReport, DriftAlert
 from .exceptions import (
     MLOpsError, AuthenticationError,
     DeviceNotFoundError, ModelNotFoundError,
-    DeploymentError, RateLimitError, NetworkError,
+    DeploymentError, DeploymentGateFailure,
+    ModelIntegrityError, DeviceLimitExceeded,
+    RateLimitError, NetworkError, DeviceUnreachable,
 )
 
 __all__ = [
@@ -69,5 +71,7 @@ __all__ = [
     "DriftReport", "DriftAlert",
     "MLOpsError", "AuthenticationError",
     "DeviceNotFoundError", "ModelNotFoundError",
-    "DeploymentError", "RateLimitError", "NetworkError",
+    "DeploymentError", "DeploymentGateFailure",
+    "ModelIntegrityError", "DeviceLimitExceeded",
+    "RateLimitError", "NetworkError", "DeviceUnreachable",
 ]

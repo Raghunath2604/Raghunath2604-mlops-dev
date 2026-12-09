@@ -156,3 +156,39 @@ def webhook():
             db.commit()
 
     return jsonify({"status": "success"}), 200
+
+
+@billing_bp.route("/status", methods=["GET"])
+def billing_status():
+    from flask import g
+    get_db, require_auth, db_query = _get_api_helpers()
+
+    @require_auth
+    def _inner():
+        db = get_db()
+        user = db_query(
+            db,
+            "SELECT subscription_tier, subscription_status, device_limit, stripe_customer_id FROM api_keys WHERE id = ?",
+            (g.tenant_id,),
+            fetchone=True,
+        )
+        dev_row = db_query(
+            db,
+            "SELECT COUNT(*) AS cnt FROM devices WHERE owner_id = ?",
+            (g.tenant_id,),
+            fetchone=True,
+        )
+        device_count = int((dev_row.get("cnt") if isinstance(dev_row, dict) else dev_row[0]) if dev_row else 0)
+        tier = (user.get("subscription_tier") if isinstance(user, dict) else "starter") if user else "starter"
+        status = (user.get("subscription_status") if isinstance(user, dict) else "active") if user else "active"
+        limit = int((user.get("device_limit") if isinstance(user, dict) else 10) or 10) if user else 10
+        return jsonify({
+            "tier": tier,
+            "subscription_status": status or "active",
+            "device_limit": limit,
+            "device_count": device_count,
+            "has_customer": bool(user and user.get("stripe_customer_id")),
+            "stripe_configured": bool(stripe.api_key and stripe.api_key != "sk_test_mock"),
+        })
+
+    return _inner()

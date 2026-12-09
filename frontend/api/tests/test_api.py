@@ -151,3 +151,53 @@ def test_simulation_status(client):
     assert "devices" in data
     assert any(d["id"] == "device_1" for d in data["devices"])
 
+
+def test_pdf_sync_account_keys_billing_and_iso_heartbeat(client):
+    hdr = {"Authorization": f"Bearer {client.token}"}
+
+    # 1. Account & billing status routes
+    acc = client.get("/v1/account", headers=hdr)
+    assert acc.status_code == 200
+    assert json.loads(acc.data)["email"] == "test@test.com"
+
+    bill = client.get("/v1/billing/status", headers=hdr)
+    assert bill.status_code == 200
+    assert "device_limit" in json.loads(bill.data)
+
+    # 2. ISO-8601 event_ts heartbeat & telemetry percentiles + /v1/sync
+    hb = client.post(
+        "/v1/devices/device_1/heartbeat",
+        headers=hdr,
+        json={
+            "drift_score": 0.12,
+            "latency_ms": 4.2,
+            "p50_latency_ms": 4.2,
+            "p95_latency_ms": 7.8,
+            "p99_latency_ms": 9.1,
+            "fps": 120.5,
+            "event_ts": "2026-12-09T07:00:00Z",
+        },
+    )
+    assert hb.status_code == 200
+
+    sync_res = client.get("/v1/sync?device_id=device_1", headers=hdr)
+    assert sync_res.status_code == 200
+    assert json.loads(sync_res.data)["device_id"] == "device_1"
+
+    # 3. Scoped tenant API key lifecycle (create -> auth -> soft revoke -> rejected)
+    created = client.post("/v1/keys", headers=hdr, json={"name": "jetson-line-1"})
+    assert created.status_code == 201
+    created_data = json.loads(created.data)
+    raw_key = created_data["key"]
+    key_id = created_data["id"]
+
+    listed = client.get("/v1/keys", headers={"Authorization": f"Bearer {raw_key}"})
+    assert listed.status_code == 200
+    assert any(k["id"] == key_id and not k["revoked"] for k in json.loads(listed.data)["keys"])
+
+    revoked = client.delete(f"/v1/keys/{key_id}", headers=hdr)
+    assert revoked.status_code == 200
+
+    after_revoke = client.get("/v1/account", headers={"Authorization": f"Bearer {raw_key}"})
+    assert after_revoke.status_code == 401
+

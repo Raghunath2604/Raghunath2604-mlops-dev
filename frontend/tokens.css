@@ -51,10 +51,10 @@
   --stitch-text-accent: #FF5A1F;
 
   /* ── Precision Font Stacks ── */
-  --stitch-font-display: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
-  --stitch-font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
-  --stitch-font-mono: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
-  --stitch-font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --stitch-font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --stitch-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --stitch-font-mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, monospace;
+  --stitch-font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
 
   /* ── Sub-Pixel Hairline Borders ── */
   --stitch-border-glass: rgba(17, 18, 20, 0.09);

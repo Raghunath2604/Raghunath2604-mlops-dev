@@ -11,7 +11,7 @@
 <!-- Fonts & Tokens -->
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="tokens.css"/>
 
 <style>
@@ -34,7 +34,7 @@
 body {
   background: var(--bg-deep);
   color: var(--text-main);
-  font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   line-height: 1.5;
   min-height: 100vh;
   display: flex;
@@ -61,7 +61,7 @@ body {
   gap: 10px;
   text-decoration: none;
   color: #FFFFFF;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Inter', sans-serif;
   font-weight: 700;
   font-size: 1.1rem;
 }
@@ -69,7 +69,7 @@ body {
   background: rgba(255, 90, 31, 0.1);
   border: 1px solid rgba(255, 90, 31, 0.3);
   color: var(--cyan-glow);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'IBM Plex Mono', monospace;
   font-size: 0.72rem;
   padding: 2px 8px;
   border-radius: 999px;
@@ -120,10 +120,10 @@ body {
   gap: 1rem;
 }
 .pg-title {
-  font-family: 'Space Grotesk', sans-serif;
-  font-size: 1.8rem;
+  font-family: 'Inter', sans-serif;
+  font-size: 1.85rem;
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
 }
 .pg-desc {
   font-size: 0.92rem;
@@ -173,7 +173,7 @@ body {
   background: transparent;
   border: none;
   color: var(--text-muted);
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Inter', sans-serif;
   font-size: 0.76rem;
   font-weight: 600;
   padding: 4px 10px;
@@ -220,7 +220,7 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.12);
   padding: 4px 10px;
   border-radius: 6px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'IBM Plex Mono', monospace;
   font-size: 0.72rem;
   color: var(--cyan-glow);
   display: inline-flex;
@@ -282,7 +282,7 @@ body {
   color: var(--text-main);
   padding: 0.5rem 0.8rem;
   border-radius: 6px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'IBM Plex Mono', monospace;
   font-size: 0.78rem;
   outline: none;
 }
@@ -321,7 +321,7 @@ input[type="range"]::-webkit-slider-thumb {
   text-align: center;
 }
 .metric-box-val {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'IBM Plex Mono', monospace;
   font-size: 1.15rem;
   font-weight: 700;
   color: var(--text-main);
@@ -340,7 +340,7 @@ input[type="range"]::-webkit-slider-thumb {
   background: linear-gradient(135deg, rgba(255, 90, 31, 0.15) 0%, rgba(255, 90, 31, 0.15) 100%);
   border: 1px solid rgba(255, 90, 31, 0.4);
   color: var(--cyan-glow);
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Inter', sans-serif;
   font-weight: 700;
   font-size: 0.85rem;
   padding: 0.7rem;
@@ -389,7 +389,7 @@ input[type="range"]::-webkit-slider-thumb {
     </div>
     <div style="display:flex; gap:0.5rem; align-items:center;">
       <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--cyan-glow); box-shadow:0 0 8px var(--cyan-glow);"></span>
-      <span style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:var(--text-muted);">WebGPU / WebAssembly Accelerated</span>
+      <span style="font-family:'IBM Plex Mono',monospace; font-size:0.75rem; color:var(--text-muted);">WebGPU / WebAssembly Accelerated</span>
     </div>
   </div>
 
@@ -398,15 +398,15 @@ input[type="range"]::-webkit-slider-thumb {
     <div class="viewport-card">
       <div class="viewport-toolbar">
         <div class="scenario-selector">
-          <button class="sc-btn active" onclick="switchScenario('robotics')" id="sc-robotics">🤖 Warehouse AMR</button>
-          <button class="sc-btn" onclick="switchScenario('pcb')" id="sc-pcb">🔍 PCB Defect QA</button>
-          <button class="sc-btn" onclick="switchScenario('adas')" id="sc-adas">🚗 Traffic ADAS</button>
-          <button class="sc-btn" onclick="switchScenario('drone')" id="sc-drone">🛸 Drone Corridor</button>
+          <button class="sc-btn active" onclick="switchScenario('robotics')" id="sc-robotics">Warehouse AMR</button>
+          <button class="sc-btn" onclick="switchScenario('pcb')" id="sc-pcb">PCB Defect QA</button>
+          <button class="sc-btn" onclick="switchScenario('adas')" id="sc-adas">Traffic ADAS</button>
+          <button class="sc-btn" onclick="switchScenario('drone')" id="sc-drone">Drone Corridor</button>
         </div>
         <div style="display:flex; gap:6px;">
           <input type="file" id="custom-img-upload" accept="image/*" style="display:none;" onchange="loadCustomImage(this)"/>
-          <button class="sc-btn" style="border:1px solid var(--border-glass);" onclick="document.getElementById('custom-img-upload').click()">📁 Custom Media</button>
-          <button class="sc-btn" style="border:1px solid var(--border-glass);" onclick="toggleSimulationPause()" id="pause-btn">⏸ Pause</button>
+          <button class="sc-btn" style="border:1px solid var(--border-glass);" onclick="document.getElementById('custom-img-upload').click()">Custom Media</button>
+          <button class="sc-btn" style="border:1px solid var(--border-glass);" onclick="toggleSimulationPause()" id="pause-btn">Pause</button>
         </div>
       </div>
 
@@ -415,7 +415,7 @@ input[type="range"]::-webkit-slider-thumb {
         
         <!-- Live HUD Overlays -->
         <div class="hud-telemetry">
-          <div class="hud-pill" id="hud-engine">⚡ TensorRT 10 · FP16 Engine</div>
+          <div class="hud-pill" id="hud-engine">TensorRT 10 · FP16 Engine</div>
           <div class="hud-pill" style="color:#FF5A1F;" id="hud-target">Target: NVIDIA Jetson AGX Orin (64GB)</div>
         </div>
 
@@ -432,7 +432,7 @@ input[type="range"]::-webkit-slider-thumb {
       <div class="ctrl-panel">
         <div class="ctrl-title">
           <span>Target Silicon Acceleration</span>
-          <span style="font-family:'JetBrains Mono'; color:var(--cyan-glow); font-size:0.7rem;">17 ARCHS</span>
+          <span style="font-family:'IBM Plex Mono',monospace; color:var(--cyan-glow); font-size:0.7rem;">17 ARCHS</span>
         </div>
         
         <div class="form-field">
@@ -485,7 +485,7 @@ input[type="range"]::-webkit-slider-thumb {
         <div class="form-field">
           <label>
             <span>Confidence Threshold</span>
-            <span id="val-conf" style="font-family:'JetBrains Mono'; color:var(--cyan-glow);">0.65</span>
+            <span id="val-conf" style="font-family:'IBM Plex Mono',monospace; color:var(--cyan-glow);">0.65</span>
           </label>
           <input type="range" min="0.10" max="0.95" step="0.05" value="0.65" id="slider-conf" oninput="document.getElementById('val-conf').innerText = this.value;"/>
         </div>
@@ -493,14 +493,14 @@ input[type="range"]::-webkit-slider-thumb {
         <div class="form-field">
           <label>
             <span>NMS IOU Overlap Gate</span>
-            <span id="val-iou" style="font-family:'JetBrains Mono'; color:#FF5A1F;">0.45</span>
+            <span id="val-iou" style="font-family:'IBM Plex Mono',monospace; color:#FF5A1F;">0.45</span>
           </label>
           <input type="range" min="0.10" max="0.90" step="0.05" value="0.45" id="slider-iou" oninput="document.getElementById('val-iou').innerText = this.value;"/>
         </div>
 
         <div style="margin-top:1.2rem;">
           <button class="btn-export" onclick="exportCompiledArtifact()">
-            📦 Download Compiled Engine (.engine)
+            Download Compiled Engine (.engine)
           </button>
         </div>
       </div>
@@ -556,13 +556,13 @@ function updateSiliconProfile() {
   document.getElementById('metric-fps').innerText = `${fps} FPS`;
   document.getElementById('metric-power').innerText = p.power;
   document.getElementById('metric-mem').innerText = p.mem;
-  document.getElementById('hud-engine').innerText = `⚡ ${p.engine} · ${quant.toUpperCase()}`;
+  document.getElementById('hud-engine').innerText = `${p.engine} · ${quant.toUpperCase()}`;
   document.getElementById('hud-target').innerText = `Target: ${p.name}`;
 }
 
 function toggleSimulationPause() {
   isPaused = !isPaused;
-  document.getElementById('pause-btn').innerText = isPaused ? '▶ Play' : '⏸ Pause';
+  document.getElementById('pause-btn').innerText = isPaused ? 'Play' : 'Pause';
 }
 
 function exportCompiledArtifact() {
@@ -671,7 +671,7 @@ function renderSimulation() {
       ctx.fillStyle = d.color;
       ctx.fillRect(d.x, d.y - 20, ctx.measureText(`${d.label} [${(d.conf*100).toFixed(0)}%]`).width + 16, 20);
       ctx.fillStyle = '#0B0B0C';
-      ctx.font = 'bold 11px "JetBrains Mono", monospace';
+      ctx.font = 'bold 11px "IBM Plex Mono", monospace';
       ctx.fillText(`${d.label} [${(d.conf*100).toFixed(0)}%]`, d.x + 6, d.y - 6);
     });
 

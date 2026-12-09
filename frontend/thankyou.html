@@ -46,11 +46,11 @@ body{background:var(--bg);color:var(--snow);font-family:'Inter',sans-serif;displ
 .pos-badge{display:inline-flex;align-items:center;gap:.5rem;font-family:monospace;font-size:.72rem;color:#FF5A1F;background:rgba(255, 90, 31, .06);border:1px solid rgba(255, 90, 31, .2);border-radius:999px;padding:.28rem .8rem;margin-bottom:1.2rem;letter-spacing:.04em}
 .pos-dot{width:5px;height:5px;background:#FF5A1F;border-radius:50%;box-shadow:0 0 8px #FF5A1F;animation:pd 2s infinite}
 @keyframes pd{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.5)}}
-h1{font-size:clamp(1.5rem,3vw,2rem);font-weight:700;letter-spacing:-.04em;color:#FFFFFF;margin-bottom:.5rem;line-height:1.15}
-.sub{font-size:.93rem;color:var(--muted);line-height:1.7;margin-bottom:2rem;font-weight:300}
-.sub strong{color:#FF5A1F;font-weight:500}
+h1{font-size:clamp(1.5rem,3vw,2rem);font-weight:700;letter-spacing:-.035em;color:#111214;margin-bottom:.5rem;line-height:1.15}
+.sub{font-size:.93rem;color:var(--muted);line-height:1.7;margin-bottom:2rem;font-weight:400}
+.sub strong{color:#C2410C;font-weight:600}
 /* Next steps */
-.steps{background:var(--bg2);border:1px solid rgba(255, 255, 255, .05);border-radius:10px;padding:1.3rem;margin-bottom:1.8rem;text-align:left}
+.steps{background:var(--bg2);border:1px solid rgba(17, 18, 20, .08);border-radius:10px;padding:1.3rem;margin-bottom:1.8rem;text-align:left}
 .steps-t{font-size:.7rem;font-family:monospace;color:var(--dim);letter-spacing:.08em;text-transform:uppercase;margin-bottom:.9rem}
 .step{display:flex;align-items:flex-start;gap:.75rem;margin-bottom:.75rem}
 .step:last-child{margin-bottom:0}
@@ -146,7 +146,7 @@ h1{font-size:clamp(1.5rem,3vw,2rem);font-weight:700;letter-spacing:-.04em;color:
   
       <!-- REFERRAL -->
       <div class="ref-box">
-        <h3>🚀 Move up the list — share your spot</h3>
+        <h3>Move up the list — share your referral link</h3>
         <p>Each person who signs up using your link bumps you up 5 positions. The first 100 get lifetime Starter free.</p>
         <div class="ref-url-row">
           <input class="ref-url" id="ref-url" readonly value="https://mlopsde.me?ref=loading"/>

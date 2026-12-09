@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' fill='none'%3E%3Crect width='32' height='32' rx='7' fill='%23080C16'/%3E%3Cpolygon points='16,4 4,10.5 4,21.5 16,28 28,21.5 28,10.5' fill='none' stroke='%2338BDF8' stroke-width='2' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%2300E5A0'/%3E%3C/svg%3E"/>
 <link rel="stylesheet" href="tokens.css"/>
 <link rel="stylesheet" href="landing.css"/>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 
 <style>
 :root {
@@ -32,7 +32,7 @@
   background: var(--accent-orange-dim);
   border: 1px solid rgba(255, 90, 31, 0.35);
   color: #FF5A1F;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'IBM Plex Mono', monospace;
   font-size: 0.75rem;
   font-weight: 700;
   padding: 6px 14px;
@@ -43,7 +43,7 @@
 }
 
 .pitch-headline {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Inter', sans-serif;
   font-size: clamp(2.2rem, 5vw, 4rem);
   font-weight: 800;
   line-height: 1.08;
@@ -91,7 +91,7 @@
 }
 
 .kpi-num {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Inter', sans-serif;
   font-size: 2.2rem;
   font-weight: 800;
   color: #FFFFFF;
@@ -114,7 +114,7 @@
 }
 
 .section-title {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: 'Inter', sans-serif;
   font-size: 1.8rem;
   font-weight: 800;
   color: #FFFFFF;
@@ -208,10 +208,10 @@
   </a>
 
   <div style="display:flex; align-items:center; gap:1.2rem;">
-    <a href="fleet-map.html" style="color:#38BDF8; text-decoration:none; font-size:0.82rem; font-weight:700;">🌐 Global Fleet Map</a>
-    <a href="playground.html" style="color:var(--text-muted); text-decoration:none; font-size:0.82rem; font-weight:600;">Hardware Simulator</a>
-    <a href="compiler.html" style="color:var(--text-muted); text-decoration:none; font-size:0.82rem; font-weight:600;">Auto-Compiler</a>
-    <a href="login.html" style="background:#FF5A1F; color:#08090C; text-decoration:none; padding:7px 16px; border-radius:6px; font-size:0.8rem; font-weight:700;">Sign In / Console →</a>
+    <a href="/fleet-map" style="color:#4D515A; text-decoration:none; font-size:0.82rem; font-weight:600;">Global Fleet Map</a>
+    <a href="/playground" style="color:#4D515A; text-decoration:none; font-size:0.82rem; font-weight:600;">Hardware Simulator</a>
+    <a href="/compiler" style="color:#4D515A; text-decoration:none; font-size:0.82rem; font-weight:600;">Auto-Compiler</a>
+    <a href="/login" style="background:#111214; color:#FFFFFF; text-decoration:none; padding:7px 16px; border-radius:9999px; font-size:0.8rem; font-weight:600;">Sign In / Console →</a>
   </div>
 </nav>
 
@@ -232,11 +232,11 @@
   </p>
 
   <div style="display:flex; justify-content:center; gap:1rem; flex-wrap:wrap;">
-    <a href="#traction" style="background:#FF5A1F; color:#08090C; padding:12px 24px; border-radius:8px; font-weight:700; text-decoration:none; font-size:0.9rem; box-shadow:0 0 25px rgba(255, 90, 31, 0.35);">
+    <a href="#traction" style="background:#FF5A1F; color:#FFFFFF; padding:12px 24px; border-radius:8px; font-weight:600; text-decoration:none; font-size:0.9rem;">
       View Unit Economics &amp; Moat ↓
     </a>
-    <a href="fleet-map.html" style="background:rgba(255, 255, 255, 0.06); border:1px solid rgba(255, 255, 255, 0.12); color:#FFFFFF; padding:12px 24px; border-radius:8px; font-weight:700; text-decoration:none; font-size:0.9rem;">
-      Test Live Global Fleet Map ⚡
+    <a href="/fleet-map" style="background:#FFFFFF; border:1px solid rgba(17, 18, 20, 0.16); color:#111214; padding:12px 24px; border-radius:8px; font-weight:600; text-decoration:none; font-size:0.9rem;">
+      Open Global Fleet Map
     </a>
   </div>
 
@@ -355,7 +355,7 @@
       <div class="slider-group">
         <div class="slider-header">
           <span>Active Edge Devices Managed:</span>
-          <span id="calc-devices-val" style="color:var(--neon-green); font-family:'JetBrains Mono',monospace;">2,500 Devices</span>
+          <span id="calc-devices-val" style="color:var(--neon-green); font-family:'IBM Plex Mono',monospace;">2,500 Devices</span>
         </div>
         <input type="range" min="100" max="25000" step="100" value="2500" class="calc-slider" id="calc-devices" oninput="updateARRCalc()"/>
       </div>
@@ -363,7 +363,7 @@
       <div class="slider-group">
         <div class="slider-header">
           <span>Enterprise License Tier:</span>
-          <span id="calc-tier-val" style="color:#FF5A1F; font-family:'JetBrains Mono',monospace;">$30 / device / month</span>
+          <span id="calc-tier-val" style="color:#FF5A1F; font-family:'IBM Plex Mono',monospace;">$30 / device / month</span>
         </div>
         <input type="range" min="15" max="60" step="5" value="30" class="calc-slider" id="calc-tier" oninput="updateARRCalc()"/>
       </div>
@@ -371,7 +371,7 @@
       <div class="slider-group">
         <div class="slider-header">
           <span>Auto-Compiler Cloud Jobs / Mo:</span>
-          <span id="calc-jobs-val" style="color:#FF5A1F; font-family:'JetBrains Mono',monospace;">500 Jobs ($5/ea)</span>
+          <span id="calc-jobs-val" style="color:#FF5A1F; font-family:'IBM Plex Mono',monospace;">500 Jobs ($5/ea)</span>
         </div>
         <input type="range" min="50" max="5000" step="50" value="500" class="calc-slider" id="calc-jobs" oninput="updateARRCalc()"/>
       </div>
@@ -379,7 +379,7 @@
 
     <div style="background:rgba(255, 255, 255, 0.02); border:1px solid rgba(255, 255, 255, 0.06); border-radius:10px; padding:1.5rem; display:flex; flex-direction:column; justify-content:center;">
       <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); font-weight:700;">Projected Annual Recurring Revenue (ARR)</div>
-      <div style="font-family:'Space Grotesk',sans-serif; font-size:3rem; font-weight:800; color:#FFFFFF; margin:8px 0;" id="calc-arr-output">
+      <div style="font-family:'Inter',sans-serif; font-size:3rem; font-weight:800; color:#FFFFFF; margin:8px 0;" id="calc-arr-output">
         $930,000
       </div>
       <div style="font-size:0.8rem; color:var(--neon-green); font-weight:700;">

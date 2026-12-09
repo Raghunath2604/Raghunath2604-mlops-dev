@@ -36,11 +36,11 @@ export function Footer() {
               Platform
             </div>
             <ul className="space-y-2.5 text-sm text-[#4D515A]">
-              <li><a href="/compiler.html" className="hover:text-[#111214]">Multi-Silicon Compiler</a></li>
-              <li><a href="/benchmarks.html" className="hover:text-[#111214]">Silicon Benchmarks &amp; ROI</a></li>
-              <li><a href="/incidents.html" className="hover:text-[#111214]">Incident Post-Mortems</a></li>
-              <li><a href="/pricing.html" className="hover:text-[#111214]">Pricing ($0 — $499+)</a></li>
-              <li><a href="/dashboard.html" className="hover:text-[#111214]">Fleet Control Console</a></li>
+              <li><a href="/compiler" className="hover:text-[#111214]">Multi-Silicon Compiler</a></li>
+              <li><a href="/benchmarks" className="hover:text-[#111214]">Silicon Benchmarks &amp; ROI</a></li>
+              <li><a href="/incidents" className="hover:text-[#111214]">Incident Post-Mortems</a></li>
+              <li><a href="/pricing" className="hover:text-[#111214]">Pricing ($0 — $499+)</a></li>
+              <li><a href="/dashboard" className="hover:text-[#111214]">Fleet Control Console</a></li>
             </ul>
           </div>
 
@@ -60,9 +60,9 @@ export function Footer() {
                 </a>
               </li>
               <li><a href="/install.sh" className="hover:text-[#111214]">Verifier Script (install.sh)</a></li>
-              <li><a href="/docs.html" className="hover:text-[#111214]">Quickstart &amp; CLI Docs</a></li>
-              <li><a href="/api-reference.html" className="hover:text-[#111214]">REST API v1 Reference</a></li>
-              <li><a href="/faq.html" className="hover:text-[#111214]">Engineering FAQ</a></li>
+              <li><a href="/docs" className="hover:text-[#111214]">Quickstart &amp; CLI Docs</a></li>
+              <li><a href="/api-reference" className="hover:text-[#111214]">REST API v1 Reference</a></li>
+              <li><a href="/faq" className="hover:text-[#111214]">Engineering FAQ</a></li>
             </ul>
           </div>
 
@@ -71,11 +71,12 @@ export function Footer() {
               Beachheads &amp; Trust
             </div>
             <ul className="space-y-2.5 text-sm text-[#4D515A]">
-              <li><a href="/use-cases/manufacturing.html" className="hover:text-[#111214]">Factory Vision Automation</a></li>
-              <li><a href="/#verticals" className="hover:text-[#111214]">Drones &amp; Field Robotics</a></li>
-              <li><a href="/status.html" className="hover:text-[#111214]">Live Control-Plane Status</a></li>
-              <li><a href="/about.html" className="hover:text-[#111214]">Founder: Raghunathareddy GR</a></li>
-              <li><a href="/privacy.html" className="hover:text-[#111214]">Privacy &amp; Terms</a></li>
+              <li><a href="/use-cases/manufacturing" className="hover:text-[#111214]">Factory Vision Automation</a></li>
+              <li><a href="/use-cases/medical" className="hover:text-[#111214]">Diagnostic Medical Carts</a></li>
+              <li><a href="/use-cases/retail" className="hover:text-[#111214]">Retail &amp; Store Checkout</a></li>
+              <li><a href="/status" className="hover:text-[#111214]">Live Control-Plane Status</a></li>
+              <li><a href="/about" className="hover:text-[#111214]">Founder: Raghunathareddy GR</a></li>
+              <li><a href="/privacy" className="hover:text-[#111214]">Privacy &amp; Terms</a></li>
             </ul>
           </div>
         </div>

@@ -11,20 +11,20 @@
 <!-- Google Analytics 4 | mlopsde.me | G-T4N00SB1DN -->
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{'analytics_storage':'denied','wait_for_update':500});gtag('js',new Date());gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
 window.addEventListener('load',function(){setTimeout(function(){var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-T4N00SB1DN';document.head.appendChild(s);},100);});</script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#F5F4F0;--bg1:#FFFFFF;--bg2:#FAF9F6;--blue:#3B82F6;--green:#10B981;--snow:#111214;--muted:#4D515A;--dim:#767A84;--border:rgba(255, 255, 255, .08);--border2:rgba(255, 255, 255, .16)}
+:root{--bg:#F5F4F0;--bg1:#FFFFFF;--bg2:#FAF9F6;--blue:#FF5A1F;--green:#10B981;--snow:#111214;--muted:#4D515A;--dim:#6E727C;--border:rgba(17, 18, 20, .09);--border2:rgba(17, 18, 20, .18)}
 html{scroll-behavior:smooth;overflow-x:hidden;-webkit-font-smoothing:antialiased}
 body{background:var(--bg);color:var(--snow);font-family:'Inter',sans-serif;line-height:1.65}
-::-webkit-scrollbar{width:2px}::-webkit-scrollbar-thumb{background:var(--blue)}
+::-webkit-scrollbar{width:2px}::-webkit-scrollbar-thumb{background:#FF5A1F}
 #sp{position:fixed;top:0;left:0;height:1px;z-index:9999;background:linear-gradient(90deg,#FF5A1F,#FF5A1F);pointer-events:none;transition:width .05s linear}
 /* NAV */
 nav{position:fixed;top:0;left:0;right:0;z-index:500;height:52px;display:flex;align-items:center;padding:0 5%;gap:1rem;background:rgba(245, 244, 240, .92);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
 .logo{display:flex;align-items:center;gap:8px;font-size:.93rem;font-weight:600;text-decoration:none;color:var(--snow)}
 .lm{width:24px;height:24px;border-radius:5px;background:#FF5A1F;display:grid;place-items:center;flex-shrink:0}
 .lm svg{width:13px;height:13px;fill:none;stroke:#0B0B0C;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.logo em{font-style:normal;font-family:monospace;color:#FF5A1F;font-size:.8rem}
+.logo em{font-style:normal;font-family:'IBM Plex Mono',monospace;color:#C2410C;font-size:.8rem}
 .nav-slash{color:var(--dim);font-size:.85rem}
 .nav-doc{font-size:.82rem;color:var(--muted)}
 .nav-r{display:flex;gap:.6rem;margin-left:auto}
@@ -37,66 +37,66 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:52px;display:flex;ali
 /* SIDEBAR */
 .sidebar{position:sticky;top:52px;height:calc(100vh - 52px);overflow-y:auto;border-right:1px solid var(--border);padding:1.5rem 0;background:var(--bg1)}
 .sb-section{margin-bottom:1.5rem}
-.sb-section-title{font-size:.62rem;font-family:monospace;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;padding:.4rem 1.2rem;display:block}
+.sb-section-title{font-size:.62rem;font-family:'IBM Plex Mono',monospace;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;padding:.4rem 1.2rem;display:block}
 .sb-link{display:flex;align-items:center;gap:.5rem;padding:.42rem 1.2rem;font-size:.82rem;color:var(--muted);cursor:pointer;transition:all .15s;text-decoration:none;border-left:2px solid transparent;background:none;border-top:none;border-right:none;border-bottom:none;width:100%;text-align:left;font-family:'Inter',sans-serif}
-.sb-link:hover{color:var(--snow);background:rgba(255, 255, 255, .04);border-left-color:var(--dim)}
-.sb-link.active{color:#FF5A1F;background:rgba(255, 90, 31, .08);border-left-color:#FF5A1F}
-.sb-badge{font-family:monospace;font-size:.55rem;padding:.1rem .35rem;border-radius:2px;margin-left:auto;letter-spacing:.04em}
-.sb-new{background:rgba(255, 90, 31, .1);color:#FF5A1F}
+.sb-link:hover{color:var(--snow);background:rgba(17, 18, 20, .04);border-left-color:var(--dim)}
+.sb-link.active{color:#C2410C;background:rgba(255, 90, 31, .08);border-left-color:#FF5A1F}
+.sb-badge{font-family:'IBM Plex Mono',monospace;font-size:.55rem;padding:.1rem .35rem;border-radius:2px;margin-left:auto;letter-spacing:.04em}
+.sb-new{background:rgba(255, 90, 31, .12);color:#C2410C}
 /* CONTENT */
-.doc-content{padding:3rem 4rem 6rem;max-width:780px}
+.doc-content{padding:3rem 4rem 6rem;max-width:820px}
 .doc-section{margin-bottom:4rem;scroll-margin-top:80px}
-.doc-eyebrow{font-family:monospace;font-size:.65rem;color:#FF5A1F;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.6rem;display:block}
-.doc-h1{font-size:clamp(1.8rem,3vw,2.5rem);font-weight:700;letter-spacing:-.04em;color:#FFFFFF;margin-bottom:.7rem;line-height:1.1}
-.doc-h2{font-size:1.2rem;font-weight:700;color:#FFFFFF;margin:2.5rem 0 .7rem;letter-spacing:-.02em;padding-top:2rem;border-top:1px solid var(--border)}
-.doc-h3{font-size:1rem;font-weight:600;color:#FFFFFF;margin:1.5rem 0 .5rem}
-.doc-p{font-size:.92rem;color:var(--muted);line-height:1.78;margin-bottom:.9rem;font-weight:300}
-.doc-p strong{color:#FFFFFF;font-weight:600}
-.doc-p a{color:#38BDF8;text-decoration:underline}
-.doc-p a:hover{color:#7DD3FC}
+.doc-eyebrow{font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:#C2410C;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.6rem;display:block}
+.doc-h1{font-size:clamp(2rem,3.4vw,2.6rem);font-weight:700;letter-spacing:-.035em;color:#111214;margin-bottom:.7rem;line-height:1.1}
+.doc-h2{font-size:1.25rem;font-weight:700;color:#111214;margin:2.5rem 0 .7rem;letter-spacing:-.02em;padding-top:2rem;border-top:1px solid var(--border)}
+.doc-h3{font-size:1.02rem;font-weight:600;color:#111214;margin:1.5rem 0 .5rem}
+.doc-p{font-size:.94rem;color:var(--muted);line-height:1.75;margin-bottom:.9rem;font-weight:400}
+.doc-p strong{color:#111214;font-weight:600}
+.doc-p a{color:#C2410C;text-decoration:underline}
+.doc-p a:hover{color:#FF5A1F}
 /* Code blocks */
-.code-wrap{background:#0B0E14;border:1px solid var(--border);border-radius:8px;margin:1rem 0;overflow:hidden}
+.code-wrap{background:#0B0E14;border:1px solid rgba(255, 255, 255, .1);border-radius:8px;margin:1rem 0;overflow:hidden;--dim:#94A3B8;--border:rgba(255, 255, 255, .12);--border2:rgba(255, 255, 255, .24)}
 .code-bar{display:flex;align-items:center;justify-content:space-between;padding:.5rem .9rem;background:#121824;border-bottom:1px solid var(--border)}
-.code-lang{font-family:monospace;font-size:.62rem;color:var(--dim);letter-spacing:.06em}
-.code-copy{background:none;border:1px solid var(--border);border-radius:4px;color:var(--dim);font-family:monospace;font-size:.6rem;padding:.18rem .5rem;cursor:pointer;transition:all .2s}
-.code-copy:hover{color:var(--snow);border-color:var(--border2)}
-.code-body{padding:.9rem 1rem;overflow-x:auto;font-family:'JetBrains Mono',monospace;font-size:.82rem;line-height:1.72;color:#E2E8F0}
-.code-body .cm{color:var(--dim)}
+.code-lang{font-family:'IBM Plex Mono',monospace;font-size:.62rem;color:#94A3B8;letter-spacing:.06em}
+.code-copy{background:none;border:1px solid var(--border);border-radius:4px;color:#CBD5E1;font-family:'IBM Plex Mono',monospace;font-size:.6rem;padding:.18rem .5rem;cursor:pointer;transition:all .2s}
+.code-copy:hover{color:#FFFFFF;border-color:var(--border2)}
+.code-body{padding:.9rem 1rem;overflow-x:auto;font-family:'IBM Plex Mono',monospace;font-size:.82rem;line-height:1.72;color:#E2E8F0}
+.code-body .cm{color:#94A3B8}
 .code-body .ck{color:#60A5FA}
 .code-body .cs{color:#34D399}
-.code-body .cc{color:#94A3B8}
+.code-body .cc{color:#CBD5E1}
 /* Callouts */
 .callout{border-radius:7px;padding:.9rem 1.1rem;margin:1rem 0;display:flex;gap:.75rem;align-items:flex-start}
 .callout-info{background:rgba(59, 130, 246, .08);border:1px solid rgba(59, 130, 246, .25)}
 .callout-tip{background:rgba(255, 90, 31, .06);border:1px solid rgba(255, 90, 31, .25)}
-.callout-warn{background:rgba(245, 158, 11, .08);border:1px solid rgba(245, 158, 11, .25)}
-.callout-icon{font-size:.9rem;flex-shrink:0;margin-top:.05rem}
-.callout-body{font-size:.85rem;color:var(--muted);line-height:1.65;font-weight:300}
-.callout-body strong{font-weight:500;color:#FFFFFF}
+.callout-warn{background:rgba(245, 158, 11, .08);border:1px solid rgba(245, 158, 11, .3)}
+.callout-icon{font-family:'IBM Plex Mono',monospace;font-size:.68rem;font-weight:700;letter-spacing:.05em;padding:2px 6px;border-radius:4px;background:rgba(17,18,20,.08);color:#111214;flex-shrink:0;margin-top:.12rem}
+.callout-body{font-size:.86rem;color:#3D4047;line-height:1.65;font-weight:400}
+.callout-body strong{font-weight:600;color:#111214}
 /* Steps */
 .step-list{list-style:none;display:flex;flex-direction:column;gap:0;counter-reset:step}
 .step-item{display:grid;grid-template-columns:32px 1fr;gap:1rem;padding:1.2rem 0;border-bottom:1px solid var(--border);position:relative}
 .step-item:last-child{border-bottom:none}
-.step-num{width:28px;height:28px;border-radius:50%;background:rgba(255, 90, 31, .1);border:1px solid rgba(255, 90, 31, .25);display:grid;place-items:center;font-family:monospace;font-size:.72rem;color:#FF5A1F;flex-shrink:0;margin-top:.1rem}
-.step-body-t{font-size:.92rem;font-weight:600;color:#FFFFFF;margin-bottom:.4rem}
-.step-body-d{font-size:.85rem;color:var(--muted);line-height:1.65;font-weight:300}
+.step-num{width:28px;height:28px;border-radius:50%;background:rgba(255, 90, 31, .1);border:1px solid rgba(255, 90, 31, .25);display:grid;place-items:center;font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:#C2410C;flex-shrink:0;margin-top:.1rem}
+.step-body-t{font-size:.94rem;font-weight:600;color:#111214;margin-bottom:.4rem}
+.step-body-d{font-size:.86rem;color:var(--muted);line-height:1.65;font-weight:400}
 /* Table */
-.doc-table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.84rem}
-.doc-table th{font-family:monospace;font-size:.62rem;color:var(--dim);letter-spacing:.08em;text-transform:uppercase;padding:.6rem .9rem;text-align:left;border-bottom:1px solid var(--border);font-weight:400}
-.doc-table td{padding:.65rem .9rem;border-bottom:1px solid rgba(255, 255, 255, .03);color:var(--muted);vertical-align:top;line-height:1.55;font-weight:300}
-.doc-table td:first-child{font-family:monospace;color:#FF5A1F;font-size:.8rem}
-.doc-table tr:hover td{background:rgba(255, 90, 31, .02)}
+.doc-table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.85rem}
+.doc-table th{font-family:'IBM Plex Mono',monospace;font-size:.62rem;color:var(--dim);letter-spacing:.08em;text-transform:uppercase;padding:.6rem .9rem;text-align:left;border-bottom:1px solid var(--border);font-weight:500}
+.doc-table td{padding:.65rem .9rem;border-bottom:1px solid rgba(17, 18, 20, .06);color:#3D4047;vertical-align:top;line-height:1.55;font-weight:400}
+.doc-table td:first-child{font-family:'IBM Plex Mono',monospace;color:#C2410C;font-size:.8rem;font-weight:500}
+.doc-table tr:hover td{background:rgba(255, 90, 31, .03)}
 /* On-page nav */
 .on-page-nav{display:none}
 /* Cookie */
 #cookie-banner{position:fixed;bottom:0;left:0;right:0;z-index:9000;background:rgba(11, 11, 12, .97);backdrop-filter:blur(20px);border-top:1px solid rgba(255, 90, 31, .15);padding:.85rem clamp(1.5rem,5%,4rem);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;transform:translateY(100%);transition:transform .4s cubic-bezier(.22,1,.36,1)}
 #cookie-banner.show{transform:translateY(0)}
-.cb-text{font-size:.78rem;color:#94A3B8;max-width:580px;font-weight:300}.cb-text a{color:#FF5A1F;text-decoration:none}
+.cb-text{font-size:.78rem;color:#CBD5E1;max-width:580px;font-weight:400}.cb-text a{color:#FF5A1F;text-decoration:none}
 .cb-actions{display:flex;gap:.6rem}
-.cb-accept{background:#FF5A1F;border:none;border-radius:6px;color:#08090C;font-weight:700;font-family:inherit;font-size:.78rem;font-weight:600;padding:.38rem .9rem;cursor:pointer}
-.cb-decline{background:none;border:1px solid rgba(255, 255, 255, .1);border-radius:6px;color:#94A3B8;font-family:inherit;font-size:.78rem;padding:.38rem .9rem;cursor:pointer}
-footer{border-top:1px solid var(--border);padding:1.5rem 5%;text-align:center;font-family:monospace;font-size:.7rem;color:var(--dim);background:var(--bg1)}
-footer a{color:#FF5A1F;text-decoration:none}
+.cb-accept{background:#FF5A1F;border:none;border-radius:6px;color:#08090C;font-weight:700;font-family:inherit;font-size:.78rem;padding:.38rem .9rem;cursor:pointer}
+.cb-decline{background:none;border:1px solid rgba(255, 255, 255, .2);border-radius:6px;color:#E2E8F0;font-family:inherit;font-size:.78rem;padding:.38rem .9rem;cursor:pointer}
+footer{border-top:1px solid var(--border);padding:1.5rem 5%;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--dim);background:var(--bg1)}
+footer a{color:#C2410C;text-decoration:none}
 @media(max-width:800px){.docs-layout{grid-template-columns:1fr}.sidebar{display:none}.doc-content{padding:2rem 1.5rem 4rem}}
 </style>
 <link rel="manifest" href="/manifest.json"/>
@@ -201,7 +201,7 @@ footer a{color:#FF5A1F;text-decoration:none}
 
 <span class="cm"># 2. Connect & Push Model Binary</span>
 <span class="ck">import</span> mlops_dev <span class="ck">as</span> mlops
-client = mlops.Client(api_key=<span class="cs">"demo"</span>, base_url=<span class="cs">"https://mlopsde.me/api"</span>)
+client = mlops.Client(api_key=<span class="cs">"demo"</span>, base_url=<span class="cs">"https://mlopsde.me/v1"</span>)
 
 version = client.models.push(<span class="cs">"./model.onnx"</span>, name=<span class="cs">"defect-detector"</span>, tag=<span class="cs">"v1.0"</span>)
 print(<span class="cs">f"Uploaded: {version.name}:{version.tag} (SHA: {version.sha256[:8]})"</span>)
@@ -214,7 +214,7 @@ print(<span class="cs">f"Deployment Status: {dep.status}"</span>)</div>
       </div>
 
       <div class="callout callout-tip">
-        <span class="callout-icon">✓</span>
+        <span class="callout-icon">OK</span>
         <div class="callout-body"><strong>Early access:</strong> These docs cover the current private beta. <a href="index.html#wl">Join the waitlist</a> to get access. Questions? Email <a href="mailto:hello@mlopsde.me">hello@mlopsde.me</a>.</div>
       </div>
 
@@ -223,18 +223,18 @@ print(<span class="cs">f"Deployment Status: {dep.status}"</span>)</div>
       <div class="code-wrap">
         <div class="code-bar"><span class="code-lang">BASH</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
         <div class="code-body"><span class="cm"># One-line install</span>
-curl -fsSL https://mlopsde.me/install.sh | sudo bash
+curl -fsSL https://mlopsde.me/install.sh | sh
 
 <span class="cm"># Verify installation</span>
 mlops --version
-<span class="cs"># mlops-agent v0.6.0 linux/arm64</span>
+<span class="cs"># mlops-agent v0.7.0 linux/arm64</span>
 
 <span class="cm"># Check device is registered</span>
 mlops status</div>
       </div>
 
       <div class="callout callout-info">
-        <span class="callout-icon">ℹ</span>
+        <span class="callout-icon">INFO</span>
         <div class="callout-body">The install script detects your architecture (arm64, armv7, amd64) and downloads the correct binary. The agent binary is <strong>7.4MB</strong>, statically compiled with musl libc — no runtime dependencies.</div>
       </div>
 
@@ -337,7 +337,7 @@ deployment = client.deploy(
       </div>
 
       <div class="callout callout-tip">
-        <span class="callout-icon">✓</span>
+        <span class="callout-icon">OK</span>
         <div class="callout-body">KL drift detection adds ~60 microseconds average overhead per inference at 30fps. On a Jetson Nano, the full computation takes under 2ms.</div>
       </div>
     </div>
@@ -410,6 +410,24 @@ logging:
     <!-- HARDWARE -->
     <div class="doc-section" id="hardware">
       <h2 class="doc-h2">Supported hardware</h2>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:1rem 0 1.4rem;">
+        <div style="background:#FFFFFF;border:1px solid rgba(17,18,20,.09);border-radius:8px;overflow:hidden;">
+          <img src="/devices/jetson-orin-nx.jpg" alt="NVIDIA Jetson Orin NX" style="width:100%;aspect-ratio:4/3;object-fit:cover;display:block;"/>
+          <div style="padding:6px 8px;font-family:'IBM Plex Mono',monospace;font-size:.66rem;color:#111214;font-weight:600;">Jetson Orin NX</div>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid rgba(17,18,20,.09);border-radius:8px;overflow:hidden;">
+          <img src="/devices/rock5b-rk3588.jpg" alt="Radxa ROCK 5B RK3588" style="width:100%;aspect-ratio:4/3;object-fit:cover;display:block;"/>
+          <div style="padding:6px 8px;font-family:'IBM Plex Mono',monospace;font-size:.66rem;color:#111214;font-weight:600;">Rockchip RK3588</div>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid rgba(17,18,20,.09);border-radius:8px;overflow:hidden;">
+          <img src="/devices/rpi5.jpg" alt="Raspberry Pi 5 Hailo-8" style="width:100%;aspect-ratio:4/3;object-fit:cover;display:block;"/>
+          <div style="padding:6px 8px;font-family:'IBM Plex Mono',monospace;font-size:.66rem;color:#111214;font-weight:600;">Pi 5 + Hailo-8</div>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid rgba(17,18,20,.09);border-radius:8px;overflow:hidden;">
+          <img src="/devices/jetson-nano.jpg" alt="Jetson Nano Dev Kit" style="width:100%;aspect-ratio:4/3;object-fit:cover;display:block;"/>
+          <div style="padding:6px 8px;font-family:'IBM Plex Mono',monospace;font-size:.66rem;color:#111214;font-weight:600;">Jetson Nano</div>
+        </div>
+      </div>
       <table class="doc-table">
         <thead><tr><th>Device</th><th>Class tag</th><th>Notes</th></tr></thead>
         <tbody>
@@ -438,7 +456,7 @@ logging:
         </tbody>
       </table>
       <div class="callout callout-warn">
-        <span class="callout-icon">⚠</span>
+        <span class="callout-icon">WARN</span>
         <div class="callout-body"><strong>TensorRT engines are device-specific.</strong> A TRT engine compiled for Jetson Orin will not run on Jetson Nano. Register hardware-specific variants using <code>mlops push --variant</code> and the agent selects the correct file automatically.</div>
       </div>
     <!-- CI/CD GITHUB ACTIONS -->
@@ -525,8 +543,8 @@ mlops audit export --device jetson-prod-01 --from 2026-01-01 --to 2026-12-01 --f
         </tbody>
       </table>
       <div class="callout callout-info">
-        <span class="callout-icon">ℹ</span>
-        <div class="callout-body">Full API reference with request/response schemas is available to waitlist members. <a href="index.html#wl">Join the waitlist →</a></div>
+        <span class="callout-icon">INFO</span>
+        <div class="callout-body">Full API reference with request/response schemas is available in the API Reference portal. <a href="/api-reference">Open API Reference →</a></div>
       </div>
     </div>
 

@@ -2,15 +2,19 @@ package main
 
 import (
 	"bytes"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
 	"log"
+	"math/rand"
 	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -30,11 +34,21 @@ type AgentConfig struct {
 	PubKey           string
 	RunnerBin        string
 	PreferredRuntime string
+	SyncInterval     time.Duration
+	MTLSCert         string
+	MTLSKey          string
+	MTLSCA           string
 }
 
 func loadConfig() AgentConfig {
 	apiURL := strings.TrimRight(getEnvOr("MLOPS_API_URL", "https://mlopsde.me/v1"), "/")
 	stateDir := getEnvOr("MLOPS_STATE_DIR", defaultStateDir())
+	syncSec := 30
+	if rawSec := strings.TrimSpace(os.Getenv("MLOPS_SYNC_INTERVAL")); rawSec != "" {
+		if parsed, err := strconv.Atoi(rawSec); err == nil && parsed >= 5 {
+			syncSec = parsed
+		}
+	}
 	return AgentConfig{
 		APIKey:           os.Getenv("MLOPS_API_KEY"),
 		APIURL:           apiURL,
@@ -44,7 +58,60 @@ func loadConfig() AgentConfig {
 		PubKey:           os.Getenv("MLOPS_ED25519_PUBKEY"),
 		RunnerBin:        os.Getenv("MLOPS_RUNNER_BIN"),
 		PreferredRuntime: strings.TrimSpace(os.Getenv("MLOPS_PREFERRED_RUNTIME")),
+		SyncInterval:     time.Duration(syncSec) * time.Second,
+		MTLSCert:         strings.TrimSpace(os.Getenv("MLOPS_MTLS_CERT")),
+		MTLSKey:          strings.TrimSpace(os.Getenv("MLOPS_MTLS_KEY")),
+		MTLSCA:           strings.TrimSpace(os.Getenv("MLOPS_MTLS_CA")),
 	}
+}
+
+// newControlPlaneClient returns an HTTP client configured with optional mTLS client certificates
+// and custom control-plane root CA when MLOPS_MTLS_CERT / MLOPS_MTLS_KEY / MLOPS_MTLS_CA are set.
+func newControlPlaneClient(cfg AgentConfig, timeout time.Duration) *http.Client {
+	if cfg.MTLSCert == "" && cfg.MTLSCA == "" {
+		return &http.Client{Timeout: timeout}
+	}
+	tlsCfg := &tls.Config{MinVersion: tls.VersionTLS12}
+	if cfg.MTLSCert != "" && cfg.MTLSKey != "" {
+		if cert, err := tls.LoadX509KeyPair(cfg.MTLSCert, cfg.MTLSKey); err == nil {
+			tlsCfg.Certificates = []tls.Certificate{cert}
+		} else {
+			log.Printf("[mTLS] Warning loading client cert/key: %v", err)
+		}
+	}
+	if cfg.MTLSCA != "" {
+		if caPEM, err := os.ReadFile(cfg.MTLSCA); err == nil {
+			pool := x509.NewCertPool()
+			if pool.AppendCertsFromPEM(caPEM) {
+				tlsCfg.RootCAs = pool
+			}
+		}
+	}
+	return &http.Client{
+		Timeout:   timeout,
+		Transport: &http.Transport{TLSClientConfig: tlsCfg},
+	}
+}
+
+// nextSyncBackoff computes exponential backoff with +/-20% jitter capped at 5 minutes.
+func nextSyncBackoff(base time.Duration, failures int) time.Duration {
+	if base <= 0 {
+		base = 30 * time.Second
+	}
+	if failures <= 0 {
+		return base
+	}
+	shift := failures
+	if shift > 4 {
+		shift = 4
+	}
+	d := base * time.Duration(1<<shift)
+	if d > 5*time.Minute {
+		d = 5 * time.Minute
+	}
+	jitterRange := float64(d) * 0.2
+	jitter := time.Duration((rand.Float64()*2 - 1) * jitterRange)
+	return d + jitter
 }
 
 func defaultStateDir() string {
@@ -176,16 +243,26 @@ func main() {
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
 
-	ticker := time.NewTicker(15 * time.Second)
-	defer ticker.Stop()
+	// Run initial cycle immediately and drive pull-based sync with exponential backoff + jitter on outage.
+	consecFailures := 0
+	if runSyncCycle(&cfg, profile, cgCfg, st, slots, wd, rm) {
+		consecFailures = 0
+	} else {
+		consecFailures = 1
+	}
 
-	// Run initial cycle immediately.
-	runSyncCycle(&cfg, profile, cgCfg, st, slots, wd, rm)
+	timer := time.NewTimer(nextSyncBackoff(cfg.SyncInterval, consecFailures))
+	defer timer.Stop()
 
 	for {
 		select {
-		case <-ticker.C:
-			runSyncCycle(&cfg, profile, cgCfg, st, slots, wd, rm)
+		case <-timer.C:
+			if runSyncCycle(&cfg, profile, cgCfg, st, slots, wd, rm) {
+				consecFailures = 0
+			} else {
+				consecFailures++
+			}
+			timer.Reset(nextSyncBackoff(cfg.SyncInterval, consecFailures))
 		case sig := <-sigCh:
 			log.Printf("Received %v, flushing WAL state and shutting down...", sig)
 			_ = notifier.Stopping()
@@ -195,7 +272,7 @@ func main() {
 	}
 }
 
-func runSyncCycle(cfg *AgentConfig, profile SiliconProfile, cgCfg CgroupConfig, st *Store, slots *SlotManager, wd *DriftWatchdog, rm *RuntimeManager) {
+func runSyncCycle(cfg *AgentConfig, profile SiliconProfile, cgCfg CgroupConfig, st *Store, slots *SlotManager, wd *DriftWatchdog, rm *RuntimeManager) bool {
 	hw := SampleHardwareHealth(cgCfg)
 	dec := wd.Evaluate(hw)
 
@@ -203,6 +280,7 @@ func runSyncCycle(cfg *AgentConfig, profile SiliconProfile, cgCfg CgroupConfig, 
 		rm.TriggerDeterministicRollback(rm.activeModel, dec.Reason, dec.KLScore)
 	}
 
+	now := time.Now().UTC()
 	payload := map[string]interface{}{
 		"device_id":        cfg.DeviceID,
 		"hw_class":         profile.HWClass,
@@ -214,19 +292,28 @@ func runSyncCycle(cfg *AgentConfig, profile SiliconProfile, cgCfg CgroupConfig, 
 		"mem_used_pct":     hw.MemUsedPct,
 		"ram_mb":           hw.MemUsedMB,
 		"temp_c":           hw.TempPeakC,
+		"latency_ms":       dec.P50LatencyMs,
+		"p50_latency_ms":   dec.P50LatencyMs,
+		"p95_latency_ms":   dec.P95LatencyMs,
+		"p99_latency_ms":   dec.P99LatencyMs,
+		"fps":              dec.FPS,
 		"uptime_s":         int(time.Since(startTime).Seconds()),
 		"model_name":       rm.activeModel,
 		"model_tag":        rm.activeTag,
 		"active_slot":      rm.activeSlot,
 		"agent_version":    AgentVersion,
-		"event_ts":         time.Now().UTC().Format(time.RFC3339),
+		"event_ts":         float64(now.UnixNano()) / 1e9,
+		"event_iso":        now.Format(time.RFC3339),
 	}
 
 	if err := pushHeartbeat(cfg, payload, profile, slots, rm); err != nil {
 		_ = st.QueueEvent("heartbeat", payload)
 		log.Printf("Control plane sync offline (queued in SQLite WAL): %v", err)
-		return
+		return false
 	}
+
+	// Pull pending manifest deltas via /v1/sync as secondary safety net.
+	_ = pullSyncManifest(cfg, profile, slots, rm)
 
 	flushOfflineBuffer(cfg, st)
 	flushIncidents(cfg, st)
@@ -235,6 +322,7 @@ func runSyncCycle(cfg *AgentConfig, profile SiliconProfile, cgCfg CgroupConfig, 
 	} else {
 		log.Println("[ACTIVE-LEARNING] Metered/cellular link detected; retaining raw hard examples in 500MB WAL buffer until unmetered Wi-Fi/Ethernet")
 	}
+	return true
 }
 
 // IsUnmeteredNetwork determines whether the board is on unmetered Wi-Fi/Ethernet vs metered cellular.
@@ -276,7 +364,7 @@ func IsUnmeteredNetwork(sysNetDir string) bool {
 }
 
 func fetchPublicSigningKey(cfg AgentConfig) (string, error) {
-	client := &http.Client{Timeout: 8 * time.Second}
+	client := newControlPlaneClient(cfg, 8*time.Second)
 	req, _ := http.NewRequest("GET", fmt.Sprintf("%s/keys/public", cfg.APIURL), nil)
 	resp, err := client.Do(req)
 	if err != nil {
@@ -315,11 +403,43 @@ func registerDevice(cfg AgentConfig, profile SiliconProfile) {
 	req, _ := http.NewRequest("POST", fmt.Sprintf("%s/agent/register", cfg.APIURL), bytes.NewBuffer(body))
 	req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
 	req.Header.Set("Content-Type", "application/json")
-	client := &http.Client{Timeout: 8 * time.Second}
+	client := newControlPlaneClient(cfg, 8*time.Second)
 	resp, err := client.Do(req)
 	if err == nil {
 		resp.Body.Close()
 	}
+}
+
+func pullSyncManifest(cfg *AgentConfig, profile SiliconProfile, slots *SlotManager, rm *RuntimeManager) error {
+	req, _ := http.NewRequest("GET", fmt.Sprintf("%s/sync?device_id=%s", cfg.APIURL, cfg.DeviceID), nil)
+	req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
+	client := newControlPlaneClient(*cfg, 8*time.Second)
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return nil
+	}
+	var syncRes struct {
+		Deployment *ArtifactManifest `json:"deployment"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&syncRes); err != nil || syncRes.Deployment == nil {
+		return nil
+	}
+	dep := syncRes.Deployment
+	if dep.ModelName == "" || dep.Tag == "" {
+		return nil
+	}
+	if dep.ModelName == rm.activeModel && dep.Tag == rm.activeTag {
+		return nil
+	}
+	if dep.ModelName == rm.quarantinedModel && dep.Tag == rm.quarantinedTag {
+		return nil
+	}
+	log.Printf("[SYNC] Pulling deployment %s:%s via /v1/sync...", dep.ModelName, dep.Tag)
+	return reconcileDeployment(cfg, *dep, profile, slots, rm)
 }
 
 func pushHeartbeat(cfg *AgentConfig, payload map[string]interface{}, profile SiliconProfile, slots *SlotManager, rm *RuntimeManager) error {
@@ -328,7 +448,7 @@ func pushHeartbeat(cfg *AgentConfig, payload map[string]interface{}, profile Sil
 	req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
 	req.Header.Set("Content-Type", "application/json")
 
-	client := &http.Client{Timeout: 10 * time.Second}
+	client := newControlPlaneClient(*cfg, 10*time.Second)
 	resp, err := client.Do(req)
 	if err != nil {
 		return err
@@ -377,7 +497,7 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 
 	req, _ := http.NewRequest("GET", dlURL, nil)
 	req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
-	client := &http.Client{Timeout: 120 * time.Second}
+	client := newControlPlaneClient(*cfg, 120*time.Second)
 	resp, err := client.Do(req)
 	if err != nil {
 		return err
@@ -458,6 +578,7 @@ func flushOfflineBuffer(cfg *AgentConfig, st *Store) {
 	if err != nil || len(events) == 0 {
 		return
 	}
+	client := newControlPlaneClient(*cfg, 5*time.Second)
 	for _, e := range events {
 		var p map[string]interface{}
 		if err := json.Unmarshal([]byte(e.Payload), &p); err != nil {
@@ -468,7 +589,7 @@ func flushOfflineBuffer(cfg *AgentConfig, st *Store) {
 		req, _ := http.NewRequest("POST", fmt.Sprintf("%s/devices/%s/heartbeat", cfg.APIURL, cfg.DeviceID), bytes.NewBuffer(b))
 		req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
 		req.Header.Set("Content-Type", "application/json")
-		resp, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
+		resp, err := client.Do(req)
 		if err == nil {
 			resp.Body.Close()
 			if resp.StatusCode < 300 {
@@ -483,12 +604,13 @@ func flushIncidents(cfg *AgentConfig, st *Store) {
 	if err != nil {
 		return
 	}
+	client := newControlPlaneClient(*cfg, 5*time.Second)
 	for _, inc := range list {
 		b, _ := json.Marshal(inc)
 		req, _ := http.NewRequest("POST", fmt.Sprintf("%s/copilot/incidents", cfg.APIURL), bytes.NewBuffer(b))
 		req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
 		req.Header.Set("Content-Type", "application/json")
-		resp, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
+		resp, err := client.Do(req)
 		if err == nil {
 			resp.Body.Close()
 			if resp.StatusCode < 300 {
@@ -503,12 +625,13 @@ func flushHardExamples(cfg *AgentConfig, st *Store) {
 	if err != nil {
 		return
 	}
+	client := newControlPlaneClient(*cfg, 5*time.Second)
 	for _, sample := range list {
 		b, _ := json.Marshal(sample)
 		req, _ := http.NewRequest("POST", fmt.Sprintf("%s/active-learning/samples", cfg.APIURL), bytes.NewBuffer(b))
 		req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
 		req.Header.Set("Content-Type", "application/json")
-		resp, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
+		resp, err := client.Do(req)
 		if err == nil {
 			resp.Body.Close()
 			if resp.StatusCode < 300 {

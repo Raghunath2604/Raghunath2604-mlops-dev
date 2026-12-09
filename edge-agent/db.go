@@ -7,6 +7,8 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -136,11 +138,17 @@ func OpenStore(stateDir string) (*Store, error) {
 		return nil, err
 	}
 
+	maxBytes := defaultMaxHardExampleBytes
+	if envMB := strings.TrimSpace(os.Getenv("MLOPS_MAX_BUFFER_MB")); envMB != "" {
+		if mb, perr := strconv.ParseInt(envMB, 10, 64); perr == nil && mb > 0 {
+			maxBytes = mb * 1024 * 1024
+		}
+	}
 	s := &Store{
 		db:                  db,
 		maxEvents:           defaultMaxEvents,
 		maxHardExamples:     defaultMaxHardExamples,
-		maxHardExampleBytes: defaultMaxHardExampleBytes,
+		maxHardExampleBytes: maxBytes,
 		maxIncidents:        defaultMaxIncidents,
 	}
 	store = s
@@ -178,6 +186,7 @@ func (s *Store) QueueEvent(eventType string, payload interface{}) error {
 			)
 		`, s.maxEvents)
 	}
+	s.enforceGlobalByteCap()
 	return nil
 }
 
@@ -260,6 +269,42 @@ func (s *Store) HardExamplesTotalBytes() (int64, error) {
 	var total int64
 	err := s.db.QueryRow("SELECT COALESCE(SUM(LENGTH(metadata) + LENGTH(sample_b64) + LENGTH(phash)), 0) FROM hard_examples").Scan(&total)
 	return total, err
+}
+
+// TotalPayloadBytes returns total buffered byte footprint across telemetry events, hard examples, and incidents.
+func (s *Store) TotalPayloadBytes() (int64, error) {
+	var evBytes, hxBytes, incBytes int64
+	_ = s.db.QueryRow("SELECT COALESCE(SUM(LENGTH(payload)), 0) FROM events").Scan(&evBytes)
+	hxBytes, err := s.HardExamplesTotalBytes()
+	_ = s.db.QueryRow("SELECT COALESCE(SUM(LENGTH(trigger_reason) + LENGTH(model_name)), 0) FROM incidents").Scan(&incBytes)
+	return evBytes + hxBytes + incBytes, err
+}
+
+// enforceGlobalByteCap preserves critical drift/rollback incidents while evicting lowest-priority
+// oldest telemetry events first, then oldest hard examples, when total footprint exceeds maxHardExampleBytes (500MB default).
+func (s *Store) enforceGlobalByteCap() {
+	if s.maxHardExampleBytes <= 0 {
+		return
+	}
+	for {
+		total, _ := s.TotalPayloadBytes()
+		if total <= s.maxHardExampleBytes {
+			break
+		}
+		res, err := s.db.Exec("DELETE FROM events WHERE id = (SELECT id FROM events ORDER BY id ASC LIMIT 1)")
+		if err == nil {
+			if aff, _ := res.RowsAffected(); aff > 0 {
+				continue
+			}
+		}
+		res2, err2 := s.db.Exec("DELETE FROM hard_examples WHERE id = (SELECT id FROM hard_examples ORDER BY uploaded DESC, id ASC LIMIT 1)")
+		if err2 != nil {
+			break
+		}
+		if aff2, _ := res2.RowsAffected(); aff2 == 0 {
+			break
+		}
+	}
 }
 
 // PendingHardExamples returns un-uploaded hard examples ready for metered/Wi-Fi trickle upload.

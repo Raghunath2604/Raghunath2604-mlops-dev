@@ -3,11 +3,13 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 type hardeningMockFS struct {
@@ -158,5 +160,40 @@ func TestRollbackUpdatesActiveTagQuarantineAndSampleB64(t *testing.T) {
 	rm.TriggerDeterministicRollback("pcb", "kl_spike", 0.91)
 	if rm.activeTag != "v1.0" || rm.quarantinedTag != "v2.0" {
 		t.Fatalf("expected activeTag=v1.0 quarantinedTag=v2.0, got %s / %s", rm.activeTag, rm.quarantinedTag)
+	}
+}
+
+func TestWarmupCheckFailurePreservesActiveSlotAndPercentiles(t *testing.T) {
+	tmp := t.TempDir()
+	sm, err := NewSlotManager(tmp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sm.StageAndActivate(ArtifactManifest{ModelName: "vision", Tag: "v1.0", Variant: "all"}, []byte("V1"), ""); err != nil {
+		t.Fatal(err)
+	}
+	sm.WarmupCheck = func(modelName, tag, binPath string) error {
+		return errors.New("synthetic warmup fail")
+	}
+	if _, err := sm.StageAndActivate(ArtifactManifest{ModelName: "vision", Tag: "v2.0", Variant: "all"}, []byte("V2"), ""); err == nil {
+		t.Fatal("expected StageAndActivate to abort when WarmupCheck returns error")
+	}
+	m := sm.LoadManifest("vision")
+	if m.ActiveTag != "v1.0" {
+		t.Fatalf("expected active slot preserved on v1.0, got %s", m.ActiveTag)
+	}
+
+	wd := NewDriftWatchdog(DefaultDriftConfig(), BaselineDistribution())
+	for i := 0; i < 10; i++ {
+		wd.Observe(128, 0.95, float64(5+i))
+	}
+	dec := wd.Evaluate(SampleHardwareHealth(DefaultCgroupConfig()))
+	if dec.P50LatencyMs <= 0 || dec.P95LatencyMs < dec.P50LatencyMs || dec.P99LatencyMs < dec.P95LatencyMs || dec.FPS <= 0 {
+		t.Fatalf("invalid latency percentiles or FPS: %+v", dec)
+	}
+	d0 := nextSyncBackoff(30*time.Second, 0)
+	d2 := nextSyncBackoff(30*time.Second, 2)
+	if d0 != 30*time.Second || d2 < 80*time.Second {
+		t.Fatalf("unexpected backoff durations d0=%v d2=%v", d0, d2)
 	}
 }

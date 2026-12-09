@@ -160,35 +160,27 @@ class Deployment:
         poll_interval: float = 5.0,
         timeout:       float = 600.0,
         on_stage:      Optional[Any] = None,
+        raise_on_failure: bool = False,
     ) -> "Deployment":
         """
         Block until this deployment completes, fails, or times out.
 
         Args:
-            poll_interval: Seconds between status polls (default 5.0)
-            timeout:       Maximum seconds to wait (default 600 = 10 min)
-            on_stage:      Optional callback called on each stage transition:
-                             on_stage(stage: int, status: str, dep: Deployment)
+            poll_interval:    Seconds between status polls (default 5.0)
+            timeout:          Maximum seconds to wait (default 600 = 10 min)
+            on_stage:         Optional callback called on each stage transition:
+                                on_stage(stage: int, status: str, dep: Deployment)
+            raise_on_failure: When True, raises DeploymentGateFailure if the deployment
+                              finishes with status 'failed' or 'rolled_back'.
 
         Returns:
             self (with final status)
 
         Raises:
             TimeoutError: if deployment has not completed within timeout seconds
-
-        Example:
-            def log_stage(stage, status, dep):
-                print(f"  → Stage {stage}: {status}")
-
-            dep = client.deploy("defect-detector:v2.0", target="all", stages=[...])
-            dep.wait(poll_interval=10, timeout=300, on_stage=log_stage)
-
-            if dep.status == "completed":
-                print("All devices updated ✓")
-            elif dep.status == "failed":
-                print(f"Failed at stage {dep.stage} — rolling back")
-                client.rollback(to="defect-detector:v1.0")
+            DeploymentGateFailure: if raise_on_failure=True and deployment fails/rolls back
         """
+        from .exceptions import DeploymentGateFailure
         last_stage = self.stage
         elapsed = 0.0
         while elapsed < timeout:
@@ -197,6 +189,12 @@ class Deployment:
                 on_stage(self.stage, self.status, self)
                 last_stage = self.stage
             if self.is_done:
+                if raise_on_failure and self.status in ("failed", "rolled_back"):
+                    raise DeploymentGateFailure(
+                        f"Deployment {self.id} ({self.model_ref}) stopped at stage {self.stage}/{self.total_stages} with status={self.status}.\n"
+                        "  Why: One or more devices breached the deployment health gate or failed warm-up.\n"
+                        f"  Fix: Inspect device telemetry via `mlops devices list` or rollback via `mlops rollback --to {self.model_name}`"
+                    )
                 return self
             time.sleep(poll_interval)
             elapsed += poll_interval

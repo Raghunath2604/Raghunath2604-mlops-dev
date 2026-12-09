@@ -94,12 +94,15 @@ export function MultiSiliconPreview({ standalone = false }) {
               Multi-Silicon Compiler
             </div>
 
-            <h2 className="font-display font-bold text-[clamp(2rem,3.6vw,3.1rem)] leading-[1.06] text-[#111214]">
-              One source artifact.{' '}
-              <span className="font-serif-accent text-[clamp(2.2rem,3.9vw,3.35rem)]">
-                Six hardware targets.
-              </span>
-            </h2>
+            {standalone ? (
+              <h1 className="hero-h font-display font-bold text-[clamp(2rem,3.3vw,2.75rem)] leading-[1.08] tracking-[-0.03em] text-[#111214]">
+                One source artifact. Six hardware targets.
+              </h1>
+            ) : (
+              <h2 className="font-display font-bold text-[clamp(1.85rem,3vw,2.55rem)] leading-[1.1] tracking-[-0.028em] text-[#111214]">
+                One source artifact. Six hardware targets.
+              </h2>
+            )}
 
             <p className="text-[15.5px] text-[#4D515A] max-w-[600px] leading-relaxed">
               Avoid vendor SDK lock-in across NVIDIA, Hailo, Rockchip, Intel, and Apple boards.
