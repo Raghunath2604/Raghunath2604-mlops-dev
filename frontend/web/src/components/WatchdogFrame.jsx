@@ -62,11 +62,11 @@ export function WatchdogFrame({ preview }) {
           {/* Left Open Narrative + Hairline Fleet Rows */}
           <div className="lg:col-span-6 space-y-6">
             <div>
-              <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#7C808B] mb-3">
-                Shared-Memory &amp; Thermal Watchdog
+              <div className="kicker-index mb-3">
+                04 — Shared-Memory &amp; Thermal Watchdog
               </div>
-              <h2 className="font-display font-bold text-[clamp(1.85rem,3vw,2.55rem)] leading-[1.1] tracking-[-0.028em] text-[#111214]">
-                Throttle inference before unified memory locks.
+              <h2 className="font-display font-bold text-[clamp(1.9rem,3.1vw,2.6rem)] leading-[1.08] tracking-[-0.026em] text-[#111214]">
+                Throttle inference before unified memory <span className="font-serif-accent font-medium text-[#FF5A1F]">locks</span>.
               </h2>
               <p className="mt-4 text-[15.5px] text-[#4D515A] leading-relaxed max-w-[540px]">
                 On unified-memory boards (Jetson Orin, Rockchip RK3588), runaway models crash the

@@ -62,11 +62,11 @@ export function VerticalsAndBattlecard() {
         >
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div>
-              <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#7C808B] mb-3">
-                Primary Deployments
+              <div className="kicker-index mb-3">
+                06 — Primary Field Deployments
               </div>
-              <h2 className="font-display font-bold text-[clamp(1.85rem,3vw,2.55rem)] leading-[1.1] tracking-[-0.028em] text-[#111214]">
-                Built for lines &amp; missions where offline downtime isn&apos;t an option.
+              <h2 className="font-display font-bold text-[clamp(1.9rem,3.1vw,2.6rem)] leading-[1.08] tracking-[-0.026em] text-[#111214]">
+                Built for lines &amp; missions where <span className="font-serif-accent font-medium text-[#FF5A1F]">offline downtime</span> isn&apos;t an option.
               </h2>
             </div>
             <p className="text-sm text-[#4D515A] max-w-[380px]">
@@ -216,35 +216,34 @@ export function VerticalsAndBattlecard() {
         >
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-black/10">
             <div>
-              <div className="flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-widest text-[#7C808B] mb-2">
-                <Shield size={13} className="text-[#FF5A1F]" />
-                Architecture Matrix
+              <div className="kicker-index mb-2">
+                07 — Architecture Specification Matrix
               </div>
-              <h2 className="font-display font-bold text-[clamp(1.7rem,3vw,2.35rem)] text-[#111214]">
-                Why edge teams switch from legacy wrappers
+              <h2 className="font-display font-bold text-[clamp(1.75rem,3vw,2.45rem)] tracking-[-0.025em] text-[#111214]">
+                Why field teams switch from <span className="font-serif-accent font-medium">cloud wrappers</span>
               </h2>
             </div>
             <span className="font-mono-tech text-xs text-[#52565F]">
-              Measured against public platform behavior
+              Measured against documented platform limits
             </span>
           </div>
 
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[760px]">
               <thead>
-                <tr className="border-b border-black/12 font-mono-tech text-[11px] uppercase tracking-wider text-[#7C808B]">
-                  <th className="py-4 pr-4">Capability</th>
-                  <th className="py-4 px-5 bg-white text-[#111214] rounded-t-2xl">mlopsde.me</th>
-                  <th className="py-4 px-4">AWS SAGEMAKER EDGE</th>
-                  <th className="py-4 px-4">EDGE IMPULSE</th>
-                  <th className="py-4 px-4">WEIGHTS &amp; BIASES</th>
+                <tr className="border-b border-black/15 font-mono-tech text-[11px] uppercase tracking-wider text-[#6E727C]">
+                  <th className="py-4 pr-4 font-medium">Capability</th>
+                  <th className="py-4 px-5 bg-white text-[#111214] border-t-2 border-t-[#FF5A1F] border-x border-black/8 font-bold">mlopsde.me</th>
+                  <th className="py-4 px-4 font-medium">AWS SAGEMAKER EDGE</th>
+                  <th className="py-4 px-4 font-medium">EDGE IMPULSE</th>
+                  <th className="py-4 px-4 font-medium">WEIGHTS &amp; BIASES</th>
                 </tr>
               </thead>
-              <tbody className="text-[13px] divide-y divide-black/8">
+              <tbody className="text-[13.5px] divide-y divide-black/8">
                 {COMPARISON_ROWS.map((row) => (
                   <tr key={row.capability}>
-                    <td className="py-4 pr-4 font-semibold text-[#111214]">{row.capability}</td>
-                    <td className="py-4 px-5 bg-white font-medium text-[#111214]">
+                    <td className="py-4 pr-4 font-display font-semibold text-[#111214]">{row.capability}</td>
+                    <td className="py-4 px-5 bg-white font-medium text-[#111214] border-x border-black/8">
                       <span className="inline-flex items-start gap-2">
                         <Check size={15} className="text-[#135D33] shrink-0 mt-0.5" />
                         <span>{row.mlops}</span>

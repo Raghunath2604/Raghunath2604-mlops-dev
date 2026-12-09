@@ -32,7 +32,7 @@ window.addEventListener('load',function(){setTimeout(function(){var s=document.c
 <meta name="author" content="Raghunathareddy GR"/>
 <meta name="theme-color" content="#FF5A1F"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@1,6..72,500;1,6..72,600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -40,7 +40,7 @@ window.addEventListener('load',function(){setTimeout(function(){var s=document.c
   --blue:#FF5A1F;--blue2:#FF5A1F;--green:#FF5A1F;--red:#FF5A1F;--amber:#FF5A1F;
   --snow:#111214;--muted:#5C5F66;--dim:#6E727C;
   --border:rgba(17, 18, 20, .09);--border2:rgba(17, 18, 20, .18);
-  --fh:'Inter',sans-serif;--fm:'IBM Plex Mono',monospace;--fb:'Inter',sans-serif;
+  --fh:'Plus Jakarta Sans',sans-serif;--fm:'IBM Plex Mono',monospace;--fb:'IBM Plex Sans',sans-serif;
 }
 html{scroll-behavior:smooth;overflow-x:hidden}
 body{background:var(--bg);color:var(--snow);font-family:var(--fb);line-height:1.65;overflow-x:hidden;animation:pgIn .5s ease both}
@@ -68,7 +68,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
 .htdot{width:5px;height:5px;background:var(--green);border-radius:50%;animation:pd 2s infinite}
 @keyframes pd{0%,100%{opacity:1}50%{opacity:.3}}
 .hh1{font-family:var(--fh);font-size:clamp(2.4rem,4.5vw,4rem);font-weight:800;letter-spacing:-.04em;line-height:1.02;color:var(--snow);margin-bottom:1.2rem}
-.hh1 .acc{background:linear-gradient(135deg,var(--blue),#FF5A1F);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hh1 .acc{font-family:'Newsreader',Georgia,serif;font-style:italic;font-weight:500;color:#FF5A1F;-webkit-text-fill-color:#FF5A1F}
 .hsub{font-size:1rem;color:var(--muted);line-height:1.75;max-width:460px;margin-bottom:2rem;font-weight:300}
 .hsub strong{color:var(--snow);font-weight:500}
 .hbtns{display:flex;gap:.9rem;flex-wrap:wrap}
@@ -481,7 +481,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
 
   var titleEl = document.createElement('div');
   titleEl.id = 'sf-modal-title';
-  titleEl.style.cssText = "font-family:'Inter',sans-serif;font-size:1rem;font-weight:600;color:#FFFFFF;margin-bottom:.45rem";
+  titleEl.style.cssText = "font-family:'IBM Plex Sans',sans-serif;font-size:1rem;font-weight:600;color:#FFFFFF;margin-bottom:.45rem";
 
   var bodyEl = document.createElement('div');
   bodyEl.id = 'sf-modal-body';
@@ -498,13 +498,13 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
 
   var closeBtn = document.createElement('button');
   closeBtn.textContent = 'Close';
-  closeBtn.style.cssText = "background:#FF5A1F;border:none;border-radius:6px;color:#08090C;font-weight:700;font-family:'Inter',sans-serif;font-size:.84rem;padding:.52rem 1.1rem;cursor:pointer";
+  closeBtn.style.cssText = "background:#FF5A1F;border:none;border-radius:6px;color:#08090C;font-weight:700;font-family:'IBM Plex Sans',sans-serif;font-size:.84rem;padding:.52rem 1.1rem;cursor:pointer";
   closeBtn.onclick = function(){ ov.style.display='none'; document.body.style.overflow=''; };
 
   var wlBtn = document.createElement('button');
   wlBtn.id = 'sf-wl-btn';
   wlBtn.textContent = 'Join waitlist';
-  wlBtn.style.cssText = "background:none;border:1px solid rgba(255, 90, 31, .3);border-radius:6px;color:#FFFFFF;font-family:'Inter',sans-serif;font-size:.84rem;font-weight:500;padding:.52rem 1.1rem;cursor:pointer";
+  wlBtn.style.cssText = "background:none;border:1px solid rgba(255, 90, 31, .3);border-radius:6px;color:#FFFFFF;font-family:'IBM Plex Sans',sans-serif;font-size:.84rem;font-weight:500;padding:.52rem 1.1rem;cursor:pointer";
   wlBtn.onclick = function(){
     ov.style.display='none'; document.body.style.overflow='';
     var wl = document.getElementById('wl');

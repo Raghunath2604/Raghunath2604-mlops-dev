@@ -96,11 +96,11 @@ export function RealHardwareFleet({ onSelectBoard }) {
           className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-black/10"
         >
           <div className="space-y-3 max-w-[680px]">
-            <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#7C808B]">
-              Verified Silicon Fleet
+            <div className="kicker-index">
+              03 — Verified Silicon Fleet
             </div>
-            <h2 className="font-display font-bold text-[clamp(1.85rem,3vw,2.55rem)] leading-[1.1] tracking-[-0.028em] text-[#111214]">
-              Unified runtime profiles across ARM64, CUDA, and NPU silicon.
+            <h2 className="font-display font-bold text-[clamp(1.9rem,3.1vw,2.6rem)] leading-[1.08] tracking-[-0.026em] text-[#111214]">
+              Unified runtime profiles across <span className="font-serif-accent font-medium text-[#FF5A1F]">ARM64, CUDA,</span> and NPU silicon.
             </h2>
           </div>
 
@@ -128,35 +128,35 @@ export function RealHardwareFleet({ onSelectBoard }) {
                     src={dev.image}
                     alt={dev.alt}
                     decoding="async"
-                    className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                    className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                   />
-                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-white/92 backdrop-blur-sm border border-black/10 font-mono-tech text-[10px] font-bold tracking-wider text-[#111214]">
-                    {dev.tag}
-                  </span>
                 </div>
 
-                <div className="p-5 space-y-3">
-                  <h3 className="font-display font-bold text-[17px] leading-snug text-[#111214]">
+                <div className="p-5 space-y-2.5">
+                  <div className="font-mono-tech text-[10.5px] font-semibold tracking-[0.06em] uppercase text-[#FF5A1F]">
+                    {dev.tag}
+                  </div>
+                  <h3 className="font-display font-bold text-[17.5px] leading-snug tracking-[-0.02em] text-[#111214]">
                     {dev.name}
                   </h3>
-                  <p className="text-xs text-[#52565F] leading-relaxed">{dev.specs}</p>
+                  <p className="text-[12.5px] text-[#4D515A] leading-relaxed">{dev.specs}</p>
                 </div>
               </div>
 
               <div className="px-5 pb-5 space-y-3">
-                <div className="border-t border-black/8 pt-3 space-y-1.5 font-mono-tech text-[11px]">
+                <div className="border-t border-black/10 pt-3 space-y-1.5 font-mono-tech text-[11px]">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#7C808B] inline-flex items-center gap-1">
+                    <span className="text-[#6E727C] inline-flex items-center gap-1">
                       <Cpu size={11} className="text-[#FF5A1F]" /> Peak
                     </span>
                     <span className="font-semibold text-[#111214]">{dev.tops}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#7C808B]">Runtime</span>
+                    <span className="text-[#6E727C]">Runtime</span>
                     <span className="text-[#111214] truncate">{dev.runtime}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#7C808B] inline-flex items-center gap-1">
+                    <span className="text-[#6E727C] inline-flex items-center gap-1">
                       <Thermometer size={11} className="text-[#135D33]" /> Guard
                     </span>
                     <span className="text-[#135D33] font-medium truncate">{dev.guard}</span>
@@ -166,9 +166,9 @@ export function RealHardwareFleet({ onSelectBoard }) {
                 <button
                   type="button"
                   onClick={() => handleInspect(dev)}
-                  className="w-full mt-1 py-2 px-3 rounded-[9px] bg-[#F4F3EE] hover:bg-[#111214] text-[#111214] hover:text-white font-mono-tech text-[11px] font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                  className="w-full pt-3 mt-1 border-t border-black/8 text-[#111214] hover:text-[#FF5A1F] font-mono-tech text-[11px] font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer whitespace-nowrap bg-transparent"
                 >
-                  <span className="truncate">Compile &middot; {dev.shortTag}</span>
+                  <span className="truncate">Compile for {dev.shortTag}</span>
                   <ArrowDownRight size={13} className="shrink-0" />
                 </button>
               </div>

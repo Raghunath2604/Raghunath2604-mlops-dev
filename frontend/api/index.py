@@ -291,7 +291,7 @@ from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from urllib.parse import urlparse
 from pathlib import Path
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 from flask import Flask, request, jsonify, g, make_response, redirect, send_file, send_from_directory
 from flask_cors import CORS
@@ -416,7 +416,7 @@ try:
 except ImportError as e:
     print(f"Warning: Could not import billing module: {e}")
 
-DB_PATH = Path("/tmp/mlops.db") if os.environ.get("VERCEL") else Path(__file__).resolve().parents[2] / "mlops.db"
+DB_PATH = Path(os.environ["MLOPS_DB"]) if os.environ.get("MLOPS_DB") else (Path("/tmp/mlops.db") if os.environ.get("VERCEL") else Path(__file__).resolve().parents[2] / "mlops.db")
 MODELS_DIR = Path("/tmp/models") if os.environ.get("VERCEL") else Path(__file__).resolve().parents[2] / "models"
 MODELS_DIR.mkdir(exist_ok=True)
 
@@ -726,6 +726,7 @@ def _init_postgres(db_url):
             "ALTER TABLE deployments ALTER COLUMN health_gate TYPE TEXT USING health_gate::text",
             "ALTER TABLE drift_alerts ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMP",
             "ALTER TABLE drift_alerts ADD COLUMN IF NOT EXISTS owner_id TEXT DEFAULT 'admin'",
+            "ALTER TABLE drift_alerts ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP",
             "ALTER TABLE devices ADD COLUMN IF NOT EXISTS uptime_s INTEGER DEFAULT 0",
             "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS password_hash TEXT",
             "ALTER TABLE verification_codes ADD COLUMN IF NOT EXISTS attempts INTEGER DEFAULT 0",
@@ -1017,6 +1018,7 @@ def init_db():
             "ALTER TABLE api_keys ADD COLUMN email_verified INTEGER DEFAULT 0",
             "ALTER TABLE api_keys ADD COLUMN password_hash TEXT",
             "ALTER TABLE drift_alerts ADD COLUMN owner_id TEXT DEFAULT 'admin'",
+            "ALTER TABLE drift_alerts ADD COLUMN created_at TIMESTAMP",
             "ALTER TABLE verification_codes ADD COLUMN attempts INTEGER DEFAULT 0",
             "ALTER TABLE audit_log ADD COLUMN prev_hash TEXT DEFAULT ''",
             "ALTER TABLE audit_log ADD COLUMN entry_hash TEXT DEFAULT ''",
@@ -1267,24 +1269,69 @@ def health():
     })
 
 # ── Status ────────────────────────────────────────────────────────
+def _clean_field(mapping, key, lower=False):
+    val = mapping.get(key) if isinstance(mapping, dict) else None
+    text = val.strip() if isinstance(val, str) else ""
+    return text.lower() if lower else text
+
+
+def _device_effective_status(row, now_utc=None):
+    """Compute effective device health uniformly across KPI summaries and device tables."""
+    import datetime as _dt
+    raw_status = (row.get("status") if isinstance(row, dict) else row["status"]) or "offline"
+    if raw_status in ("error", "drift", "warning", "updating"):
+        return raw_status
+    last_seen = row.get("last_seen") if isinstance(row, dict) else row["last_seen"]
+    if not last_seen:
+        return raw_status or "online"
+    if isinstance(last_seen, str):
+        last_seen_dt = None
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M:%S.%f"):
+            try:
+                last_seen_dt = _dt.datetime.strptime(last_seen, fmt)
+                break
+            except ValueError:
+                pass
+        if last_seen_dt is None:
+            try:
+                last_seen_dt = _dt.datetime.fromisoformat(last_seen.replace("Z", "+00:00"))
+            except ValueError:
+                return raw_status or "online"
+    else:
+        last_seen_dt = last_seen
+    now_ref = now_utc or _dt.datetime.now(_dt.timezone.utc)
+    if getattr(last_seen_dt, "tzinfo", None) is None:
+        now_cmp = now_ref.replace(tzinfo=None)
+    else:
+        now_cmp = now_ref if now_ref.tzinfo else now_ref.replace(tzinfo=_dt.timezone.utc)
+    if (now_cmp - last_seen_dt).total_seconds() > 86400:
+        return "offline"
+    return raw_status or "online"
+
+
 @app.route("/v1/status")
 @app.route("/v1/summary")
 @require_auth
 def status():
     db = get_db()
     if getattr(g, "is_admin", False):
-        total    = (db_query(db, "SELECT COUNT(*) FROM devices", fetchone=True) or [0])[0]
-        online   = (db_query(db, "SELECT COUNT(*) FROM devices WHERE status='online'", fetchone=True) or [0])[0]
-        offline  = (db_query(db, "SELECT COUNT(*) FROM devices WHERE status='offline'", fetchone=True) or [0])[0]
-        drifting = (db_query(db, "SELECT COUNT(*) FROM devices WHERE status IN ('drift','warning')", fetchone=True) or [0])[0]
+        dev_rows = db_query(db, "SELECT status, last_seen FROM devices", fetchall=True) or []
         active_d = (db_query(db, "SELECT COUNT(*) FROM deployments WHERE status='running'", fetchone=True) or [0])[0]
     else:
         tid = g.tenant_id
-        total    = (db_query(db, "SELECT COUNT(*) FROM devices WHERE owner_id=?", (tid,), fetchone=True) or [0])[0]
-        online   = (db_query(db, "SELECT COUNT(*) FROM devices WHERE owner_id=? AND status='online'", (tid,), fetchone=True) or [0])[0]
-        offline  = (db_query(db, "SELECT COUNT(*) FROM devices WHERE owner_id=? AND status='offline'", (tid,), fetchone=True) or [0])[0]
-        drifting = (db_query(db, "SELECT COUNT(*) FROM devices WHERE owner_id=? AND status IN ('drift','warning')", (tid,), fetchone=True) or [0])[0]
+        dev_rows = db_query(db, "SELECT status, last_seen FROM devices WHERE owner_id=?", (tid,), fetchall=True) or []
         active_d = (db_query(db, "SELECT COUNT(*) FROM deployments WHERE owner_id=? AND status='running'", (tid,), fetchone=True) or [0])[0]
+    total = len(dev_rows)
+    online = offline = drifting = 0
+    for r in dev_rows:
+        rd = row_to_dict(r) if not isinstance(r, dict) else r
+        st = _device_effective_status(rd)
+        if st == "online":
+            online += 1
+        elif st == "offline":
+            offline += 1
+        elif st in ("drift", "warning"):
+            drifting += 1
     return jsonify({
         "total_devices": total, "online": online,
         "offline": offline, "drifting": drifting,
@@ -1342,10 +1389,10 @@ def verify_turnstile(token, expected_action=None):
 @limiter.limit("20 per minute")
 def auth_login():
     data = request.get_json(silent=True) or {}
-    email = data.get("email", "").strip().lower()
-    password = data.get("password", "").strip()
-    key = data.get("key", "").strip()
-    turnstile_token = data.get("turnstile_response", "").strip()
+    email = _clean_field(data, "email", lower=True)
+    password = _clean_field(data, "password")
+    key = _clean_field(data, "key")
+    turnstile_token = _clean_field(data, "turnstile_response")
 
     is_demo_sandbox = (email in ['demo', 'demo@mlopsde.me']) and (password in ['demo', 'demo1234']) and os.environ.get("MLOPS_DISABLE_DEMO_SANDBOX", "").lower() != "true"
     if not is_demo_sandbox and not key and turnstile_token:
@@ -1472,7 +1519,7 @@ def _create_auth_response(row):
 @limiter.limit("10 per minute")
 def auth_send_code():
     data = request.get_json(silent=True) or {}
-    email = data.get("email", "").strip().lower()
+    email = _clean_field(data, "email", lower=True)
     import re
     email_regex = r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$'
     if not email or not re.match(email_regex, email) or len(email) > 254:
@@ -1504,9 +1551,9 @@ def auth_send_code():
 @limiter.limit("10 per minute")
 def auth_verify_code():
     data = request.get_json(silent=True) or {}
-    email = data.get("email", "").strip().lower()
-    code = data.get("code", "").strip()
-    password = data.get("password", "").strip()
+    email = _clean_field(data, "email", lower=True)
+    code = _clean_field(data, "code")
+    password = _clean_field(data, "password")
 
     if not email or not code:
         return jsonify({"error": "Email and verification code are required"}), 400
@@ -1562,9 +1609,9 @@ def auth_forgot_password():
 @limiter.limit("5 per minute")
 def auth_reset_password():
     data = request.get_json(silent=True) or {}
-    email = data.get("email", "").strip().lower()
-    code = data.get("code", "").strip()
-    new_password = data.get("new_password", "").strip()
+    email = _clean_field(data, "email", lower=True)
+    code = _clean_field(data, "code")
+    new_password = _clean_field(data, "new_password")
     if not email or not code or len(new_password) < 6 or len(new_password) > 128:
         return jsonify({"error": "Valid email, 6-digit code, and new_password (>=6 chars) are required"}), 400
 
@@ -1888,7 +1935,7 @@ def auth_oauth_google_callback():
         with urllib.request.urlopen(user_req, timeout=12) as u_resp:
             g_user = json.loads(u_resp.read().decode())
 
-        email = g_user.get("email", "").strip().lower()
+        email = _clean_field(g_user, "email", lower=True)
         verified_email = bool(g_user.get("verified_email", False))
         name = g_user.get("name") or (email.split("@")[0].capitalize() if email else "Google Developer")
         g_id = str(g_user.get("id"))
@@ -1926,8 +1973,8 @@ def auth_oauth_google():
     if not app.config.get("TESTING"):
         return jsonify({"error": "Unverified OAuth simulation disabled in production. Use Google OAuth redirect flow."}), 403
     data = request.get_json(silent=True) or {}
-    email = data.get("email", "").strip().lower()
-    name = data.get("name", "").strip() or "Google Developer"
+    email = _clean_field(data, "email", lower=True)
+    name = _clean_field(data, "name") or "Google Developer"
     sub_id = data.get("google_id") or data.get("sub") or uuid.uuid4().hex[:8]
     avatar = data.get("avatar_url", "")
     if not email:
@@ -1942,9 +1989,9 @@ def auth_oauth_github():
     if not app.config.get("TESTING"):
         return jsonify({"error": "Unverified OAuth simulation disabled in production. Use GitHub OAuth redirect flow."}), 403
     data = request.get_json(silent=True) or {}
-    username = data.get("username", "").strip() or data.get("login", "").strip()
-    name = data.get("name", "").strip() or username
-    email = data.get("email", "").strip().lower()
+    username = _clean_field(data, "username") or _clean_field(data, "login")
+    name = _clean_field(data, "name") or username
+    email = _clean_field(data, "email", lower=True)
     gh_id = data.get("github_id") or data.get("id") or username or uuid.uuid4().hex[:8]
     avatar = data.get("avatar_url", "")
     if not email:
@@ -2473,40 +2520,7 @@ def devices_list():
             if k not in r:
                 r[k] = v
         
-        # Calculate dynamic status
-        dynamic_status = r.get("status", "offline")
-        if dynamic_status not in ["error", "drift"]:
-            last_seen = r.get("last_seen")
-            if last_seen:
-                if isinstance(last_seen, str):
-                    try:
-                        last_seen_dt = datetime.datetime.strptime(last_seen, "%Y-%m-%d %H:%M:%S")
-                    except ValueError:
-                        try:
-                            # Handle ISO format strings
-                            last_seen_dt = datetime.datetime.fromisoformat(last_seen.replace('Z', '+00:00'))
-                        except ValueError:
-                            last_seen_dt = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
-                else:
-                    last_seen_dt = last_seen
-                
-                # Assume last_seen is UTC
-                now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
-                # If naive vs tzinfo match
-                if last_seen_dt.tzinfo:
-                    now = datetime.datetime.now(datetime.timezone.utc)
-                    
-                diff = (now - last_seen_dt).total_seconds()
-                if dynamic_status == 'updating':
-                    pass
-                elif diff > 86400:
-                    dynamic_status = "offline"
-                else:
-                    dynamic_status = r.get("status") or "online"
-            else:
-                dynamic_status = r.get("status") or "online"
-                
-        r["status"] = dynamic_status
+        r["status"] = _device_effective_status(r)
         
         # Filter by status if requested
         req_status = request.args.get("status")
@@ -3629,15 +3643,27 @@ def drift_history(device_id):
 
     hours = _safe_int(request.args.get("hours", 24), 24, 1, 720)
     cutoff_dt = (datetime.now(timezone.utc) - timedelta(hours=hours)).strftime("%Y-%m-%d %H:%M:%S")
-    rows = db_query(
-        db,
-        "SELECT kl_score, severity, created_at FROM drift_alerts WHERE device_id=? AND created_at >= ? ORDER BY created_at ASC LIMIT 200",
-        (device_id, cutoff_dt),
-        fetchall=True,
-    ) or []
+    rows = []
+    try:
+        rows = db_query(
+            db,
+            "SELECT kl_score, severity, COALESCE(created_at, detected_at) AS ts_col FROM drift_alerts WHERE device_id=? AND COALESCE(created_at, detected_at) >= ? ORDER BY COALESCE(created_at, detected_at) ASC LIMIT 200",
+            (device_id, cutoff_dt),
+            fetchall=True,
+        ) or []
+    except Exception:
+        try:
+            rows = db_query(
+                db,
+                "SELECT kl_score, severity, created_at AS ts_col FROM drift_alerts WHERE device_id=? AND created_at >= ? ORDER BY created_at ASC LIMIT 200",
+                (device_id, cutoff_dt),
+                fetchall=True,
+            ) or []
+        except Exception:
+            rows = []
     points = []
     for r in rows:
-        created = str(r.get("created_at") or datetime.now(timezone.utc).isoformat()).replace(" ", "T")
+        created = str(r.get("ts_col") or r.get("created_at") or datetime.now(timezone.utc).isoformat()).replace(" ", "T")
         if not created.endswith("Z"):
             created += "Z"
         points.append({
@@ -3981,9 +4007,9 @@ def vision_infer():
 def waitlist_join():
     import re
     data = request.get_json(silent=True) or {}
-    email = data.get("email", "").strip().lower()
-    name = data.get("name", "").strip()
-    source = data.get("source", "").strip()
+    email = _clean_field(data, "email", lower=True)
+    name = _clean_field(data, "name")
+    source = _clean_field(data, "source")
 
     if not email or not re.match(r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$', email) or len(email) > 254:
         return jsonify({"error": "A valid email address is required"}), 400
@@ -4320,8 +4346,34 @@ def _seed_demo_sandbox(db):
                 )
             except Exception:
                 pass
-        elif dev[0] == "rk3588-line-04":
-            db_query(db, "UPDATE devices SET model_tag = 'v2.0.4-rknn' WHERE id = 'rk3588-line-04' AND model_tag = 'v2.1-rknn'", commit=True)
+        else:
+            if dev[0] == "rk3588-line-04":
+                db_query(db, "UPDATE devices SET model_tag = 'v2.0.4-rknn' WHERE id = 'rk3588-line-04' AND model_tag = 'v2.1-rknn'", commit=True)
+            db_query(db, "UPDATE devices SET last_seen = CURRENT_TIMESTAMP WHERE id = ? AND owner_id = 'key_demo' AND status != 'offline'", (dev[0],), commit=True)
+
+    # Ensure demo sandbox displays coherent hash-chained audit trail & 24h drift curve
+    if not db_query(db, "SELECT id FROM audit_log WHERE owner_id = 'key_demo' LIMIT 1", fetchone=True):
+        for ev_type, dev_id, mod_name, mod_tag, st, msg in [
+            ("OTA_VERIFY", "jetson-orin-fab-01", "defect-detector", "v2.4-trt", "success", "Ed25519 manifest verified · bsdiff4 delta 14.2 MB applied in 294ms"),
+            ("DRIFT_GUARDRAIL", "rk3588-line-04", "pcb-inspect", "v2.0.4-rknn", "warning", "Optical KL divergence 0.14 on lens-bay-4; auto-degraded batch 4 -> 1"),
+            ("HEARTBEAT", "hailo8-pi5-02", "qwen2.5-1.5b-ops", "q4-lora-v1", "success", "Edge twin pulse OK · NPU 51.0C · wwan0 buffered queue synced"),
+            ("DEPLOY", "openvino-inspect-03", "defect-detector", "v2.4-ov", "success", "Canary gate passed (p95=5.4ms) · traffic shifted to 100%"),
+        ]:
+            _append_audit_entry(db, "key_demo", ev_type, dev_id, mod_name, mod_tag, st, msg, commit=True)
+
+    if not db_query(db, "SELECT id FROM drift_alerts WHERE device_id = 'jetson-orin-fab-01' LIMIT 1", fetchone=True):
+        for idx, (hours_ago, kl_val) in enumerate([(20, 0.026), (16, 0.031), (12, 0.034), (8, 0.044), (4, 0.038), (1, 0.040)]):
+            ts_str = (datetime.now(timezone.utc) - timedelta(hours=hours_ago)).strftime("%Y-%m-%d %H:%M:%S")
+            try:
+                db_query(
+                    db,
+                    """INSERT INTO drift_alerts (id, owner_id, device_id, device_name, kl_score, severity, model_name, resolved_at, created_at)
+                       VALUES (?, 'key_demo', 'jetson-orin-fab-01', 'Bengaluru Line-A Orin NX', ?, 'nominal', 'defect-detector', CURRENT_TIMESTAMP, ?)""",
+                    (f"da_demo_0{idx+1}", kl_val, ts_str),
+                    commit=True,
+                )
+            except Exception:
+                pass
 
     if not db_query(db, "SELECT id FROM copilot_incidents WHERE id = 'inc_demo_01'", fetchone=True):
         try:
@@ -4594,10 +4646,10 @@ def prometheus_metrics():
 @limiter.limit("15 per minute")
 def register():
     data = request.get_json(silent=True) or {}
-    email = data.get('email', '').strip().lower()
-    password = data.get('password', '').strip()
-    name = data.get('name', '').strip() or email.split('@')[0]
-    turnstile_token = data.get("turnstile_response", "").strip()
+    email = _clean_field(data, "email", lower=True)
+    password = _clean_field(data, "password")
+    name = _clean_field(data, "name") or (email.split('@')[0] if '@' in email else "operator")
+    turnstile_token = _clean_field(data, "turnstile_response")
     
     # Verify Turnstile
     if turnstile_token and not verify_turnstile(turnstile_token, expected_action="signup"):
@@ -4789,7 +4841,7 @@ def delete_user(uid):
 @require_admin
 def admin_create_user():
     data = request.get_json(silent=True) or {}
-    email = data.get("email", "").strip().lower()
+    email = _clean_field(data, "email", lower=True)
     if not email:
         return jsonify({"error": "Email is required"}), 400
     role = data.get("role", "engineer")

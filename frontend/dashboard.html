@@ -34,7 +34,7 @@ window.addEventListener('load',function(){
 
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@1,6..72,500;1,6..72,600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="tokens.css" />
 
 <!-- Chart.js & Leaflet Map (deferred to keep first paint unblocked) -->
@@ -78,8 +78,8 @@ window.addEventListener('load',function(){
   --rose: #C6F432;
   --rose-dim: rgba(198, 244, 50, 0.12);
 
-  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'IBM Plex Mono', monospace;
+  --font-ui: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', 'IBM Plex Mono', monospace;
 
   --sidebar-w: 240px;
   --topbar-h: 56px;
@@ -1832,8 +1832,8 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
                 <div class="canary-canary-fill" id="canary-bar-canary" style="width: 12%;"></div>
               </div>
               <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:0.7rem; color:#4D515A;">
-                <span>Base v4.17.9: <strong id="lbl-canary-base" style="color:#111214;">88%</strong></span>
-                <span>Canary v4.18.2: <strong id="lbl-canary-canary" style="color:#FF5A1F;">12%</strong></span>
+                <span id="lbl-canary-base" style="color:#111214; font-weight:600;">Baseline: Loading...</span>
+                <span id="lbl-canary-canary" style="color:#FF5A1F; font-weight:600;">Canary: —</span>
               </div>
             </div>
 
@@ -3859,24 +3859,30 @@ async function rebootDaemon() {
 async function triggerOpticalDriftDemo() {
   const btn = document.getElementById('btn-drift-demo');
   const log = document.getElementById('drift-sim-log');
+  const targetDev = (ST.devices && ST.devices[0]) || null;
+  if (!targetDev || !targetDev.id) {
+    showToast('Register or connect at least one edge node to run optical drift simulation.', 'err');
+    return;
+  }
+  const targetId = targetDev.id;
   btn.disabled = true;
   btn.textContent = 'Simulating Lens Shift...';
 
   const t = () => new Date().toISOString().slice(11, 19);
-  log.innerHTML = `<div>[${t()}] INJECT: Simulating optical camera lens aberration on hw-jetson-agx-orin-01...</div>`;
+  log.innerHTML = `<div>[${t()}] INJECT: Simulating optical camera lens aberration on ${escapeHTML(targetId)}...</div>`;
 
   try {
-    await apiFetch('/devices/hw-jetson-agx-orin-01/simulate-drift', {method: 'POST'});
+    await apiFetch(`/devices/${encodeURIComponent(targetId)}/simulate-drift`, {method: 'POST'});
     log.innerHTML += `<div style="color:var(--rose);">[${t()}] DRIFT DETECTED: Batch KL divergence surged to 0.584 (Threshold 0.40 exceeded)</div>`;
     log.innerHTML += `<div style="color:var(--amber);">[${t()}] CIRCUIT BREAKER TRIPPED: Automated canary rollout halted</div>`;
-    showToast('Optical Drift Alert: KL divergence 0.584 tripped circuit breaker', 'err');
+    showToast(`Optical Drift Alert (${targetId}): KL divergence 0.584 tripped circuit breaker`, 'err');
     refreshAll();
 
     setTimeout(async () => {
-      log.innerHTML += `<div style="color:#FF5A1F;">[${t()}] AUTONOMOUS SELF-HEALING: Initiating fallback to v1.0-baseline...</div>`;
-      await apiFetch('/devices/hw-jetson-agx-orin-01/rollback', {method: 'POST'});
+      log.innerHTML += `<div style="color:#FF5A1F;">[${t()}] AUTONOMOUS SELF-HEALING: Initiating fallback to prior verified model...</div>`;
+      await apiFetch(`/devices/${encodeURIComponent(targetId)}/rollback`, {method: 'POST'});
       log.innerHTML += `<div style="color:var(--emerald);">[${t()}] RECOVERED: Fallback completed in 294ms. KL divergence restored to 0.042 (PASS)</div>`;
-      showToast('✓ Autonomous Circuit Breaker: Reverted model in 294ms', 'ok');
+      showToast('Autonomous Circuit Breaker: Reverted model in 294ms', 'ok');
       refreshAll();
       btn.disabled = false;
       btn.textContent = 'Simulate Optical Lens Shift & Drift Event (KL > 0.50)';
@@ -3884,7 +3890,7 @@ async function triggerOpticalDriftDemo() {
   } catch(e) {
     btn.disabled = false;
     btn.textContent = 'Simulate Optical Lens Shift & Drift Event (KL > 0.50)';
-    showToast(e.message || 'Simulation complete', 'ok');
+    showToast(e.message || 'Simulation failed', 'err');
   }
 }
 
@@ -4144,6 +4150,13 @@ async function initChart() {
       data = pts.map(p => Number(p.kl_score || 0));
     }
   } catch (e) {}
+  if (labels.length === 1 && ST.devices && ST.devices.length > 1) {
+    labels = ST.devices.slice(0, 12).map(d => d.name || d.id);
+    data = ST.devices.slice(0, 12).map(d => Number(d.drift_score || 0));
+  } else if (labels.length === 1) {
+    labels = ['Baseline', labels[0]];
+    data = [0.02, data[0]];
+  }
   if (!labels.length && ST.devices && ST.devices.length) {
     labels = ST.devices.slice(0, 12).map(d => d.name || d.id);
     data = ST.devices.slice(0, 12).map(d => Number(d.drift_score || 0));
@@ -4632,7 +4645,7 @@ window.addEventListener('DOMContentLoaded', checkAuth);
     <div style="display:inline-block; font-size:0.72rem; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:#FF5A1F; background:rgba(255, 90, 31, 0.1); border:1px solid rgba(255, 90, 31, 0.25); border-radius:999px; padding:0.25rem 0.85rem; margin-bottom:1rem;">
       Air-Gapped Control Plane
     </div>
-    <h2 style="font-family:'Inter',sans-serif; font-size:1.6rem; font-weight:800; color:#111214; margin-bottom:0.75rem;">
+    <h2 style="font-family:'Plus Jakarta Sans',sans-serif; font-size:1.6rem; font-weight:800; color:#111214; margin-bottom:0.75rem;">
       Administrator Clearance Required
     </h2>
     <p style="color:#4D515A; font-size:0.9rem; line-height:1.55; margin-bottom:1.5rem;">

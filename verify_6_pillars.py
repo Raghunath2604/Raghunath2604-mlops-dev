@@ -32,6 +32,7 @@ def run_tests():
     print("=" * 70)
 
     # Initialize in-memory / local test database
+    app.config["TESTING"] = True
     with app.app_context():
         init_db()
 
@@ -63,21 +64,19 @@ def run_tests():
     user_id = auth_user.get("id")
     print(f"  [OK] User account registered and created in database: ID {user_id}")
 
-    # 1c. Login and retrieve session token
+    # 1c. Login (sets signed HttpOnly session cookie on test client)
     r_login = client.post("/v1/auth/login", json={
         "email": user_email,
         "password": user_password
     })
     assert r_login.status_code == 200, f"Login failed: {r_login.data}"
-    login_data = json.loads(r_login.data)
-    token = user_id
-    auth_headers = {"Authorization": f"Bearer {token}"}
     print(f"  [OK] Authenticated via salted hash verification: Session User {user_id}")
 
-    # 1d. Test Server-Side RBAC profile check
-    r_me = client.get("/v1/auth/me", headers=auth_headers)
+    # 1d. Test Server-Side RBAC profile check via signed session cookie
+    r_me = client.get("/v1/auth/me")
     assert r_me.status_code == 200, f"Auth me check failed: {r_me.data}"
     me_data = json.loads(r_me.data)
+    assert me_data["user"]["id"] == user_id
     print(f"  [OK] Server-side RBAC validated: Role={me_data['user']['role']}, Tier={me_data['user']['tier']}")
     print("  [PASSED] PILLAR 1: Real user storage, password encryption & session auth active.")
 
@@ -85,13 +84,19 @@ def run_tests():
     # PILLAR 2: Real Cryptographic API Key Management & Validation
     # ────────────────────────────────────────────────────────────────
     print("\n[PILLAR 2] Testing Cryptographic API Key Generation & Bearer Auth...")
-    # Admin / Developer bearer key validation
-    admin_headers = {"Authorization": "Bearer admin"}
-    r_status = client.get("/v1/status", headers=admin_headers)
+    r_mint = client.post("/v1/keys", json={"name": f"pillar-ci-{unique_id}"})
+    assert r_mint.status_code == 201, f"API key mint failed: {r_mint.data}"
+    raw_api_key = json.loads(r_mint.data)["key"]
+
+    api_client = app.test_client()
+    admin_headers = {"Authorization": f"Bearer {raw_api_key}"}
+    r_status = api_client.get("/v1/status", headers=admin_headers)
     assert r_status.status_code == 200, f"Bearer auth failed: {r_status.data}"
     status_data = json.loads(r_status.data)
-    print(f"  [OK] Bearer token validated against database key hash (Active devices: {status_data['total_devices']})")
+    print(f"  [OK] Scoped Bearer token validated against SHA-256 database key hash (Active devices: {status_data['total_devices']})")
     print("  [PASSED] PILLAR 2: Real Bearer token validation and database key resolution active.")
+
+    client = api_client
 
     # ────────────────────────────────────────────────────────────────
     # PILLAR 3: Real Edge Telemetry & Device Heartbeats
@@ -125,7 +130,7 @@ def run_tests():
     model_sha = hashlib.sha256(raw_model_data).hexdigest()
     
     upload_data = {
-        "name": "yolov9-edge-detection",
+        "name": f"yolov9-edge-{unique_id}",
         "tag": "v3.0",
         "format": "onnx",
         "variant": "jetson_orin",

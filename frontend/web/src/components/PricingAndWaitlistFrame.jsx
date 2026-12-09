@@ -124,16 +124,16 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
             className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-black/8"
           >
             <div>
-              <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#7C808B] mb-3">
-                Transparent Pricing
+              <div className="kicker-index mb-3">
+                08 — Fleet Licensing
               </div>
               {standalone ? (
-                <h1 className="hero-h font-display font-bold text-[clamp(2rem,3.3vw,2.75rem)] leading-[1.08] tracking-[-0.03em] text-[#111214]">
-                  Scale from 10 pilot boards to 500 nodes smoothly.
+                <h1 className="hero-h font-display font-bold text-[clamp(2rem,3.3vw,2.85rem)] leading-[1.08] tracking-[-0.026em] text-[#111214]">
+                  Scale from 10 pilot boards to <span className="font-serif-accent font-medium text-[#FF5A1F]">500 nodes</span> smoothly.
                 </h1>
               ) : (
-                <h2 className="font-display font-bold text-[clamp(1.85rem,3vw,2.55rem)] leading-[1.1] tracking-[-0.028em] text-[#111214]">
-                  Scale from 10 pilot boards to 500 nodes smoothly.
+                <h2 className="font-display font-bold text-[clamp(1.85rem,3vw,2.55rem)] leading-[1.1] tracking-[-0.025em] text-[#111214]">
+                  Scale from 10 pilot boards to <span className="font-serif-accent font-medium text-[#FF5A1F]">500 nodes</span> smoothly.
                 </h2>
               )}
             </div>
@@ -147,9 +147,9 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
             {PRICING_TIERS.map((tier) => (
               <div
                 key={tier.name}
-                className={`rounded-2xl p-6 flex flex-col justify-between transition-colors ${
+                className={`rounded-xl p-6 flex flex-col justify-between transition-colors ${
                   tier.highlight
-                    ? 'bg-white border-2 border-[#111214] shadow-[0_20px_50px_-24px_rgba(17,18,20,0.16)]'
+                    ? 'bg-white border border-black/15 border-t-2 border-t-[#FF5A1F] shadow-[0_18px_40px_-24px_rgba(17,18,20,0.18)]'
                     : 'bg-[#FAF9F6] border border-black/10'
                 }`}
               >
@@ -159,8 +159,8 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
                       {tier.name}
                     </span>
                     {tier.badge && (
-                      <span className="px-2 py-0.5 rounded-full bg-[#FDF2EE] border border-[#FF5A1F]/25 text-[#FF5A1F] font-mono-tech text-[10px] font-bold">
-                        Recommended
+                      <span className="px-2 py-0.5 rounded bg-[#FDF2EE] border border-[#FF5A1F]/25 text-[#FF5A1F] font-mono-tech text-[10px] font-semibold">
+                        Most Popular
                       </span>
                     )}
                   </div>

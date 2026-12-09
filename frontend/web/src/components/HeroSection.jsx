@@ -91,14 +91,14 @@ export function HeroSection({ preview }) {
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
           className="lg:col-span-6 space-y-6"
         >
-          <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#6E727C]">
-            Edge AI Control Plane
+          <div className="kicker-index">
+            01 — Edge AI Control Plane
           </div>
 
-          <h1 className="hero-h font-display font-bold text-[clamp(2.35rem,4.1vw,3.55rem)] leading-[1.06] tracking-[-0.034em] text-[#111214]">
+          <h1 className="hero-h font-display font-extrabold text-[clamp(2.45rem,4.3vw,3.75rem)] leading-[1.04] tracking-[-0.028em] text-[#111214]">
             Compile once.{' '}
             <span className="block text-[#111214]">
-              Never <span className="text-[#FF5A1F]">brick</span> the edge.
+              Never <span className="font-serif-accent text-[#FF5A1F] font-medium px-0.5">brick</span> the edge.
             </span>
           </h1>
 

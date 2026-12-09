@@ -757,7 +757,7 @@ body:has(#cookie-banner.show) .manus-dock{bottom:84px}
 .community-inner{max-width:1280px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:1.5rem;flex-wrap:wrap}
 .community-label{font-family:monospace;font-size:.7rem;color:#0B0B0C;letter-spacing:.08em;flex-shrink:0}
 .community-links{display:flex;gap:.7rem;flex-wrap:wrap}
-.comm-link{display:inline-flex;align-items:center;gap:.45rem;background:rgba(255, 255, 255, .03);border:1px solid rgba(255, 255, 255, .07);border-radius:6px;padding:.38rem .85rem;font-size:.78rem;color:#C6F432;text-decoration:none;transition:all .2s;font-family:'Inter',sans-serif}
+.comm-link{display:inline-flex;align-items:center;gap:.45rem;background:rgba(255, 255, 255, .03);border:1px solid rgba(255, 255, 255, .07);border-radius:6px;padding:.38rem .85rem;font-size:.78rem;color:#C6F432;text-decoration:none;transition:all .2s;font-family:'IBM Plex Sans',sans-serif}
 .comm-link:hover{border-color:rgba(198, 244, 50, .35);color:#C6F432;background:rgba(198, 244, 50, .06)}
 .comm-link svg{width:13px;height:13px;fill:currentColor;flex-shrink:0}
 .comm-link .cl-count{font-family:monospace;font-size:.7rem;color:#C6F432;margin-left:.2rem}

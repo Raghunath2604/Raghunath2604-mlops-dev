@@ -90,17 +90,17 @@ export function MultiSiliconPreview({ standalone = false }) {
           className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center pb-12 border-b border-[rgba(17,18,20,0.08)]"
         >
           <div className="lg:col-span-7 space-y-5">
-            <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#7C808B]">
-              Multi-Silicon Compiler
+            <div className="kicker-index">
+              02 — Multi-Silicon Auto-Compiler
             </div>
 
             {standalone ? (
-              <h1 className="hero-h font-display font-bold text-[clamp(2rem,3.3vw,2.75rem)] leading-[1.08] tracking-[-0.03em] text-[#111214]">
-                One source artifact. Six hardware targets.
+              <h1 className="hero-h font-display font-bold text-[clamp(2rem,3.3vw,2.85rem)] leading-[1.06] tracking-[-0.026em] text-[#111214]">
+                One source artifact. <span className="font-serif-accent font-medium text-[#FF5A1F]">Six</span> hardware targets.
               </h1>
             ) : (
-              <h2 className="font-display font-bold text-[clamp(1.85rem,3vw,2.55rem)] leading-[1.1] tracking-[-0.028em] text-[#111214]">
-                One source artifact. Six hardware targets.
+              <h2 className="font-display font-bold text-[clamp(1.9rem,3.1vw,2.6rem)] leading-[1.08] tracking-[-0.026em] text-[#111214]">
+                One source artifact. <span className="font-serif-accent font-medium text-[#FF5A1F]">Six</span> hardware targets.
               </h2>
             )}
 
@@ -169,8 +169,8 @@ export function MultiSiliconPreview({ standalone = false }) {
           <div className="lg:col-span-5 flex flex-col items-center lg:items-end">
             <img
               src="/silicon-cluster.jpg"
-              alt="Isometric neural processor modules and embedded camera sensor on seamless white background"
-              className="w-full max-w-[360px] h-auto object-contain select-none"
+              alt="Isometric neural processor modules and embedded camera sensor on seamless studio canvas"
+              className="w-full max-w-[380px] h-auto object-contain select-none mix-blend-multiply"
             />
             {data && (
               <div className="w-full max-w-[420px] mt-2 flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[11px] text-[#52565F]">
