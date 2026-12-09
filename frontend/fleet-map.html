@@ -255,6 +255,17 @@ html, body {
 }
 </style>
   <link rel="stylesheet" href="/atelier-theme.css" />
+  <style>
+    .top-nav .console-pill-btn { background: #FF5A1F; color: #0B0B0C !important; font-weight: 700; text-decoration: none; padding: 7px 14px; border-radius: 9999px; font-size: 0.78rem; transition: opacity 0.15s; }
+    .top-nav .console-pill-btn:hover { opacity: 0.9; }
+    .floating-panel .stat-box { background: #F5F4F0; border: 1px solid rgba(17, 18, 20, 0.08); }
+    .floating-panel .stat-box-val { color: #111214; }
+    .floating-panel .stat-box-lbl { color: #4D515A; }
+    .inspector-drawer { background: #111214 !important; border: 1px solid rgba(255, 255, 255, 0.14); color: #FFFFFF; }
+    .inspector-drawer .stat-box { background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); }
+    .inspector-drawer .stat-box-val { color: #FFFFFF; }
+    .inspector-drawer .stat-box-lbl { color: #94A3B8; }
+  </style>
 </head>
 <body>
 
@@ -277,7 +288,7 @@ html, body {
   </div>
   <div style="display:flex; align-items:center; gap:0.8rem;">
     <span class="pulse-indicator"><span class="pulse-dot"></span> 18 LIVE SATELLITE NODES</span>
-    <a href="/dashboard" style="background:#111214; color:#FFFFFF; font-weight:600; text-decoration:none; padding:6px 14px; border-radius:9999px; font-size:0.78rem;">Open Console →</a>
+    <a href="/dashboard" class="console-pill-btn">Open Console →</a>
   </div>
 </nav>
 

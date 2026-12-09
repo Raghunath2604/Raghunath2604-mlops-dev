@@ -20,7 +20,7 @@ body{background:var(--bg);color:var(--snow);font-family:'Inter',sans-serif;line-
 ::-webkit-scrollbar{width:2px}::-webkit-scrollbar-thumb{background:#FF5A1F}
 #sp{position:fixed;top:0;left:0;height:1px;z-index:9999;background:linear-gradient(90deg,#FF5A1F,#FF5A1F);pointer-events:none;transition:width .05s linear}
 /* NAV */
-nav{position:fixed;top:0;left:0;right:0;z-index:500;height:52px;display:flex;align-items:center;padding:0 5%;gap:1rem;background:rgba(245, 244, 240, .92);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+nav:not(.sidebar){position:fixed;top:0;left:0;right:0;z-index:500;height:52px;display:flex;align-items:center;padding:0 5%;gap:1rem;background:rgba(245, 244, 240, .92);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
 .logo{display:flex;align-items:center;gap:8px;font-size:.93rem;font-weight:600;text-decoration:none;color:var(--snow)}
 .lm{width:24px;height:24px;border-radius:5px;background:#FF5A1F;display:grid;place-items:center;flex-shrink:0}
 .lm svg{width:13px;height:13px;fill:none;stroke:#0B0B0C;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -35,7 +35,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:52px;display:flex;ali
 /* LAYOUT */
 .docs-layout{display:grid;grid-template-columns:220px 1fr;min-height:100vh;padding-top:52px}
 /* SIDEBAR */
-.sidebar{position:sticky;top:52px;height:calc(100vh - 52px);overflow-y:auto;border-right:1px solid var(--border);padding:1.5rem 0;background:var(--bg1)}
+.sidebar{display:block;position:sticky;top:52px;height:calc(100vh - 52px);overflow-y:auto;border-right:1px solid var(--border);padding:1.5rem 0;background:var(--bg1)}
 .sb-section{margin-bottom:1.5rem}
 .sb-section-title{font-size:.62rem;font-family:'IBM Plex Mono',monospace;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;padding:.4rem 1.2rem;display:block}
 .sb-link{display:flex;align-items:center;gap:.5rem;padding:.42rem 1.2rem;font-size:.82rem;color:var(--muted);cursor:pointer;transition:all .15s;text-decoration:none;border-left:2px solid transparent;background:none;border-top:none;border-right:none;border-bottom:none;width:100%;text-align:left;font-family:'Inter',sans-serif}
@@ -60,7 +60,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:52px;display:flex;ali
 .code-lang{font-family:'IBM Plex Mono',monospace;font-size:.62rem;color:#94A3B8;letter-spacing:.06em}
 .code-copy{background:none;border:1px solid var(--border);border-radius:4px;color:#CBD5E1;font-family:'IBM Plex Mono',monospace;font-size:.6rem;padding:.18rem .5rem;cursor:pointer;transition:all .2s}
 .code-copy:hover{color:#FFFFFF;border-color:var(--border2)}
-.code-body{padding:.9rem 1rem;overflow-x:auto;font-family:'IBM Plex Mono',monospace;font-size:.82rem;line-height:1.72;color:#E2E8F0}
+.code-body{padding:.9rem 1rem;overflow-x:auto;white-space:pre;font-family:'IBM Plex Mono',monospace;font-size:.82rem;line-height:1.72;color:#E2E8F0}
 .code-body .cm{color:#94A3B8}
 .code-body .ck{color:#60A5FA}
 .code-body .cs{color:#34D399}
@@ -125,9 +125,9 @@ footer a{color:#C2410C;text-decoration:none}
   <span class="nav-slash">/</span>
   <span class="nav-doc">Docs</span>
   <div class="nav-r">
-    <button class="nav-ghost" onclick="location.href='index.html'">← Site</button>
-    <button class="nav-ghost" onclick="location.href='faq.html'">FAQ</button>
-    <button class="nav-cta" onclick="location.href='index.html#wl'">Join waitlist</button>
+    <button class="nav-ghost" onclick="location.href='/'">← Site</button>
+    <button class="nav-ghost" onclick="location.href='/faq'">FAQ</button>
+    <button class="nav-cta" onclick="location.href='/#waitlist'">Join waitlist</button>
   </div>
 </nav>
 
@@ -215,7 +215,7 @@ print(<span class="cs">f"Deployment Status: {dep.status}"</span>)</div>
 
       <div class="callout callout-tip">
         <span class="callout-icon">OK</span>
-        <div class="callout-body"><strong>Early access:</strong> These docs cover the current private beta. <a href="index.html#wl">Join the waitlist</a> to get access. Questions? Email <a href="mailto:hello@mlopsde.me">hello@mlopsde.me</a>.</div>
+        <div class="callout-body"><strong>Early access:</strong> These docs cover the current private beta. <a href="/#waitlist">Join the waitlist</a> to get access. Questions? Email <a href="mailto:hello@mlopsde.me">hello@mlopsde.me</a>.</div>
       </div>
 
       <h2 class="doc-h2" id="install">1. Install the agent</h2>
