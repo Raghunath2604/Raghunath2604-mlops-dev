@@ -30,11 +30,27 @@ const PRESET_MODELS = [
   },
 ];
 
+const DEFAULT_COMPILE_RESULT = {
+  execution_mode: 'target_manifest_profile',
+  compilation_id: 'cmp_profile_fp16',
+  data: {
+    slsa_level: 3,
+    targets: [
+      { silicon: 'TENSORRT 10.0', target: 'NVIDIA Jetson Orin / Xavier', speedup: '4.2x', latency_ms: 2.8, fps: 357, size_mb: 27.3, binary: 'yolov8s-defect_fp16_orin.engine' },
+      { silicon: 'HAILO HEF (DATAFLOW V3.28)', target: 'Raspberry Pi 5 + Hailo-8 / 8L', speedup: '6.8x', latency_ms: 6.1, fps: 163, size_mb: 14.7, binary: 'yolov8s-defect_quant_hailo8.hef' },
+      { silicon: 'RKNN-TOOLKIT2 V2.0', target: 'Rockchip RK3588 NPU', speedup: '4.6x', latency_ms: 8.2, fps: 121, size_mb: 11.7, binary: 'yolov8s-defect_fp16_rk3588.rknn' },
+      { silicon: 'OPENVINO IR 2024.4', target: 'Intel Core / Xeon / Arc', speedup: '3.7x', latency_ms: 5.4, fps: 185, size_mb: 23.1, binary: 'yolov8s-defect_fp16_openvino.xml' },
+      { silicon: 'COREML 8 (.MLPACKAGE)', target: 'Apple Silicon (Neural Engine)', speedup: '4.1x', latency_ms: 3.4, fps: 294, size_mb: 21.8, binary: 'yolov8s-defect_fp16.mlpackage' },
+      { silicon: 'LLAMA.CPP · MLC · TENSORRT-LLM · BSDIFF4 LORA', target: 'SLM & VLA Models (GGUF / MLC / TensorRT-LLM + LoRA)', speedup: '3.4x', latency_ms: 18.5, fps: 54, lora_delta_mb: 14.2, binary: 'yolov8s-defect_q4_k_m_lora.gguf' },
+    ],
+  },
+};
+
 export function MultiSiliconPreview({ standalone = false }) {
   const [selectedPreset, setSelectedPreset] = useState(PRESET_MODELS[0]);
   const [precision, setPrecision] = useState('fp16');
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState(null);
+  const [result, setResult] = useState(DEFAULT_COMPILE_RESULT);
   const [error, setError] = useState('');
   const [highlightedTarget, setHighlightedTarget] = useState('');
   const compileSeqRef = useRef(0);
