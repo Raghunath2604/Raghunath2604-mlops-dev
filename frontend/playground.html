@@ -140,6 +140,12 @@ body {
 @media (max-width: 1024px) {
   .pg-grid { grid-template-columns: 1fr; }
 }
+@media (max-width: 820px) {
+  .pg-nav { padding: 0 0.85rem; }
+  .nav-links a:not(.btn-launch), .nav-badge { display: none; }
+  .scenario-selector { flex-wrap: wrap; max-width: 100%; }
+  .pg-container { padding: 1.2rem 0.9rem 2rem; overflow-x: hidden; }
+}
 
 /* Viewport Card */
 .viewport-card {
@@ -515,6 +521,19 @@ const ctx = canvas.getContext('2d');
 let currentScenario = 'robotics';
 let isPaused = false;
 let frameCount = 0;
+let customBgImg = null;
+const scenarioPhotos = {};
+const scenarioSrcMap = {
+  robotics: '/use-cases/retail-real.jpg',
+  pcb: '/use-cases/manufacturing-real.jpg',
+  adas: '/lab-bench-real.jpg',
+  drone: '/field-lte-real.jpg',
+};
+Object.entries(scenarioSrcMap).forEach(([k, src]) => {
+  const img = new Image();
+  img.src = src;
+  scenarioPhotos[k] = img;
+});
 
 const profiles = {
   orin: { name: "NVIDIA Jetson AGX Orin", lat: 2.8, fps: 357, power: "14.2 W", mem: "218 MB", engine: "TensorRT 10 · FP16" },
@@ -567,12 +586,25 @@ function toggleSimulationPause() {
 
 function exportCompiledArtifact() {
   const hw = document.getElementById('hw-select').value;
+  const quant = document.getElementById('quant-select').value;
+  const p = profiles[hw] || profiles.orin;
   const ext = hw === 'hailo' ? 'hef' : (hw === 'rknn' ? 'rknn' : (hw === 'coral' ? 'tflite' : 'engine'));
-  const dummyData = `MLOPS-COMPILED-BINARY-TARGET-${hw.toUpperCase()}-${Date.now()}`;
-  const blob = new Blob([dummyData], { type: 'application/octet-stream' });
+  const manifest = {
+    schema: 'mlopsde.me/compiled-artifact/v1',
+    artifact: `model-quantized-${hw}.${ext}`,
+    target: p.name,
+    runtime: p.engine,
+    precision: quant.toUpperCase(),
+    predicted_latency_ms: document.getElementById('metric-lat').innerText,
+    predicted_fps: document.getElementById('metric-fps').innerText,
+    conf_threshold: parseFloat(document.getElementById('slider-conf').value),
+    iou_gate: parseFloat(document.getElementById('slider-iou').value),
+    generated_at: new Date().toISOString()
+  };
+  const blob = new Blob([JSON.stringify(manifest, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `model-quantized-${hw}.${ext}`;
+  a.download = `model-quantized-${hw}.${ext}.manifest.json`;
   a.click();
 }
 
@@ -582,7 +614,7 @@ function loadCustomImage(input) {
     reader.onload = function(e) {
       const img = new Image();
       img.onload = function() {
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        customBgImg = img;
       };
       img.src = e.target.result;
     };
@@ -590,92 +622,78 @@ function loadCustomImage(input) {
   }
 }
 
-// Visual Simulation Engine
 function renderSimulation() {
   if (!isPaused) {
     frameCount++;
     const w = canvas.width;
     const h = canvas.height;
+    const confGate = parseFloat(document.getElementById('slider-conf')?.value || '0.65');
 
-    // Draw Dark Cybernetic Background Grid
-    ctx.fillStyle = '#0B0B0C';
-    ctx.fillRect(0, 0, w, h);
+    const plate = customBgImg || scenarioPhotos[currentScenario];
+    if (plate && plate.complete && plate.naturalWidth > 0) {
+      ctx.drawImage(plate, 0, 0, w, h);
+      ctx.fillStyle = 'rgba(11, 11, 14, 0.34)';
+      ctx.fillRect(0, 0, w, h);
+    } else {
+      ctx.fillStyle = '#0B0B0C';
+      ctx.fillRect(0, 0, w, h);
+    }
 
-    // Grid lines
-    ctx.strokeStyle = 'rgba(255, 90, 31, 0.08)';
+    ctx.strokeStyle = 'rgba(255, 90, 31, 0.14)';
     ctx.lineWidth = 1;
-    for (let x = 0; x < w; x += 40) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, h);
-      ctx.stroke();
+    for (let x = 0; x < w; x += 60) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
     }
-    for (let y = 0; y < h; y += 40) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
-      ctx.stroke();
+    for (let y = 0; y < h; y += 60) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
     }
 
-    // Render Scenario Specific Visuals
-    const time = frameCount * 0.03;
+    const time = frameCount * 0.025;
     let detections = [];
-
     if (currentScenario === 'robotics') {
-      // Draw Warehouse Pallet Objects & AMR Robot
-      const x1 = (Math.sin(time) * 0.3 + 0.5) * w;
-      const y1 = (Math.cos(time * 0.7) * 0.2 + 0.5) * h;
+      const dx = Math.sin(time) * 18;
       detections = [
-        { label: "AMR-FORKLIFT-01", conf: 0.98, x: x1 - 90, y: y1 - 60, w: 180, h: 120, color: "#FF5A1F" },
-        { label: "EUROPALLET-STACK", conf: 0.94, x: w * 0.15, y: h * 0.45, w: 140, h: 110, color: "#FF5A1F" },
-        { label: "SAFETY-ZONE-OBSTACLE", conf: 0.89, x: w * 0.72, y: h * 0.3, w: 90, h: 140, color: "#FF5A1F" }
+        { label: "RETAIL-SHELF-BAY", conf: 0.98, x: w * 0.18 + dx, y: h * 0.22, w: 230, h: 240, color: "#FF5A1F" },
+        { label: "EDGE-CAMERA-SENSOR", conf: 0.94, x: w * 0.54, y: h * 0.18, w: 170, h: 140, color: "#16A34A" },
+        { label: "AISLE-FLOW-NODE", conf: 0.87, x: w * 0.68 - dx * 0.5, y: h * 0.48, w: 140, h: 165, color: "#FF5A1F" }
       ];
     } else if (currentScenario === 'pcb') {
-      // Draw PCB Board with Defect Markers
+      const dy = Math.sin(time * 1.1) * 12;
       detections = [
-        { label: "BGA-IC-U12", conf: 0.99, x: w * 0.35, y: h * 0.25, w: 220, h: 200, color: "#FF5A1F" },
-        { label: "CRITICAL: SOLDER BRIDGING", conf: 0.96, x: w * 0.52, y: h * 0.42, w: 70, h: 50, color: "#FF5A1F" },
-        { label: "CAPACITOR-C44", conf: 0.91, x: w * 0.22, y: h * 0.65, w: 60, h: 45, color: "#FF5A1F" }
+        { label: "SMT-PCB-UNIT-OK", conf: 0.99, x: w * 0.44, y: h * 0.64 + dy * 0.4, w: 220, h: 150, color: "#16A34A" },
+        { label: "GIGE-VISION-OPTIC", conf: 0.96, x: w * 0.34, y: h * 0.24, w: 120, h: 170, color: "#FF5A1F" },
+        { label: "DIN-GATEWAY-ORIN", conf: 0.93, x: w * 0.72, y: h * 0.14, w: 185, h: 195, color: "#FF5A1F" }
       ];
     } else if (currentScenario === 'adas') {
-      // Draw Highway Lane Lines & Tracked Vehicles
-      const xCar = (Math.sin(time * 0.8) * 0.2 + 0.45) * w;
+      const dx = Math.cos(time * 0.8) * 10;
       detections = [
-        { label: "COMMERCIAL-FREIGHT", conf: 0.97, x: xCar, y: h * 0.3, w: 160, h: 220, color: "#FF5A1F" },
-        { label: "PASSENGER-SEDAN", conf: 0.92, x: w * 0.18, y: h * 0.45, w: 120, h: 140, color: "#FF5A1F" },
-        { label: "PEDESTRIAN-CROSSWALK", conf: 0.88, x: w * 0.82, y: h * 0.52, w: 45, h: 95, color: "#FF5A1F" }
+        { label: "JETSON-ORIN-HEATSINK", conf: 0.99, x: w * 0.26 + dx * 0.4, y: h * 0.46, w: 230, h: 175, color: "#16A34A" },
+        { label: "LOGIC-PROBE-STREAM", conf: 0.92, x: w * 0.54, y: h * 0.44, w: 145, h: 110, color: "#FF5A1F" },
+        { label: "HOST-DEPLOY-CLI", conf: 0.88, x: w * 0.48, y: h * 0.06, w: 340, h: 250, color: "#FF5A1F" }
       ];
     } else {
-      // Drone Powerline Corridor
+      const dx = Math.sin(time * 0.9) * 14;
       detections = [
-        { label: "HIGH-VOLTAGE-TOWER-76", conf: 0.99, x: w * 0.4, y: h * 0.15, w: 180, h: 320, color: "#FF5A1F" },
-        { label: "INSULATOR DISCOLORATION", conf: 0.93, x: w * 0.48, y: h * 0.35, w: 65, h: 65, color: "#FF5A1F" }
+        { label: "FIELD-LTE-GATEWAY", conf: 0.98, x: w * 0.52, y: h * 0.32, w: 235, h: 265, color: "#FF5A1F" },
+        { label: "QUADROTOR-EDGE-UNIT", conf: 0.93, x: w * 0.12 + dx, y: h * 0.19, w: 260, h: 145, color: "#16A34A" }
       ];
     }
 
-    // Draw Bounding Boxes & Confidence Labels
-    detections.forEach(d => {
+    const filtered = detections.filter(d => d.conf >= confGate);
+    filtered.forEach(d => {
       ctx.strokeStyle = d.color;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.2;
       ctx.strokeRect(d.x, d.y, d.w, d.h);
-
-      // Corner Accents
-      const corner = 10;
-      ctx.fillStyle = d.color;
-      ctx.fillRect(d.x, d.y, corner, 3);
-      ctx.fillRect(d.x, d.y, 3, corner);
-      ctx.fillRect(d.x + d.w - corner, d.y, corner, 3);
-      ctx.fillRect(d.x + d.w - 3, d.y, 3, corner);
-
-      // Label Tag
-      ctx.fillStyle = d.color;
-      ctx.fillRect(d.x, d.y - 20, ctx.measureText(`${d.label} [${(d.conf*100).toFixed(0)}%]`).width + 16, 20);
-      ctx.fillStyle = '#0B0B0C';
+      const tagText = `${d.label} [${(d.conf * 100).toFixed(0)}%]`;
       ctx.font = 'bold 11px "IBM Plex Mono", monospace';
-      ctx.fillText(`${d.label} [${(d.conf*100).toFixed(0)}%]`, d.x + 6, d.y - 6);
+      const tw = ctx.measureText(tagText).width + 16;
+      ctx.fillStyle = d.color;
+      ctx.fillRect(d.x, Math.max(22, d.y) - 20, tw, 20);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(tagText, d.x + 8, Math.max(22, d.y) - 6);
     });
 
-    document.getElementById('hud-detections-count').innerText = `${detections.length} Objects Tracked`;
+    document.getElementById('hud-detections-count').innerText = `${filtered.length} Objects Tracked`;
   }
   requestAnimationFrame(renderSimulation);
 }

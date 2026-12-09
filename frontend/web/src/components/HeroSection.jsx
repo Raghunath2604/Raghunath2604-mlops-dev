@@ -183,8 +183,8 @@ export function HeroSection({ preview }) {
                   playsInline
                   preload="auto"
                   onTimeUpdate={handleTimeUpdate}
-                  aria-label="3D hardware product animation demonstrating multi-silicon compilation, bsdiff4 delta OTA, and 294ms rollback"
-                  className="w-full h-full object-contain block"
+                  aria-label="Real-world hardware workflow film demonstrating multi-silicon compilation, bsdiff4 delta OTA, and 294ms rollback"
+                  className="w-full h-full object-cover block"
                 />
               </motion.div>
 

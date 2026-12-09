@@ -3652,6 +3652,15 @@ function closeAddDev() {
   if (modal) modal.classList.remove('open');
 }
 
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeAddDev();
+    if (typeof closeModal === 'function') closeModal();
+    if (typeof closeInstallCliModal === 'function') closeInstallCliModal();
+    document.querySelectorAll('.modal-overlay.open').forEach(el => el.classList.remove('open'));
+  }
+});
+
 async function doAddDev() {
   const name = document.getElementById('ad-name').value.trim();
   const hw = document.getElementById('ad-hw').value;

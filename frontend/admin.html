@@ -920,16 +920,20 @@ async function authFetch(endpoint, options = {}) {
 // ── Check Admin Auth On Load ──────────────────────────────────────────
 async function checkAdminAuth() {
   try {
-    const res = await authFetch(`${API}/auth/me`);
+    const res = await authFetch(`${API}/auth/session`);
     if (!res.ok) {
       window.location.href = 'login.html?notice=admin_clearance_required';
       return;
     }
     const data = await res.json();
+    if (!data.authenticated || !data.user) {
+      window.location.href = 'login.html?notice=admin_clearance_required';
+      return;
+    }
     const isMasterAdmin = Boolean(
       data && data.user && data.user.is_admin === true
     );
-    if (!data.success || !data.user || !isMasterAdmin) {
+    if (!isMasterAdmin) {
       window.location.href = 'login.html?notice=admin_clearance_denied';
       return;
     }
