@@ -39,14 +39,25 @@ if hasattr(sys.stderr, 'reconfigure'):
     sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
 
+def _load_saved_credentials():
+    try:
+        from pathlib import Path
+        cred_path = Path.home() / ".mlops" / "credentials.json"
+        if cred_path.exists():
+            return json.loads(cred_path.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    return {}
+
+
 def get_client(api_key: Optional[str] = None, base_url: Optional[str] = None):
-    """Build a Client from CLI args or env."""
+    """Build a Client from CLI args, environment variables, or ~/.mlops/credentials.json."""
     from mlops_dev import Client
     from mlops_dev.http import DEFAULT_BASE
-    return Client(
-        api_key=api_key or os.environ.get("MLOPS_API_KEY", ""),
-        base_url=base_url or os.environ.get("MLOPS_API_URL", DEFAULT_BASE),
-    )
+    creds = _load_saved_credentials()
+    resolved_key = api_key or os.environ.get("MLOPS_API_KEY") or creds.get("api_key", "")
+    resolved_url = base_url or os.environ.get("MLOPS_API_URL") or creds.get("api_url") or DEFAULT_BASE
+    return Client(api_key=resolved_key, base_url=resolved_url)
 
 
 def fmt_json(obj) -> str:
@@ -475,6 +486,81 @@ jobs:
     print("  Make sure to add MLOPS_API_KEY to your GitHub repository secrets!\n")
 
 
+def cmd_login(args):
+    from pathlib import Path
+    from mlops_dev.http import DEFAULT_BASE
+    creds = _load_saved_credentials()
+    key = (getattr(args, "key", None) or getattr(args, "api_key", None) or "").strip()
+    if not key:
+        try:
+            key = input("Paste your mlopsde.me API key (mlops_live_...): ").strip()
+        except EOFError:
+            key = ""
+    if not key:
+        err("API key required. Mint one at https://mlopsde.me/dashboard -> Cluster Settings.")
+        sys.exit(1)
+    url = (getattr(args, "url", None) or os.environ.get("MLOPS_API_URL") or creds.get("api_url") or DEFAULT_BASE).rstrip("/")
+    client = get_client(key, url)
+    s = client.status()
+    mlops_dir = Path.home() / ".mlops"
+    mlops_dir.mkdir(parents=True, exist_ok=True)
+    cred_path = mlops_dir / "credentials.json"
+    cred_path.write_text(json.dumps({"api_key": key, "api_url": url}, indent=2), encoding="utf-8")
+    try:
+        os.chmod(cred_path, 0o600)
+    except Exception:
+        pass
+    ok(f"Authenticated against {url} ({s.get('total_devices', 0)} fleet devices visible). Saved to {cred_path}")
+
+
+def cmd_agent_probe(args):
+    from mlops_dev.agent import detect_hardware_profile
+    prof = detect_hardware_profile()
+    if getattr(args, "json", False):
+        print(fmt_json(prof))
+        return
+    print(f"  Detected Silicon : {prof['label']}")
+    print(f"  Hardware Class   : {prof['hw_class']}")
+    print(f"  Preferred Format : {prof['preferred_format']}")
+    print(f"  OS / Arch        : {prof['os']} / {prof['arch']}")
+
+
+def cmd_agent_start(args):
+    import socket, signal, time
+    from mlops_dev.agent import MLOpsAgent, detect_hardware_profile
+    from mlops_dev.http import DEFAULT_BASE
+    creds = _load_saved_credentials()
+    token = (getattr(args, "token", None) or getattr(args, "api_key", None) or os.environ.get("MLOPS_API_KEY") or creds.get("api_key") or "").strip()
+    if not token:
+        err("Missing API token. Pass --token KEY, set MLOPS_API_KEY, or run: mlops login")
+        sys.exit(1)
+    url = (getattr(args, "url", None) or os.environ.get("MLOPS_API_URL") or creds.get("api_url") or DEFAULT_BASE).rstrip("/")
+    prof = detect_hardware_profile()
+    hw_class = getattr(args, "hw_class", None)
+    if not hw_class or hw_class == "auto":
+        hw_class = prof["hw_class"]
+    name = (getattr(args, "name", None) or os.environ.get("MLOPS_DEVICE_NAME") or socket.gethostname()).strip()
+    state_dir = getattr(args, "state_dir", None) or os.environ.get("MLOPS_STATE_DIR")
+    agent = MLOpsAgent(api_key=token, device_name=name, hw_class=hw_class, api_url=url, state_dir=state_dir)
+    running = [True]
+
+    def _stop(*_):
+        running[0] = False
+
+    signal.signal(signal.SIGINT, _stop)
+    if hasattr(signal, "SIGTERM"):
+        signal.signal(signal.SIGTERM, _stop)
+
+    agent.start()
+    ok(f"Streaming live hardware telemetry for '{name}' ({hw_class} -> {url}). Press Ctrl+C to stop.")
+    try:
+        while running[0]:
+            time.sleep(1)
+    finally:
+        agent.stop()
+        ok("Agent stopped cleanly.")
+
+
 # ── MAIN ──────────────────────────────────────────────────────────
 
 def main():
@@ -526,6 +612,20 @@ Discord: https://discord.gg/Tb47N9NaPk
 
     # generate-cicd
     sub.add_parser("generate-cicd", parents=[parent_parser], help="Generate GitHub Actions CI/CD workflow")
+
+    # login
+    lg = sub.add_parser("login", parents=[parent_parser], help="Authenticate CLI cleanly with an API key")
+    lg.add_argument("--key", "--token", dest="key", help="API key from Dashboard -> Cluster Settings")
+
+    # agent
+    ag = sub.add_parser("agent", parents=[parent_parser], help="Run or inspect the edge hardware telemetry agent")
+    ag_sub = ag.add_subparsers(dest="subcommand")
+    ag_sub.add_parser("probe", parents=[parent_parser], help="Detect local edge GPU/NPU/CPU hardware profile")
+    ags = ag_sub.add_parser("start", parents=[parent_parser], help="Start foreground hardware telemetry & OTA sync daemon")
+    ags.add_argument("--token", "-t", help="Scoped API key (defaults to MLOPS_API_KEY or saved login)")
+    ags.add_argument("--name", "-n", help="Device display name (defaults to hostname)")
+    ags.add_argument("--hw-class", default="auto", help="Override detected hardware class")
+    ags.add_argument("--state-dir", help="Offline SQLite WAL buffer directory")
 
     # devices
     dev = sub.add_parser("devices", parents=[parent_parser], help="Manage edge devices")
@@ -614,9 +714,12 @@ Discord: https://discord.gg/Tb47N9NaPk
             "health":   cmd_health,
             "generate-cicd": cmd_generate_cicd,
             "audit": cmd_audit,
+            "login": cmd_login,
         }
         if args.command in dispatch:
             dispatch[args.command](args)
+        elif args.command == "agent":
+            {"probe": cmd_agent_probe, "start": cmd_agent_start}.get(args.subcommand, lambda a: ag.print_help())(args)
         elif args.command == "devices":
             {"list": cmd_devices_list, "get": cmd_devices_get,
              "logs": cmd_devices_logs, "deregister": cmd_devices_deregister,

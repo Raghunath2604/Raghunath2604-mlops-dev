@@ -1438,6 +1438,86 @@ def auth_logout():
     resp.delete_cookie('np_token', path='/')
     return resp
 
+@app.route("/v1/auth/session", methods=["GET"])
+def auth_session():
+    """Non-throwing session status check for frontend guards (avoids spurious 401 browser console errors)."""
+    try:
+        from flask import has_request_context
+        resolved = None
+        token = None
+        auth_h = request.headers.get("Authorization", "")
+        if auth_h.startswith("Bearer "):
+            token = auth_h[7:].strip()
+        if not token:
+            cookie_val = request.cookies.get("np_token")
+            if cookie_val:
+                uid = _verify_session_token(cookie_val)
+                if uid:
+                    db = get_db()
+                    resolved = db_query(db, "SELECT id, name, subscription_tier, role, approval_status, avatar_url FROM api_keys WHERE id=?", (uid,), fetchone=True)
+        if not resolved and token:
+            token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+            db = get_db()
+            resolved = db_query(db, "SELECT id, name, subscription_tier, role, approval_status, avatar_url FROM api_keys WHERE key_hash=?", (token_hash,), fetchone=True)
+            if not resolved:
+                trow = db_query(
+                    db,
+                    "SELECT ak.id, ak.name, ak.subscription_tier, ak.role, ak.approval_status, ak.avatar_url FROM tenant_api_keys tk JOIN api_keys ak ON tk.tenant_id = ak.id WHERE tk.key_hash=? AND tk.revoked=0",
+                    (token_hash,),
+                    fetchone=True,
+                )
+                if trow:
+                    resolved = trow
+        if not resolved:
+            return jsonify({"authenticated": False, "user": None}), 200
+        if isinstance(resolved, dict):
+            uid = resolved["id"]
+            email = resolved.get("name") or ""
+            tier = resolved.get("subscription_tier") or "free"
+            role = resolved.get("role") or "developer"
+            app_st = resolved.get("approval_status") or "approved"
+            avatar = resolved.get("avatar_url") or ""
+        else:
+            uid, email, tier, role, app_st, avatar = resolved[0], resolved[1], resolved[2], resolved[3], resolved[4], resolved[5]
+        if uid != "key_demo" and app_st != "approved":
+            return jsonify({"authenticated": False, "user": None}), 200
+        admin_email = os.environ.get("ADMIN_EMAIL", "admin@mlopsde.me").strip().lower()
+        is_admin = bool(uid != "key_demo" and (role == "admin" or str(email).strip().lower() == admin_email or uid == "admin"))
+        db = get_db()
+        oa = db_query(db, "SELECT provider, avatar_url FROM oauth_accounts WHERE user_id = ? ORDER BY updated_at DESC", (uid,), fetchone=True)
+        provider = (oa.get("provider") if isinstance(oa, dict) else oa[0]) if oa else "password"
+        if not avatar and oa:
+            avatar = (oa.get("avatar_url") if isinstance(oa, dict) else oa[1]) or ""
+        resp = make_response(jsonify({
+            "authenticated": True,
+            "success": True,
+            "user": {
+                "id": uid,
+                "email": email,
+                "tier": tier,
+                "role": "admin" if is_admin else role,
+                "is_admin": is_admin,
+                "tenant_id": uid,
+                "provider": provider or "password",
+                "avatar": avatar or "",
+            }
+        }))
+        if request.args.get("set_cookie") == "1" and not request.cookies.get("np_token"):
+            is_secure = request.is_secure or request.headers.get("X-Forwarded-Proto", "") == "https"
+            resp.set_cookie(
+                "np_token",
+                _sign_session_token(uid),
+                httponly=True,
+                secure=is_secure,
+                samesite="Lax" if not is_secure else "Strict",
+                path="/",
+                max_age=86400 * 7,
+            )
+        return resp
+    except Exception:
+        return jsonify({"authenticated": False, "user": None}), 200
+
+
 @app.route("/v1/auth/me", methods=["GET"])
 @require_auth
 def auth_me():
@@ -2246,6 +2326,7 @@ def agent_register():
         if not g.is_admin and existing.get("owner_id") != owner:
             return jsonify({"error": "Device ID belongs to another organization"}), 403
         meta = safe_json(existing.get("metadata"))
+        meta["is_live_agent"] = True
         if preferred_format:
             meta["preferred_format"] = preferred_format
         meta["arch"] = arch
@@ -2259,7 +2340,7 @@ def agent_register():
         quota_err = _check_device_quota(db, owner)
         if quota_err is not None:
             return quota_err
-        meta = {"arch": arch}
+        meta = {"arch": arch, "is_live_agent": True}
         if preferred_format:
             meta["preferred_format"] = preferred_format
         db_query(
@@ -2415,8 +2496,16 @@ def agent_heartbeat(device_id=None):
 
     active_model = data.get("model_name") or ((dev or {}).get("model_name"))
     active_tag = data.get("model_tag") or ((dev or {}).get("model_tag"))
+    reported_model = data.get("model_name") if ("model_name" in data and data.get("model_name")) else meta.get("reported_model")
+    reported_tag = data.get("model_tag") if ("model_tag" in data and data.get("model_tag")) else meta.get("reported_tag")
 
     if not is_stale_replay:
+        if any(data.get(k) is not None for k in ("ram_mb", "cpu_pct", "arch", "agent_version", "active_slot")):
+            meta["is_live_agent"] = True
+        if data.get("model_name"):
+            meta["reported_model"] = data.get("model_name")
+        if data.get("model_tag"):
+            meta["reported_tag"] = data.get("model_tag")
         if event_ts:
             meta["last_heartbeat_ts"] = float(event_ts)
         for fld in (
@@ -2469,9 +2558,44 @@ def agent_heartbeat(device_id=None):
 
     hw = (dev or {}).get("hw_class", "")
     dev_owner = (dev or {}).get("owner_id") or owner
+    # Advance matching running deployments cleanly once edge hardware confirms activation via heartbeat
+    if not is_stale_replay and data.get("model_name") and data.get("model_tag"):
+        conf_model = str(data.get("model_name"))
+        conf_tag = str(data.get("model_tag"))
+        try:
+            running_deps = db_query(
+                db,
+                "SELECT id, target FROM deployments WHERE owner_id=? AND model_name=? AND model_tag=? AND status IN ('running','in_progress')",
+                (dev_owner, conf_model, conf_tag),
+                fetchall=True,
+            ) or []
+            for dep_row in running_deps:
+                tgt = (dep_row.get("target") if isinstance(dep_row, dict) else dep_row[1]) or ""
+                if tgt in ("all", hw, dev_id):
+                    if tgt == dev_id:
+                        all_converged = True
+                    elif tgt == hw:
+                        peer_rows = db_query(db, "SELECT model_name, model_tag, status FROM devices WHERE owner_id=? AND hw_class=?", (dev_owner, hw), fetchall=True) or []
+                        all_converged = all((p.get("status") == "offline") or (p.get("model_name") == conf_model and p.get("model_tag") == conf_tag) for p in peer_rows)
+                    else:
+                        peer_rows = db_query(db, "SELECT model_name, model_tag, status FROM devices WHERE owner_id=?", (dev_owner,), fetchall=True) or []
+                        all_converged = all((p.get("status") == "offline") or (p.get("model_name") == conf_model and p.get("model_tag") == conf_tag) for p in peer_rows)
+                    if all_converged:
+                        dep_id = dep_row.get("id") if isinstance(dep_row, dict) else dep_row[0]
+                        db_query(db, "UPDATE deployments SET status='completed' WHERE id=?", (dep_id,), commit=True)
+                        _append_audit_entry(db, dev_owner, "deploy_completed", device_id=dev_id, model_name=conf_model, model_tag=conf_tag, status="success", msg=f"Edge confirmation converged deployment {dep_id} to {conf_model}:{conf_tag}")
+        except Exception:
+            pass
     quarantined_dep = str(data.get("quarantined_deployment_id") or "")
     deployment_info = _resolve_pending_deployment_for_device(
-        db, dev_owner, hw, dev_id, meta, active_model, active_tag, quarantined_dep=quarantined_dep
+        db,
+        dev_owner,
+        hw,
+        dev_id,
+        meta,
+        reported_model if meta.get("is_live_agent") else active_model,
+        reported_tag if meta.get("is_live_agent") else active_tag,
+        quarantined_dep=quarantined_dep,
     )
 
     return jsonify({
@@ -3323,13 +3447,26 @@ def deployments_create():
             {"stage": 2, "target": f"Fleet Rollout ({len(pending_devices)} dev)", "status": "pending", "devices_total": len(pending_devices), "devices_done": 0, "started_at": None, "passed_at": None, "accuracy_delta": None, "latency_delta": None}
         ]
     else:
-        updated_devices = target_devices
-        pending_devices = []
-        dep_status = "completed"
+        # Check if any target device runs a live hardware daemon expecting pull-based confirmation
+        has_live_agent = False
+        virtual_targets = []
+        live_targets = []
+        for tid_dev in target_devices:
+            drow = db_query(db, "SELECT metadata FROM devices WHERE id=?", (tid_dev,), fetchone=True)
+            dmeta = safe_json((drow or {}).get("metadata"))
+            if dmeta.get("is_live_agent"):
+                has_live_agent = True
+                live_targets.append(tid_dev)
+            else:
+                virtual_targets.append(tid_dev)
+
+        updated_devices = virtual_targets
+        pending_devices = live_targets
+        dep_status = "running" if has_live_agent else "completed"
         total_stages = 1
         stage = 1
         stages_list = [
-            {"stage": 1, "target": target, "status": "passed", "devices_total": len(target_devices), "devices_done": len(target_devices), "started_at": now_iso, "passed_at": now_iso, "accuracy_delta": 0.0, "latency_delta": 0.0}
+            {"stage": 1, "target": target, "status": "running" if has_live_agent else "passed", "devices_total": len(target_devices), "devices_done": len(virtual_targets), "started_at": now_iso, "passed_at": None if has_live_agent else now_iso, "accuracy_delta": 0.0, "latency_delta": 0.0}
         ]
 
     # Apply to updated_devices immediately
@@ -4684,7 +4821,8 @@ def register():
         VALUES (?, ?, ?, ?, ?, ?, ?, 10, FALSE)
     ''', (user_id, key_hash, pw_hash, email, role, approval_status, tier), commit=True)
 
-    return jsonify({"success": True, "message": "Account created successfully."})
+    new_user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
+    return _create_auth_response(new_user or {"id": user_id, "name": email, "role": role, "subscription_tier": tier, "avatar_url": ""})
 
 # ── Enhanced Admin Management Control Suite ───────────────────────────
 _maintenance_mode = False

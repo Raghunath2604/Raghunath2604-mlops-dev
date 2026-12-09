@@ -181,7 +181,7 @@ export function HeroSection({ preview }) {
                   muted
                   loop
                   playsInline
-                  preload="metadata"
+                  preload="auto"
                   onTimeUpdate={handleTimeUpdate}
                   aria-label="3D hardware product animation demonstrating multi-silicon compilation, bsdiff4 delta OTA, and 294ms rollback"
                   className="w-full h-full object-contain block"

@@ -1855,6 +1855,31 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
           </div>
         </div>
 
+        <!-- NEW USER FIRST-NODE <3-MINUTE HARDWARE ONBOARDING PANEL -->
+        <div class="panel" id="ov-quickstart-banner" style="display:none; margin-bottom:1.25rem; border-top:2px solid #FF5A1F;">
+          <div class="panel-header">
+            <h2 class="panel-title">Connect Your First Physical Edge Node (&lt; 3 Minutes)</h2>
+            <span class="panel-tag" style="color:#FF5A1F; font-weight:700;">HARDWARE QUICKSTART</span>
+          </div>
+          <div class="panel-body" style="display:flex; flex-direction:column; gap:14px;">
+            <p style="font-size:0.84rem; color:#4D515A; line-height:1.5;">
+              Mint a SHA-256 scoped edge token and run one command on your Jetson Orin, Raspberry Pi, RK3588, Coral, or Linux/macOS host to begin streaming live thermals, SQLite WAL offline metrics, and KL divergence.
+            </p>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+              <button type="button" class="btn-primary" id="btn-qs-mint" onclick="quickMintOnboardingKey()">1. Mint Edge API Key</button>
+              <button type="button" class="action-btn" onclick="openRegModal()">+ Register Virtual/Manual Node</button>
+              <button type="button" class="action-btn" onclick="refreshAll(); showToast('Polled control plane for live node heartbeats', 'ok');">Verify Connection</button>
+            </div>
+            <div style="background:#111214; border-radius:8px; padding:12px 14px; font-family:var(--font-mono); font-size:0.74rem; color:#F4F3EE; display:flex; align-items:center; justify-content:space-between; gap:12px;">
+              <code id="qs-cmd-text" style="word-break:break-all; color:#F4F3EE;">curl -fsSL https://mlopsde.me/install.sh | sh -s -- --token YOUR_MLOPS_API_KEY</code>
+              <button type="button" class="action-btn" style="flex-shrink:0;" onclick="navigator.clipboard.writeText(document.getElementById('qs-cmd-text').textContent); showToast('Copied edge install command', 'ok');">Copy</button>
+            </div>
+            <div style="font-family:var(--font-mono); font-size:0.72rem; color:#52565F;">
+              Python fallback: <code id="qs-py-text" style="color:#111214; font-weight:600;">pip install mlops-dev &amp;&amp; mlops agent start --token YOUR_MLOPS_API_KEY</code>
+            </div>
+          </div>
+        </div>
+
         <!-- PRIMARY WORKSPACE: FLEET TELEMETRY TABLE & RECENT AUDIT STREAM -->
         <div class="grid-2col" style="margin-bottom:1.25rem;">
           <div class="panel">
@@ -2356,7 +2381,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
               </div>
               <div class="form-group">
                 <label>Active Session Token</label>
-                <input class="form-control td-mono" id="s-key" type="password" value="demo" readonly/>
+                <input class="form-control td-mono" id="s-key" type="password" value="" placeholder="Mint an API key above" readonly/>
               </div>
               <div style="display:flex; gap:0.6rem; margin-top:0.8rem;">
                 <button class="action-btn" onclick="document.getElementById('s-key').type='text'">Reveal</button>
@@ -2903,10 +2928,12 @@ function bootApp(user) {
   }
 
   const storedTok = localStorage.getItem('mlops_token');
-  const activeToken = (user.token || (storedTok && !storedTok.startsWith('usr_') ? storedTok : '')) || '<YOUR_MLOPS_API_KEY>';
-  if (document.getElementById('s-key')) document.getElementById('s-key').value = activeToken;
-  if (document.getElementById('inp-install-cmd')) document.getElementById('inp-install-cmd').value = `curl -fsSL https://mlopsde.me/install.sh | sudo bash -s -- --token ${activeToken}`;
+  const activeToken = (user.id === 'key_demo') ? 'demo' : ((user.token || (storedTok && !storedTok.startsWith('usr_') ? storedTok : '')) || '<YOUR_MLOPS_API_KEY>');
+  if (document.getElementById('s-key')) document.getElementById('s-key').value = activeToken === '<YOUR_MLOPS_API_KEY>' ? '' : activeToken;
+  if (document.getElementById('inp-install-cmd')) document.getElementById('inp-install-cmd').value = `curl -fsSL https://mlopsde.me/install.sh | sh -s -- --token ${activeToken}`;
   if (document.getElementById('curl-cmd-text')) document.getElementById('curl-cmd-text').textContent = `curl -fsSL https://mlopsde.me/install.sh | sudo bash -s -- --token ${activeToken} --url https://mlopsde.me/v1`;
+  if (document.getElementById('qs-cmd-text')) document.getElementById('qs-cmd-text').textContent = `curl -fsSL https://mlopsde.me/install.sh | sh -s -- --token ${activeToken}`;
+  if (document.getElementById('qs-py-text')) document.getElementById('qs-py-text').textContent = `pip install mlops-dev && mlops agent start --token ${activeToken}`;
 
   refreshAll();
   loadBillingAndKeys();
@@ -3015,6 +3042,43 @@ async function loadScopedKeys() {
   }
 }
 
+async function applyMintedTokenUI(rawKey) {
+  if (!rawKey) return;
+  if (document.getElementById('s-key')) document.getElementById('s-key').value = rawKey;
+  if (document.getElementById('inp-install-cmd')) {
+    document.getElementById('inp-install-cmd').value = `curl -fsSL https://mlopsde.me/install.sh | sh -s -- --token ${rawKey}`;
+  }
+  if (document.getElementById('curl-cmd-text')) {
+    document.getElementById('curl-cmd-text').textContent = `curl -fsSL https://mlopsde.me/install.sh | sudo bash -s -- --token ${rawKey} --url https://mlopsde.me/v1`;
+  }
+  if (document.getElementById('qs-cmd-text')) {
+    document.getElementById('qs-cmd-text').textContent = `curl -fsSL https://mlopsde.me/install.sh | sh -s -- --token ${rawKey}`;
+  }
+  if (document.getElementById('qs-py-text')) {
+    document.getElementById('qs-py-text').textContent = `pip install mlops-dev && mlops agent start --token ${rawKey}`;
+  }
+}
+
+async function quickMintOnboardingKey() {
+  const btn = document.getElementById('btn-qs-mint');
+  if (btn) { btn.disabled = true; btn.textContent = 'Minting Scoped Key...'; }
+  try {
+    const res = await apiFetch('/keys', { method: 'POST', body: JSON.stringify({ name: 'quickstart-edge-node' }) });
+    if (res && res.key) {
+      applyMintedTokenUI(res.key);
+      const rev = document.getElementById('new-key-reveal');
+      const raw = document.getElementById('new-key-raw');
+      if (rev && raw) { raw.textContent = res.key; rev.style.display = 'block'; }
+      showToast('Scoped API key minted and loaded into install commands!', 'success');
+      loadScopedKeys();
+    }
+  } catch (e) {
+    showToast(e.message || 'Could not mint key', 'warn');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '1. Mint Edge API Key'; }
+  }
+}
+
 async function mintScopedApiKey() {
   const inp = document.getElementById('inp-new-key-name');
   const keyName = (inp ? inp.value.trim() : '') || 'edge-fleet-node';
@@ -3025,9 +3089,10 @@ async function mintScopedApiKey() {
     if (rev && raw && res.key) {
       raw.textContent = res.key;
       rev.style.display = 'block';
+      applyMintedTokenUI(res.key);
     }
     if (inp) inp.value = '';
-    showToast(`Minted scoped API key "${keyName}"`, 'success');
+    showToast(`Minted scoped API key "${keyName}" and updated install commands`, 'success');
     await loadScopedKeys();
   } catch (e) {
     showToast(e.message || 'Unable to mint API key', 'warn');
@@ -3270,10 +3335,14 @@ async function loadModels() {
 }
 
 function renderOvTable() {
+  const qs = document.getElementById('ov-quickstart-banner');
+  if (qs) {
+    qs.style.display = (!ST.devices || ST.devices.length === 0) ? 'block' : 'none';
+  }
   const tb = document.getElementById('ov-tbody');
   if (!tb) return;
   if (!ST.devices.length) {
-    tb.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:2rem; color:var(--text-dim);">No edge devices registered yet. Click "+ Register Device" above.</td></tr>';
+    tb.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:2rem; color:var(--text-dim);">No edge devices connected yet. Mint a key above or click "+ Register Node".</td></tr>';
     return;
   }
   tb.innerHTML = ST.devices.slice(0, 10).map(d => {
@@ -4271,11 +4340,11 @@ async function checkAuth() {
     const rawTok = localStorage.getItem('mlops_token') || localStorage.getItem('token') || localStorage.getItem('np_token');
     const token = (rawTok && !rawTok.startsWith('usr_')) ? rawTok : null;
     const authHeaders = token ? { 'Authorization': `Bearer ${token}` } : {};
-    const mePath = token ? `${API}/auth/me?set_cookie=1` : `${API}/auth/me`;
+    const mePath = token ? `${API}/auth/session?set_cookie=1` : `${API}/auth/session`;
     const resp = await fetch(mePath, {headers: authHeaders, credentials: 'include'}).catch(() => null);
     if (resp && resp.ok) {
       const data = await resp.json().catch(() => ({}));
-      if (data && data.user) {
+      if (data && data.authenticated !== false && data.user) {
         const isAdmin = Boolean(data.user.is_admin === true);
         user = {
           id: data.user.id,

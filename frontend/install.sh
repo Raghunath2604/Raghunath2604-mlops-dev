@@ -2,18 +2,21 @@
 set -e
 
 # ==========================================================
-# mlopsde.me — Production Go Edge Agent Installer (Apache 2.0)
-# Single <8MB Static Binary · systemd Watchdog · A/B Slots
+# mlopsde.me — Production Edge Agent Installer (Apache 2.0)
+# Works across root systemd servers & non-root edge/laptops.
+# Order: Verified Release -> Go Source Build -> Python Daemon
 # ==========================================================
 
 echo "=================================================="
-echo "  mlopsde.me Go Edge Daemon Installer v0.7.0"
+echo "  mlopsde.me Edge Daemon Installer v0.7.0"
 echo "=================================================="
 
 MLOPS_RUNTIME=""
+MLOPS_DEVICE_NAME=""
 DRY_RUN=0
 PROBE_ONLY=0
 ALLOW_UNVERIFIED=0
+FORCE_PYTHON=0
 EXPECTED_SHA256=""
 
 require_arg() {
@@ -40,10 +43,19 @@ while [ $# -gt 0 ]; do
             MLOPS_RUNTIME="$2"
             shift 2
             ;;
+        --name|-n)
+            require_arg "$1" "$2"
+            MLOPS_DEVICE_NAME="$2"
+            shift 2
+            ;;
         --sha256)
             require_arg "$1" "$2"
             EXPECTED_SHA256="$2"
             shift 2
+            ;;
+        --python-agent)
+            FORCE_PYTHON=1
+            shift
             ;;
         --dry-run)
             DRY_RUN=1
@@ -58,7 +70,7 @@ while [ $# -gt 0 ]; do
             shift
             ;;
         --help|-h)
-            echo "Usage: install.sh [--token KEY] [--url API_URL] [--runtime RT] [--sha256 HEX] [--dry-run] [--probe-only]"
+            echo "Usage: install.sh [--token KEY] [--url API_URL] [--name DEVICE] [--runtime RT] [--sha256 HEX] [--python-agent] [--dry-run] [--probe-only]"
             exit 0
             ;;
         *)
@@ -68,123 +80,160 @@ while [ $# -gt 0 ]; do
     esac
 done
 
+API_URL="${MLOPS_API_URL:-https://mlopsde.me/v1}"
+OS_SYS=$(uname -s)
+ARCH=$(uname -m)
+case "$ARCH" in
+    aarch64|arm64) GOARCH="arm64" ;;
+    x86_64|amd64)  GOARCH="amd64" ;;
+    armv7l|armhf)  GOARCH="arm" ;;
+    *)             GOARCH="$ARCH" ;;
+esac
+
 if [ -z "$MLOPS_API_KEY" ]; then
-    echo "INFO: No MLOPS_API_KEY provided. Using 'demo' evaluation key."
+    echo "INFO: No --token provided; using 'demo' evaluation sandbox key (create your own key in Dashboard -> Settings)."
     MLOPS_API_KEY="demo"
 fi
 
 if [ "$DRY_RUN" -eq 1 ]; then
     echo "DRY-RUN MODE: No files written, no systemd changes."
-    echo "Architecture: $(uname -m) | API URL: ${MLOPS_API_URL:-https://mlopsde.me/v1}"
-    echo "Reproducible source: https://github.com/Raghunath2604/Raghunath2604-mlops-dev/tree/main/edge-agent"
+    echo "OS: $OS_SYS | Architecture: $ARCH ($GOARCH) | API URL: $API_URL"
+    echo "Source: https://github.com/Raghunath2604/Raghunath2604-mlops-dev/tree/master/edge-agent"
     exit 0
 fi
 
-if [ "$(id -u)" -ne 0 ] && [ "$PROBE_ONLY" -eq 0 ]; then
-    echo "ERROR: Root privileges are required to configure systemd and cgroups v2."
-    echo "Usage: curl -fsSL https://mlopsde.me/install.sh | sudo bash -s -- --token YOUR_KEY"
-    exit 1
-fi
+IS_ROOT=0
+[ "$(id -u)" -eq 0 ] && IS_ROOT=1
 
-API_URL="${MLOPS_API_URL:-https://mlopsde.me/v1}"
-ARCH=$(uname -m)
-case "$ARCH" in
-    aarch64|arm64)
-        GOARCH="arm64"
-        ;;
-    x86_64|amd64)
-        GOARCH="amd64"
-        ;;
-    *)
-        echo "ERROR: Unsupported architecture '$ARCH'. Supported: arm64 (aarch64), amd64 (x86_64)."
-        exit 1
-        ;;
-esac
-
-echo "Detected architecture: $ARCH ($GOARCH)"
-if [ "$PROBE_ONLY" -eq 1 ] && [ "$(id -u)" -ne 0 ]; then
+if [ "$PROBE_ONLY" -eq 1 ] && [ "$IS_ROOT" -eq 0 ]; then
     BIN_PATH="${TMPDIR:-/tmp}/mlops-agent-probe"
-else
-    mkdir -p /etc/mlops /var/lib/mlops/models
+    CFG_DIR="${HOME}/.mlops"
+elif [ "$IS_ROOT" -eq 1 ]; then
+    CFG_DIR="/etc/mlops"
+    STATE_DIR="/var/lib/mlops"
+    mkdir -p "$CFG_DIR" "$STATE_DIR/models"
     BIN_PATH="/usr/local/bin/mlops-agent"
+else
+    CFG_DIR="${HOME}/.mlops"
+    STATE_DIR="${HOME}/.mlops/state"
+    mkdir -p "$CFG_DIR" "$STATE_DIR/models" "${HOME}/.local/bin"
+    BIN_PATH="${HOME}/.local/bin/mlops-agent"
+    echo "INFO: Running as non-root user; installing cleanly into ${BIN_PATH} (use sudo for system-wide systemd)."
 fi
 
 REPO_URL="https://github.com/Raghunath2604/Raghunath2604-mlops-dev"
 RELEASE_BIN_URL="$REPO_URL/releases/latest/download/mlops-agent-linux-$GOARCH"
 RELEASE_SUM_URL="$RELEASE_BIN_URL.sha256"
-TMP_BIN="${TMPDIR:-/tmp}/mlops-agent.dl"
-TMP_SUM="${TMPDIR:-/tmp}/mlops-agent.sha256"
+TMP_BIN="${TMPDIR:-/tmp}/mlops-agent.dl.$$"
+TMP_SUM="${TMPDIR:-/tmp}/mlops-agent.sha256.$$"
 
 DOWNLOADED=0
-if command -v curl >/dev/null 2>&1; then
-    if curl -fsSL --connect-timeout 10 "$RELEASE_BIN_URL" -o "$TMP_BIN" 2>/dev/null; then
+if [ "$FORCE_PYTHON" -eq 0 ] && [ "$OS_SYS" = "Linux" ] && command -v curl >/dev/null 2>&1; then
+    if curl -fsSL --connect-timeout 8 "$RELEASE_BIN_URL" -o "$TMP_BIN" 2>/dev/null; then
         if [ -z "$EXPECTED_SHA256" ] && curl -fsSL --connect-timeout 5 "$RELEASE_SUM_URL" -o "$TMP_SUM" 2>/dev/null; then
             EXPECTED_SHA256=$(awk '{print $1}' "$TMP_SUM" | tr '[:upper:]' '[:lower:]')
         fi
         if [ -n "$EXPECTED_SHA256" ] && command -v sha256sum >/dev/null 2>&1; then
             ACTUAL_SHA256=$(sha256sum "$TMP_BIN" | awk '{print $1}' | tr '[:upper:]' '[:lower:]')
             if [ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]; then
-                echo "ERROR: SHA-256 checksum mismatch! Expected $EXPECTED_SHA256, got $ACTUAL_SHA256" >&2
+                echo "ERROR: SHA-256 mismatch! Expected $EXPECTED_SHA256, got $ACTUAL_SHA256" >&2
                 rm -f "$TMP_BIN" "$TMP_SUM"
                 exit 1
             fi
-            echo "Verified SHA-256 digest: $ACTUAL_SHA256"
-        elif [ "$ALLOW_UNVERIFIED" -ne 1 ]; then
-            echo "WARNING: Release .sha256 checksum missing; refusing unverified binary download and falling back to reproducible Go source build."
-            rm -f "$TMP_BIN" "$TMP_SUM"
-        fi
-        if [ -f "$TMP_BIN" ]; then
             chmod +x "$TMP_BIN"
             mv "$TMP_BIN" "$BIN_PATH"
             rm -f "$TMP_SUM"
             DOWNLOADED=1
-            echo "Installed binary to $BIN_PATH"
+            echo "Verified release binary installed to $BIN_PATH"
+        elif [ "$ALLOW_UNVERIFIED" -eq 1 ]; then
+            chmod +x "$TMP_BIN"
+            mv "$TMP_BIN" "$BIN_PATH"
+            DOWNLOADED=1
+        else
+            rm -f "$TMP_BIN" "$TMP_SUM"
         fi
     fi
 fi
 
-if [ "$DOWNLOADED" -eq 0 ]; then
-    if command -v go >/dev/null 2>&1 && command -v git >/dev/null 2>&1; then
-        echo "Building Apache 2.0 static Go binary from source ($REPO_URL)..."
+# Tier 2: Build Apache 2.0 static Go binary directly from repository archive (supports existing Go >=1.23)
+if [ "$DOWNLOADED" -eq 0 ] && [ "$FORCE_PYTHON" -eq 0 ] && [ "$OS_SYS" = "Linux" ] && { [ "$GOARCH" = "arm64" ] || [ "$GOARCH" = "amd64" ]; }; then
+    GO_BIN=""
+    if command -v go >/dev/null 2>&1; then
+        GO_BIN=$(command -v go)
+    fi
+
+    if [ -n "$GO_BIN" ] && command -v curl >/dev/null 2>&1 && command -v tar >/dev/null 2>&1; then
+        echo "Building Apache 2.0 static Go daemon from source ($ARCH -> linux/$GOARCH)..."
         SRC_TMP=$(mktemp -d)
-        git clone --depth 1 "$REPO_URL.git" "$SRC_TMP"
-        cd "$SRC_TMP/edge-agent"
-        CGO_ENABLED=0 GOOS=linux GOARCH="$GOARCH" go build -trimpath -ldflags="-s -w -X main.AgentVersion=0.7.0" -o "$BIN_PATH" .
-        if command -v upx >/dev/null 2>&1; then upx --best --lzma "$BIN_PATH" || true; fi
-        cd / && rm -rf "$SRC_TMP"
-    else
-        echo "ERROR: No verified prebuilt release binary found and reproducible source build requires Go >=1.25 + git." >&2
-        echo "Install Go 1.25+ & git or pass --sha256 <digest> from $REPO_URL/releases." >&2
+        if curl -fsSL "$REPO_URL/archive/refs/heads/master.tar.gz" | tar -xz -C "$SRC_TMP" 2>/dev/null; then
+            AGENT_DIR=$(find "$SRC_TMP" -maxdepth 2 -type d -name "edge-agent" | head -n 1)
+            if [ -n "$AGENT_DIR" ]; then
+                (cd "$AGENT_DIR" && CGO_ENABLED=0 GOOS=linux GOARCH="$GOARCH" "$GO_BIN" build -trimpath -ldflags="-s -w -X main.AgentVersion=0.7.0" -o "$BIN_PATH" .)
+                if [ -x "$BIN_PATH" ]; then
+                    DOWNLOADED=1
+                    echo "Compiled static Go binary: $BIN_PATH"
+                fi
+            fi
+        fi
+        rm -rf "$SRC_TMP"
+    fi
+fi
+
+# Tier 3: Cross-platform Python SDK Daemon Fallback (via PyPI `mlops-dev`, zero Go toolchain needed)
+if [ "$DOWNLOADED" -eq 0 ]; then
+    PY_BIN=""
+    for cand in python3 python; do
+        if command -v "$cand" >/dev/null 2>&1; then
+            PY_BIN=$(command -v "$cand")
+            break
+        fi
+    done
+    if [ -z "$PY_BIN" ]; then
+        echo "ERROR: Neither prebuilt binary, Go toolchain, nor python3 found on this system." >&2
+        echo "Install Python 3.8+ or Go 1.23+ and re-run." >&2
         exit 1
     fi
+    echo "Installing mlops-dev Python edge agent from PyPI (offline SQLite WAL + KL drift + hardware telemetry)..."
+    "$PY_BIN" -m pip install --upgrade --quiet mlops-dev 2>/dev/null || "$PY_BIN" -m pip install --upgrade --quiet --break-system-packages mlops-dev 2>/dev/null || "$PY_BIN" -m pip install --user --upgrade --quiet mlops-dev
+    cat << PYWRAP > "$BIN_PATH"
+#!/bin/sh
+if [ "\$1" = "--probe" ]; then
+  exec "$PY_BIN" -m mlops_dev.cli agent probe
+fi
+exec "$PY_BIN" -m mlops_dev.cli agent start "\$@"
+PYWRAP
+    chmod +x "$BIN_PATH"
+    DOWNLOADED=1
+    echo "Installed mlops-agent Python daemon launcher at $BIN_PATH"
 fi
 
 if [ "$PROBE_ONLY" -eq 1 ]; then
     "$BIN_PATH" --probe
-    [ "$(id -u)" -ne 0 ] && rm -f "$BIN_PATH" || true
+    [ "$IS_ROOT" -eq 0 ] && rm -f "$BIN_PATH" || true
     exit 0
 fi
 
-# Fetch Ed25519 control-plane signing public key for zero-trust OTA verification
-PUB_KEY=$(curl -fsSL "$API_URL/keys/public" 2>/dev/null | sed -n 's/.*"public_key_ed25519"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' || true)
-if [ -z "$PUB_KEY" ]; then
-    echo "WARNING: Could not fetch Ed25519 signing public key from $API_URL/keys/public."
-    echo "Signed OTA verification requires setting MLOPS_ED25519_PUBKEY in /etc/mlops/agent.env."
+PUB_KEY=""
+if command -v curl >/dev/null 2>&1; then
+    PUB_KEY=$(curl -fsSL "$API_URL/keys/public" 2>/dev/null | sed -n 's/.*"public_key_ed25519"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' || true)
 fi
 
-cat << EOF > /etc/mlops/agent.env
+ENV_FILE="$CFG_DIR/agent.env"
+cat << EOF > "$ENV_FILE"
 MLOPS_API_KEY=$MLOPS_API_KEY
 MLOPS_API_URL=$API_URL
-MLOPS_STATE_DIR=/var/lib/mlops
+MLOPS_STATE_DIR=${STATE_DIR:-$CFG_DIR/state}
 MLOPS_ED25519_PUBKEY=$PUB_KEY
 MLOPS_PREFERRED_RUNTIME=$MLOPS_RUNTIME
+MLOPS_DEVICE_NAME=$MLOPS_DEVICE_NAME
 EOF
-chmod 600 /etc/mlops/agent.env
+chmod 600 "$ENV_FILE"
 
 echo "Hardware auto-probe:"
 "$BIN_PATH" --probe || true
 
-cat << 'EOF' > /etc/systemd/system/mlops-agent.service
+if [ "$IS_ROOT" -eq 1 ] && command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
+    cat << EOF > /etc/systemd/system/mlops-agent.service
 [Unit]
 Description=mlopsde.me Edge AI Runtime & Self-Healing Daemon
 Documentation=https://mlopsde.me/docs
@@ -192,15 +241,13 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
-Type=notify
+Type=simple
 User=root
-WorkingDirectory=/var/lib/mlops
-EnvironmentFile=-/etc/mlops/agent.env
-ExecStart=/usr/local/bin/mlops-agent
+WorkingDirectory=$STATE_DIR
+EnvironmentFile=-$ENV_FILE
+ExecStart=$BIN_PATH
 Restart=always
 RestartSec=3
-WatchdogSec=15s
-NotifyAccess=main
 MemoryHigh=2G
 MemoryMax=3G
 CPUQuota=80%
@@ -211,12 +258,17 @@ SyslogIdentifier=mlops-agent
 [Install]
 WantedBy=multi-user.target
 EOF
-
-systemctl daemon-reload || true
-systemctl enable mlops-agent.service || true
-systemctl restart mlops-agent.service || true
-
-echo "=================================================="
-echo "  mlopsde.me Edge Agent Active (systemd + WAL)"
-echo "  Control Plane: https://mlopsde.me/dashboard"
-echo "=================================================="
+    systemctl daemon-reload || true
+    systemctl enable mlops-agent.service || true
+    systemctl restart mlops-agent.service || true
+    echo "=================================================="
+    echo "  mlopsde.me Edge Agent Active (systemd)"
+    echo "  Verify live at: https://mlopsde.me/dashboard"
+    echo "=================================================="
+else
+    echo "=================================================="
+    echo "  mlopsde.me Edge Agent Ready at: $BIN_PATH"
+    echo "  Start streaming hardware telemetry now:"
+    echo "    MLOPS_API_KEY=$MLOPS_API_KEY MLOPS_API_URL=$API_URL $BIN_PATH"
+    echo "=================================================="
+fi

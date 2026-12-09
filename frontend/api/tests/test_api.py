@@ -348,4 +348,43 @@ def test_agent_device_quota_enforced_and_downgrade_nonblocking(client):
     assert r_ok.status_code == 200
 
 
+def test_session_check_and_live_agent_pull_ota_convergence(client):
+    """Unauthenticated /v1/auth/session avoids 401 console errors, and live hardware agents pull and confirm OTA updates."""
+    unauth = client.get("/v1/auth/session")
+    assert unauth.status_code == 200
+    assert json.loads(unauth.data)["authenticated"] is False
+
+    hdr = {"Authorization": f"Bearer {client.token}"}
+    auth = client.get("/v1/auth/session", headers=hdr)
+    assert auth.status_code == 200
+    assert json.loads(auth.data)["authenticated"] is True
+
+    # Register physical agent node & push model version
+    reg = client.post("/v1/agent/register", headers=hdr, json={"device_id": "live-hw-01", "name": "Orin-Cell", "hw_class": "jetson_orin"})
+    assert reg.status_code == 200
+    up = client.post("/v1/models", headers=hdr, json={"name": "live-pcb", "tag": "v2.0", "format": "tensorrt", "variant": "jetson_orin", "size_bytes": 4096})
+    assert up.status_code == 201
+
+    # Direct deploy to live hardware node stays 'running' until board confirms via heartbeat
+    dep = client.post("/v1/deployments", headers=hdr, json={"model_name": "live-pcb", "model_tag": "v2.0", "target": "live-hw-01"})
+    assert dep.status_code == 201
+    dep_data = json.loads(dep.data)["data"]
+    assert dep_data["status"] == "running"
+
+    # Heartbeat before pull receives the signed deployment manifest
+    hb1 = client.post("/v1/devices/live-hw-01/heartbeat", headers=hdr, json={"device_id": "live-hw-01", "drift_score": 0.02})
+    assert hb1.status_code == 200
+    assert json.loads(hb1.data)["deployment"]["model_tag"] == "v2.0"
+
+    # Confirmation heartbeat with active model closes deployment cleanly to 'completed'
+    hb2 = client.post("/v1/devices/live-hw-01/heartbeat", headers=hdr, json={"device_id": "live-hw-01", "model_name": "live-pcb", "model_tag": "v2.0", "drift_score": 0.02})
+    assert hb2.status_code == 200
+    assert json.loads(hb2.data)["deployment"] is None
+
+    dep_after = client.get(f"/v1/deployments/{dep_data['id']}", headers=hdr)
+    assert dep_after.status_code == 200
+    assert json.loads(dep_after.data)["data"]["status"] == "completed"
+
+
+
 

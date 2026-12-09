@@ -14,6 +14,55 @@ import requests
 from pathlib import Path
 from typing import Optional, Dict
 
+def detect_hardware_profile() -> Dict[str, str]:
+    """Auto-detect physical edge silicon accelerators on host hardware."""
+    arch = platform.machine().lower()
+    sys_name = platform.system().lower()
+    hw_class = "arm64_edge" if ("arm" in arch or "aarch64" in arch) else "x86_64"
+    preferred_format = "onnx"
+    label = f"{platform.system()} ({platform.machine()})"
+    try:
+        dt_model = ""
+        dt_compat = ""
+        for p, tgt in (("/proc/device-tree/model", "m"), ("/proc/device-tree/compatible", "c")):
+            if os.path.exists(p):
+                raw = Path(p).read_bytes().replace(b"\x00", b" ").decode("utf-8", errors="ignore").strip()
+                if tgt == "m":
+                    dt_model = raw
+                else:
+                    dt_compat = raw
+        if os.path.exists("/dev/hailo0"):
+            hw_class = "hailo8"
+            preferred_format = "hef"
+            label = f"{dt_model or 'Edge Host'} + Hailo-8 NPU"
+        elif os.path.exists("/etc/nv_tegra_release") or "jetson" in dt_model.lower() or "tegra" in dt_compat.lower():
+            hw_class = "jetson_orin" if "orin" in dt_model.lower() else "jetson_nano"
+            preferred_format = "tensorrt"
+            label = dt_model or f"NVIDIA Jetson ({arch})"
+        elif "rk3588" in dt_compat.lower() or "rock" in dt_model.lower() or os.path.exists("/dev/rknpu"):
+            hw_class = "rk3588"
+            preferred_format = "rknn"
+            label = dt_model or "Rockchip RK3588 NPU"
+        elif os.path.exists("/dev/apex_0"):
+            hw_class = "coral"
+            preferred_format = "tflite"
+            label = "Google Coral Edge TPU"
+        elif "raspberry pi" in dt_model.lower():
+            hw_class = "rpi5" if "pi 5" in dt_model.lower() else "rpi4"
+            preferred_format = "onnx"
+            label = dt_model
+        elif sys_name == "darwin" and "arm64" in arch:
+            hw_class = "apple_silicon"
+            preferred_format = "coreml"
+            label = "Apple Silicon Neural Engine"
+        elif os.path.exists("/dev/dri/renderD128") and "x86" in arch:
+            hw_class = "openvino"
+            preferred_format = "openvino"
+            label = "Intel Arc / OpenVINO iGPU"
+    except Exception:
+        pass
+    return {"hw_class": hw_class, "preferred_format": preferred_format, "arch": arch, "os": sys_name, "label": label}
+
 class MLOpsAgent:
     """
     mlopsde.me Edge Agent.
@@ -99,7 +148,8 @@ class MLOpsAgent:
             "name": self.device_name,
             "hw_class": self.hw_class,
             "arch": platform.machine(),
-            "os": platform.system().lower()
+            "os": platform.system().lower(),
+            "preferred_format": detect_hardware_profile().get("preferred_format", "onnx"),
         }
         try:
             res = self._session.post(f"{self.api_url}/agent/register", json=payload)
@@ -159,7 +209,10 @@ class MLOpsAgent:
                     "drift_score": drift,
                     "inferences_since_last": infs,
                     "model_name": self.active_model,
-                    "model_tag": self.active_tag
+                    "model_tag": self.active_tag,
+                    "agent_version": "0.7.0",
+                    "arch": platform.machine(),
+                    "preferred_format": detect_hardware_profile().get("preferred_format", "onnx"),
                 }
                 
                 res = self._session.post(f"{self.api_url}/devices/{self.device_id}/heartbeat", json=payload, timeout=10)
