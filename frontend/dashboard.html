@@ -2333,10 +2333,10 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
                   <div id="bill-state-val" style="font-size:0.98rem; font-weight:700; color:#135D33;">Active</div>
                 </div>
               </div>
-              <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.85rem;">
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.85rem; align-items:center;">
                 <button type="button" class="action-btn" data-plan="starter_pro" onclick="startBillingCheckout('starter_pro')">Starter Pro · $49/mo</button>
                 <button type="button" class="action-btn" data-plan="growth" onclick="startBillingCheckout('growth')">Growth · $99/mo</button>
-                <button type="button" class="btn-primary" data-plan="team" onclick="startBillingCheckout('team')" style="padding:0.45rem 0.9rem; font-size:0.76rem;">Upgrade to Team · $499/mo</button>
+                <button type="button" class="btn-primary" data-plan="team" onclick="startBillingCheckout('team')" style="width:auto; display:inline-flex; padding:0.45rem 0.95rem; font-size:0.76rem;">Upgrade to Team · $499/mo</button>
               </div>
               <button type="button" class="action-btn" onclick="openBillingPortal()">Manage Subscription in Stripe Portal →</button>
             </div>
@@ -2965,22 +2965,24 @@ async function refreshAll() {
 }
 
 async function loadBillingAndKeys() {
-  try {
-    const b = await apiFetch('/billing/status');
-    const pill = document.getElementById('billing-status-pill');
-    const tierEl = document.getElementById('bill-tier-val');
-    const quotaEl = document.getElementById('bill-quota-val');
-    const stateEl = document.getElementById('bill-state-val');
-    if (tierEl) tierEl.textContent = (b.tier || 'starter').toUpperCase();
-    if (quotaEl) quotaEl.textContent = `${b.device_count ?? 0} / ${b.device_limit ?? 10} devs`;
-    const subStatus = (b.subscription_status || b.status || 'active').toUpperCase();
-    if (stateEl) stateEl.textContent = subStatus;
-    if (pill) pill.textContent = b.stripe_configured === false ? 'BILLING SANDBOX' : (b.tier === 'enterprise' ? 'ENTERPRISE' : 'SELF-SERVE ACTIVE');
-  } catch (e) {
-    const pill = document.getElementById('billing-status-pill');
-    if (pill) pill.textContent = 'STATUS UNAVAILABLE';
-  }
-  await loadScopedKeys();
+  const fetchBilling = async () => {
+    try {
+      const b = await apiFetch('/billing/status');
+      const pill = document.getElementById('billing-status-pill');
+      const tierEl = document.getElementById('bill-tier-val');
+      const quotaEl = document.getElementById('bill-quota-val');
+      const stateEl = document.getElementById('bill-state-val');
+      if (tierEl) tierEl.textContent = (b.tier || 'starter').toUpperCase();
+      if (quotaEl) quotaEl.textContent = `${b.device_count ?? 0} / ${b.device_limit ?? 10} devs`;
+      const subStatus = (b.subscription_status || b.status || 'active').toUpperCase();
+      if (stateEl) stateEl.textContent = subStatus;
+      if (pill) pill.textContent = b.stripe_configured === false ? 'BILLING SANDBOX' : (b.tier === 'enterprise' ? 'ENTERPRISE' : 'SELF-SERVE ACTIVE');
+    } catch (e) {
+      const pill = document.getElementById('billing-status-pill');
+      if (pill) pill.textContent = 'STATUS UNAVAILABLE';
+    }
+  };
+  await Promise.all([fetchBilling(), loadScopedKeys()]);
 }
 
 async function loadScopedKeys() {
@@ -3080,6 +3082,12 @@ async function verifyAuditIntegrity(btn) {
     }
     showToast(res.chain_valid ? 'Audit hash chain verified!' : 'Audit chain check flagged issues', res.chain_valid ? 'success' : 'error');
   } catch (e) {
+    if (banner) {
+      banner.style.display = 'block';
+      banner.style.color = '#A8200D';
+      banner.style.background = '#FDECEC';
+      banner.textContent = `Audit verification failed: ${e.message || 'Server error'}`;
+    }
     showToast(e.message || 'Failed to verify audit hash chain', 'error');
   } finally {
     if (btn) btn.disabled = false;

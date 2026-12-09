@@ -728,7 +728,9 @@ def _init_postgres(db_url):
             "ALTER TABLE drift_alerts ADD COLUMN IF NOT EXISTS owner_id TEXT DEFAULT 'admin'",
             "ALTER TABLE devices ADD COLUMN IF NOT EXISTS uptime_s INTEGER DEFAULT 0",
             "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS password_hash TEXT",
-            "ALTER TABLE verification_codes ADD COLUMN IF NOT EXISTS attempts INTEGER DEFAULT 0"
+            "ALTER TABLE verification_codes ADD COLUMN IF NOT EXISTS attempts INTEGER DEFAULT 0",
+            "ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS prev_hash TEXT DEFAULT ''",
+            "ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS entry_hash TEXT DEFAULT ''"
         ]
         for m in migrations:
             try:
@@ -3781,19 +3783,43 @@ def audit():
 @require_auth
 def verify_audit_chain():
     db = get_db()
-    if g.is_admin:
+    # Self-heal legacy DB instances that initialized before hash-chain migration
+    try:
         rows = db_query(
             db,
-            "SELECT id, owner_id, event_type, device_id, model_name, model_tag, status, msg, created_at, prev_hash, entry_hash FROM audit_log ORDER BY created_at ASC, id ASC",
+            "SELECT id, owner_id, event_type, device_id, model_name, model_tag, status, msg, created_at, prev_hash, entry_hash FROM audit_log"
+            + ("" if g.is_admin else " WHERE owner_id=?")
+            + " ORDER BY created_at ASC, id ASC",
+            () if g.is_admin else (g.tenant_id,),
             fetchall=True,
         ) or []
-    else:
-        rows = db_query(
-            db,
-            "SELECT id, owner_id, event_type, device_id, model_name, model_tag, status, msg, created_at, prev_hash, entry_hash FROM audit_log WHERE owner_id=? ORDER BY created_at ASC, id ASC",
-            (g.tenant_id,),
-            fetchall=True,
-        ) or []
+    except Exception:
+        for ddl in (
+            "ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS prev_hash TEXT DEFAULT ''",
+            "ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS entry_hash TEXT DEFAULT ''",
+        ):
+            try:
+                db_query(db, ddl, commit=True)
+            except Exception:
+                pass
+        try:
+            rows = db_query(
+                db,
+                "SELECT id, owner_id, event_type, device_id, model_name, model_tag, status, msg, created_at, prev_hash, entry_hash FROM audit_log"
+                + ("" if g.is_admin else " WHERE owner_id=?")
+                + " ORDER BY created_at ASC, id ASC",
+                () if g.is_admin else (g.tenant_id,),
+                fetchall=True,
+            ) or []
+        except Exception:
+            rows = db_query(
+                db,
+                "SELECT id, owner_id, event_type, device_id, model_name, model_tag, status, msg, created_at FROM audit_log"
+                + ("" if g.is_admin else " WHERE owner_id=?")
+                + " ORDER BY created_at ASC, id ASC",
+                () if g.is_admin else (g.tenant_id,),
+                fetchall=True,
+            ) or []
 
     chained = [r for r in rows if r.get("entry_hash")]
     broken = []
@@ -3802,9 +3828,22 @@ def verify_audit_chain():
     for r in chained:
         ph = str(r.get("prev_hash") or ("0" * 64))
         eh = str(r.get("entry_hash") or "")
-        canonical = f"{ph}|{r.get('owner_id') or ''}|{r.get('event_type') or ''}|{r.get('device_id') or ''}|{r.get('model_name') or ''}|{r.get('model_tag') or ''}|{r.get('status') or ''}|{r.get('msg') or ''}|{r.get('created_at') or ''}"
-        expected = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-        if eh != expected:
+        ca_raw = r.get("created_at")
+        if hasattr(ca_raw, "strftime"):
+            ca_candidates = [
+                ca_raw.strftime("%Y-%m-%d %H:%M:%S.%f"),
+                ca_raw.strftime("%Y-%m-%d %H:%M:%S"),
+            ]
+        else:
+            ca_str = str(ca_raw or "")
+            ca_candidates = [ca_str]
+        matched = False
+        for ca_val in ca_candidates:
+            canonical = f"{ph}|{r.get('owner_id') or ''}|{r.get('event_type') or ''}|{r.get('device_id') or ''}|{r.get('model_name') or ''}|{r.get('model_tag') or ''}|{r.get('status') or ''}|{r.get('msg') or ''}|{ca_val}"
+            if eh == hashlib.sha256(canonical.encode("utf-8")).hexdigest():
+                matched = True
+                break
+        if not matched:
             broken.append({"id": r.get("id"), "reason": "entry_hash_mismatch"})
         seen_hashes.add(eh)
         head_hash = eh
