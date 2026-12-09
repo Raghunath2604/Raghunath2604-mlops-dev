@@ -394,39 +394,39 @@ body {
     <div>
       <div class="slider-group">
         <div class="slider-header">
-          <span>Active Team Accounts ($499/mo · up to 500 devs):</span>
-          <span id="calc-teams-val" style="color:#135D33; font-family:'IBM Plex Mono',monospace;">10 Teams</span>
+          <span>Active Managed Devices Across Accounts:</span>
+          <span id="calc-devices-val" style="color:#135D33; font-family:'IBM Plex Mono',monospace;">500 Devices</span>
         </div>
-        <input type="range" min="1" max="100" step="1" value="10" class="calc-slider" id="calc-teams" oninput="updateARRCalc()"/>
+        <input type="range" min="10" max="25000" step="10" value="500" class="calc-slider" id="calc-devices" oninput="updateARRCalc()"/>
       </div>
 
       <div class="slider-group">
         <div class="slider-header">
-          <span>Growth Accounts ($99/mo · up to 50 devs):</span>
-          <span id="calc-growth-val" style="color:#FF5A1F; font-family:'IBM Plex Mono',monospace;">40 Accounts</span>
+          <span>Growth Tier Accounts ($99/mo · up to 50 devs):</span>
+          <span id="calc-growth-val" style="color:#FF5A1F; font-family:'IBM Plex Mono',monospace;">20 Accounts</span>
         </div>
-        <input type="range" min="0" max="250" step="5" value="40" class="calc-slider" id="calc-growth" oninput="updateARRCalc()"/>
+        <input type="range" min="0" max="250" step="5" value="20" class="calc-slider" id="calc-growth" oninput="updateARRCalc()"/>
       </div>
 
       <div class="slider-group">
         <div class="slider-header">
           <span>Starter Pro Accounts ($49/mo · up to 25 devs):</span>
-          <span id="calc-pro-val" style="color:#FF5A1F; font-family:'IBM Plex Mono',monospace;">80 Accounts</span>
+          <span id="calc-pro-val" style="color:#FF5A1F; font-family:'IBM Plex Mono',monospace;">40 Accounts</span>
         </div>
-        <input type="range" min="0" max="500" step="10" value="80" class="calc-slider" id="calc-pro" oninput="updateARRCalc()"/>
+        <input type="range" min="0" max="500" step="10" value="40" class="calc-slider" id="calc-pro" oninput="updateARRCalc()"/>
       </div>
     </div>
 
     <div style="background:#FAF9F6; border:1px solid rgba(17, 18, 20, 0.08); border-radius:10px; padding:1.5rem; display:flex; flex-direction:column; justify-content:center;">
       <div style="font-size:0.74rem; text-transform:uppercase; color:#52565F; font-weight:700;">Modeled Annualized Run Rate (ARR)</div>
-      <div style="font-size:2.7rem; font-weight:800; color:#111214; margin:8px 0; font-family:'IBM Plex Mono',monospace;" id="calc-arr-output">
-        $154,440
+      <div class="arr-val" style="font-size:2.7rem; font-weight:800; color:#111214; margin:8px 0; font-family:'IBM Plex Mono',monospace;" id="calc-arr-output">
+        $53,280
       </div>
       <div style="font-size:0.8rem; color:#135D33; font-weight:700;" id="calc-mrr-output">
-        $12,870 / mo MRR across modeled accounts
+        $4,440 / mo MRR across modeled accounts
       </div>
       <div style="margin-top:1rem; font-size:0.76rem; color:#4D515A; line-height:1.5;">
-        Calculated directly from published list pricing (Team $499/mo, Growth $99/mo, Starter Pro $49/mo) excluding custom Enterprise contracts.
+        Models published Team ($499/mo per 500-device pack ≈ $1/dev/mo) + Growth ($99/mo) + Starter Pro ($49/mo) self-serve pricing.
       </div>
     </div>
   </div>
@@ -442,19 +442,20 @@ body {
 
 <script>
 function updateARRCalc() {
-  const teams = parseInt(document.getElementById('calc-teams').value, 10) || 0;
+  const devices = parseInt(document.getElementById('calc-devices').value, 10) || 0;
   const growth = parseInt(document.getElementById('calc-growth').value, 10) || 0;
   const pro = parseInt(document.getElementById('calc-pro').value, 10) || 0;
 
-  document.getElementById('calc-teams-val').textContent = `${teams.toLocaleString()} Teams`;
+  document.getElementById('calc-devices-val').textContent = `${devices.toLocaleString()} Devices`;
   document.getElementById('calc-growth-val').textContent = `${growth.toLocaleString()} Accounts`;
   document.getElementById('calc-pro-val').textContent = `${pro.toLocaleString()} Accounts`;
 
-  const mrr = (teams * 499) + (growth * 99) + (pro * 49);
+  const teamPacks = Math.max(1, Math.ceil(devices / 500));
+  const mrr = (teamPacks * 499) + (growth * 99) + (pro * 49);
   const arr = mrr * 12;
 
   document.getElementById('calc-arr-output').textContent = `$${arr.toLocaleString()}`;
-  document.getElementById('calc-mrr-output').textContent = `$${mrr.toLocaleString()} / mo MRR across modeled accounts`;
+  document.getElementById('calc-mrr-output').textContent = `$${mrr.toLocaleString()} / mo MRR (${teamPacks} Team pack${teamPacks > 1 ? 's' : ''})`;
 }
 
 async function pollLiveVerification() {
