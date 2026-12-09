@@ -846,6 +846,16 @@ let allUsers = [];
 let allDevices = [];
 let allLogs = [];
 
+function escapeHTML(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function showToast(msg, type = 'success') {
   const el = document.getElementById('toast');
   const msgEl = document.getElementById('toast-msg');
@@ -922,6 +932,8 @@ async function loadOverview() {
       document.getElementById('stat-healthy-devs').textContent = `${o.healthy_devices} Healthy nodes`;
       document.getElementById('stat-drift-devs').textContent = o.drift_warning_devices;
       document.getElementById('sys-db-type').textContent = o.database_type;
+      const simEl = document.getElementById('sys-sim-status');
+      if (simEl) simEl.textContent = `${o.total_devices || 0} Edge Nodes (${o.healthy_devices || 0} Healthy)`;
       
       const toggle = document.getElementById('maint-toggle');
       if (toggle) toggle.checked = o.maintenance_mode;
@@ -978,35 +990,49 @@ function renderUsers(users) {
     
     let oauthPills = '<span style="color:var(--text-dim); font-size:0.75rem;">Password</span>';
     if (u.oauth_providers && u.oauth_providers.length) {
-      oauthPills = u.oauth_providers.map(p => `<span class="badge" style="background:rgba(255, 255, 255, 0.06); text-transform:capitalize;">${p.provider}</span>`).join(' ');
+      oauthPills = u.oauth_providers.map(p => `<span class="badge" style="background:rgba(255, 255, 255, 0.06); text-transform:capitalize;">${escapeHTML(p.provider)}</span>`).join(' ');
     }
 
     const isCurrent = currentAdmin && currentAdmin.id === u.id;
+    const safeId = escapeHTML(u.id);
     return `
       <tr>
         <td>
-          <div style="font-weight:700; color:#FFFFFF;">${u.name || u.id}</div>
-          <div style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-dim);">${u.id}</div>
+          <div style="font-weight:700; color:#FFFFFF;">${escapeHTML(u.name || u.id)}</div>
+          <div style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-dim);">${safeId}</div>
         </td>
         <td>${roleBadge}</td>
         <td>
-          <span style="font-weight:600; text-transform:uppercase; font-size:0.76rem;">${u.subscription_tier || 'pro'}</span>
-          <span style="color:var(--text-dim); font-size:0.72rem;">(${u.device_limit || 25} nodes)</span>
+          <span style="font-weight:600; text-transform:uppercase; font-size:0.76rem;">${escapeHTML(u.subscription_tier || 'pro')}</span>
+          <span style="color:var(--text-dim); font-size:0.72rem;">(${Number(u.device_limit || 25)} nodes)</span>
         </td>
         <td>${statusBadge}</td>
         <td>${oauthPills}</td>
-        <td style="font-size:0.75rem; color:var(--text-dim);">${u.created_at ? u.created_at.slice(0, 10) : '—'}</td>
+        <td style="font-size:0.75rem; color:var(--text-dim);">${u.created_at ? escapeHTML(String(u.created_at).slice(0, 10)) : '—'}</td>
         <td>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            ${u.approval_status === 'pending' ? `<button class="btn-action approve" onclick="approveUser('${u.id}')">Approve</button>` : ''}
-            ${u.approval_status === 'approved' && !isCurrent ? `<button class="btn-action reject" onclick="rejectUser('${u.id}')">Revoke</button>` : ''}
-            <button class="btn-action" onclick="openEditUserModal('${u.id}')">Edit Clearance</button>
-            ${!isCurrent ? `<button class="btn-action reject" onclick="deleteUser('${u.id}')" title="Delete Operator">✕</button>` : ''}
+            ${u.approval_status === 'pending' ? `<button class="btn-action approve" data-user-action="approve" data-uid="${safeId}">Approve</button>` : ''}
+            ${u.approval_status === 'approved' && !isCurrent ? `<button class="btn-action reject" data-user-action="reject" data-uid="${safeId}">Revoke</button>` : ''}
+            <button class="btn-action" data-user-action="edit" data-uid="${safeId}">Edit Clearance</button>
+            ${!isCurrent ? `<button class="btn-action reject" data-user-action="delete" data-uid="${safeId}" title="Delete Operator">✕</button>` : ''}
           </div>
         </td>
       </tr>
     `;
   }).join('');
+  if (!tbody._delegated) {
+    tbody._delegated = true;
+    tbody.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-user-action]');
+      if (!btn) return;
+      const uid = btn.getAttribute('data-uid');
+      const act = btn.getAttribute('data-user-action');
+      if (act === 'approve') approveUser(uid);
+      else if (act === 'reject') rejectUser(uid);
+      else if (act === 'edit') openEditUserModal(uid);
+      else if (act === 'delete') deleteUser(uid);
+    });
+  }
 }
 
 function filterUsers() {
@@ -1145,35 +1171,45 @@ function renderDevices(devs) {
   }
 
   tbody.innerHTML = devs.map(d => {
-    const isDrift = (d.drift_score || 0) >= 0.15;
+    const score = Number(d.drift_score || 0);
+    const isDrift = score >= 0.15;
     const driftBadge = isDrift 
-      ? `<span class="badge" style="background:rgba(255, 90, 31, 0.12); color:var(--rose);">${d.drift_score.toFixed(3)} DRIFT</span>`
-      : `<span class="badge" style="background:rgba(255, 90, 31, 0.08); color:var(--neon-mint);">${d.drift_score.toFixed(3)} Normal</span>`;
+      ? `<span class="badge" style="background:rgba(255, 90, 31, 0.12); color:var(--rose);">${score.toFixed(3)} DRIFT</span>`
+      : `<span class="badge" style="background:rgba(255, 90, 31, 0.08); color:var(--neon-mint);">${score.toFixed(3)} Normal</span>`;
 
     const stateColor = d.status === 'online' || d.status === 'healthy' ? 'var(--neon-mint)' : (d.status === 'maintenance' ? 'var(--alert-amber)' : 'var(--rose)');
+    const safeId = escapeHTML(d.id);
 
     return `
       <tr>
         <td>
-          <div style="font-weight:700; color:#FFFFFF;">${d.name || d.id}</div>
-          <div style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-dim);">${d.id}</div>
+          <div style="font-weight:700; color:#FFFFFF;">${escapeHTML(d.name || d.id)}</div>
+          <div style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-dim);">${safeId}</div>
         </td>
-        <td style="font-family:var(--font-mono); font-size:0.78rem;">${d.hw_class || 'Jetson / Edge'}</td>
-        <td><span style="display:inline-flex; align-items:center; gap:5px; font-weight:600; color:${stateColor}; text-transform:uppercase; font-size:0.74rem;">● ${d.status}</span></td>
-        <td><span class="badge" style="background:rgba(255, 90, 31, 0.12); color:var(--accent-blue);">${d.model_tag || 'v1.0.0'}</span></td>
+        <td style="font-family:var(--font-mono); font-size:0.78rem;">${escapeHTML(d.hw_class || 'Jetson / Edge')}</td>
+        <td><span style="display:inline-flex; align-items:center; gap:5px; font-weight:600; color:${stateColor}; text-transform:uppercase; font-size:0.74rem;">● ${escapeHTML(d.status)}</span></td>
+        <td><span class="badge" style="background:rgba(255, 90, 31, 0.12); color:var(--accent-blue);">${escapeHTML(d.model_tag || 'v1.0.0')}</span></td>
         <td>${driftBadge}</td>
-        <td style="font-family:var(--font-mono); font-size:0.76rem;">${d.latency_ms ? d.latency_ms.toFixed(1) : 18.4}ms</td>
-        <td style="font-size:0.72rem; color:var(--text-dim);">${d.last_seen ? d.last_seen.slice(11, 19) : 'Just now'}</td>
+        <td style="font-family:var(--font-mono); font-size:0.76rem;">${d.latency_ms ? Number(d.latency_ms).toFixed(1) : '18.4'}ms</td>
+        <td style="font-size:0.72rem; color:var(--text-dim);">${d.last_seen ? escapeHTML(String(d.last_seen).slice(11, 19)) : 'Just now'}</td>
         <td>
           <div style="display:flex; gap:6px;">
-            <button class="btn-action" onclick="deviceAction('${d.id}', 'reboot')">Reboot</button>
-            ${d.status === 'maintenance' ? `<button class="btn-action approve" onclick="deviceAction('${d.id}', 'online')">Online</button>` : `<button class="btn-action" onclick="deviceAction('${d.id}', 'maintenance')">Maint</button>`}
-            ${isDrift ? `<button class="btn-action approve" onclick="deviceAction('${d.id}', 'reset_drift')">Clear Drift</button>` : `<button class="btn-action reject" onclick="deviceAction('${d.id}', 'simulate_drift')">Sim Drift</button>`}
+            <button class="btn-action" data-dev-id="${safeId}" data-dev-action="reboot">Reboot</button>
+            ${d.status === 'maintenance' ? `<button class="btn-action approve" data-dev-id="${safeId}" data-dev-action="online">Online</button>` : `<button class="btn-action" data-dev-id="${safeId}" data-dev-action="maintenance">Maint</button>`}
+            ${isDrift ? `<button class="btn-action approve" data-dev-id="${safeId}" data-dev-action="reset_drift">Clear Drift</button>` : `<button class="btn-action reject" data-dev-id="${safeId}" data-dev-action="simulate_drift">Sim Drift</button>`}
           </div>
         </td>
       </tr>
     `;
   }).join('');
+  if (!tbody._delegated) {
+    tbody._delegated = true;
+    tbody.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-dev-action]');
+      if (!btn) return;
+      deviceAction(btn.getAttribute('data-dev-id'), btn.getAttribute('data-dev-action'));
+    });
+  }
 }
 
 async function deviceAction(id, action) {
@@ -1292,12 +1328,12 @@ function renderAuditLogs(logs) {
   tbody.innerHTML = logs.map(l => {
     return `
       <tr>
-        <td style="font-family:var(--font-mono); font-size:0.75rem; color:var(--text-dim);">${l.created_at ? l.created_at.slice(0, 19).replace('T', ' ') : '—'}</td>
-        <td style="font-family:var(--font-mono); font-size:0.76rem;">${l.owner_id || 'system'}</td>
-        <td><span class="badge" style="background:rgba(255, 90, 31, 0.1); color:var(--accent-blue);">${l.event_type || 'OP'}</span></td>
-        <td style="font-family:var(--font-mono); font-size:0.74rem;">${l.device_id || 'cluster'}</td>
-        <td><span class="badge badge-approved">${l.status || 'SUCCESS'}</span></td>
-        <td style="font-size:0.78rem; color:var(--text-muted);">${l.msg || '—'}</td>
+        <td style="font-family:var(--font-mono); font-size:0.75rem; color:var(--text-dim);">${l.created_at ? escapeHTML(String(l.created_at).slice(0, 19).replace('T', ' ')) : '—'}</td>
+        <td style="font-family:var(--font-mono); font-size:0.76rem;">${escapeHTML(l.owner_id || 'system')}</td>
+        <td><span class="badge" style="background:rgba(255, 90, 31, 0.1); color:var(--accent-blue);">${escapeHTML(l.event_type || 'OP')}</span></td>
+        <td style="font-family:var(--font-mono); font-size:0.74rem;">${escapeHTML(l.device_id || 'cluster')}</td>
+        <td><span class="badge badge-approved">${escapeHTML(l.status || 'SUCCESS')}</span></td>
+        <td style="font-size:0.78rem; color:var(--text-muted);">${escapeHTML(l.msg || '—')}</td>
       </tr>
     `;
   }).join('');

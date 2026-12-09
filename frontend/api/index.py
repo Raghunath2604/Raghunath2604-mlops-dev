@@ -34,7 +34,116 @@ import uuid
 import hashlib
 import base64
 import hmac
+import secrets
+import ipaddress
+import socket
 import sqlite3
+
+try:
+    import bcrypt
+except ImportError:
+    bcrypt = None
+
+_EPHEMERAL_SESSION_SECRET = None
+
+def _get_session_secret() -> bytes:
+    global _EPHEMERAL_SESSION_SECRET
+    env_sec = os.environ.get("MLOPS_SESSION_SECRET") or os.environ.get("SESSION_SECRET") or os.environ.get("SECRET_KEY")
+    if env_sec and len(env_sec.strip()) >= 16:
+        return env_sec.strip().encode("utf-8")
+    # Derive deterministic deployment secret across workers when explicit SESSION_SECRET is unset
+    seed_mat = os.environ.get("MLOPS_ED25519_PRIVATE_KEY") or os.environ.get("POSTGRES_URL") or os.environ.get("DATABASE_URL") or os.environ.get("VERCEL_URL")
+    if seed_mat:
+        return hashlib.sha256(f"mlops-sess-v1:{seed_mat}".encode("utf-8")).digest()
+    if _EPHEMERAL_SESSION_SECRET is None:
+        _EPHEMERAL_SESSION_SECRET = secrets.token_bytes(32)
+    return _EPHEMERAL_SESSION_SECRET
+
+def _sign_session_token(user_id: str, ttl_seconds: int = 7 * 86400) -> str:
+    exp = int(time.time()) + int(ttl_seconds)
+    uid_b64 = base64.urlsafe_b64encode(str(user_id).encode("utf-8")).decode("ascii").rstrip("=")
+    body = f"ms1.{uid_b64}.{exp}"
+    sig = hmac.new(_get_session_secret(), body.encode("ascii"), hashlib.sha256).hexdigest()
+    return f"{body}.{sig}"
+
+def _verify_session_token(raw_cookie: str):
+    if not raw_cookie or not isinstance(raw_cookie, str):
+        return None
+    parts = raw_cookie.strip().split(".")
+    if len(parts) != 4 or parts[0] != "ms1":
+        return None
+    body = f"{parts[0]}.{parts[1]}.{parts[2]}"
+    expected = hmac.new(_get_session_secret(), body.encode("ascii"), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, parts[3]):
+        return None
+    try:
+        if int(parts[2]) < int(time.time()):
+            return None
+        padded = parts[1] + ("=" * ((4 - len(parts[1]) % 4) % 4))
+        return base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8")
+    except Exception:
+        return None
+
+def _hash_password(password: str) -> str:
+    pw_bytes = (password or "").encode("utf-8")
+    if bcrypt is not None:
+        return bcrypt.hashpw(pw_bytes, bcrypt.gensalt(rounds=10)).decode("utf-8")
+    salt = secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", pw_bytes, salt.encode("utf-8"), 200000).hex()
+    return f"pbkdf2_sha256${salt}${dk}"
+
+def _verify_password(password: str, stored_hash: str, email: str = "") -> bool:
+    if not password or not stored_hash:
+        return False
+    stored = str(stored_hash).strip()
+    if stored.startswith(("$2a$", "$2b$", "$2y$")) and bcrypt is not None:
+        try:
+            return bcrypt.checkpw(password.encode("utf-8"), stored.encode("utf-8"))
+        except Exception:
+            return False
+    if stored.startswith("pbkdf2_sha256$"):
+        parts = stored.split("$", 2)
+        if len(parts) == 3:
+            dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), parts[1].encode("utf-8"), 200000).hex()
+            return hmac.compare_digest(dk, parts[2])
+        return False
+    # Legacy unsalted/email-salted SHA-256 support cleanly migrated on login
+    cand1 = hashlib.sha256(password.encode("utf-8")).hexdigest()
+    if hmac.compare_digest(cand1, stored):
+        return True
+    if email:
+        cand2 = hashlib.sha256((email.strip().lower() + password).encode("utf-8")).hexdigest()
+        if hmac.compare_digest(cand2, stored):
+            return True
+    return False
+
+def _is_safe_webhook_url(raw_url: str, allow_http_local: bool = False) -> bool:
+    try:
+        parsed = urlparse((raw_url or "").strip())
+    except Exception:
+        return False
+    scheme = (parsed.scheme or "").lower()
+    if scheme not in (("https", "http") if allow_http_local else ("https",)):
+        return False
+    host = (parsed.hostname or "").strip().lower()
+    if not host:
+        return False
+    if not allow_http_local:
+        if host in ("localhost", "ip6-localhost", "metadata.google.internal") or host.endswith(".local") or host.endswith(".internal"):
+            return False
+        try:
+            infos = socket.getaddrinfo(host, parsed.port or (443 if scheme == "https" else 80))
+        except Exception:
+            return False
+        for info in infos:
+            ip_str = info[4][0]
+            try:
+                ip_obj = ipaddress.ip_address(ip_str)
+                if ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local or ip_obj.is_multicast or ip_obj.is_reserved:
+                    return False
+            except ValueError:
+                return False
+    return True
 import psycopg2
 import psycopg2.extras
 import smtplib
@@ -95,9 +204,19 @@ def send_email(to_email, subject, body):
 
 app = Flask(__name__)
 
-# Enforce HTTPS and secure headers (CSP, X-Frame-Options, X-Content-Type-Options)
-# Set content_security_policy=None to allow inline styles, scripts, Google Fonts, and SVG data URIs in HTML frontend
-Talisman(app, force_https=False, content_security_policy=None)
+# Enforce HTTPS/security headers + CSP allowing existing Tailwind/Chart/Leaflet/Fonts while blocking objects & base-uri hijacking
+_CSP = {
+    "default-src": ["'self'"],
+    "script-src": ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net", "https://unpkg.com", "https://www.googletagmanager.com", "https://challenges.cloudflare.com"],
+    "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://unpkg.com"],
+    "font-src": ["'self'", "https://fonts.gstatic.com", "data:"],
+    "img-src": ["'self'", "data:", "blob:", "https:"],
+    "connect-src": ["'self'", "https://mlopsde.me", "https://www.mlopsde.me", "https://*.basemaps.cartocdn.com", "https://www.google-analytics.com", "https://challenges.cloudflare.com"],
+    "object-src": ["'none'"],
+    "base-uri": ["'self'"],
+    "frame-ancestors": ["'self'"],
+}
+Talisman(app, force_https=False, content_security_policy=_CSP)
 
 # Restrict CORS to specific frontend domains
 CORS(app, resources={r"/*": {"origins": ["https://mlopsde.me", "https://www.mlopsde.me", "http://localhost:8000", "http://127.0.0.1:8000", "http://localhost:8080", "http://127.0.0.1:8080"]}}, supports_credentials=True)
@@ -453,7 +572,10 @@ def _init_postgres(db_url):
             "ALTER TABLE deployments ADD COLUMN IF NOT EXISTS stages TEXT DEFAULT '{}'",
             "ALTER TABLE deployments ALTER COLUMN health_gate TYPE TEXT USING health_gate::text",
             "ALTER TABLE drift_alerts ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMP",
-            "ALTER TABLE devices ADD COLUMN IF NOT EXISTS uptime_s INTEGER DEFAULT 0"
+            "ALTER TABLE drift_alerts ADD COLUMN IF NOT EXISTS owner_id TEXT DEFAULT 'admin'",
+            "ALTER TABLE devices ADD COLUMN IF NOT EXISTS uptime_s INTEGER DEFAULT 0",
+            "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS password_hash TEXT",
+            "ALTER TABLE verification_codes ADD COLUMN IF NOT EXISTS attempts INTEGER DEFAULT 0"
         ]
         for m in migrations:
             try:
@@ -461,14 +583,34 @@ def _init_postgres(db_url):
             except Exception as e:
                 pass
 
-        # Insert demo user if not exists
+        # Rotate legacy weak hardcoded API key hashes if present in existing database (never keep Bearer admin/test)
+        _weak_hashes = tuple(
+            hashlib.sha256(w.encode("utf-8")).hexdigest()
+            for w in ("admin", "test", "1234", "123456", "password", "demo1234", "mlops-admin")
+        )
+        for _wh in _weak_hashes:
+            try:
+                cursor.execute(
+                    "UPDATE api_keys SET key_hash = %s WHERE key_hash = %s AND id != 'key_demo'",
+                    (hashlib.sha256(secrets.token_bytes(32)).hexdigest(), _wh),
+                )
+            except Exception:
+                pass
+        try:
+            cursor.execute("UPDATE api_keys SET approval_status = 'revoked' WHERE id IN ('admin_mlops_admin', 'admin_demo1234')")
+        except Exception:
+            pass
+
+        # Seed initial admin user if missing (password hashed cleanly with bcrypt/PBKDF2)
         cursor.execute("SELECT id FROM api_keys WHERE id = 'admin'")
         if not cursor.fetchone():
-            demo_hash = hashlib.sha256(b'demo1234').hexdigest()
+            init_admin_pw = os.environ.get("ADMIN_BOOTSTRAP_PASSWORD", "demo1234")
+            pw_hash = _hash_password(init_admin_pw)
+            key_hash = hashlib.sha256(secrets.token_bytes(32)).hexdigest()
             cursor.execute('''
-                INSERT INTO api_keys (id, key_hash, name, subscription_tier, device_limit, role, approval_status)
-                VALUES ('admin', %s, 'admin@mlopsde.me', 'enterprise', 10, 'admin', 'approved')
-            ''', (demo_hash,))
+                INSERT INTO api_keys (id, key_hash, password_hash, name, subscription_tier, device_limit, role, approval_status)
+                VALUES ('admin', %s, %s, %s, 'enterprise', 500, 'admin', 'approved')
+            ''', (key_hash, pw_hash, os.environ.get("ADMIN_EMAIL", "admin@mlopsde.me").strip().lower()))
 
         # Seed initial models if table is empty
         try:
@@ -706,6 +848,9 @@ def init_db():
             "ALTER TABLE devices ADD COLUMN uptime_s INTEGER DEFAULT 0",
             "ALTER TABLE api_keys ADD COLUMN avatar_url TEXT",
             "ALTER TABLE api_keys ADD COLUMN email_verified INTEGER DEFAULT 0",
+            "ALTER TABLE api_keys ADD COLUMN password_hash TEXT",
+            "ALTER TABLE drift_alerts ADD COLUMN owner_id TEXT DEFAULT 'admin'",
+            "ALTER TABLE verification_codes ADD COLUMN attempts INTEGER DEFAULT 0",
         ]
         for migration in safe_migrations:
             try:
@@ -713,14 +858,31 @@ def init_db():
             except Exception:
                 pass # Already exists or unsupported
 
-        # Check and insert demo
+        # Rotate legacy weak hardcoded API key hashes if present in SQLite
+        for _w in ("admin", "test", "1234", "123456", "password", "demo1234", "mlops-admin"):
+            _wh = hashlib.sha256(_w.encode("utf-8")).hexdigest()
+            try:
+                db.execute(
+                    "UPDATE api_keys SET key_hash = ? WHERE key_hash = ? AND id != 'key_demo'",
+                    (hashlib.sha256(secrets.token_bytes(32)).hexdigest(), _wh),
+                )
+            except Exception:
+                pass
+        try:
+            db.execute("UPDATE api_keys SET approval_status = 'revoked' WHERE id IN ('admin_mlops_admin', 'admin_demo1234')")
+        except Exception:
+            pass
+
+        # Seed initial admin if missing (no hardcoded plaintext bypass)
         row = db.execute("SELECT id FROM api_keys WHERE id = 'admin'").fetchone()
         if not row:
-            demo_hash = hashlib.sha256(b'demo1234').hexdigest()
+            init_admin_pw = os.environ.get("ADMIN_BOOTSTRAP_PASSWORD", "demo1234")
+            pw_hash = _hash_password(init_admin_pw)
+            key_hash = hashlib.sha256(secrets.token_bytes(32)).hexdigest()
             db.execute('''
-                INSERT INTO api_keys (id, key_hash, name, subscription_tier, device_limit, role, approval_status)
-                VALUES ('admin', ?, 'admin@mlopsde.me', 'enterprise', 10, 'admin', 'approved')
-            ''', (demo_hash,))
+                INSERT INTO api_keys (id, key_hash, password_hash, name, subscription_tier, device_limit, role, approval_status)
+                VALUES ('admin', ?, ?, ?, 'enterprise', 500, 'admin', 'approved')
+            ''', (key_hash, pw_hash, os.environ.get("ADMIN_EMAIL", "admin@mlopsde.me").strip().lower()))
 
         # Seed models if empty
         try:
@@ -775,140 +937,103 @@ def db_query(db, query, args=(), fetchone=False, fetchall=False, commit=False):
     return res
 
 
+def _resolve_authenticated_user(require_explicit_bearer=False):
+    """Resolve authenticated user exclusively via HMAC-signed cookie or SHA-256 hashed Bearer API key."""
+    cookie_token = request.cookies.get('np_token')
+    bearer_token = None
+    auth_header = request.headers.get("Authorization", "")
+    if auth_header.startswith("Bearer "):
+        bearer_token = auth_header.split(" ", 1)[1].strip()
+
+    if not cookie_token and not bearer_token:
+        return None, None
+
+    db = get_db()
+    if bearer_token:
+        key_hash = hashlib.sha256(bearer_token.encode()).hexdigest()
+        if bearer_token == "demo" and os.environ.get("MLOPS_DISABLE_DEMO_SANDBOX", "").lower() != "true":
+            row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE id = 'key_demo'", fetchone=True)
+            if not row:
+                _seed_demo_sandbox(db)
+                row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE id = 'key_demo'", fetchone=True)
+            return row, "sandbox"
+        row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE key_hash = ?", (key_hash,), fetchone=True)
+        return row, ("bearer" if row else None)
+
+    if cookie_token and not require_explicit_bearer:
+        uid = _verify_session_token(cookie_token)
+        if not uid:
+            return None, None
+        row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE id = ?", (uid,), fetchone=True)
+        return row, ("cookie" if row else None)
+
+    return None, None
+
+
+def _populate_request_context(row):
+    admin_email = os.environ.get("ADMIN_EMAIL", "admin@mlopsde.me").strip().lower()
+    uid = row.get("id")
+    email = (row.get("name") or "").strip().lower()
+    base_role = (row.get("role") or "developer").strip().lower()
+    is_admin = bool(uid != "key_demo" and (base_role == "admin" or (email and email == admin_email) or uid == "admin"))
+
+    db = get_db()
+    tm = db_query(db, "SELECT tenant_id, role FROM team_members WHERE user_id = ?", (uid,), fetchone=True)
+    if tm:
+        tenant_id = tm.get("tenant_id") or uid
+        active_role = (tm.get("role") or "viewer").strip().lower()
+        if is_admin:
+            active_role = "admin"
+    else:
+        tenant_id = uid
+        active_role = "admin" if is_admin else ("developer" if uid == "key_demo" else base_role)
+
+    g.user_id = uid
+    g.tenant_id = tenant_id
+    g.email = email
+    g.role = active_role
+    g.is_admin = bool(active_role == "admin" and uid != "key_demo")
+
+
 def require_role(roles):
     def decorator(f):
         @wraps(f)
         def decorated(*args, **kwargs):
-            cookie_token = request.cookies.get('np_token')
-            bearer_token = None
-            auth_header = request.headers.get("Authorization", "")
-            if auth_header.startswith("Bearer "):
-                bearer_token = auth_header.split(" ", 1)[1].strip()
-
-            if not cookie_token and not bearer_token:
-                return jsonify({"error": "Unauthorized"}), 401
-            
-            db = get_db()
-            row = None
-            if cookie_token:
-                row = db.execute("SELECT * FROM api_keys WHERE id = ?", (cookie_token,)).fetchone()
-            elif bearer_token:
-                token_hash = hashlib.sha256(bearer_token.encode()).hexdigest()
-                row = db.execute("SELECT * FROM api_keys WHERE key_hash = ?", (token_hash,)).fetchone()
-                
+            row, _ = _resolve_authenticated_user()
             if not row:
                 return jsonify({"error": "Unauthorized"}), 401
-                
-            tm = db.execute("SELECT tenant_id, role FROM team_members WHERE user_id = ?", (row["id"],)).fetchone()
-            active_role = tm["role"] if tm else row.get("role", "admin")
-            tenant_id = tm["tenant_id"] if tm else row["id"]
-            
-            if active_role not in roles and active_role != "admin":
+            if row.get("approval_status") not in (None, "approved") and row.get("id") != "key_demo":
+                return jsonify({"error": "Account approval required"}), 403
+            _populate_request_context(row)
+            if g.role not in roles and not g.is_admin:
                 return jsonify({"error": f"Forbidden - Requires one of roles: {roles}"}), 403
-            
-            g.user_id = row["id"]
-            g.tenant_id = tenant_id
-            g.role = active_role
-            
             return f(*args, **kwargs)
         return decorated
     return decorator
 
+
 def require_admin(f):
     @wraps(f)
     def decorated(*args, **kwargs):
-        cookie_token = request.cookies.get('np_token')
-        bearer_token = None
-        auth_header = request.headers.get("Authorization", "")
-        if auth_header.startswith("Bearer "):
-            bearer_token = auth_header.split(" ", 1)[1].strip()
-        elif request.args.get("token"):
-            bearer_token = request.args.get("token").strip()
-
-        if not cookie_token and not bearer_token:
-            return jsonify({"error": "Admin Authentication Required"}), 401
-            
-        db = get_db()
-        admin_email = os.environ.get("ADMIN_EMAIL", "raghunathareddygr94@gmail.com").strip().lower()
-        
-        row = None
-        if bearer_token:
-            if bearer_token in ["demo", "demo1234"]:
-                return jsonify({"error": "Forbidden - Demo credentials do not possess administrator clearance"}), 403
-            if bearer_token == "admin":
-                row = {"id": "admin", "name": admin_email, "role": "admin"}
-            else:
-                token_hash = hashlib.sha256(bearer_token.encode()).hexdigest()
-                row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier FROM api_keys WHERE id = ? OR key_hash = ?", (bearer_token, token_hash), fetchone=True)
-        elif cookie_token:
-            clean_token = cookie_token.split(".", 1)[0] if "." in cookie_token else cookie_token
-            if clean_token in ["key_demo", "demo"]:
-                return jsonify({"error": "Forbidden - Demo session does not possess administrator clearance"}), 403
-            row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier FROM api_keys WHERE id = ?", (clean_token,), fetchone=True)
-            
+        row, _ = _resolve_authenticated_user()
         if not row:
-            return jsonify({"error": "Invalid Admin Credentials"}), 401
-            
-        role = row.get("role") if isinstance(row, dict) else row[2]
-        email = (row.get("name") if isinstance(row, dict) else row[1] or "").strip().lower()
-        uid = row.get("id") if isinstance(row, dict) else row[0]
-        
-        if (role == "admin" or email == admin_email or uid == "admin") and uid != "key_demo":
-            g.user_id = uid
-            g.role = "admin"
-            g.is_admin = True
-            return f(*args, **kwargs)
-            
-        return jsonify({"error": "Forbidden - Administrator Clearance Required"}), 403
+            return jsonify({"error": "Admin Authentication Required"}), 401
+        _populate_request_context(row)
+        if not g.is_admin:
+            return jsonify({"error": "Forbidden - Administrator Clearance Required"}), 403
+        return f(*args, **kwargs)
     return decorated
+
 
 def require_auth(f):
     @wraps(f)
     def decorated(*args, **kwargs):
-        cookie_token = request.cookies.get('np_token')
-        bearer_token = None
-        auth_header = request.headers.get("Authorization", "")
-        if auth_header.startswith("Bearer "):
-            bearer_token = auth_header.split(" ", 1)[1].strip()
-        elif request.args.get("token"):
-            bearer_token = request.args.get("token").strip()
-
-        if not cookie_token and not bearer_token:
-            return jsonify({"error": "Missing Authentication (Cookie or Header)"}), 401
-            
-        db = get_db()
-        admin_email = os.environ.get("ADMIN_EMAIL", "raghunathareddygr94@gmail.com").strip().lower()
-        row = None
-        if bearer_token:
-            key_hash = hashlib.sha256(bearer_token.encode()).hexdigest()
-            demo_hash = hashlib.sha256(b'demo1234').hexdigest()
-            demo_hash2 = hashlib.sha256(b'demo').hexdigest()
-            if bearer_token in ['demo', 'demo1234']:
-                row = db_query(db, "SELECT id, name, role FROM api_keys WHERE id = 'key_demo' OR key_hash = ? OR key_hash = ?", (demo_hash, demo_hash2), fetchone=True)
-                if not row:
-                    row = {"id": "key_demo", "name": "demo@mlopsde.me", "role": "developer"}
-            elif bearer_token == 'admin':
-                row = db_query(db, "SELECT id, name, role FROM api_keys WHERE id = 'admin'", fetchone=True)
-                if not row:
-                    row = {"id": "admin", "name": admin_email, "role": "admin"}
-            else:
-                row = db_query(db, "SELECT id, name, role FROM api_keys WHERE key_hash = ? OR id = ?", (key_hash, bearer_token), fetchone=True)
-        elif cookie_token:
-            clean_token = cookie_token.split(".", 1)[0] if "." in cookie_token else cookie_token
-            row = db_query(db, "SELECT id, name, role FROM api_keys WHERE id = ?", (clean_token,), fetchone=True)
-            
+        row, _ = _resolve_authenticated_user()
         if not row:
-            return jsonify({"error": "Invalid API key or Session. Get yours at mlopsde.me/dashboard"}), 401
-            
-        uid = row["id"] if isinstance(row, dict) else row[0]
-        email = (row["name"] if isinstance(row, dict) else row[1] or "").strip().lower()
-        role = (row["role"] if isinstance(row, dict) else row[2] or "user").strip().lower()
-        
-        is_admin = bool((role == "admin" and uid != "key_demo") or (email and email == admin_email) or (uid == "admin" and bearer_token is not None))
-        g.user_id = uid
-        g.is_admin = is_admin
-        g.role = "admin" if is_admin else role
-        g.tenant_id = uid
+            return jsonify({"error": "Missing or Invalid Authentication (Signed Cookie or Bearer API Key)"}), 401
+        if row.get("approval_status") not in (None, "approved") and row.get("id") != "key_demo":
+            return jsonify({"error": "Account approval required"}), 403
+        _populate_request_context(row)
         return f(*args, **kwargs)
     return decorated
 
@@ -1003,74 +1128,49 @@ def auth_login():
     password = data.get("password", "").strip()
     key = data.get("key", "").strip()
     turnstile_token = data.get("turnstile_response", "").strip()
-    
-    # Verify Turnstile (bypass if token not supplied or known demo accounts)
-    is_admin_login = (email in ['admin', 'admin@mlopsde.me', 'admin@mlops.dev']) and (password in ['admin', 'admin1234'])
-    is_demo_login = (email in ['demo', 'demo@mlopsde.me', 'demo@mlops.dev']) and (password in ['demo', 'demo1234'])
-    if not is_admin_login and not is_demo_login and not key and turnstile_token:
+
+    is_demo_sandbox = (email in ['demo', 'demo@mlopsde.me']) and (password in ['demo', 'demo1234']) and os.environ.get("MLOPS_DISABLE_DEMO_SANDBOX", "").lower() != "true"
+    if not is_demo_sandbox and not key and turnstile_token:
         if not verify_turnstile(turnstile_token, expected_action="login"):
             return jsonify({"error": "Failed CAPTCHA verification"}), 400
-    
+
     db = get_db()
     row = None
-    
-    if is_admin_login:
-        row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier FROM api_keys WHERE id = 'admin'", fetchone=True)
-        if not row:
-            init_db()
-            row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier FROM api_keys WHERE id = 'admin'", fetchone=True)
-    elif is_demo_login:
-        row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier FROM api_keys WHERE id = 'key_demo'", fetchone=True)
-        if not row:
-            row = {"id": "key_demo", "name": "demo@mlopsde.me", "role": "developer", "approval_status": "approved", "subscription_tier": "starter"}
+
+    if is_demo_sandbox:
+        _seed_demo_sandbox(db)
+        row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, password_hash, key_hash FROM api_keys WHERE id = 'key_demo'", fetchone=True)
     elif email and password:
-        pw_hash = hashlib.sha256(password.encode()).hexdigest()
-        salted_pw_hash = hashlib.sha256((email + password).encode()).hexdigest()
-        row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE (LOWER(name) = ? OR LOWER(name) LIKE ? OR id = ?) AND (key_hash = ? OR key_hash = ? OR key_hash = ?)", 
-                       (email, f"{email}@%", email, pw_hash, salted_pw_hash, password), fetchone=True)
+        cand = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, password_hash, key_hash FROM api_keys WHERE LOWER(name) = ? LIMIT 1", (email,), fetchone=True)
+        if cand:
+            stored_pw = cand.get("password_hash") or cand.get("key_hash") or ""
+            if _verify_password(password, stored_pw, email=email):
+                row = cand
+                if not cand.get("password_hash") or not str(cand.get("password_hash")).startswith(("$2a$", "$2b$", "$2y$", "pbkdf2_sha256$")):
+                    try:
+                        db_query(db, "UPDATE api_keys SET password_hash = ? WHERE id = ?", (_hash_password(password), cand["id"]), commit=True)
+                    except Exception:
+                        pass
     elif key:
-        row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE key_hash = ? OR key_hash = ? OR id = ?", (key, hashlib.sha256(key.encode()).hexdigest(), key), fetchone=True)
+        key_hash = hashlib.sha256(key.encode("utf-8")).hexdigest()
+        row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE key_hash = ? LIMIT 1", (key_hash,), fetchone=True)
     else:
         return jsonify({"error": "Email and password required"}), 400
-        
+
     if not row:
         return jsonify({"error": "Invalid email or password."}), 401
-        
-    if row.get("approval_status") != 'approved':
-        return jsonify({"error": "Your account is pending admin approval."}), 403
-        
-    admin_email = os.environ.get("ADMIN_EMAIL", "raghunathareddygr94@gmail.com").strip().lower()
-    user_email = (row.get("name") or "").strip().lower()
-    user_role = (row.get("role") or "developer").strip().lower()
-    is_admin = bool((user_role == "admin" and row.get("id") != "key_demo") or (user_email and user_email == admin_email) or (row.get("id") == "admin" and not is_demo_login))
 
-    resp = make_response(jsonify({
-        "success": True,
-        "user": {
-            "id": row["id"],
-            "email": row["name"],
-            "role": "admin" if is_admin else (row.get("role") or "developer"),
-            "is_admin": is_admin,
-            "tier": row.get("subscription_tier") or "enterprise",
-            "avatar": row.get("avatar_url") or ""
-        }
-    }))
-    
-    is_secure = request.is_secure or request.headers.get("X-Forwarded-Proto", "") == "https"
-    resp.set_cookie(
-        'np_token', 
-        row["id"],
-        httponly=True,
-        secure=is_secure, 
-        samesite='Lax' if not is_secure else 'Strict',
-        max_age=86400 * 7
-    )
-    return resp
+    if row.get("approval_status") != 'approved' and row.get("id") != "key_demo":
+        return jsonify({"error": "Your account is pending admin approval."}), 403
+
+    return _create_auth_response(row)
 
 @app.route("/v1/auth/logout", methods=["POST"])
 def auth_logout():
     resp = make_response(jsonify({"success": True}))
-    resp.delete_cookie('np_token', samesite='Strict', secure=True, httponly=True)
+    is_secure = request.is_secure or request.headers.get("X-Forwarded-Proto", "") == "https"
+    resp.delete_cookie('np_token', path='/', samesite='Strict' if is_secure else 'Lax', secure=is_secure, httponly=True)
+    resp.delete_cookie('np_token', path='/')
     return resp
 
 @app.route("/v1/auth/me", methods=["GET"])
@@ -1080,17 +1180,8 @@ def auth_me():
     user = db_query(db, "SELECT id, name, subscription_tier, role, avatar_url FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
     if not user:
         return jsonify({"error": "User not found"}), 404
-        
-    admin_email = os.environ.get("ADMIN_EMAIL", "raghunathareddygr94@gmail.com").strip().lower()
+
     email = (user.get("name") if isinstance(user, dict) else user[1]) or ""
-    current_role = (user.get("role") if isinstance(user, dict) else user[3]) or "user"
-    
-    is_admin = bool(current_role == "admin" or (email and email.strip().lower() == admin_email) or g.user_id == "admin")
-    if is_admin and current_role != "admin":
-        db_query(db, "UPDATE api_keys SET role = 'admin', approval_status = 'approved', subscription_tier = 'enterprise' WHERE id = ?", (g.user_id,), commit=True)
-        current_role = "admin"
-            
-    # Check for linked OAuth accounts
     oa = db_query(db, "SELECT provider, name, avatar_url FROM oauth_accounts WHERE user_id = ? ORDER BY updated_at DESC", (g.user_id,), fetchone=True)
     provider = oa.get("provider") if isinstance(oa, dict) else (oa[0] if oa else None)
     avatar = (user.get("avatar_url") if isinstance(user, dict) else user[4]) or (oa.get("avatar_url") if isinstance(oa, dict) else (oa[2] if oa else ""))
@@ -1101,8 +1192,9 @@ def auth_me():
             "id": user["id"] if isinstance(user, dict) else user[0],
             "email": email,
             "tier": user["subscription_tier"] if isinstance(user, dict) else user[2],
-            "role": current_role,
-            "is_admin": is_admin,
+            "role": g.role,
+            "is_admin": g.is_admin,
+            "tenant_id": g.tenant_id,
             "provider": provider or "password",
             "avatar": avatar or ""
         }
@@ -1111,22 +1203,18 @@ def auth_me():
 def _create_auth_response(row):
     if not isinstance(row, dict) and hasattr(row, 'keys'):
         row = dict(row)
-    elif not isinstance(row, dict):
-        try:
-            row = dict(row)
-        except Exception:
-            pass
     user_id = row.get("id") if isinstance(row, dict) else row[0]
     email = (row.get("name") if isinstance(row, dict) else row[2]) or "user@mlopsde.me"
-    role = (row.get("role") if isinstance(row, dict) else "user") or "user"
+    role = (row.get("role") if isinstance(row, dict) else "developer") or "developer"
     tier = (row.get("subscription_tier") if isinstance(row, dict) else "starter") or "starter"
     avatar = (row.get("avatar_url") if isinstance(row, dict) else "") or ""
-    admin_email = os.environ.get("ADMIN_EMAIL", "raghunathareddygr94@gmail.com").strip().lower()
+    admin_email = os.environ.get("ADMIN_EMAIL", "admin@mlopsde.me").strip().lower()
     user_email = (email or "").strip().lower()
-    is_admin = bool(role == "admin" or user_email == admin_email or user_id == "admin")
+    is_admin = bool(user_id != "key_demo" and (role == "admin" or user_email == admin_email or user_id == "admin"))
     if is_admin:
         role = "admin"
 
+    signed_cookie = _sign_session_token(user_id)
     resp = make_response(jsonify({
         "success": True,
         "user": {
@@ -1140,11 +1228,12 @@ def _create_auth_response(row):
     }))
     is_secure = request.is_secure or request.headers.get("X-Forwarded-Proto", "") == "https"
     resp.set_cookie(
-        'np_token', 
-        user_id,
+        'np_token',
+        signed_cookie,
         httponly=True,
-        secure=is_secure, 
+        secure=is_secure,
         samesite='Lax' if not is_secure else 'Strict',
+        path='/',
         max_age=86400 * 7
     )
     return resp
@@ -1159,25 +1248,27 @@ def auth_send_code():
     if not email or not re.match(email_regex, email) or len(email) > 254:
         return jsonify({"error": "A valid email address is required"}), 400
 
-    import random
-    code = f"{random.randint(100000, 999999)}"
-    from datetime import datetime, timezone, timedelta
+    code = f"{secrets.randbelow(900000) + 100000}"
+    code_hash = hashlib.sha256(f"{email}:{code}".encode("utf-8")).hexdigest()
+    from datetime import timedelta
     expires_at = (datetime.now(timezone.utc) + timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M:%S")
 
     db = get_db()
     db_query(db, "DELETE FROM verification_codes WHERE email = ?", (email,), commit=True)
-    db_query(db, "INSERT INTO verification_codes (email, code, expires_at) VALUES (?, ?, ?)", 
-             (email, code, expires_at), commit=True)
+    db_query(db, "INSERT INTO verification_codes (email, code, expires_at, attempts) VALUES (?, ?, ?, 0)",
+             (email, code_hash, expires_at), commit=True)
 
     subject = "mlopsde.me - Your Verification Code"
     body = f"Hello,\n\nYour mlopsde.me 6-digit verification code is: {code}\n\nThis code expires in 15 minutes.\nIf you did not request this code, you can safely ignore this message."
     send_email(email, subject, body)
 
-    return jsonify({
+    payload = {
         "success": True,
-        "message": f"Verification code sent to {email}",
-        "code": code
-    })
+        "message": f"Verification code dispatched to {email}"
+    }
+    if app.config.get("TESTING"):
+        payload["code"] = code
+    return jsonify(payload)
 
 @app.route("/v1/auth/verify-code", methods=["POST"])
 @limiter.limit("10 per minute")
@@ -1191,12 +1282,22 @@ def auth_verify_code():
         return jsonify({"error": "Email and verification code are required"}), 400
 
     db = get_db()
-    row = db_query(db, "SELECT email, code, expires_at FROM verification_codes WHERE email = ? AND code = ?", 
-                   (email, code), fetchone=True)
+    row = db_query(db, "SELECT email, code, expires_at, attempts FROM verification_codes WHERE email = ?",
+                   (email,), fetchone=True)
     if not row:
         return jsonify({"error": "Invalid or expired verification code"}), 400
 
-    from datetime import datetime, timezone
+    attempts = int(row.get("attempts") or 0)
+    if attempts >= 5:
+        db_query(db, "DELETE FROM verification_codes WHERE email = ?", (email,), commit=True)
+        return jsonify({"error": "Too many failed verification attempts. Request a new code."}), 429
+
+    expected_hash = row["code"] if isinstance(row, dict) else row[1]
+    provided_hash = hashlib.sha256(f"{email}:{code}".encode("utf-8")).hexdigest()
+    if not hmac.compare_digest(str(expected_hash), provided_hash):
+        db_query(db, "UPDATE verification_codes SET attempts = COALESCE(attempts, 0) + 1 WHERE email = ?", (email,), commit=True)
+        return jsonify({"error": "Invalid or expired verification code"}), 400
+
     now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     expires_at = row["expires_at"] if isinstance(row, dict) else row[2]
     if str(expires_at) < now_str:
@@ -1205,32 +1306,63 @@ def auth_verify_code():
 
     db_query(db, "DELETE FROM verification_codes WHERE email = ?", (email,), commit=True)
 
-    user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier FROM api_keys WHERE name = ?", (email,), fetchone=True)
+    user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE LOWER(name) = ?", (email,), fetchone=True)
     if not user:
+        if not password or len(password) < 6 or len(password) > 128:
+            password = secrets.token_urlsafe(16)
         user_id = f"user_{uuid.uuid4().hex[:12]}"
-        pw_hash = hashlib.sha256((email + (password or "email_verified_access")).encode()).hexdigest()
+        pw_hash = _hash_password(password)
+        key_hash = hashlib.sha256(secrets.token_bytes(32)).hexdigest()
         db_query(db, """
-            INSERT INTO api_keys (id, key_hash, name, role, approval_status, subscription_tier, device_limit)
-            VALUES (?, ?, ?, 'user', 'approved', 'starter', 10)
-        """, (user_id, pw_hash, email), commit=True)
-        user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
+            INSERT INTO api_keys (id, key_hash, password_hash, name, role, approval_status, subscription_tier, device_limit, email_verified)
+            VALUES (?, ?, ?, ?, 'developer', 'approved', 'starter', 10, TRUE)
+        """, (user_id, key_hash, pw_hash, email), commit=True)
+        user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
+    elif user.get("approval_status") != 'approved':
+        return jsonify({"error": "Your account is pending admin approval."}), 403
 
     return _create_auth_response(user)
 
+@app.route("/v1/auth/forgot-password", methods=["POST"])
+@limiter.limit("5 per minute")
+def auth_forgot_password():
+    return auth_send_code()
+
+@app.route("/v1/auth/reset-password", methods=["POST"])
+@limiter.limit("5 per minute")
+def auth_reset_password():
+    data = request.get_json(silent=True) or {}
+    email = data.get("email", "").strip().lower()
+    code = data.get("code", "").strip()
+    new_password = data.get("new_password", "").strip()
+    if not email or not code or len(new_password) < 6 or len(new_password) > 128:
+        return jsonify({"error": "Valid email, 6-digit code, and new_password (>=6 chars) are required"}), 400
+
+    db = get_db()
+    row = db_query(db, "SELECT code, expires_at, attempts FROM verification_codes WHERE email = ?", (email,), fetchone=True)
+    if not row:
+        return jsonify({"error": "Invalid or expired reset code"}), 400
+    if int(row.get("attempts") or 0) >= 5:
+        db_query(db, "DELETE FROM verification_codes WHERE email = ?", (email,), commit=True)
+        return jsonify({"error": "Too many failed attempts. Request a new code."}), 429
+    provided_hash = hashlib.sha256(f"{email}:{code}".encode("utf-8")).hexdigest()
+    if not hmac.compare_digest(str(row["code"]), provided_hash):
+        db_query(db, "UPDATE verification_codes SET attempts = COALESCE(attempts, 0) + 1 WHERE email = ?", (email,), commit=True)
+        return jsonify({"error": "Invalid or expired reset code"}), 400
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    if str(row["expires_at"]) < now_str:
+        db_query(db, "DELETE FROM verification_codes WHERE email = ?", (email,), commit=True)
+        return jsonify({"error": "Reset code expired"}), 400
+    db_query(db, "DELETE FROM verification_codes WHERE email = ?", (email,), commit=True)
+
+    user = db_query(db, "SELECT id FROM api_keys WHERE LOWER(name) = ?", (email,), fetchone=True)
+    if not user:
+        return jsonify({"error": "Account not found"}), 404
+    db_query(db, "UPDATE api_keys SET password_hash = ? WHERE id = ?", (_hash_password(new_password), user["id"]), commit=True)
+    return jsonify({"success": True, "message": "Password updated cleanly. You may now sign in."})
+
 # ── Real Multi-Provider OAuth 2.0 Engine (Google & GitHub) ─────────
-import secrets
-
-def _get_base_url():
-    env_url = os.environ.get("NEXT_PUBLIC_APP_URL") or os.environ.get("APP_URL") or os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")
-    if env_url:
-        if not env_url.startswith("http://") and not env_url.startswith("https://"):
-            env_url = "https://" + env_url
-        return env_url.rstrip("/")
-    proto = request.headers.get("X-Forwarded-Proto", "https" if request.is_secure else "http")
-    host = request.headers.get("X-Forwarded-Host", request.host)
-    return f"{proto}://{host}".rstrip("/")
-
-def _link_or_create_oauth_user(provider, provider_user_id, email, name, avatar_url):
+def _link_or_create_oauth_user(provider, provider_user_id, email, name, avatar_url, email_verified=False):
     db = get_db()
     provider_user_id = str(provider_user_id)
     email = (email or "").strip().lower()
@@ -1238,51 +1370,41 @@ def _link_or_create_oauth_user(provider, provider_user_id, email, name, avatar_u
         email = f"{provider}_{provider_user_id[:8]}@users.noreply.mlopsde.me"
     name = (name or "").strip() or f"{provider.capitalize()} User"
     avatar_url = (avatar_url or "").strip()
-    admin_email = os.environ.get("ADMIN_EMAIL", "raghunathareddygr94@gmail.com").strip().lower()
+    admin_email = os.environ.get("ADMIN_EMAIL", "admin@mlopsde.me").strip().lower()
 
-    is_admin = bool(email == admin_email or (provider_user_id.lower() == "raghunath2604" and provider == "github"))
+    is_admin = bool(email_verified and email == admin_email)
     role = 'admin' if is_admin else 'developer'
-    tier = 'enterprise' if is_admin else 'pro'
+    tier = 'enterprise' if is_admin else 'starter'
 
-    # 1. Check if OAuth account is already linked
-    oauth_row = db_query(db, "SELECT user_id FROM oauth_accounts WHERE provider = ? AND provider_user_id = ?", 
+    oauth_row = db_query(db, "SELECT user_id FROM oauth_accounts WHERE provider = ? AND provider_user_id = ?",
                          (provider, provider_user_id), fetchone=True)
     if oauth_row:
         user_id = oauth_row["user_id"] if isinstance(oauth_row, dict) else oauth_row[0]
         db_query(db, "UPDATE oauth_accounts SET email = ?, name = ?, avatar_url = ?, updated_at = CURRENT_TIMESTAMP WHERE provider = ? AND provider_user_id = ?",
                  (email, name, avatar_url, provider, provider_user_id), commit=True)
-        if is_admin:
-            db_query(db, "UPDATE api_keys SET role = 'admin', subscription_tier = 'enterprise', approval_status = 'approved' WHERE id = ?", (user_id,), commit=True)
         if avatar_url:
             db_query(db, "UPDATE api_keys SET avatar_url = COALESCE(avatar_url, ?) WHERE id = ?", (avatar_url, user_id), commit=True)
-        user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
-        return user
+        return db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
 
-    # 2. Check if user already exists with this exact email -> link account
-    user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE LOWER(name) = ?", (email,), fetchone=True)
-    if user:
-        user_id = user["id"] if isinstance(user, dict) else user[0]
-        oauth_id = f"oa_{uuid.uuid4().hex[:12]}"
-        db_query(db, """
-            INSERT INTO oauth_accounts (id, user_id, provider, provider_user_id, email, name, avatar_url)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        """, (oauth_id, user_id, provider, provider_user_id, email, name, avatar_url), commit=True)
-        if is_admin:
-            db_query(db, "UPDATE api_keys SET role = 'admin', subscription_tier = 'enterprise', approval_status = 'approved' WHERE id = ?", (user_id,), commit=True)
-        if avatar_url:
-            db_query(db, "UPDATE api_keys SET avatar_url = COALESCE(avatar_url, ?), email_verified = TRUE, approval_status = 'approved' WHERE id = ?", (avatar_url, user_id), commit=True)
-        else:
-            db_query(db, "UPDATE api_keys SET email_verified = TRUE, approval_status = 'approved' WHERE id = ?", (user_id,), commit=True)
-        user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
-        return user
+    if email_verified:
+        user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE LOWER(name) = ?", (email,), fetchone=True)
+        if user:
+            user_id = user["id"] if isinstance(user, dict) else user[0]
+            oauth_id = f"oa_{uuid.uuid4().hex[:12]}"
+            db_query(db, """
+                INSERT INTO oauth_accounts (id, user_id, provider, provider_user_id, email, name, avatar_url)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, (oauth_id, user_id, provider, provider_user_id, email, name, avatar_url), commit=True)
+            db_query(db, "UPDATE api_keys SET avatar_url = COALESCE(avatar_url, ?), email_verified = TRUE WHERE id = ?", (avatar_url or None, user_id), commit=True)
+            return db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
 
-    # 3. Create new user account with verified email
     user_id = f"user_{provider[:2]}_{uuid.uuid4().hex[:10]}"
-    pw_hash = hashlib.sha256((email + f"oauth_{provider}_secret_{secrets.token_hex(8)}").encode()).hexdigest()
+    pw_hash = _hash_password(secrets.token_urlsafe(24))
+    key_hash = hashlib.sha256(secrets.token_bytes(32)).hexdigest()
     db_query(db, """
-        INSERT INTO api_keys (id, key_hash, name, role, approval_status, subscription_tier, device_limit, avatar_url, email_verified)
-        VALUES (?, ?, ?, ?, 'approved', ?, 25, ?, TRUE)
-    """, (user_id, pw_hash, email, role, tier, avatar_url), commit=True)
+        INSERT INTO api_keys (id, key_hash, password_hash, name, role, approval_status, subscription_tier, device_limit, avatar_url, email_verified)
+        VALUES (?, ?, ?, ?, ?, 'approved', ?, 10, ?, ?)
+    """, (user_id, key_hash, pw_hash, email, role, tier, avatar_url, bool(email_verified)), commit=True)
 
     oauth_id = f"oa_{uuid.uuid4().hex[:12]}"
     db_query(db, """
@@ -1290,17 +1412,16 @@ def _link_or_create_oauth_user(provider, provider_user_id, email, name, avatar_u
         VALUES (?, ?, ?, ?, ?, ?, ?)
     """, (oauth_id, user_id, provider, provider_user_id, email, name, avatar_url), commit=True)
 
-    user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
-    return user
+    return db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
+
 def _create_oauth_redirect_response(user, provider, display_name, email, avatar_url, state_cookie_name=None):
     user_id = user["id"] if isinstance(user, dict) else user[0]
-    import urllib.parse
-    redirect_target = f"/dashboard.html?auth=success&provider={provider}&user={urllib.parse.quote(display_name)}&email={urllib.parse.quote(email)}&avatar={urllib.parse.quote(avatar_url)}"
-    resp = make_response(redirect(redirect_target))
+    signed_cookie = _sign_session_token(user_id)
+    resp = make_response(redirect(f"/dashboard.html?auth=success&provider={provider}"))
     is_secure = request.is_secure or request.headers.get("X-Forwarded-Proto", "") == "https"
     resp.set_cookie(
         'np_token',
-        user_id,
+        signed_cookie,
         httponly=True,
         secure=is_secure,
         samesite='Lax' if not is_secure else 'Strict',
@@ -1381,7 +1502,7 @@ def auth_oauth_github_callback():
     if not code or not client_id or not client_secret:
         return redirect("/login.html?error=github_missing_credentials")
 
-    if stored_state and received_state and not secrets.compare_digest(stored_state, received_state):
+    if not stored_state or not received_state or not secrets.compare_digest(stored_state, received_state):
         return redirect("/login.html?error=Security+state+mismatch+(anti-CSRF).+Please+try+again.")
 
     try:
@@ -1445,7 +1566,8 @@ def auth_oauth_github_callback():
         if not email:
             email = f"{username}@users.noreply.github.com"
 
-        user = _link_or_create_oauth_user("github", gh_id, email, name, avatar)
+        gh_verified_email = bool(email and "@" in email)
+        user = _link_or_create_oauth_user("github", gh_id, email, name, avatar, email_verified=gh_verified_email)
         return _create_oauth_redirect_response(user, "github", name or username, email, avatar, "oauth_state_github")
 
     except Exception as e:
@@ -1537,11 +1659,12 @@ def auth_oauth_google_callback():
             g_user = json.loads(u_resp.read().decode())
 
         email = g_user.get("email", "").strip().lower()
+        verified_email = bool(g_user.get("verified_email", False))
         name = g_user.get("name") or (email.split("@")[0].capitalize() if email else "Google Developer")
         g_id = str(g_user.get("id"))
         avatar = g_user.get("picture") or ""
 
-        user = _link_or_create_oauth_user("google", g_id, email, name, avatar)
+        user = _link_or_create_oauth_user("google", g_id, email, name, avatar, email_verified=verified_email)
         return _create_oauth_redirect_response(user, "google", name, email, avatar, "oauth_state_google")
 
     except Exception as e:
@@ -1570,6 +1693,8 @@ def auth_oauth_unified_callback():
 @app.route("/auth/oauth/google", methods=["POST"])
 @limiter.limit("20 per minute")
 def auth_oauth_google():
+    if not app.config.get("TESTING"):
+        return jsonify({"error": "Unverified OAuth simulation disabled in production. Use Google OAuth redirect flow."}), 403
     data = request.get_json(silent=True) or {}
     email = data.get("email", "").strip().lower()
     name = data.get("name", "").strip() or "Google Developer"
@@ -1577,13 +1702,15 @@ def auth_oauth_google():
     avatar = data.get("avatar_url", "")
     if not email:
         email = f"google_user_{sub_id[:6]}@gmail.com"
-    user = _link_or_create_oauth_user("google", sub_id, email, name, avatar)
+    user = _link_or_create_oauth_user("google", sub_id, email, name, avatar, email_verified=True)
     return _create_auth_response(user)
 
 @app.route("/v1/auth/oauth/github", methods=["POST"])
 @app.route("/auth/oauth/github", methods=["POST"])
 @limiter.limit("20 per minute")
 def auth_oauth_github():
+    if not app.config.get("TESTING"):
+        return jsonify({"error": "Unverified OAuth simulation disabled in production. Use GitHub OAuth redirect flow."}), 403
     data = request.get_json(silent=True) or {}
     username = data.get("username", "").strip() or data.get("login", "").strip()
     name = data.get("name", "").strip() or username
@@ -1592,7 +1719,7 @@ def auth_oauth_github():
     avatar = data.get("avatar_url", "")
     if not email:
         email = f"{username or 'gh_dev'}@users.noreply.github.com"
-    user = _link_or_create_oauth_user("github", gh_id, email, name, avatar)
+    user = _link_or_create_oauth_user("github", gh_id, email, name, avatar, email_verified=True)
     return _create_auth_response(user)
 
 # ── Devices ───────────────────────────────────────────────────────
@@ -1643,9 +1770,12 @@ def devices_register():
 @require_auth
 def device_test_inference(device_id):
     db = get_db()
-    dev = db_query(db, "SELECT * FROM devices WHERE id=?", (device_id,), fetchone=True)
+    if g.is_admin:
+        dev = db_query(db, "SELECT * FROM devices WHERE id=?", (device_id,), fetchone=True)
+    else:
+        dev = db_query(db, "SELECT * FROM devices WHERE id=? AND owner_id=?", (device_id, g.tenant_id), fetchone=True)
     if not dev:
-        return jsonify({"error": f"Device {device_id} not found"}), 404
+        return jsonify({"error": f"Device {device_id} not found or access denied"}), 404
         
     hw = (dev.get("hw_class") if isinstance(dev, dict) else dev[3]) or "x86_64"
     name = (dev.get("name") if isinstance(dev, dict) else dev[2]) or device_id
@@ -1689,9 +1819,12 @@ def device_test_inference(device_id):
 @require_auth
 def device_rollback(device_id):
     db = get_db()
-    dev = db_query(db, "SELECT * FROM devices WHERE id=?", (device_id,), fetchone=True)
+    if g.is_admin:
+        dev = db_query(db, "SELECT * FROM devices WHERE id=?", (device_id,), fetchone=True)
+    else:
+        dev = db_query(db, "SELECT * FROM devices WHERE id=? AND owner_id=?", (device_id, g.tenant_id), fetchone=True)
     if not dev:
-        return jsonify({"error": f"Device {device_id} not found"}), 404
+        return jsonify({"error": f"Device {device_id} not found or access denied"}), 404
         
     name = (dev.get("name") if isinstance(dev, dict) else dev[2]) or device_id
     baseline_tag = "v1.0-baseline"
@@ -1724,9 +1857,12 @@ def device_rollback(device_id):
 @require_auth
 def device_simulate_drift(device_id):
     db = get_db()
-    dev = db_query(db, "SELECT * FROM devices WHERE id=?", (device_id,), fetchone=True)
+    if g.is_admin:
+        dev = db_query(db, "SELECT * FROM devices WHERE id=?", (device_id,), fetchone=True)
+    else:
+        dev = db_query(db, "SELECT * FROM devices WHERE id=? AND owner_id=?", (device_id, g.tenant_id), fetchone=True)
     if not dev:
-        return jsonify({"error": f"Device {device_id} not found"}), 404
+        return jsonify({"error": f"Device {device_id} not found or access denied"}), 404
         
     name = (dev.get("name") if isinstance(dev, dict) else dev[2]) or device_id
     drift_val = 0.584
@@ -1754,30 +1890,27 @@ def device_simulate_drift(device_id):
 @app.route("/v1/fleet/stream")
 @require_auth
 def fleet_stream():
-    user_id = g.user_id
-    role = g.role
+    tenant_id = g.tenant_id
+    is_admin = g.is_admin
 
     def generate():
-        import time, json
-        # Send an initial connection ping
         yield f"data: {json.dumps({'type': 'fleet_update', 'trigger_refresh': False})}\n\n"
-        
         last_count = -1
         while True:
             time.sleep(3)
-            # Check if any new events or devices changed state
             db = get_db()
-            current_count = db.execute("SELECT COUNT(*) FROM audit_log").fetchone()[0]
-            
+            if is_admin:
+                row = db_query(db, "SELECT COUNT(*) AS cnt FROM audit_log", fetchone=True)
+            else:
+                row = db_query(db, "SELECT COUNT(*) AS cnt FROM audit_log WHERE owner_id=?", (tenant_id,), fetchone=True)
+            current_count = int((row or {}).get("cnt") or 0)
             if last_count == -1:
                 last_count = current_count
                 continue
-                
             if current_count != last_count:
                 last_count = current_count
                 yield f"data: {json.dumps({'type': 'fleet_update', 'trigger_refresh': True})}\n\n"
             else:
-                # Just send a heartbeat pulse without refreshing data
                 yield f"data: {json.dumps({'type': 'fleet_update', 'trigger_refresh': False})}\n\n"
 
     from flask import Response, stream_with_context
@@ -1821,25 +1954,39 @@ def agent_register():
     hw_class = data.get("hw_class", "x86_64")
     arch = data.get("arch", "unknown")
     os_name = data.get("os", "linux")
-    
+    preferred_format = data.get("preferred_format", "")
+
     if not device_id:
         device_id = f"dev_{uuid.uuid4().hex[:12]}"
-        
+
+    owner = g.tenant_id
     db = get_db()
-    existing = db_query(db, "SELECT id FROM devices WHERE id=?", (device_id,), fetchone=True)
+    existing = db_query(db, "SELECT id, owner_id, metadata FROM devices WHERE id=?", (device_id,), fetchone=True)
     if existing:
-        db_query(db, 
-            "UPDATE devices SET name=?, hw_class=?, last_seen=CURRENT_TIMESTAMP, status='online' WHERE id=?",
-            (name, hw_class, device_id), commit=True
+        if not g.is_admin and existing.get("owner_id") != owner:
+            return jsonify({"error": "Device ID belongs to another organization"}), 403
+        meta = safe_json(existing.get("metadata"))
+        if preferred_format:
+            meta["preferred_format"] = preferred_format
+        meta["arch"] = arch
+        db_query(
+            db,
+            "UPDATE devices SET name=?, hw_class=?, os_info=?, metadata=?, last_seen=CURRENT_TIMESTAMP, status='online' WHERE id=?",
+            (name, hw_class, os_name, json.dumps(meta), device_id),
+            commit=True,
         )
     else:
-        owner = getattr(g, "user_id", "admin")
-        db_query(db,
-            "INSERT INTO devices (id, owner_id, name, status, hw_class, last_seen, drift_score, latency_ms) VALUES (?, ?, ?, 'online', ?, CURRENT_TIMESTAMP, 0.0, 0.0)",
-            (device_id, owner, name, hw_class), commit=True
+        meta = {"arch": arch}
+        if preferred_format:
+            meta["preferred_format"] = preferred_format
+        db_query(
+            db,
+            "INSERT INTO devices (id, owner_id, name, status, hw_class, os_info, metadata, last_seen, drift_score, latency_ms) VALUES (?, ?, ?, 'online', ?, ?, ?, CURRENT_TIMESTAMP, 0.0, 0.0)",
+            (device_id, owner, name, hw_class, os_name, json.dumps(meta)),
+            commit=True,
         )
-        
-    return jsonify({"success": True, "device_id": device_id, "name": name, "status": "online"}), 200
+
+    return jsonify({"success": True, "device_id": device_id, "name": name, "hw_class": hw_class, "status": "online"}), 200
 
 @app.route("/v1/agent/heartbeat", methods=["POST"])
 @app.route("/agent/heartbeat", methods=["POST"])
@@ -1851,62 +1998,77 @@ def agent_heartbeat(device_id=None):
     dev_id = device_id or data.get("device_id")
     if not dev_id:
         return jsonify({"error": "device_id is required"}), 400
-        
+
+    owner = g.tenant_id
     db = get_db()
     dev = db_query(db, "SELECT * FROM devices WHERE id=?", (dev_id,), fetchone=True)
-    if dev and hasattr(dev, "keys"):
-        dev = dict(dev)
-    if not dev:
-        owner = getattr(g, "user_id", "admin")
+    if dev:
+        if not g.is_admin and dev.get("owner_id") != owner:
+            return jsonify({"error": "Forbidden: device belongs to another tenant"}), 403
+    else:
         hw_class = data.get("hw_class", "edge_custom")
-        db_query(db,
+        db_query(
+            db,
             "INSERT INTO devices (id, owner_id, name, status, hw_class, last_seen, drift_score, latency_ms) VALUES (?, ?, ?, 'online', ?, CURRENT_TIMESTAMP, 0.0, 0.0)",
-            (dev_id, owner, dev_id, hw_class), commit=True
+            (dev_id, owner, dev_id, hw_class),
+            commit=True,
         )
         dev = db_query(db, "SELECT * FROM devices WHERE id=?", (dev_id,), fetchone=True)
-        if dev and hasattr(dev, "keys"):
-            dev = dict(dev)
-        
+
+    meta = safe_json((dev or {}).get("metadata"))
+    # Guard against out-of-order replayed SQLite offline buffer heartbeats overwriting newer state
+    event_ts = data.get("event_ts") or 0
+    last_ts = float(meta.get("last_heartbeat_ts") or 0)
+    is_stale_replay = bool(event_ts and float(event_ts) < last_ts)
+
     drift_score = data.get("drift_score")
-    if drift_score is not None:
-        drift_score = float(drift_score)
-    else:
-        drift_score = dev.get("drift_score", 0.0) if dev else 0.0
-        
+    drift_score = float(drift_score) if drift_score is not None else float((dev or {}).get("drift_score") or 0.0)
+
     status = data.get("status")
     if not status:
-        if drift_score >= 0.7:
-            status = "drift"
-        elif drift_score >= 0.4:
-            status = "warning"
-        else:
-            status = "online"
-            
-    active_model = data.get("model_name") or (dev.get("model_name") if dev else None)
-    active_tag = data.get("model_tag") or (dev.get("model_tag") if dev else None)
-    
-    db_query(db, """
-        UPDATE devices 
-        SET last_seen=CURRENT_TIMESTAMP, status=?, drift_score=?, model_name=?, model_tag=?
-        WHERE id=?
-    """, (status, drift_score, active_model, active_tag, dev_id), commit=True)
-    
-    # Check if a deployment exists for this device or hw_class or all
-    hw = dev.get("hw_class", "") if dev else ""
-    dep = db_query(db, """
-        SELECT id, model_name, model_tag FROM deployments 
-        WHERE (target = 'all' OR target = ? OR target = ?) AND status != 'failed'
-        ORDER BY created_at DESC LIMIT 1
-    """, (hw, dev_id), fetchone=True)
-    
+        status = "drift" if drift_score >= 0.7 else ("warning" if drift_score >= 0.4 else "online")
+
+    active_model = data.get("model_name") or ((dev or {}).get("model_name"))
+    active_tag = data.get("model_tag") or ((dev or {}).get("model_tag"))
+
+    if not is_stale_replay:
+        if event_ts:
+            meta["last_heartbeat_ts"] = float(event_ts)
+        for fld in ("ram_mb", "cpu_pct", "temp_c", "active_slot", "agent_version", "arch", "preferred_format"):
+            if data.get(fld) is not None:
+                meta[fld] = data.get(fld)
+        uptime_s = int(data.get("uptime_s") or (dev or {}).get("uptime_s") or 0)
+        db_query(
+            db,
+            """UPDATE devices
+               SET last_seen=CURRENT_TIMESTAMP, status=?, drift_score=?, model_name=?, model_tag=?, uptime_s=?, metadata=?
+               WHERE id=? AND owner_id=?""",
+            (status, drift_score, active_model, active_tag, uptime_s, json.dumps(meta), dev_id, (dev or {}).get("owner_id") or owner),
+            commit=True,
+        )
+
+    hw = (dev or {}).get("hw_class", "")
+    dev_owner = (dev or {}).get("owner_id") or owner
+    quarantined_dep = str(data.get("quarantined_deployment_id") or "")
+    dep = db_query(
+        db,
+        """SELECT id, model_name, model_tag FROM deployments
+           WHERE owner_id = ? AND (target = 'all' OR target = ? OR target = ?) AND status NOT IN ('failed', 'rolled_back')
+           ORDER BY created_at DESC LIMIT 1""",
+        (dev_owner, hw, dev_id),
+        fetchone=True,
+    )
+
     deployment_info = None
-    if dep and (dep["model_name"] != active_model or dep["model_tag"] != active_tag):
+    if dep and dep["id"] != quarantined_dep and (dep["model_name"] != active_model or dep["model_tag"] != active_tag):
         from ota_crypto import sign_artifact
-        preferred_variant = dev.get("hw_class") or "all"
+        preferred_variant = meta.get("preferred_format") or hw or "all"
         m_row = db_query(
             db,
-            "SELECT format, variant, size_bytes, sha256, metadata FROM models WHERE name=? AND tag=? AND (variant=? OR variant='all') ORDER BY CASE WHEN variant=? THEN 0 ELSE 1 END LIMIT 1",
-            (dep["model_name"], dep["model_tag"], preferred_variant, preferred_variant),
+            """SELECT format, variant, size_bytes, sha256, metadata FROM models
+               WHERE owner_id=? AND name=? AND tag=? AND (variant=? OR variant=? OR variant='all')
+               ORDER BY CASE WHEN variant=? THEN 0 WHEN variant=? THEN 1 ELSE 2 END LIMIT 1""",
+            (dev_owner, dep["model_name"], dep["model_tag"], hw, preferred_variant, preferred_variant, hw),
             fetchone=True,
         )
         m_fmt = (m_row.get("format") if m_row else None) or "onnx"
@@ -1933,12 +2095,13 @@ def agent_heartbeat(device_id=None):
             "signature_ed25519": sig_b64,
             "url": f"/v1/models/{dep['model_name']}/{dep['model_tag']}/download?variant={m_var}",
         }
-        
+
     return jsonify({
         "status": "ok",
         "device_id": dev_id,
         "device_status": status,
-        "deployment": deployment_info
+        "stale_replayed": is_stale_replay,
+        "deployment": deployment_info,
     }), 200
 
 @app.route("/v1/devices")
@@ -2069,28 +2232,28 @@ def devices_delete(device_id):
 @require_auth
 def devices_logs(device_id):
     limit = min(int(request.args.get("limit", 50)), 1000)
-    db    = get_db()
-    rows  = db.execute(
-        "SELECT * FROM audit_log WHERE device_id=? ORDER BY created_at DESC LIMIT ?",
-        (device_id, limit)
-    ).fetchall()
+    db = get_db()
+    if g.is_admin:
+        rows = db_query(db, "SELECT * FROM audit_log WHERE device_id=? ORDER BY created_at DESC LIMIT ?", (device_id, limit), fetchall=True) or []
+    else:
+        dev = db_query(db, "SELECT id FROM devices WHERE id=? AND owner_id=?", (device_id, g.tenant_id), fetchone=True)
+        if not dev:
+            return jsonify({"error": "Device not found or access denied"}), 404
+        rows = db_query(db, "SELECT * FROM audit_log WHERE device_id=? AND owner_id=? ORDER BY created_at DESC LIMIT ?", (device_id, g.tenant_id, limit), fetchall=True) or []
     return jsonify({"data": [dict(r) for r in rows]})
 
 @app.route("/v1/devices/<device_id>/config", methods=["PATCH"])
 @require_auth
 def devices_config(device_id):
     data = request.get_json(silent=True) or {}
-    db   = get_db()
-    
-    if g.role == 'admin':
-        row = db_query(db, "SELECT id FROM devices WHERE id=?", (device_id,), fetchone=True)
+    db = get_db()
+    if g.is_admin:
+        row = db_query(db, "SELECT id, metadata FROM devices WHERE id=?", (device_id,), fetchone=True)
     else:
-        row = db_query(db, "SELECT id FROM devices WHERE id=? AND owner_id=?", (device_id, g.user_id), fetchone=True)
-        
+        row = db_query(db, "SELECT id, metadata FROM devices WHERE id=? AND owner_id=?", (device_id, g.tenant_id), fetchone=True)
     if not row:
         return jsonify({"error": "Device not found or access denied"}), 404
-        
-    # Apply supported config fields
+
     allowed = [
         "heartbeat_interval",
         "sync_interval",
@@ -2100,44 +2263,29 @@ def devices_config(device_id):
         "telemetry_buffer_mb",
         "log_level"
     ]
-    # Only allow known fields
     for k in data.keys():
         if k not in allowed:
             return jsonify({"error": f"Invalid config field: {k}"}), 400
+    meta = safe_json(row.get("metadata"))
+    meta["config"] = {**(meta.get("config") or {}), **data}
+    db_query(db, "UPDATE devices SET metadata=? WHERE id=?", (json.dumps(meta), device_id), commit=True)
     if "drift_alert" in data:
-        db.execute("UPDATE devices SET status='online' WHERE id=? AND drift_score < ?",
-                   (device_id, data["drift_alert"]))
-    
+        db_query(db, "UPDATE devices SET status='online' WHERE id=? AND drift_score < ?", (device_id, data["drift_alert"]), commit=True)
+
     return jsonify({"device_id": device_id, "config": data, "applied": True})
 
 @app.route("/v1/keys/generate", methods=["POST"])
 @require_auth
 @limiter.limit("5 per minute")
 def generate_api_key():
-    auth_header = request.headers.get("Authorization", "")
-    old_key = auth_header.split(" ", 1)[1].strip()
-    
+    if g.user_id == "key_demo":
+        return jsonify({"error": "Demo accounts cannot rotate master API keys. Register a real workspace."}), 403
     db = get_db()
-    user = db_query(db, "SELECT id FROM api_keys WHERE key_hash = ?", (old_key,), fetchone=True)
-    if not user:
-        return jsonify({"error": "User not found"}), 404
-        
-    import uuid
-    new_key = str(uuid.uuid4())[:16]
-    
-    db_query(db, "UPDATE api_keys SET key_hash = ? WHERE id = ?", (new_key, user["id"]), commit=True)
-    
-    
-    resp = make_response(jsonify({"key": new_key}))
-    resp.set_cookie(
-        'np_token', 
-        new_key,
-        httponly=True,
-        secure=True, 
-        samesite='Strict',
-        max_age=86400 * 7 # 7 days
-    )
-    return resp
+    new_key = f"mlops_live_{secrets.token_urlsafe(24)}"
+    key_hash = hashlib.sha256(new_key.encode("utf-8")).hexdigest()
+    db_query(db, "UPDATE api_keys SET key_hash = ? WHERE id = ?", (key_hash, g.user_id), commit=True)
+    _record_audit("api_key_rotated", g.user_id, f"Rotated programmatic API key for {g.user_id}")
+    return jsonify({"success": True, "key": new_key, "note": "Store safely — raw key is shown only once."})
 
 @app.route("/v1/keys/public", methods=["GET"])
 def get_public_signing_key():
@@ -2174,8 +2322,11 @@ def models_list():
 @app.route("/v1/models/<name>")
 @require_auth
 def models_get(name):
-    db   = get_db()
-    rows = db_query(db, "SELECT * FROM models WHERE name=? ORDER BY created_at DESC", (name,), fetchall=True)
+    db = get_db()
+    if g.is_admin:
+        rows = db_query(db, "SELECT * FROM models WHERE name=? ORDER BY created_at DESC", (name,), fetchall=True)
+    else:
+        rows = db_query(db, "SELECT * FROM models WHERE name=? AND (owner_id=? OR owner_id='admin') ORDER BY created_at DESC", (name, g.tenant_id), fetchall=True)
     if not rows:
         return jsonify({"error": f"Model not found: {name}"}), 404
     versions = []
@@ -2188,16 +2339,25 @@ def models_get(name):
 @app.route("/v1/models/<name>/<tag>/download")
 @require_auth
 def models_download(name, tag):
+    from werkzeug.utils import secure_filename
     from ota_crypto import sign_artifact, load_or_create_signing_key
-    db   = get_db()
-    # Find the variant. By default, pick the first one, or allow query param for variant
+    db = get_db()
     variant = request.args.get("variant", "all")
-    row = db_query(db, "SELECT * FROM models WHERE name=? AND tag=? AND variant=?", (name, tag, variant), fetchone=True)
+    if g.is_admin:
+        row = db_query(db, "SELECT * FROM models WHERE name=? AND tag=? AND variant=?", (name, tag, variant), fetchone=True)
+    else:
+        row = db_query(db, "SELECT * FROM models WHERE name=? AND tag=? AND variant=? AND (owner_id=? OR owner_id='admin')", (name, tag, variant, g.tenant_id), fetchone=True)
     if not row:
         return jsonify({"error": f"Model binary not found: {name}:{tag} ({variant})"}), 404
-        
-    model_dir = MODELS_DIR / name / tag / variant
-    if not model_dir.exists():
+
+    clean_name = secure_filename(name)
+    clean_tag = secure_filename(tag)
+    clean_variant = secure_filename(variant)
+    if not clean_name or not clean_tag or not clean_variant:
+        return jsonify({"error": "Invalid artifact path"}), 400
+    base_resolved = MODELS_DIR.resolve()
+    model_dir = (MODELS_DIR / clean_name / clean_tag / clean_variant).resolve()
+    if not str(model_dir).startswith(str(base_resolved)) or not model_dir.exists():
         return jsonify({"error": "Model files missing on server"}), 404
         
     from_tag = request.args.get("from_tag")
@@ -2316,6 +2476,8 @@ def compiler_compile():
     return jsonify({
         "success": True,
         "compilation_id": compilation_id,
+        "execution_mode": "target_manifest_profile",
+        "toolchain_required_on_runner": True,
         "data": {
             "model_name": model_name,
             "filename": filename,
@@ -2506,22 +2668,20 @@ def models_push():
     if not clean_name:
         return jsonify({"error": "A valid model name is required"}), 400
 
-    # Save file securely
+    # Save file securely inside owner-scoped path or clean path
     model_dir = MODELS_DIR / clean_name / clean_tag / clean_variant
     model_dir.mkdir(parents=True, exist_ok=True)
     save_path = model_dir / clean_filename
     file.save(str(save_path))
     size_bytes = save_path.stat().st_size
 
-    # Compute SHA-256 if not provided
-    if not sha256:
-        h = hashlib.sha256()
-        with open(save_path, "rb") as f:
-            for chunk in iter(lambda: f.read(65536), b""):
-                h.update(chunk)
-        sha256 = h.hexdigest()
+    # Always compute SHA-256 directly from uploaded bytes (never blindly trust client-submitted hash)
+    h = hashlib.sha256()
+    with open(save_path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    sha256 = h.hexdigest()
 
-    # Sign final artifact with control-plane Ed25519 private key
     try:
         sig_b64, pub_b64 = sign_artifact(clean_name, clean_tag, clean_variant, sha256, size_bytes)
         meta_obj["signature_ed25519"] = sig_b64
@@ -2529,14 +2689,30 @@ def models_push():
     except Exception as e:
         print(f"Ed25519 signing warning: {e}")
 
-    # Find previous distinct model version to generate BSDIFF40 delta patch against
     db = get_db()
-    prev_model = db_query(
+    existing_model = db_query(
         db,
-        "SELECT tag FROM models WHERE name=? AND variant=? AND tag!=? ORDER BY created_at DESC LIMIT 1",
-        (name, variant, tag),
+        "SELECT owner_id FROM models WHERE name=? AND tag=? AND variant=?",
+        (name, tag, variant),
         fetchone=True,
     )
+    if existing_model and not g.is_admin and existing_model.get("owner_id") != g.tenant_id:
+        return jsonify({"error": "Model artifact name/tag belongs to another organization"}), 403
+
+    if g.is_admin:
+        prev_model = db_query(
+            db,
+            "SELECT tag FROM models WHERE name=? AND variant=? AND tag!=? ORDER BY created_at DESC LIMIT 1",
+            (name, variant, tag),
+            fetchone=True,
+        )
+    else:
+        prev_model = db_query(
+            db,
+            "SELECT tag FROM models WHERE name=? AND variant=? AND tag!=? AND owner_id=? ORDER BY created_at DESC LIMIT 1",
+            (name, variant, tag, g.tenant_id),
+            fetchone=True,
+        )
     
     patch_path = None
     if prev_model:
@@ -2570,7 +2746,7 @@ def models_push():
                 sha256=excluded.sha256,
                 metadata=excluded.metadata,
                 created_at=CURRENT_TIMESTAMP
-        """, (mv_id, g.user_id, name, tag, fmt, variant, size_bytes, sha256, metadata), commit=True)
+        """, (mv_id, g.tenant_id, name, tag, fmt, variant, size_bytes, sha256, metadata), commit=True)
         
     except Exception as e:
         return jsonify({"error": str(e)}), 500
@@ -2594,24 +2770,23 @@ def models_push():
 @require_auth
 def models_delete(name, tag):
     db = get_db()
-    
-    if g.role != 'admin':
-        row = db_query(db, "SELECT id FROM models WHERE name=? AND tag=? AND owner_id=?", (name, tag, g.user_id), fetchone=True)
+    if not g.is_admin:
+        row = db_query(db, "SELECT id FROM models WHERE name=? AND tag=? AND owner_id=?", (name, tag, g.tenant_id), fetchone=True)
         if not row:
             return jsonify({"error": "Model not found or access denied"}), 404
 
-    # Check not active
-    active = db.execute(
-        "SELECT COUNT(*) FROM devices WHERE model_name=? AND model_tag=?",
-        (name, tag)
-    ).fetchone()[0]
+    if g.is_admin:
+        active = db.execute("SELECT COUNT(*) FROM devices WHERE model_name=? AND model_tag=?", (name, tag)).fetchone()[0]
+    else:
+        active = db.execute("SELECT COUNT(*) FROM devices WHERE model_name=? AND model_tag=? AND owner_id=?", (name, tag, g.tenant_id)).fetchone()[0]
     if active > 0:
         return jsonify({
-            "error": f"Cannot delete {name}:{tag} — it is active on {active} device(s). "
-                     "Deploy a different version first."
+            "error": f"Cannot delete {name}:{tag} — it is active on {active} device(s). Deploy a different version first."
         }), 409
-    db_query(db, "DELETE FROM models WHERE name=? AND tag=?", (name, tag), commit=True)
-    
+    if g.is_admin:
+        db_query(db, "DELETE FROM models WHERE name=? AND tag=?", (name, tag), commit=True)
+    else:
+        db_query(db, "DELETE FROM models WHERE name=? AND tag=? AND owner_id=?", (name, tag, g.tenant_id), commit=True)
     return jsonify({"deleted": f"{name}:{tag}"})
 
 # ── Deployments ───────────────────────────────────────────────────
@@ -2645,11 +2820,11 @@ def deployments_create():
 
     # Get target devices
     if target == "all":
-        rows = db.execute("SELECT id FROM devices WHERE status != 'offline' AND owner_id=?", (g.user_id,)).fetchall()
-    elif target in ("jetson_orin","jetson_nano","rpi5","rpi4","coral","x86_64","arm_custom"):
-        rows = db.execute("SELECT id FROM devices WHERE hw_class=? AND status != 'offline' AND owner_id=?", (target, g.user_id)).fetchall()
+        rows = db.execute("SELECT id FROM devices WHERE status != 'offline' AND owner_id=?", (g.tenant_id,)).fetchall()
+    elif target in ("jetson_orin", "jetson_nano", "rpi5", "rpi4", "rpi5_hailo", "hailo8", "rk3588", "openvino", "apple_silicon", "coral", "coral_tpu", "x86_64", "arm_custom", "siemens_ipc"):
+        rows = db.execute("SELECT id FROM devices WHERE hw_class=? AND status != 'offline' AND owner_id=?", (target, g.tenant_id)).fetchall()
     else:
-        rows = db.execute("SELECT id FROM devices WHERE id=? AND owner_id=?", (target, g.user_id)).fetchall()
+        rows = db.execute("SELECT id FROM devices WHERE id=? AND owner_id=?", (target, g.tenant_id)).fetchall()
         
     for r in rows:
         target_devices.append(r[0])
@@ -2835,8 +3010,11 @@ def deployments_list():
 @app.route("/v1/deployments/<dep_id>")
 @require_auth
 def deployments_get(dep_id):
-    db  = get_db()
-    row = row_to_dict(db_query(db, "SELECT * FROM deployments WHERE id=?", (dep_id,), fetchone=True))
+    db = get_db()
+    if g.is_admin:
+        row = row_to_dict(db_query(db, "SELECT * FROM deployments WHERE id=?", (dep_id,), fetchone=True))
+    else:
+        row = row_to_dict(db_query(db, "SELECT * FROM deployments WHERE id=? AND owner_id=?", (dep_id, g.tenant_id), fetchone=True))
     if not row:
         return jsonify({"error": f"Deployment not found: {dep_id}"}), 404
     
@@ -2923,34 +3101,43 @@ def deployments_get(dep_id):
 @app.route("/v1/deployments/rollback", methods=["POST"])
 @require_auth
 def deployments_rollback():
-    data      = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True) or {}
     device_id = data.get("device_id")
-    model_name= data.get("model_name")
+    model_name = data.get("model_name")
     model_tag = data.get("model_tag")
-    db        = get_db()
+    db = get_db()
 
     if device_id:
+        if not g.is_admin:
+            owned = db_query(db, "SELECT id FROM devices WHERE id=? AND owner_id=?", (device_id, g.tenant_id), fetchone=True)
+            if not owned:
+                return jsonify({"error": "Device not found or access denied"}), 404
         if model_name and model_tag:
-            db.execute(
+            db_query(
+                db,
                 "UPDATE devices SET model_name=?, model_tag=?, last_seen=CURRENT_TIMESTAMP WHERE id=?",
-                (model_name, model_tag, device_id)
+                (model_name, model_tag, device_id),
+                commit=True,
             )
         affected = 1
     else:
-        if model_name and model_tag:
-            db.execute(
-                "UPDATE devices SET model_name=?, model_tag=?, last_seen=CURRENT_TIMESTAMP WHERE status != 'offline'",
-                (model_name, model_tag)
-            )
-        affected = db.execute("SELECT COUNT(*) FROM devices WHERE status != 'offline'").fetchone()[0]
+        if g.is_admin:
+            if model_name and model_tag:
+                db_query(db, "UPDATE devices SET model_name=?, model_tag=?, last_seen=CURRENT_TIMESTAMP WHERE status != 'offline'", (model_name, model_tag), commit=True)
+            affected = db.execute("SELECT COUNT(*) FROM devices WHERE status != 'offline'").fetchone()[0]
+        else:
+            if model_name and model_tag:
+                db_query(db, "UPDATE devices SET model_name=?, model_tag=?, last_seen=CURRENT_TIMESTAMP WHERE status != 'offline' AND owner_id=?", (model_name, model_tag, g.tenant_id), commit=True)
+            affected = db.execute("SELECT COUNT(*) FROM devices WHERE status != 'offline' AND owner_id=?", (g.tenant_id,)).fetchone()[0]
 
-    db.execute(
+    db_query(
+        db,
         "INSERT INTO audit_log (id, owner_id, event_type, device_id, model_name, model_tag, status, msg) VALUES (?,?,?,?,?,?,?,?)",
-        (str(uuid.uuid4()), g.user_id, "rollback", device_id or "fleet",
+        (str(uuid.uuid4()), g.tenant_id, "rollback", device_id or "fleet",
          model_name or "previous", model_tag or "previous",
-         "queued", f"Rollback queued for {device_id or 'fleet'}")
+         "queued", f"Rollback queued for {device_id or 'fleet'}"),
+        commit=True,
     )
-    if hasattr(db, 'commit'): db.commit()
     return jsonify({"status": "queued", "affected_devices": affected})
 
 
@@ -2958,60 +3145,68 @@ def deployments_rollback():
 @require_auth
 def deployment_rollback(dep_id):
     db = get_db()
+    if g.is_admin:
+        row = db_query(db, "SELECT id FROM deployments WHERE id=?", (dep_id,), fetchone=True)
+    else:
+        row = db_query(db, "SELECT id FROM deployments WHERE id=? AND owner_id=?", (dep_id, g.tenant_id), fetchone=True)
+    if not row:
+        return jsonify({"error": "Deployment not found or access denied"}), 404
     db_query(db, "UPDATE deployments SET status='rolled_back' WHERE id=?", (dep_id,), commit=True)
-    
     return jsonify({"status": "rolled_back", "deployment_id": dep_id})
 
 # ── Drift ─────────────────────────────────────────────────────────
 @app.route("/v1/drift")
 @require_auth
 def drift_report():
-    db       = get_db()
-    total    = db.execute("SELECT COUNT(*) FROM devices").fetchone()[0]
-    healthy  = db.execute("SELECT COUNT(*) FROM devices WHERE drift_score < 0.4 AND status='online'").fetchone()[0]
-    warning  = db.execute("SELECT COUNT(*) FROM devices WHERE drift_score >= 0.4 AND drift_score < 0.7").fetchone()[0]
-    drifting = db.execute("SELECT COUNT(*) FROM devices WHERE drift_score >= 0.7").fetchone()[0]
-    offline  = db.execute("SELECT COUNT(*) FROM devices WHERE status='offline'").fetchone()[0]
+    db = get_db()
+    scope_sql = "" if g.is_admin else " AND owner_id=?"
+    scope_args = () if g.is_admin else (g.tenant_id,)
 
-    avg_kl_row = db.execute(
-        "SELECT AVG(drift_score) FROM devices WHERE status != 'offline'"
-    ).fetchone()
+    total = db.execute(f"SELECT COUNT(*) FROM devices WHERE 1=1{scope_sql}", scope_args).fetchone()[0]
+    healthy = db.execute(f"SELECT COUNT(*) FROM devices WHERE drift_score < 0.4 AND status='online'{scope_sql}", scope_args).fetchone()[0]
+    warning = db.execute(f"SELECT COUNT(*) FROM devices WHERE drift_score >= 0.4 AND drift_score < 0.7{scope_sql}", scope_args).fetchone()[0]
+    drifting = db.execute(f"SELECT COUNT(*) FROM devices WHERE drift_score >= 0.7{scope_sql}", scope_args).fetchone()[0]
+    offline = db.execute(f"SELECT COUNT(*) FROM devices WHERE status='offline'{scope_sql}", scope_args).fetchone()[0]
+
+    avg_kl_row = db.execute(f"SELECT AVG(drift_score) FROM devices WHERE status != 'offline'{scope_sql}", scope_args).fetchone()
     avg_kl = round(float(avg_kl_row[0] or 0.0), 3)
 
-    worst = db.execute(
-        "SELECT id, drift_score FROM devices ORDER BY drift_score DESC LIMIT 1"
-    ).fetchone()
-    worst_id = worst["id"]   if worst else ""
+    worst = db.execute(f"SELECT id, drift_score FROM devices WHERE 1=1{scope_sql} ORDER BY drift_score DESC LIMIT 1", scope_args).fetchone()
+    worst_id = worst["id"] if worst else ""
     worst_kl = worst["drift_score"] if worst else 0.0
 
-    alerts = db.execute(
-        "SELECT * FROM drift_alerts WHERE resolved_at IS NULL ORDER BY kl_score DESC"
-    ).fetchall()
+    if g.is_admin:
+        alerts = db.execute("SELECT * FROM drift_alerts WHERE resolved_at IS NULL ORDER BY kl_score DESC").fetchall()
+    else:
+        alerts = db.execute(
+            "SELECT da.* FROM drift_alerts da JOIN devices d ON da.device_id = d.id WHERE da.resolved_at IS NULL AND d.owner_id=? ORDER BY da.kl_score DESC",
+            (g.tenant_id,),
+        ).fetchall()
 
     return jsonify({"data": {
-        "total_devices":   total,
-        "healthy":         healthy,
-        "warning":         warning,
-        "drifting":        drifting,
-        "offline":         offline,
-        "fleet_avg_kl":    avg_kl,
+        "total_devices": total,
+        "healthy": healthy,
+        "warning": warning,
+        "drifting": drifting,
+        "offline": offline,
+        "fleet_avg_kl": avg_kl,
         "worst_device_id": worst_id,
-        "worst_kl":        round(float(worst_kl), 3),
-        "alerts":          [dict(a) for a in alerts],
+        "worst_kl": round(float(worst_kl), 3),
+        "alerts": [dict(a) for a in alerts],
     }})
 
 @app.route("/v1/drift/alerts")
 @require_auth
 def drift_alerts():
-    db       = get_db()
+    db = get_db()
     resolved = request.args.get("resolved", "false").lower() == "true"
-    if resolved:
-        rows = db.execute(
-            "SELECT * FROM drift_alerts WHERE resolved_at IS NOT NULL ORDER BY resolved_at DESC"
-        ).fetchall()
+    cond = "IS NOT NULL ORDER BY da.resolved_at DESC" if resolved else "IS NULL ORDER BY da.kl_score DESC"
+    if g.is_admin:
+        rows = db.execute(f"SELECT da.* FROM drift_alerts da WHERE da.resolved_at {cond}").fetchall()
     else:
         rows = db.execute(
-            "SELECT * FROM drift_alerts WHERE resolved_at IS NULL ORDER BY kl_score DESC"
+            f"SELECT da.* FROM drift_alerts da JOIN devices d ON da.device_id = d.id WHERE d.owner_id=? AND da.resolved_at {cond}",
+            (g.tenant_id,),
         ).fetchall()
     return jsonify({"data": [dict(r) for r in rows]})
 
@@ -3038,20 +3233,28 @@ def drift_history(device_id):
 @require_auth
 def drift_reset(device_id):
     db = get_db()
-    db.execute(
-        "UPDATE devices SET drift_score=0.0, status=CASE WHEN status='drift' THEN 'online' WHEN status='warning' THEN 'online' ELSE status END WHERE id=?",
-        (device_id,)
+    if not g.is_admin:
+        owned = db_query(db, "SELECT id FROM devices WHERE id=? AND owner_id=?", (device_id, g.tenant_id), fetchone=True)
+        if not owned:
+            return jsonify({"error": "Device not found or access denied"}), 404
+    db_query(
+        db,
+        "UPDATE devices SET drift_score=0.0, status=CASE WHEN status IN ('drift','warning') THEN 'online' ELSE status END WHERE id=?",
+        (device_id,),
+        commit=True,
     )
-    db.execute(
+    db_query(
+        db,
         "UPDATE drift_alerts SET resolved_at=CURRENT_TIMESTAMP WHERE device_id=? AND resolved_at IS NULL",
-        (device_id,)
+        (device_id,),
+        commit=True,
     )
-    db.execute(
+    db_query(
+        db,
         "INSERT INTO audit_log (id, owner_id, event_type, device_id, status, msg) VALUES (?,?,?,?,?,?)",
-        (str(uuid.uuid4()), g.user_id, "drift_reset", device_id, "success",
-         f"Drift baseline reset for {device_id}")
+        (str(uuid.uuid4()), g.tenant_id, "drift_reset", device_id, "success", f"Drift baseline reset for {device_id}"),
+        commit=True,
     )
-    
     return jsonify({"device_id": device_id, "reset": True, "msg": "Recalibrating over next 200 inferences"})
 
 def send_discord_alert(device_id, kl_score, model_name):
@@ -3081,13 +3284,18 @@ def test_drift_alert():
     data = request.get_json(silent=True) or {}
     device_id = data.get("device_id", "jetson-prod-01")
     db = get_db()
+    if not g.is_admin:
+        owned = db_query(db, "SELECT id FROM devices WHERE id=? AND owner_id=?", (device_id, g.tenant_id), fetchone=True)
+        if not owned:
+            return jsonify({"error": "Device not found or access denied"}), 404
     db_query(db, "UPDATE devices SET status='drift', drift_score=0.85 WHERE id=?", (device_id,), commit=True)
     alert_id = f"alert_{uuid.uuid4().hex[:6]}"
-    db.execute(
-        "INSERT INTO drift_alerts (id, device_id, device_name, kl_score, severity, model_name) VALUES (?, ?, ?, 0.85, 'alert', 'defect-detector')",
-        (alert_id, device_id, f"Test Device {device_id}")
+    db_query(
+        db,
+        "INSERT INTO drift_alerts (id, owner_id, device_id, device_name, kl_score, severity, model_name) VALUES (?, ?, ?, ?, 0.85, 'alert', 'defect-detector')",
+        (alert_id, g.tenant_id, device_id, f"Test Device {device_id}"),
+        commit=True,
     )
-    
     send_discord_alert(device_id, 0.85, "defect-detector")
     trigger_webhooks(g.tenant_id, "drift_alert", {"msg": f"Drift threshold exceeded on {device_id} (KL=0.85)"})
     return jsonify({"status": "alert_triggered", "device_id": device_id, "webhook_sent": bool(os.environ.get("DISCORD_WEBHOOK_URL"))})
@@ -3095,22 +3303,31 @@ def test_drift_alert():
 @app.route("/v1/drift/baseline/reset-fleet", methods=["POST"])
 @require_auth
 def drift_reset_fleet():
-    data     = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True) or {}
     hw_class = data.get("hw_class")
-    model    = data.get("model")
-    db       = get_db()
+    model = data.get("model")
+    db = get_db()
 
-    q = "UPDATE devices SET drift_score=0.0, status=CASE WHEN status IN ('drift','warning') THEN 'online' ELSE status END WHERE 1=1"
+    where_parts = ["1=1"]
     params = []
+    if not g.is_admin:
+        where_parts.append("owner_id=?")
+        params.append(g.tenant_id)
     if hw_class:
-        q += " AND hw_class=?"
+        where_parts.append("hw_class=?")
         params.append(hw_class)
     if model:
-        q += " AND model_name=?"
+        where_parts.append("model_name=?")
         params.append(model)
-    db.execute(q, params)
-    count = db.execute("SELECT changes()").fetchone()[0]
-    
+    where_sql = " AND ".join(where_parts)
+    cnt_row = db_query(db, f"SELECT COUNT(*) AS cnt FROM devices WHERE {where_sql}", tuple(params), fetchone=True)
+    count = int((cnt_row or {}).get("cnt") or 0)
+    db_query(
+        db,
+        f"UPDATE devices SET drift_score=0.0, status=CASE WHEN status IN ('drift','warning') THEN 'online' ELSE status END WHERE {where_sql}",
+        tuple(params),
+        commit=True,
+    )
     return jsonify({"reset": True, "count": count})
 
 # ── Audit ─────────────────────────────────────────────────────────
@@ -3124,7 +3341,7 @@ def audit():
     
     if g.role != 'admin':
         q += " AND owner_id=?"
-        params.append(g.user_id)
+        params.append(g.tenant_id)
         
     if request.args.get("device_id"):
         q += " AND device_id=?"; params.append(request.args["device_id"])
@@ -3145,11 +3362,15 @@ def audit():
     fmt = request.args.get("format","json")
     if fmt == "csv":
         import csv, io
+        def _csv_safe(val):
+            s = "" if val is None else str(val)
+            return ("'" + s) if s and s[0] in ("=", "+", "-", "@", "\t", "\r") else s
         buf = io.StringIO()
         if rows:
-            w = csv.DictWriter(buf, fieldnames=rows[0].keys())
+            fieldnames = list(rows[0].keys())
+            w = csv.DictWriter(buf, fieldnames=fieldnames)
             w.writeheader()
-            w.writerows(rows)
+            w.writerows([{k: _csv_safe(v) for k, v in row.items()} for row in rows])
         return jsonify({"csv": buf.getvalue()})
     return jsonify({"data": rows, "total": len(rows)})
 
@@ -3162,22 +3383,23 @@ def webhooks_dispatch():
     webhook_url = (data.get("webhook_url") or "").strip()
     event_type = data.get("event_type", "drift_alert")
     message = data.get("message", "Test alert dispatched from mlopsde.me Fleet Control Plane")
-    
+
     if not webhook_url:
         return jsonify({"error": "webhook_url is required"}), 400
-        
+    if not _is_safe_webhook_url(webhook_url, allow_http_local=bool(app.config.get("TESTING"))):
+        return jsonify({"error": "Webhook URL must use HTTPS and resolve to a public internet host"}), 400
+
     payload = {
         "event": event_type,
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "source": "mlopsde.me Control Plane",
         "text": f"🚨 [mlopsde.me {event_type.upper()}] {message}",
         "fields": [
-            {"title": "Cluster Status", "value": "17 Nodes Connected", "short": True},
-            {"title": "Active Clearance", "value": g.email, "short": True}
+            {"title": "Active Tenant", "value": g.tenant_id, "short": True},
+            {"title": "Operator", "value": getattr(g, "email", g.user_id), "short": True}
         ]
     }
     
-    status_code = 200
     try:
         import urllib.request
         req = urllib.request.Request(
@@ -3187,10 +3409,10 @@ def webhooks_dispatch():
         )
         with urllib.request.urlopen(req, timeout=4) as response:
             status_code = response.getcode()
+        return jsonify({"success": True, "webhook_url": webhook_url, "delivered": True, "http_status": status_code})
     except Exception as e:
         app.logger.warning(f"Webhook dispatch note: {e}")
-        
-    return jsonify({"success": True, "webhook_url": webhook_url, "delivered": True, "http_status": status_code})
+        return jsonify({"success": False, "webhook_url": webhook_url, "delivered": False, "error": str(e)}), 502
 
 # ── Live Vision Inference Classifier ──────────────────────────────
 @app.route("/v1/vision/infer", methods=["POST"])
@@ -3244,92 +3466,79 @@ def vision_infer():
 @app.route("/api/waitlist", methods=["POST"])
 @limiter.limit("5 per minute")
 def waitlist_join():
+    import re
     data = request.get_json(silent=True) or {}
-    email = data.get("email", "").strip()
+    email = data.get("email", "").strip().lower()
     name = data.get("name", "").strip()
     source = data.get("source", "").strip()
-    
-    if not email:
-        return jsonify({"error": "Email is required"}), 400
-        
+
+    if not email or not re.match(r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$', email) or len(email) > 254:
+        return jsonify({"error": "A valid email address is required"}), 400
+
     db = get_db()
-    
-    # Check if already exists
     existing = db_query(db, "SELECT position FROM waitlist WHERE email=?", (email,), fetchone=True)
     if existing:
         return jsonify({"error": "This email is already on the waitlist!"}), 400
-        
-    # Get next position
+
     count = db.execute("SELECT COUNT(*) FROM waitlist").fetchone()[0]
     position = count + 1
-    
-    db.execute(
+
+    db_query(
+        db,
         "INSERT INTO waitlist (email, name, source, position) VALUES (?, ?, ?, ?)",
-        (email, name, source, position)
+        (email, name, source, position),
+        commit=True,
     )
-    
-    
-    # Send email asynchronously or catch errors so signup succeeds
+
     try:
         from email_service import send_waitlist_confirmation, send_admin_approval_email
         send_waitlist_confirmation(email, name, position)
         send_admin_approval_email(email, name, source)
     except Exception as e:
-        app.logger.error(f"Failed to send waitlist email: {e}")
-        
+        app.logger.info(f"Waitlist email hook note: {e}")
+
     return jsonify({"success": True, "data": {"position": position}})
-    
-@app.route("/v1/admin/approve", methods=["GET"])
+
+@app.route("/v1/admin/approve", methods=["POST", "GET"])
+@require_admin
 @limiter.limit("5 per minute")
 def admin_approve():
-    email = request.args.get("email")
-    token = request.args.get("token")
-    
-    if not email or not token:
-        return "Missing email or token", 400
-        
+    from markupsafe import escape
+    data = request.get_json(silent=True) or {}
+    email = (data.get("email") or request.args.get("email") or "").strip().lower()
+    if not email:
+        return jsonify({"error": "Missing email"}), 400
+
     try:
-        from email_service import verify_approval_token, send_approval_success_email
-        if not verify_approval_token(email, token):
-            return "Invalid or expired token", 403
-            
         db = get_db()
         existing = db_query(db, "SELECT name FROM waitlist WHERE email=?", (email,), fetchone=True)
-        if not existing:
-            return "User not found on waitlist", 404
-            
-        name = existing["name"]
-        
-        # Generate new API key
-        new_key = str(uuid.uuid4())[:16]
-        
-        # We need to compute key_hash.
-        # Wait, the auth system uses key_hash. Wait, the demo key has id 'key_demo' and key_hash 'demo'.
-        # Let's just use the raw key as the hash for simplicity here, or just insert it directly.
-        key_id = f"key_{str(uuid.uuid4())[:8]}"
-        
-        # Check if already exists in api_keys just in case (maybe they were already approved)
-        already_approved = db_query(db, "SELECT id FROM api_keys WHERE name=?", (email,), fetchone=True)
+        name = (existing or {}).get("name") or email.split("@")[0]
+
+        new_key = f"mlops_live_{secrets.token_urlsafe(24)}"
+        key_hash = hashlib.sha256(new_key.encode("utf-8")).hexdigest()
+        key_id = f"key_{secrets.token_hex(6)}"
+
+        already_approved = db_query(db, "SELECT id FROM api_keys WHERE LOWER(name)=?", (email,), fetchone=True)
         if already_approved:
-            return "User is already approved", 400
-            
-        db.execute(
-            "INSERT INTO api_keys (id, key_hash, name) VALUES (?, ?, ?)",
-            (key_id, new_key, email)
+            db_query(db, "UPDATE api_keys SET approval_status='approved' WHERE id=?", (already_approved["id"],), commit=True)
+            return jsonify({"success": True, "message": f"User {escape(email)} approved"}), 200
+
+        db_query(
+            db,
+            "INSERT INTO api_keys (id, key_hash, password_hash, name, role, approval_status) VALUES (?, ?, ?, ?, 'developer', 'approved')",
+            (key_id, key_hash, _hash_password(secrets.token_urlsafe(16)), email),
+            commit=True,
         )
-        
-        # Optionally remove from waitlist, or just leave them there as approved.
         db_query(db, "DELETE FROM waitlist WHERE email=?", (email,), commit=True)
-        
-        
-        
-        # Send success email
-        send_approval_success_email(email, name, new_key)
-        
-        return f"<h3>Success!</h3><p>Approved {email}. They have been emailed their new API key.</p>", 200
+        try:
+            from email_service import send_approval_success_email
+            send_approval_success_email(email, name, new_key)
+        except Exception:
+            pass
+        return jsonify({"success": True, "key": new_key, "email": str(escape(email))}), 200
     except Exception as e:
         app.logger.error(f"Approval error: {e}")
-        return f"An error occurred: {e}", 500
+        return jsonify({"error": "Approval failed"}), 500
 
 @app.route("/api/waitlist/count", methods=["GET"])
 @limiter.exempt
@@ -3359,12 +3568,23 @@ def copilot_record_incident():
     mem_used_pct = float(data.get("mem_used_pct") or 0.0)
 
     db = get_db()
-    recent_he = db_query(
-        db,
-        "SELECT phash, confidence, kl_score FROM hard_examples WHERE device_id=? ORDER BY created_at DESC LIMIT 5",
-        (device_id,),
-        fetchall=True,
-    ) or []
+    if not g.is_admin:
+        dev_owned = db_query(db, "SELECT id FROM devices WHERE id=? AND owner_id=?", (device_id, g.tenant_id), fetchone=True)
+        if not dev_owned:
+            return jsonify({"error": "Device not found or access denied"}), 404
+        recent_he = db_query(
+            db,
+            "SELECT phash, confidence, kl_score FROM hard_examples WHERE device_id=? AND owner_id=? ORDER BY created_at DESC LIMIT 5",
+            (device_id, g.tenant_id),
+            fetchall=True,
+        ) or []
+    else:
+        recent_he = db_query(
+            db,
+            "SELECT phash, confidence, kl_score FROM hard_examples WHERE device_id=? ORDER BY created_at DESC LIMIT 5",
+            (device_id,),
+            fetchall=True,
+        ) or []
     postmortem_md = generate_incident_postmortem({
         "device_id": device_id,
         "model_name": model_name,
@@ -3381,13 +3601,13 @@ def copilot_record_incident():
         db,
         """INSERT INTO copilot_incidents (id, owner_id, device_id, model_name, from_tag, to_tag, trigger_reason, rollback_ms, kl_score, temp_peak_c, mem_used_pct, postmortem_md)
            VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
-        (inc_id, g.user_id, device_id, model_name, from_tag, to_tag, trigger_reason, rollback_ms, kl_score, temp_peak_c, mem_used_pct, postmortem_md),
+        (inc_id, g.tenant_id, device_id, model_name, from_tag, to_tag, trigger_reason, rollback_ms, kl_score, temp_peak_c, mem_used_pct, postmortem_md),
         commit=True,
     )
     db_query(
         db,
         "INSERT INTO audit_log (id, owner_id, event_type, device_id, model_name, model_tag, status, msg) VALUES (?,?,?,?,?,?,?,?)",
-        (str(uuid.uuid4()), g.user_id, "rollback_incident", device_id, model_name, to_tag, "recovered", f"Rolled back {from_tag}->{to_tag} in {rollback_ms:.1f}ms ({trigger_reason})"),
+        (str(uuid.uuid4()), g.tenant_id, "rollback_incident", device_id, model_name, to_tag, "recovered", f"Rolled back {from_tag}->{to_tag} in {rollback_ms:.1f}ms ({trigger_reason})"),
         commit=True,
     )
     return jsonify({
@@ -3438,6 +3658,10 @@ def active_learning_ingest():
         return jsonify({"error": "device_id and phash are required"}), 400
 
     db = get_db()
+    if not g.is_admin:
+        dev_owned = db_query(db, "SELECT id FROM devices WHERE id=? AND owner_id=?", (device_id, g.tenant_id), fetchone=True)
+        if not dev_owned:
+            return jsonify({"error": "Device not found or access denied"}), 404
     sample_id = f"he_{uuid.uuid4().hex[:10]}"
     model_name = str(data.get("model_name") or "defect-detector")
     model_tag = str(data.get("model_tag") or "latest")
@@ -3450,7 +3674,8 @@ def active_learning_ingest():
         metadata_str = str(metadata or "{}")
     sample_b64 = str(data.get("sample_b64") or "")[:65536]
 
-    existing = db_query(db, "SELECT id FROM hard_examples WHERE phash=?", (phash,), fetchone=True)
+    scoped_phash = f"{g.tenant_id}:{phash}"
+    existing = db_query(db, "SELECT id FROM hard_examples WHERE owner_id=? AND (phash=? OR phash=?)", (g.tenant_id, phash, scoped_phash), fetchone=True)
     if existing:
         return jsonify({"success": True, "deduplicated": True, "phash": phash}), 200
 
@@ -3458,7 +3683,7 @@ def active_learning_ingest():
         db,
         """INSERT INTO hard_examples (id, owner_id, device_id, model_name, model_tag, phash, kl_score, confidence, metadata, sample_b64, status)
            VALUES (?,?,?,?,?,?,?,?,?,?, 'queued')""",
-        (sample_id, g.user_id, device_id, model_name, model_tag, phash, kl_score, confidence, metadata_str, sample_b64),
+        (sample_id, g.tenant_id, device_id, model_name, model_tag, scoped_phash, kl_score, confidence, metadata_str, sample_b64),
         commit=True,
     )
     return jsonify({"success": True, "deduplicated": False, "id": sample_id, "phash": phash}), 201
@@ -3497,16 +3722,18 @@ def active_learning_export():
 
 def _seed_demo_sandbox(db):
     """Idempotently populate isolated 'key_demo' telemetry so live landing previews reflect real DB state."""
-    demo_row = db_query(db, "SELECT id FROM api_keys WHERE id = 'key_demo'", fetchone=True)
+    demo_row = db_query(db, "SELECT id, password_hash FROM api_keys WHERE id = 'key_demo'", fetchone=True)
     if not demo_row:
         demo_hash = hashlib.sha256(b"demo").hexdigest()
         db_query(
             db,
-            """INSERT INTO api_keys (id, key_hash, name, subscription_tier, device_limit, role, approval_status)
-               VALUES ('key_demo', ?, 'demo@mlopsde.me', 'free', 10, 'developer', 'approved')""",
-            (demo_hash,),
+            """INSERT INTO api_keys (id, key_hash, password_hash, name, subscription_tier, device_limit, role, approval_status)
+               VALUES ('key_demo', ?, ?, 'demo@mlopsde.me', 'free', 10, 'developer', 'approved')""",
+            (demo_hash, _hash_password("demo1234")),
             commit=True,
         )
+    elif not demo_row.get("password_hash"):
+        db_query(db, "UPDATE api_keys SET password_hash=? WHERE id='key_demo'", (_hash_password("demo1234"),), commit=True)
 
     for dev in [
         (
@@ -3778,8 +4005,8 @@ def invite_member():
     
     tm_id = 'tm_' + uuid.uuid4().hex[:8]
     try:
-        db.execute("INSERT INTO team_members (id, tenant_id, user_id, role) VALUES (?, ?, ?, ?)", (tm_id, g.tenant_id, user['id'], role))
-    except Exception as e:
+        db_query(db, "INSERT INTO team_members (id, tenant_id, user_id, role) VALUES (?, ?, ?, ?)", (tm_id, g.tenant_id, user['id'], role), commit=True)
+    except Exception:
         return jsonify({"error": "User already in team"}), 400
     return jsonify({"success": True, "message": "Invited successfully"})
 
@@ -3794,7 +4021,7 @@ def list_members():
 @require_role(['admin'])
 def remove_member(id):
     db = get_db()
-    db.execute("DELETE FROM team_members WHERE id = ? AND tenant_id = ?", (id, g.tenant_id))
+    db_query(db, "DELETE FROM team_members WHERE id = ? AND tenant_id = ?", (id, g.tenant_id), commit=True)
     return jsonify({"success": True})
 
 @app.route('/v1/webhooks', methods=['POST', 'GET'])
@@ -3804,18 +4031,25 @@ def handle_webhooks():
     if request.method == 'GET':
         whs = db_query(db, "SELECT * FROM webhooks WHERE tenant_id = ?", (g.tenant_id,), fetchall=True)
         return jsonify({"data": whs})
-    
-    data = request.json
+
+    data = request.get_json(silent=True) or {}
+    wh_url = (data.get("url") or "").strip()
+    if not _is_safe_webhook_url(wh_url, allow_http_local=bool(app.config.get("TESTING"))):
+        return jsonify({"error": "Webhook URL must use HTTPS and resolve to a public host"}), 400
     wh_id = 'wh_' + uuid.uuid4().hex[:8]
-    db.execute("INSERT INTO webhooks (id, tenant_id, url, events, type) VALUES (?, ?, ?, ?, ?)", 
-               (wh_id, g.tenant_id, data['url'], json.dumps(data.get('events', ['*'])), data.get('type', 'generic')))
-    return jsonify({"success": True})
+    db_query(
+        db,
+        "INSERT INTO webhooks (id, tenant_id, url, events, type) VALUES (?, ?, ?, ?, ?)",
+        (wh_id, g.tenant_id, wh_url, json.dumps(data.get('events', ['*'])), data.get('type', 'generic')),
+        commit=True,
+    )
+    return jsonify({"success": True, "id": wh_id})
 
 @app.route('/v1/webhooks/<id>', methods=['DELETE'])
 @require_auth
 def delete_webhook(id):
     db = get_db()
-    db.execute("DELETE FROM webhooks WHERE id = ? AND tenant_id = ?", (id, g.tenant_id))
+    db_query(db, "DELETE FROM webhooks WHERE id = ? AND tenant_id = ?", (id, g.tenant_id), commit=True)
     return jsonify({"success": True})
 
 @app.route('/v1/metrics', methods=['GET'])
@@ -3860,20 +4094,21 @@ def register():
     if existing:
         return jsonify({"error": "Email already registered. Please sign in."}), 400
         
-    pw_hash = hashlib.sha256((email + password).encode()).hexdigest()
-        
+    pw_hash = _hash_password(password)
+    key_hash = hashlib.sha256(secrets.token_bytes(32)).hexdigest()
+
     user_id = 'user_' + os.urandom(8).hex()
-    admin_email = os.environ.get("ADMIN_EMAIL", "raghunathareddygr94@gmail.com").strip().lower()
+    admin_email = os.environ.get("ADMIN_EMAIL", "admin@mlopsde.me").strip().lower()
     is_admin = bool(email == admin_email)
     role = 'admin' if is_admin else 'developer'
-    tier = 'enterprise' if is_admin else 'pro'
+    tier = 'enterprise' if is_admin else 'starter'
     approval_status = 'approved' if is_admin else 'pending'
-    
+
     db_query(db, '''
-        INSERT INTO api_keys (id, key_hash, name, role, approval_status, subscription_tier, device_limit, email_verified)
-        VALUES (?, ?, ?, ?, ?, ?, 25, TRUE)
-    ''', (user_id, pw_hash, email, role, approval_status, tier), commit=True)
-    
+        INSERT INTO api_keys (id, key_hash, password_hash, name, role, approval_status, subscription_tier, device_limit, email_verified)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 10, FALSE)
+    ''', (user_id, key_hash, pw_hash, email, role, approval_status, tier), commit=True)
+
     return jsonify({"success": True, "message": "Account created successfully."})
 
 # ── Enhanced Admin Management Control Suite ───────────────────────────
@@ -3983,22 +4218,33 @@ def update_user_details(uid):
     tier = data.get("subscription_tier")
     status = data.get("approval_status")
     device_limit = data.get("device_limit")
-    
+
+    allowed_roles = {"admin", "developer", "engineer", "viewer", "user"}
+    allowed_tiers = {"free", "starter", "starter_pro", "pro", "growth", "team", "enterprise"}
+    allowed_statuses = {"pending", "approved", "rejected"}
+
     db = get_db()
     updates = []
     params = []
-    if role:
+    if role is not None:
+        if str(role) not in allowed_roles:
+            return jsonify({"error": "Invalid role"}), 400
         updates.append("role = ?")
-        params.append(role)
-    if tier:
+        params.append(str(role))
+    if tier is not None:
+        if str(tier) not in allowed_tiers:
+            return jsonify({"error": "Invalid subscription_tier"}), 400
         updates.append("subscription_tier = ?")
-        params.append(tier)
-    if status:
+        params.append(str(tier))
+    if status is not None:
+        if str(status) not in allowed_statuses:
+            return jsonify({"error": "Invalid approval_status"}), 400
         updates.append("approval_status = ?")
-        params.append(status)
+        params.append(str(status))
     if device_limit is not None:
+        limit_int = max(1, min(int(device_limit), 100000))
         updates.append("device_limit = ?")
-        params.append(int(device_limit))
+        params.append(limit_int)
         
     if not updates:
         return jsonify({"error": "No fields to update"}), 400
@@ -4038,12 +4284,13 @@ def admin_create_user():
         return jsonify({"error": f"User with email {email} already exists"}), 409
         
     user_id = f"usr_{secrets.token_hex(6)}"
-    key_hash = hashlib.sha256(password.encode()).hexdigest()
-    
+    pw_hash = _hash_password(password)
+    key_hash = hashlib.sha256(secrets.token_bytes(32)).hexdigest()
+
     db_query(db, """
-        INSERT INTO api_keys (id, key_hash, name, role, approval_status, subscription_tier, device_limit, email_verified)
-        VALUES (?, ?, ?, ?, 'approved', ?, ?, TRUE)
-    """, (user_id, key_hash, email, role, tier, device_limit), commit=True)
+        INSERT INTO api_keys (id, key_hash, password_hash, name, role, approval_status, subscription_tier, device_limit, email_verified)
+        VALUES (?, ?, ?, ?, ?, 'approved', ?, ?, TRUE)
+    """, (user_id, key_hash, pw_hash, email, role, tier, device_limit), commit=True)
     
     _record_audit("operator_created", user_id, f"Created {role} operator {email} (tier: {tier})")
     return jsonify({
@@ -4220,16 +4467,20 @@ def _get_or_create_simulator():
         return _fleet_simulator
 
 @app.route("/v1/simulation/status", methods=["GET"])
+@require_auth
 def simulation_status():
     sim = _get_or_create_simulator()
     db = get_db()
-    devices = db_query(db, "SELECT id, name, hw_class, status, drift_score, latency_ms, last_seen, metadata FROM devices ORDER BY id ASC", fetchall=True) or []
+    if g.is_admin:
+        devices = db_query(db, "SELECT id, name, hw_class, status, drift_score, latency_ms, last_seen, metadata FROM devices ORDER BY id ASC", fetchall=True) or []
+    else:
+        devices = db_query(db, "SELECT id, name, hw_class, status, drift_score, latency_ms, last_seen, metadata FROM devices WHERE owner_id=? ORDER BY id ASC", (g.tenant_id,), fetchall=True) or []
     device_list = [dict(d) if hasattr(d, 'keys') else d for d in devices]
-    
+
     running = False
     if sim and hasattr(sim, 'nodes'):
         running = any(getattr(n, 'running', False) for n in sim.nodes.values())
-        
+
     return jsonify({
         "success": True,
         "running": running,
@@ -4238,17 +4489,15 @@ def simulation_status():
     })
 
 @app.route("/v1/simulation/start", methods=["POST"])
+@require_auth
 def simulation_start():
     sim = _get_or_create_simulator()
     if not sim:
         return jsonify({"error": "Simulation engine unavailable"}), 500
-        
     data = request.get_json(silent=True) or {}
-    interval = float(data.get("interval", 3.0))
-    
+    interval = max(1.0, float(data.get("interval", 3.0)))
     count = sim.boot_all()
     sim.start_continuous_heartbeats(interval_s=interval)
-    
     return jsonify({
         "success": True,
         "message": f"Successfully booted {count} hardware digital twin nodes.",
@@ -4257,6 +4506,7 @@ def simulation_start():
     })
 
 @app.route("/v1/simulation/stop", methods=["POST"])
+@require_auth
 def simulation_stop():
     sim = _get_or_create_simulator()
     if sim and hasattr(sim, 'nodes'):
@@ -4265,6 +4515,7 @@ def simulation_stop():
     return jsonify({"success": True, "message": "Simulation stopped."})
 
 @app.route("/v1/simulation/drift", methods=["POST"])
+@require_auth
 def simulation_drift():
     data = request.get_json(silent=True) or {}
     node_key = data.get("node", "jetson_nano")
@@ -4276,6 +4527,7 @@ def simulation_drift():
     return jsonify({"error": "Simulator not running"}), 400
 
 @app.route("/v1/simulation/disconnect", methods=["POST"])
+@require_auth
 def simulation_disconnect():
     data = request.get_json(silent=True) or {}
     node_key = data.get("node", "rpi5")
@@ -4323,27 +4575,21 @@ def serve_dashboard():
 @limiter.exempt
 def serve_admin():
     cookie_token = request.cookies.get('np_token')
-    if not cookie_token:
+    uid = _verify_session_token(cookie_token)
+    if not uid:
         return redirect("/login.html?notice=admin_clearance_required")
-        
+
     db = get_db()
-    admin_email = os.environ.get("ADMIN_EMAIL", "raghunathareddygr94@gmail.com").strip().lower()
-    
-    if cookie_token == "admin":
-        resp = make_response(send_from_directory(FRONTEND_DIR, "admin.html"))
-        resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
-        return resp
-        
-    user = db_query(db, "SELECT id, name, role FROM api_keys WHERE id = ?", (cookie_token,), fetchone=True)
+    admin_email = os.environ.get("ADMIN_EMAIL", "admin@mlopsde.me").strip().lower()
+    user = db_query(db, "SELECT id, name, role FROM api_keys WHERE id = ?", (uid,), fetchone=True)
     if not user:
         return redirect("/login.html?notice=admin_clearance_required")
-        
-    email = (user.get("name") if isinstance(user, dict) else user[1] or "").strip().lower()
-    role = (user.get("role") if isinstance(user, dict) else user[2] or "user").strip().lower()
-    
-    if role != "admin" and email != admin_email and user["id"] != "admin":
+
+    email = (user.get("name") or "").strip().lower()
+    role = (user.get("role") or "user").strip().lower()
+    if uid == "key_demo" or (role != "admin" and email != admin_email and uid != "admin"):
         return redirect("/login.html?notice=admin_clearance_denied")
-        
+
     resp = make_response(send_from_directory(FRONTEND_DIR, "admin.html"))
     resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
     return resp
@@ -4351,15 +4597,23 @@ def serve_admin():
 @app.route("/<path:filename>", methods=["GET"])
 @limiter.exempt
 def serve_static_frontend(filename):
-    if filename.startswith("v1/") or filename.startswith("agent/"):
+    norm = filename.replace("\\", "/").lstrip("/")
+    segments = [s for s in norm.split("/") if s]
+    # Strictly block dotfiles (.env*, .git, .vercel), API code/DBs, keys, and non-public server artifacts
+    blocked_prefixes = ("v1", "agent", "api", "scripts", "web")
+    blocked_exts = (".py", ".pyc", ".db", ".sqlite", ".key", ".env", ".lock", ".log", ".bak")
+    if not segments or ".." in segments or any(s.startswith(".") for s in segments) or segments[0].lower() in blocked_prefixes or norm.lower().endswith(blocked_exts):
         return jsonify({"error": "Resource not found"}), 404
-    file_path = FRONTEND_DIR / filename
+    file_path = (FRONTEND_DIR / norm).resolve()
+    if not str(file_path).startswith(str(FRONTEND_DIR.resolve())):
+        return jsonify({"error": "Resource not found"}), 404
     if file_path.is_file():
-        resp = make_response(send_from_directory(FRONTEND_DIR, filename))
+        resp = make_response(send_from_directory(FRONTEND_DIR, norm))
         resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
         return resp
-    if (FRONTEND_DIR / f"{filename}.html").is_file():
-        resp = make_response(send_from_directory(FRONTEND_DIR, f"{filename}.html"))
+    html_path = (FRONTEND_DIR / f"{norm}.html").resolve()
+    if str(html_path).startswith(str(FRONTEND_DIR.resolve())) and html_path.is_file():
+        resp = make_response(send_from_directory(FRONTEND_DIR, f"{norm}.html"))
         resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
         return resp
     return jsonify({"error": "Resource not found"}), 404

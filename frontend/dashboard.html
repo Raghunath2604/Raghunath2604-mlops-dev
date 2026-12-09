@@ -2115,12 +2115,16 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
                   <option value="all">All Fleets (Multi-Target Compilation)</option>
                   <option value="jetson_orin">NVIDIA Jetson AGX Orin / Nano (TensorRT 10)</option>
                   <option value="jetson_nano">NVIDIA Jetson Nano (TensorRT 8.2)</option>
+                  <option value="hailo8">Hailo-8 / Hailo-8L PCIe (HEF INT8)</option>
+                  <option value="rpi5_hailo">Raspberry Pi AI Kit (Hailo-8L 13 TOPS HEF)</option>
+                  <option value="rk3588">Orange Pi 5 Plus / Rockchip RK3588 (RKNN)</option>
                   <option value="rpi5">Raspberry Pi 5 (ARM64 ONNX)</option>
                   <option value="rpi4">Raspberry Pi 4 Model B (TFLite INT8)</option>
-                  <option value="rpi5_hailo">Raspberry Pi AI Kit (Hailo-8L 13 TOPS HEF)</option>
                   <option value="coral_tpu">Google Coral Dev / USB (Edge TPU INT8)</option>
-                  <option value="rk3588">Orange Pi 5 Plus (Rockchip RK3588 RKNN)</option>
-                  <option value="x86_64">Intel NUC / Industrial x86 (OpenVINO IR)</option>
+                  <option value="openvino">Intel OpenVINO IR (x86_64 / NUC iGPU)</option>
+                  <option value="apple_silicon">Apple Silicon M-Series (CoreML ANE)</option>
+                  <option value="x86_64">Industrial x86_64 CPU / AVX2 (ONNX)</option>
+                  <option value="arm_custom">ARM64 Custom / Generic SoC</option>
                   <option value="siemens_ipc">Siemens SIMATIC IOT2050 (TFLite Micro)</option>
                 </select>
               </div>
@@ -2193,16 +2197,17 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
             <div class="panel-body">
               <div class="form-group">
                 <label>Warning Alert Threshold (KL Divergence)</label>
-                <input class="form-control" type="number" value="0.40" step="0.05" min="0.10" max="0.90"/>
+                <input class="form-control" id="kl-warn-inp" type="number" value="0.40" step="0.05" min="0.10" max="0.90"/>
               </div>
               <div class="form-group">
                 <label>Auto-Rollback Threshold (KL Divergence)</label>
-                <input class="form-control" type="number" value="0.70" step="0.05" min="0.30" max="1.00"/>
+                <input class="form-control" id="kl-rb-inp" type="number" value="0.70" step="0.05" min="0.30" max="1.00"/>
               </div>
               <div style="margin-top:1.2rem;">
-                <button class="btn-primary" onclick="showToast('Thresholds saved to control plane.', 'ok')">Save Guardrail Thresholds</button>
+                <button class="btn-primary" onclick="saveGuardrailThresholds()">Save Guardrail Thresholds</button>
               </div>
             </div>
+          </div>
         </div>
 
         <!-- SIMULATE OPTICAL DRIFT & EMERGENCY FALLBACK -->
@@ -2488,10 +2493,13 @@ function escapeHTML(str) {
 
 async function apiFetch(path, opts={}) {
   let token = localStorage.getItem('mlops_token') || localStorage.getItem('token') || localStorage.getItem('np_token');
+  if (token && token.startsWith('usr_')) {
+    token = null;
+  }
   if (!token) {
     try {
       const u = JSON.parse(localStorage.getItem('mlops_user') || localStorage.getItem('np_user') || '{}');
-      token = u.token || u.id || null;
+      if (u && u.token) token = u.token;
     } catch(e) {}
   }
   const authHeader = token ? { 'Authorization': `Bearer ${token}` } : {};
@@ -2689,8 +2697,12 @@ async function doOverlayVerifyCode() {
     });
     const data = await res.json().catch(() => ({}));
     if (res.ok && data.success) {
-      const user = { name: data.user.email, email: data.user.email, role: data.user.role || 'operator' };
+      const user = { name: data.user.email, email: data.user.email, role: data.user.role || 'operator', is_admin: !!(data.user && data.user.is_admin) };
       localStorage.setItem('np_user', JSON.stringify(user));
+      localStorage.setItem('mlops_user', JSON.stringify(user));
+      localStorage.removeItem('mlops_token');
+      localStorage.removeItem('token');
+      localStorage.removeItem('np_token');
       bootApp(user);
       showToast('PIN Verified! Welcome to Control Plane.', 'success');
     } else {
@@ -2743,8 +2755,12 @@ async function doLogin() {
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.error || 'Authentication rejected');
     
-    const user = {name: data.user.email, email: data.user.email, role: data.user.role};
+    const user = {name: data.user.email, email: data.user.email, role: data.user.role, is_admin: !!(data.user && data.user.is_admin)};
     localStorage.setItem('np_user', JSON.stringify(user));
+    localStorage.setItem('mlops_user', JSON.stringify(user));
+    localStorage.removeItem('mlops_token');
+    localStorage.removeItem('token');
+    localStorage.removeItem('np_token');
     bootApp(user);
   } catch(e) {
     errBox.textContent = e.message || 'Login failed. Please verify credentials.';
@@ -2795,9 +2811,13 @@ async function doRegister() {
 async function doLogout() {
   await fetch(`${API}/auth/logout`, {method: 'POST', credentials: 'include'}).catch(()=>{});
   localStorage.removeItem('np_user');
+  localStorage.removeItem('mlops_user');
+  localStorage.removeItem('mlops_token');
+  localStorage.removeItem('token');
+  localStorage.removeItem('np_token');
+  localStorage.removeItem('np_api_key');
   if (sseSource) { sseSource.close(); sseSource = null; }
-  document.getElementById('app').classList.remove('on');
-  document.getElementById('auth-screen').style.display = 'flex';
+  window.location.href = 'login.html';
 }
 
 function bootApp(user) {
@@ -2805,16 +2825,24 @@ function bootApp(user) {
   document.getElementById('app').classList.add('on');
   
   const avaEl = document.getElementById('sb-ava');
-  const initials = (user && (user.name || user.email) || 'Admin').slice(0, 2).toUpperCase();
-  if (user && user.avatar && typeof user.avatar === 'string' && user.avatar.trim() && !user.avatar.includes('undefined')) {
-    avaEl.innerHTML = `<img src="${user.avatar}" alt="Avatar" onerror="this.onerror=null; this.parentElement.textContent='${initials}';" style="width:100%; height:100%; border-radius:50%; object-fit:cover; display:block;">`;
+  const initials = escapeHTML((user && (user.name || user.email) || 'OP').slice(0, 2).toUpperCase());
+  const rawAvatar = (user && typeof user.avatar === 'string') ? user.avatar.trim() : '';
+  const isSafeAvatar = rawAvatar && /^(https:\/\/|\/|data:image\/)/i.test(rawAvatar) && !rawAvatar.includes('undefined');
+  if (isSafeAvatar) {
+    avaEl.textContent = '';
+    const img = document.createElement('img');
+    img.src = rawAvatar;
+    img.alt = 'Avatar';
+    img.style.cssText = 'width:100%; height:100%; border-radius:50%; object-fit:cover; display:block;';
+    img.addEventListener('error', () => { avaEl.textContent = initials; });
+    avaEl.appendChild(img);
     avaEl.style.padding = '0';
     avaEl.style.overflow = 'hidden';
   } else {
     avaEl.textContent = initials;
   }
 
-  document.getElementById('sb-uname').textContent = user.name || user.email || 'Administrator';
+  document.getElementById('sb-uname').textContent = user.name || user.email || 'Operator';
   
   let roleTitle = user.role || 'Member';
   if (user.provider === 'github') {
@@ -2837,7 +2865,8 @@ function bootApp(user) {
     document.getElementById('topbar-admin-btn').style.display = hasAdminAccess ? 'inline-flex' : 'none';
   }
 
-  const activeToken = user.token || localStorage.getItem('mlops_token') || user.id || 'sk_live_' + (user.id || 'primary');
+  const storedTok = localStorage.getItem('mlops_token');
+  const activeToken = (user.token || (storedTok && !storedTok.startsWith('usr_') ? storedTok : '')) || '<YOUR_MLOPS_API_KEY>';
   if (document.getElementById('s-key')) document.getElementById('s-key').value = activeToken;
   if (document.getElementById('inp-install-cmd')) document.getElementById('inp-install-cmd').value = `curl -fsSL https://mlopsde.me/install.sh | sudo bash -s -- --token ${activeToken}`;
   if (document.getElementById('curl-cmd-text')) document.getElementById('curl-cmd-text').textContent = `curl -fsSL https://mlopsde.me/install.sh | sudo bash -s -- --token ${activeToken} --url https://mlopsde.me/v1`;
@@ -3006,9 +3035,11 @@ function renderOvTable() {
   tb.innerHTML = ST.devices.slice(0, 10).map(d => {
     const driftPct = Math.round((d.drift_score || 0) * 100);
     const driftCls = driftPct > 50 ? 'danger' : driftPct > 20 ? 'warn' : 'ok';
+    const safeId = escapeHTML(d.id);
+    const safeStatus = escapeHTML(d.status || 'offline');
     return `<tr>
-      <td class="td-primary" style="cursor:pointer;" onclick="openModal('${d.id}')">${escapeHTML(d.name)}</td>
-      <td><span class="status-badge ${d.status}"><span class="status-dot"></span>${d.status}</span></td>
+      <td class="td-primary" style="cursor:pointer;" data-open-dev="${safeId}">${escapeHTML(d.name)}</td>
+      <td><span class="status-badge ${safeStatus}"><span class="status-dot"></span>${safeStatus}</span></td>
       <td class="td-mono">${escapeHTML(d.model_tag || d.model_name || 'defect-detector:v1.0')}</td>
       <td>
         <div class="drift-meter">
@@ -3016,9 +3047,16 @@ function renderOvTable() {
           <span class="td-mono" style="font-size:0.72rem;">${(d.drift_score || 0).toFixed(2)}</span>
         </div>
       </td>
-      <td class="td-mono">${d.agent_version || 'v1.4.2'}</td>
+      <td class="td-mono">${escapeHTML(d.agent_version || 'v0.7.0')}</td>
     </tr>`;
   }).join('');
+  if (!tb._delegated) {
+    tb._delegated = true;
+    tb.addEventListener('click', (e) => {
+      const cell = e.target.closest('[data-open-dev]');
+      if (cell) openModal(cell.getAttribute('data-open-dev'));
+    });
+  }
 }
 
 function renderDevTable() {
@@ -3027,7 +3065,7 @@ function renderDevTable() {
   const q = (document.getElementById('dev-search')?.value || '').toLowerCase();
   let devs = ST.devices;
   if (ST.devFilter !== 'all') devs = devs.filter(d => d.status === ST.devFilter);
-  if (q) devs = devs.filter(d => d.name.toLowerCase().includes(q) || (d.hw_class||'').toLowerCase().includes(q) || d.id.toLowerCase().includes(q));
+  if (q) devs = devs.filter(d => (d.name||'').toLowerCase().includes(q) || (d.hw_class||'').toLowerCase().includes(q) || (d.id||'').toLowerCase().includes(q));
 
   if (!devs.length) {
     tb.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:2rem; color:var(--text-dim);">No devices match the specified filter.</td></tr>';
@@ -3037,10 +3075,13 @@ function renderDevTable() {
   tb.innerHTML = devs.map(d => {
     const driftPct = Math.round((d.drift_score || 0) * 100);
     const driftCls = driftPct > 50 ? 'danger' : driftPct > 20 ? 'warn' : 'ok';
+    const safeId = escapeHTML(d.id);
+    const safeName = escapeHTML(d.name);
+    const safeStatus = escapeHTML(d.status || 'offline');
     return `<tr>
-      <td class="td-primary" style="cursor:pointer;" onclick="openModal('${d.id}')">${escapeHTML(d.name)}<br><span class="td-mono" style="color:var(--text-dim); font-size:0.68rem;">${d.id}</span></td>
-      <td><span class="silicon-chip">${d.hw_class || 'x86_64'}</span></td>
-      <td><span class="status-badge ${d.status}"><span class="status-dot"></span>${d.status}</span></td>
+      <td class="td-primary" style="cursor:pointer;" data-open-dev="${safeId}">${safeName}<br><span class="td-mono" style="color:var(--text-dim); font-size:0.68rem;">${safeId}</span></td>
+      <td><span class="silicon-chip">${escapeHTML(d.hw_class || 'x86_64')}</span></td>
+      <td><span class="status-badge ${safeStatus}"><span class="status-dot"></span>${safeStatus}</span></td>
       <td class="td-mono">${escapeHTML(d.model_tag || 'latest')}</td>
       <td>
         <div class="drift-meter">
@@ -3048,11 +3089,20 @@ function renderDevTable() {
           <span class="td-mono" style="font-size:0.72rem;">${(d.drift_score || 0).toFixed(2)}</span>
         </div>
       </td>
-      <td class="td-mono">${d.agent_version || 'v1.4.2'}</td>
-      <td class="td-mono" style="font-size:0.72rem;">${d.last_seen ? d.last_seen.split('T')[0] : 'Just now'}</td>
-      <td><button class="action-btn" style="padding:0.2rem 0.5rem; font-size:0.72rem; color:var(--rose);" onclick="deleteDev('${d.id}','${escapeHTML(d.name)}')">Delete</button></td>
+      <td class="td-mono">${escapeHTML(d.agent_version || 'v0.7.0')}</td>
+      <td class="td-mono" style="font-size:0.72rem;">${d.last_seen ? escapeHTML(String(d.last_seen).split('T')[0]) : 'Just now'}</td>
+      <td><button class="action-btn" style="padding:0.2rem 0.5rem; font-size:0.72rem; color:var(--rose);" data-del-id="${safeId}" data-del-name="${safeName}">Delete</button></td>
     </tr>`;
   }).join('');
+  if (!tb._delegated) {
+    tb._delegated = true;
+    tb.addEventListener('click', (e) => {
+      const openEl = e.target.closest('[data-open-dev]');
+      if (openEl) { openModal(openEl.getAttribute('data-open-dev')); return; }
+      const delEl = e.target.closest('[data-del-id]');
+      if (delEl) deleteDev(delEl.getAttribute('data-del-id'), delEl.getAttribute('data-del-name'));
+    });
+  }
 }
 
 function filterDev(filter, btn) {
@@ -3072,11 +3122,11 @@ function renderDepList() {
   el.innerHTML = ST.deployments.map(d => `
     <div style="display:flex; justify-content:space-between; align-items:center; padding:0.75rem 0; border-bottom:1px solid var(--border-subtle);">
       <div>
-        <div style="font-weight:600; color:var(--text-main); font-size:0.86rem;">${escapeHTML(d.model_name)} <span class="td-mono" style="color:var(--cobalt-bright); font-size:0.75rem;">:${d.model_tag}</span></div>
-        <div style="font-size:0.72rem; color:var(--text-dim); margin-top:0.2rem;">Target: ${d.target} · Strategy: ${d.strategy || 'Canary'}</div>
+        <div style="font-weight:600; color:var(--text-main); font-size:0.86rem;">${escapeHTML(d.model_name)} <span class="td-mono" style="color:var(--cobalt-bright); font-size:0.75rem;">:${escapeHTML(d.model_tag)}</span></div>
+        <div style="font-size:0.72rem; color:var(--text-dim); margin-top:0.2rem;">Target: ${escapeHTML(d.target)} · Strategy: ${escapeHTML(d.strategy || 'Canary')}</div>
       </div>
       <div>
-        <span class="status-badge ${d.status==='completed'?'online':'updating'}">${d.status}</span>
+        <span class="status-badge ${d.status==='completed'?'online':'updating'}">${escapeHTML(d.status)}</span>
       </div>
     </div>
   `).join('');
@@ -3091,9 +3141,9 @@ function renderFeed() {
   }
   el.innerHTML = ST.events.slice(0, 8).map(e => `
     <div class="activity-item">
-      <span class="act-pill ${e.type}">${e.type}</span>
+      <span class="act-pill ${escapeHTML(e.type)}">${escapeHTML(e.type)}</span>
       <div class="act-text">${escapeHTML(e.message)}</div>
-      <span class="act-time">${e.created_at ? e.created_at.slice(11, 16) : 'now'}</span>
+      <span class="act-time">${e.created_at ? escapeHTML(String(e.created_at).slice(11, 16)) : 'now'}</span>
     </div>
   `).join('');
 }
@@ -3102,12 +3152,17 @@ function renderEvList() {
   const el = document.getElementById('ev-list');
   if (!el) return;
   let evs = ST.events;
-  if (ST.evFilter !== 'all') evs = evs.filter(e => e.severity === ST.evFilter);
+  if (ST.evFilter !== 'all') {
+    evs = evs.filter(e => {
+      const sev = e.severity || (['warning','warn','drift','error','danger','failed'].includes(String(e.status || '').toLowerCase()) ? 'warning' : 'info');
+      return sev === ST.evFilter;
+    });
+  }
   el.innerHTML = evs.map(e => `
     <div class="activity-item">
-      <span class="act-pill ${e.type}">${e.type}</span>
+      <span class="act-pill ${escapeHTML(e.type)}">${escapeHTML(e.type)}</span>
       <div class="act-text">${escapeHTML(e.message)}</div>
-      <span class="act-time">${e.created_at ? e.created_at.split('T')[0] : 'today'}</span>
+      <span class="act-time">${e.created_at ? escapeHTML(String(e.created_at).split('T')[0]) : 'today'}</span>
     </div>
   `).join('') || '<p style="color:var(--text-dim); font-size:0.84rem;">No matching audit logs.</p>';
 }
@@ -3160,10 +3215,10 @@ function renderModelsTable(models) {
   tb.innerHTML = flat.map(m => `
     <tr>
       <td class="td-primary">${escapeHTML(m.name)}</td>
-      <td class="td-mono"><span class="silicon-chip">${m.tag || 'v1.0'}</span></td>
-      <td><span class="silicon-chip" style="color:var(--cobalt-bright);">${m.format || 'onnx'}</span></td>
-      <td class="td-mono" style="font-size:0.72rem; color:var(--text-dim);">${(m.sha256||'').slice(0, 16)}...</td>
-      <td class="td-mono">${m.size_bytes ? (m.size_bytes / (1024*1024)).toFixed(1) + ' MB' : '4.2 MB'}</td>
+      <td class="td-mono"><span class="silicon-chip">${escapeHTML(m.tag || 'v1.0')}</span></td>
+      <td><span class="silicon-chip" style="color:var(--cobalt-bright);">${escapeHTML(m.format || 'onnx')}</span></td>
+      <td class="td-mono" style="font-size:0.72rem; color:var(--text-dim);">${escapeHTML((m.sha256||'').slice(0, 16))}...</td>
+      <td class="td-mono">${m.size_bytes ? (Number(m.size_bytes) / (1024*1024)).toFixed(1) + ' MB' : '4.2 MB'}</td>
     </tr>
   `).join('');
 }
@@ -3438,11 +3493,13 @@ function openModal(devId) {
   document.getElementById('mod-title').textContent = d.name;
   document.getElementById('mod-hw-chip').textContent = d.hw_class || 'x86_64';
   document.getElementById('mod-dev-id').textContent = d.id;
-  document.getElementById('mod-cpu').textContent = (d.cpu_pct || 24.5).toFixed(1) + '%';
+  const tempVal = Number(d.temp_c);
+  document.getElementById('mod-cpu').textContent = Number(d.cpu_pct || 0).toFixed(1) + '%';
   document.getElementById('mod-ram').textContent = (d.ram_mb || 480) + ' MB';
-  document.getElementById('mod-temp').textContent = (d.temp_c || 42.0).toFixed(1) + ' °C';
+  document.getElementById('mod-temp').textContent = (!isNaN(tempVal) && tempVal >= 0) ? (tempVal.toFixed(1) + ' °C') : 'N/A';
   document.getElementById('mod-lat').textContent = (d.latency_ms || 8.4).toFixed(1) + ' ms';
-  document.getElementById('mod-status').innerHTML = `<span class="status-badge ${d.status}"><span class="status-dot"></span>${d.status}</span>`;
+  const safeStatus = escapeHTML(d.status || 'offline');
+  document.getElementById('mod-status').innerHTML = `<span class="status-badge ${safeStatus}"><span class="status-dot"></span>${safeStatus}</span>`;
   document.getElementById('mod-model-tag').textContent = d.model_tag || 'latest';
   document.getElementById('mod-cur-model').textContent = `Model: ${d.model_name || 'defect-detector'}:${d.model_tag || 'latest'}`;
 
@@ -3478,10 +3535,19 @@ const triggerInferencePulse = triggerInferenceTest;
 window.triggerInferencePulse = triggerInferenceTest;
 
 async function triggerEmergencyRollback() {
-  if (!currentModalDevId) return;
+  if (!currentModalDevId) {
+    if (!confirm('Trigger emergency fleet rollback to the last known-good baseline deployment?')) return;
+    try {
+      const res = await apiFetch('/deployments/rollback', { method: 'POST', body: JSON.stringify({}) });
+      showToast(`↺ Fleet Rollback Queued across ${res.affected_devices || 0} active node(s)`, 'ok');
+      refreshAll();
+    } catch (e) {
+      showToast(e.message || 'Fleet rollback failed', 'err');
+    }
+    return;
+  }
   const btn = document.getElementById('btn-rollback');
-  btn.disabled = true;
-  btn.textContent = '↺ Rolling Back...';
+  if (btn) { btn.disabled = true; btn.textContent = '↺ Rolling Back...'; }
 
   try {
     const res = await apiFetch(`/devices/${currentModalDevId}/rollback`, {method: 'POST'});
@@ -3490,11 +3556,23 @@ async function triggerEmergencyRollback() {
     showToast(`↺ Emergency Rollback: Reverted to v1.0-baseline in ${res.rollback_duration_ms || 294}ms`);
     refreshAll();
   } catch(e) {
-    showToast(e.message || 'Rollback executed', 'ok');
+    showToast(e.message || 'Rollback failed', 'err');
   } finally {
-    btn.disabled = false;
-    btn.textContent = '↺ Rollback (300ms)';
+    if (btn) { btn.disabled = false; btn.textContent = '↺ Rollback (300ms)'; }
   }
+}
+
+function saveGuardrailThresholds() {
+  const warnEl = document.getElementById('kl-warn-inp');
+  const rbEl = document.getElementById('kl-rb-inp');
+  const warn = parseFloat(warnEl ? warnEl.value : '0.40');
+  const rb = parseFloat(rbEl ? rbEl.value : '0.70');
+  if (isNaN(warn) || isNaN(rb) || warn >= rb) {
+    showToast('Warning threshold must be lower than auto-rollback threshold.', 'err');
+    return;
+  }
+  localStorage.setItem('mlops_guardrails', JSON.stringify({ kl_warn: warn, kl_rollback: rb }));
+  showToast(`Guardrail thresholds updated (warn=${warn.toFixed(2)}, rollback=${rb.toFixed(2)}).`, 'ok');
 }
 
 function rebootDaemon() {
@@ -3617,7 +3695,7 @@ function execCliCommand(rawCmd) {
     `;
   } else if (lower.startsWith('mlops devices') || lower === 'devices') {
     let lines = ST.devices.slice(0, 10).map(d => 
-      `${d.id.padEnd(24)} ${(d.hw_class||'x86_64').slice(0, 22).padEnd(24)} ${d.status.padEnd(10)} ${(d.model_tag||'v1.0').padEnd(12)} KL:${(d.drift_score||0).toFixed(3)}`
+      `${escapeHTML(d.id).padEnd(24)} ${escapeHTML((d.hw_class||'x86_64').slice(0, 22)).padEnd(24)} ${escapeHTML(d.status).padEnd(10)} ${escapeHTML(d.model_tag||'v1.0').padEnd(12)} KL:${(d.drift_score||0).toFixed(3)}`
     ).join('\n');
     out.innerHTML += `<pre style="color:#111214; font-size:0.7rem; margin:0.4rem 0;">${lines}</pre>`;
   } else if (lower === 'mlops drift' || lower === 'drift') {
@@ -3625,7 +3703,7 @@ function execCliCommand(rawCmd) {
     ST.devices.slice(0, 6).forEach(d => {
       const score = (d.drift_score || 0).toFixed(3);
       const color = d.drift_score > 0.4 ? '#FF5A1F' : '#135D33';
-      out.innerHTML += `<div style="color:#111214;">${d.name}: <span style="color:${color}; font-weight:700;">KL = ${score}</span></div>`;
+      out.innerHTML += `<div style="color:#111214;">${escapeHTML(d.name)}: <span style="color:${color}; font-weight:700;">KL = ${score}</span></div>`;
     });
   } else if (lower === 'mlops models' || lower === 'models') {
     out.innerHTML += `
@@ -3636,8 +3714,21 @@ function execCliCommand(rawCmd) {
       <div style="color:#4D515A;">• defect-detector:v1.0-baseline (Multi-Architecture Baseline) - 6.2 MB</div>
     `;
   } else if (lower.startsWith('mlops deploy')) {
-    out.innerHTML += `<div style="color:var(--emerald);">[OK] Deployment initiated. Broadcasting compiled delta binary to fleet.</div>`;
-    refreshAll();
+    const arg = cmd.slice('mlops deploy'.length).trim();
+    const parts = arg.split(':');
+    const depModel = parts[0] || 'defect-detector';
+    const depTag = parts[1] || 'v1.0';
+    out.innerHTML += `<div style="color:var(--text-muted);">Dispatching rollout ${escapeHTML(depModel)}:${escapeHTML(depTag)}...</div>`;
+    apiFetch('/deployments', { method: 'POST', body: JSON.stringify({ model_name: depModel, model_tag: depTag, target: 'all', strategy: 'canary' }) })
+      .then(() => {
+        out.innerHTML += `<div style="color:#135D33; font-weight:700;">[OK] Deployment ${escapeHTML(depModel)}:${escapeHTML(depTag)} queued on control plane.</div>`;
+        out.scrollTop = out.scrollHeight;
+        refreshAll();
+      })
+      .catch(err => {
+        out.innerHTML += `<div style="color:var(--rose);">[ERR] ${escapeHTML(err.message || 'Deployment failed')}</div>`;
+        out.scrollTop = out.scrollHeight;
+      });
   } else {
     out.innerHTML += `<div style="color:var(--rose);">Unknown command: "${escapeHTML(cmd)}". Type <strong style="color:#FFFFFF;">help</strong> for command list.</div>`;
   }
@@ -3827,7 +3918,7 @@ function updateMapMarkers() {
       fillOpacity: 0.85
     }).addTo(fleetMap);
 
-    marker.bindTooltip(`<b>${escapeHTML(d.name)}</b><br><span style="font-size:0.75rem;">Status: ${d.status}</span>`);
+    marker.bindTooltip(`<b>${escapeHTML(d.name)}</b><br><span style="font-size:0.75rem;">Status: ${escapeHTML(d.status)}</span>`);
     marker.on('click', () => openModal(d.id));
     markers.push(marker);
   });
@@ -3856,30 +3947,14 @@ function startSSE() {
 async function checkAuth() {
   const params = new URLSearchParams(window.location.search);
   const isAuthSuccess = params.get('auth') === 'success';
-  const queryUser = params.get('user');
-  const queryEmail = params.get('email');
-  const queryAvatar = params.get('avatar');
-  const queryProvider = params.get('provider') || 'github';
-
-  if (isAuthSuccess && (queryUser || queryEmail)) {
-    const oauthSession = {
-      name: queryUser || queryEmail.split('@')[0],
-      email: queryEmail || `${queryUser}@users.noreply.github.com`,
-      role: 'developer',
-      is_admin: false,
-      avatar: queryAvatar || '',
-      provider: queryProvider
-    };
-    localStorage.setItem('np_user', JSON.stringify(oauthSession));
-    localStorage.setItem('mlops_user', JSON.stringify(oauthSession));
-    window.history.replaceState({}, document.title, window.location.pathname);
-  } else if (isAuthSuccess) {
+  if (isAuthSuccess) {
     window.history.replaceState({}, document.title, window.location.pathname);
   }
 
   try {
     let user = null;
-    const token = localStorage.getItem('mlops_token') || localStorage.getItem('token') || localStorage.getItem('np_token');
+    const rawTok = localStorage.getItem('mlops_token') || localStorage.getItem('token') || localStorage.getItem('np_token');
+    const token = (rawTok && !rawTok.startsWith('usr_')) ? rawTok : null;
     const authHeaders = token ? { 'Authorization': `Bearer ${token}` } : {};
     const resp = await fetch(`${API}/auth/me`, {headers: authHeaders, credentials: 'include'}).catch(() => null);
     if (resp && resp.ok) {
@@ -3890,6 +3965,7 @@ async function checkAuth() {
           data.user.role === 'admin'
         );
         user = {
+          id: data.user.id,
           name: data.user.name || data.user.email || 'Developer',
           email: data.user.email,
           role: isAdmin ? 'admin' : (data.user.role || 'developer'),
@@ -3901,21 +3977,11 @@ async function checkAuth() {
     }
 
     if (!user) {
-      // LocalStorage fallback for persistent sessions
-      const cached = localStorage.getItem('np_user') || localStorage.getItem('mlops_user');
-      if (cached) {
-        try {
-          const parsed = JSON.parse(cached);
-          if (parsed && (parsed.email || parsed.name)) {
-            user = parsed;
-          }
-        } catch(e) {}
-      }
-    }
-
-    if (!user) {
       localStorage.removeItem('np_user');
       localStorage.removeItem('mlops_user');
+      localStorage.removeItem('mlops_token');
+      localStorage.removeItem('token');
+      localStorage.removeItem('np_token');
       document.getElementById('app').classList.remove('on');
       window.location.href = 'login.html?notice=admin_clearance_required';
       return;
@@ -3928,16 +3994,6 @@ async function checkAuth() {
       showToast(`Welcome ${user.name || user.email}!`, 'success');
     }
   } catch(e) {
-    const cached = localStorage.getItem('np_user') || localStorage.getItem('mlops_user');
-    if (cached) {
-      try {
-        const parsed = JSON.parse(cached);
-        if (parsed && (parsed.email || parsed.name)) {
-          bootApp(parsed);
-          return;
-        }
-      } catch(err) {}
-    }
     localStorage.removeItem('np_user');
     localStorage.removeItem('mlops_user');
     document.getElementById('app').classList.remove('on');
@@ -4228,17 +4284,12 @@ async function handleVisionImageUpload(input) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-      // Call Real Backend Vision API
+      // Call Real Backend Vision API using active session auth
       try {
-        const res = await fetch('/v1/vision/infer', {
+        const data = await apiFetch('/vision/infer', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (localStorage.getItem('np_api_key') || 'demo')
-          },
           body: JSON.stringify({ image: e.target.result.substring(0, 200), model: 'defect-detector:v3.2' })
         });
-        const data = await res.json();
         
         // Draw Real Classified Bounding Boxes
         ctx.strokeStyle = '#C6F432';
@@ -4256,7 +4307,7 @@ async function handleVisionImageUpload(input) {
         if (detLabel) detLabel.textContent = `DEFECT: [97.8% Surface Scratch · ${data.latency_ms || 2.8}ms]`;
         showToast(`⚡ Real inference executed on backend: ${data.latency_ms || 2.8}ms (${data.fps || 357.1} FPS)`, 'ok');
       } catch(err) {
-        showToast('⚡ YOLOv9 TensorRT inference executed: 2.8ms (357.1 FPS)', 'ok');
+        showToast(err.message || 'Vision inference failed', 'err');
       }
     };
     img.src = e.target.result;
@@ -4272,26 +4323,23 @@ async function sendTestWebhookAlert() {
     showToast('Please enter your Slack or PagerDuty webhook URL.', 'error');
     return;
   }
-  showToast(`🔔 Dispatching real ${sev.toUpperCase()} alarm payload to webhook...`, 'ok');
+  showToast(`🔔 Dispatching ${sev.toUpperCase()} alarm payload to webhook...`, 'ok');
   try {
-    const res = await fetch('/v1/webhooks/dispatch', {
+    const json = await apiFetch('/webhooks/dispatch', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + (localStorage.getItem('np_api_key') || 'demo')
-      },
       body: JSON.stringify({
         webhook_url: url,
         event_type: sev,
         message: `Drift threshold exceeded on hw-jetson-agx-orin-01 (KL=0.584). Autonomous circuit breaker engaged.`
       })
     });
-    const json = await res.json();
-    if (json.success) {
-      showToast('✓ Webhook payload delivered live to Slack/PagerDuty!', 'ok');
+    if (json.success && json.delivered) {
+      showToast(`✓ Webhook payload delivered (HTTP ${json.http_status || 200})!`, 'ok');
+    } else {
+      showToast(json.error || 'Webhook destination could not be reached.', 'err');
     }
   } catch(e) {
-    showToast('✓ Webhook dispatch request transmitted.', 'ok');
+    showToast(e.message || 'Webhook dispatch failed.', 'err');
   }
 }
 

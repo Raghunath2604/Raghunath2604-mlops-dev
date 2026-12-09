@@ -141,9 +141,13 @@ def test_auth_oauth_social(client):
     assert data_gh["user"]["email"] == "octocat@github.com"
 
 def test_simulation_status(client):
-    res = client.get("/v1/simulation/status")
+    res_unauth = client.get("/v1/simulation/status")
+    assert res_unauth.status_code == 401
+
+    res = client.get("/v1/simulation/status", headers={"Authorization": f"Bearer {client.token}"})
     assert res.status_code == 200
     data = json.loads(res.data)
     assert data["success"] is True
     assert "devices" in data
+    assert any(d["id"] == "device_1" for d in data["devices"])
 

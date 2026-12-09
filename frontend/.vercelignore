@@ -1,0 +1,14 @@
+.env*
+*.db
+*.sqlite
+*.key
+.vercel/
+.git/
+.pytest_cache/
+__pycache__/
+api/__pycache__/
+api/tests/__pycache__/
+api/mlops.db
+node_modules/
+web/node_modules/
+*.log

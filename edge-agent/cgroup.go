@@ -6,6 +6,14 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
+)
+
+var (
+	cpuStatMu    sync.Mutex
+	prevCPUTotal uint64
+	prevCPUIdle  uint64
+	hasPrevCPU   bool
 )
 
 // CgroupConfig defines hardware-level memory, CPU, and thermal guardrails to protect
@@ -37,11 +45,12 @@ func DefaultCgroupConfig() CgroupConfig {
 	}
 }
 
-// HardwareHealthSnapshot captures real host memory pressure and peak SoC thermal readings.
+// HardwareHealthSnapshot captures real host memory pressure, CPU load, and peak SoC thermal readings.
 type HardwareHealthSnapshot struct {
 	MemTotalMB           int     `json:"mem_total_mb"`
 	MemUsedMB            int     `json:"mem_used_mb"`
 	MemUsedPct           float64 `json:"mem_used_pct"`
+	CPUUsedPct           float64 `json:"cpu_used_pct"`
 	CgroupCurrentMB      int     `json:"cgroup_current_mb"`
 	TempPeakC            float64 `json:"temp_peak_c"`
 	ThermalWarning       bool    `json:"thermal_warning"`
@@ -53,12 +62,14 @@ type HardwareHealthSnapshot struct {
 	Reason               string  `json:"reason,omitempty"`
 }
 
-// EnsureCgroupV2 creates the inference slice (when running as root under cgroups v2)
-// and programs memory.max, memory.high (to trigger reclaim prior to OOM), and cpu.max.
+// EnsureCgroupV2 creates the inference slice (when running as root under cgroups v2),
+// enables parent subtree controllers (+memory +cpu), and programs memory.max, memory.high, and cpu.max.
 func EnsureCgroupV2(cfg CgroupConfig) error {
 	if cfg.SlicePath == "" {
 		return nil
 	}
+	parentSubtree := filepath.Join(filepath.Dir(cfg.SlicePath), "cgroup.subtree_control")
+	_ = os.WriteFile(parentSubtree, []byte("+memory +cpu"), 0o644)
 	if err := os.MkdirAll(cfg.SlicePath, 0o755); err != nil {
 		return fmt.Errorf("cgroup mkdir %s: %w", cfg.SlicePath, err)
 	}
@@ -89,14 +100,54 @@ func AttachPIDToCgroup(cfg CgroupConfig, pid int) error {
 	return os.WriteFile(procs, []byte(strconv.Itoa(pid)), 0o644)
 }
 
-// SampleHardwareHealth inspects Linux /proc/meminfo, cgroup memory.current, and thermal zones.
+// SampleHardwareHealth inspects Linux /proc/meminfo, /proc/stat, cgroup memory.current, and thermal zones.
+// Returns TempPeakC == -1.0 when no thermal sensor sysfs zones are readable (never fabricates 45C).
 func SampleHardwareHealth(cfg CgroupConfig) HardwareHealthSnapshot {
 	if cfg.MemoryDegradePct <= 0 {
 		cfg.MemoryDegradePct = 80
 	}
 	snap := HardwareHealthSnapshot{
-		TempPeakC:            45.0,
+		TempPeakC:            -1.0,
 		RecommendedBatchSize: 4,
+	}
+
+	// Read real CPU busy delta from /proc/stat when running on Linux.
+	if rawStat, err := os.ReadFile(filepath.Join(cfg.ProcPath, "stat")); err == nil {
+		for _, line := range strings.Split(string(rawStat), "\n") {
+			if strings.HasPrefix(line, "cpu ") {
+				fields := strings.Fields(line)
+				if len(fields) >= 5 {
+					var total, idle uint64
+					for i := 1; i < len(fields); i++ {
+						v, perr := strconv.ParseUint(fields[i], 10, 64)
+						if perr != nil {
+							continue
+						}
+						total += v
+						if i == 4 || i == 5 {
+							idle += v
+						}
+					}
+					cpuStatMu.Lock()
+					if hasPrevCPU && total > prevCPUTotal {
+						dTotal := total - prevCPUTotal
+						dIdle := uint64(0)
+						if idle >= prevCPUIdle {
+							dIdle = idle - prevCPUIdle
+						}
+						if dIdle > dTotal {
+							dIdle = dTotal
+						}
+						snap.CPUUsedPct = float64(dTotal-dIdle) * 100.0 / float64(dTotal)
+					}
+					prevCPUTotal = total
+					prevCPUIdle = idle
+					hasPrevCPU = true
+					cpuStatMu.Unlock()
+				}
+				break
+			}
+		}
 	}
 
 	// Read host MemTotal and MemAvailable for unified memory safety (Jetson/ARM SoCs).

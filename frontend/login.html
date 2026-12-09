@@ -1113,6 +1113,41 @@
     </div>
   </div>
 
+  <!-- Password Reset Modal (2-Step Email OTP + New Password) -->
+  <div id="modal-reset-pw" class="oauth-modal-overlay" onclick="if(event.target===this)closeResetModal()">
+    <div class="oauth-modal-card">
+      <button class="modal-close-btn" type="button" onclick="closeResetModal()" aria-label="Close">✕</button>
+      <div style="margin-bottom:14px;">
+        <h3 style="font-family:var(--font-display); font-size:1.15rem; font-weight:700; color:#111214;">Reset your password</h3>
+        <p style="font-size:0.8rem; color:#4D515A; margin-top:4px;">Request a 6-digit recovery code sent to your registered work email.</p>
+      </div>
+      <div id="reset-step-1">
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label" for="reset-email">Work email</label>
+          <div class="input-wrap">
+            <input type="email" id="reset-email" class="input-field" placeholder="engineer@company.com" autocomplete="email" />
+          </div>
+        </div>
+        <button type="button" class="btn-primary-auth" id="btn-reset-send" onclick="sendPasswordResetCode()">Send Reset Code →</button>
+      </div>
+      <div id="reset-step-2" style="display:none;">
+        <div class="form-group" style="margin-bottom:12px;">
+          <label class="form-label" for="reset-code">6-digit code</label>
+          <div class="input-wrap">
+            <input type="text" id="reset-code" class="input-field" maxlength="6" placeholder="123456" inputmode="numeric" />
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label" for="reset-new-pw">New password (min 6 chars)</label>
+          <div class="input-wrap">
+            <input type="password" id="reset-new-pw" class="input-field" placeholder="Enter new strong password" autocomplete="new-password" />
+          </div>
+        </div>
+        <button type="button" class="btn-primary-auth" id="btn-reset-confirm" onclick="submitPasswordReset()">Update Password &amp; Sign In →</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 6-Digit Email OTP Verification Modal -->
   <div id="modal-otp" class="oauth-modal-overlay" onclick="if(event.target===this)closeOtpModal()">
     <div class="oauth-modal-card">
@@ -1266,7 +1301,89 @@
     }
 
     function showPasswordHelp() {
-      showToast('Use Demo Sandbox or contact hello@mlopsde.me for workspace password reset.', 'info');
+      const modal = document.getElementById('modal-reset-pw');
+      const emailPrefill = (document.getElementById('inp-email') && document.getElementById('inp-email').value.trim()) || '';
+      const resetEmailEl = document.getElementById('reset-email');
+      if (resetEmailEl && emailPrefill) resetEmailEl.value = emailPrefill;
+      const step1 = document.getElementById('reset-step-1');
+      const step2 = document.getElementById('reset-step-2');
+      if (step1) step1.style.display = 'block';
+      if (step2) step2.style.display = 'none';
+      if (modal) modal.classList.add('open');
+      setTimeout(() => { if (resetEmailEl) resetEmailEl.focus(); }, 80);
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById('modal-reset-pw');
+      if (modal) modal.classList.remove('open');
+    }
+
+    async function sendPasswordResetCode() {
+      const email = (document.getElementById('reset-email')?.value || '').trim().toLowerCase();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showToast('Enter a valid registered email address.', 'error');
+        return;
+      }
+      const btn = document.getElementById('btn-reset-send');
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending Code...'; }
+      try {
+        const res = await fetch(`${API_BASE}/v1/auth/forgot-password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success) {
+          document.getElementById('reset-step-1').style.display = 'none';
+          document.getElementById('reset-step-2').style.display = 'block';
+          showToast(`Recovery code dispatched to ${email}`, 'success');
+          const codeInp = document.getElementById('reset-code');
+          if (codeInp) codeInp.focus();
+        } else {
+          showToast(data.error || 'Could not dispatch reset code.', 'error');
+        }
+      } catch {
+        showToast('Network error requesting password reset.', 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Send Reset Code →'; }
+      }
+    }
+
+    async function submitPasswordReset() {
+      const email = (document.getElementById('reset-email')?.value || '').trim().toLowerCase();
+      const code = (document.getElementById('reset-code')?.value || '').trim();
+      const newPassword = (document.getElementById('reset-new-pw')?.value || '').trim();
+      if (!code || code.length < 6) {
+        showToast('Enter the 6-digit recovery code sent to your email.', 'error');
+        return;
+      }
+      if (!newPassword || newPassword.length < 6) {
+        showToast('New password must be at least 6 characters.', 'error');
+        return;
+      }
+      const btn = document.getElementById('btn-reset-confirm');
+      if (btn) { btn.disabled = true; btn.textContent = 'Updating...'; }
+      try {
+        const res = await fetch(`${API_BASE}/v1/auth/reset-password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, code, new_password: newPassword }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success) {
+          closeResetModal();
+          setAuthMode('login');
+          const emailField = document.getElementById('inp-email');
+          if (emailField) emailField.value = email;
+          showToast('Password updated cleanly. Sign in with your new password.', 'success');
+        } else {
+          showToast(data.error || 'Invalid or expired reset code.', 'error');
+        }
+      } catch {
+        showToast('Network error updating password.', 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Update Password & Sign In →'; }
+      }
     }
 
     async function loginDemoSandbox() {
@@ -1412,8 +1529,9 @@
           };
           localStorage.setItem('np_user', JSON.stringify(userSession));
           localStorage.setItem('mlops_user', JSON.stringify(userSession));
-          const token = data.session || data.token || (data.user && data.user.id);
-          if (token) localStorage.setItem('mlops_token', token);
+          localStorage.removeItem('mlops_token');
+          localStorage.removeItem('token');
+          localStorage.removeItem('np_token');
           closeOtpModal();
           showToast('Email verified. Launching console...', 'success');
           setTimeout(() => { window.location.href = 'dashboard.html'; }, 450);
@@ -1523,8 +1641,9 @@
           };
           localStorage.setItem('np_user', JSON.stringify(userSession));
           localStorage.setItem('mlops_user', JSON.stringify(userSession));
-          const token = loginData.session || loginData.token || (loginData.user && loginData.user.id);
-          if (token) localStorage.setItem('mlops_token', token);
+          localStorage.removeItem('mlops_token');
+          localStorage.removeItem('token');
+          localStorage.removeItem('np_token');
           showToast('Credentials verified. Launching console...', 'success');
           setTimeout(() => { window.location.href = 'dashboard.html'; }, 450);
         } else {
@@ -1546,37 +1665,8 @@
     }
 
     function openFallbackModal(provider) {
-      currentProvider = provider;
-      const modal = document.getElementById('modal-oauth');
-      const title = document.getElementById('oauth-modal-title');
-      const sub = document.getElementById('oauth-modal-sub');
-      const input = document.getElementById('oauth-input-val');
-      const inputLabel = document.getElementById('oauth-input-label');
-      const icon = document.getElementById('oauth-provider-icon');
-      const ghPreview = document.getElementById('gh-live-preview');
-      ghPreview.style.display = 'none';
-
-      if (provider === 'google') {
-        title.textContent = 'Sign In with Google';
-        sub.textContent = 'Enter your verified Google Workspace or Gmail address';
-        inputLabel.textContent = 'Google Account Email';
-        input.placeholder = 'yourname@gmail.com';
-        input.value = '';
-        icon.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>`;
-        const btnLabel = document.getElementById('btn-oauth-label');
-        if (btnLabel) btnLabel.textContent = 'Continue with Google →';
-      } else if (provider === 'github') {
-        title.textContent = 'Sign In with GitHub';
-        sub.textContent = 'Enter your verified GitHub developer username';
-        inputLabel.textContent = 'GitHub Username';
-        input.placeholder = 'your-github-username';
-        input.value = '';
-        icon.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>`;
-        const btnLabel = document.getElementById('btn-oauth-label');
-        if (btnLabel) btnLabel.textContent = 'Continue with GitHub →';
-      }
-      modal.classList.add('open');
-      setTimeout(() => input.focus(), 100);
+      const label = provider === 'google' ? 'Google' : 'GitHub';
+      showToast(`${label} OAuth is not configured on this server. Sign in with Work Email & Password or Live Sandbox.`, 'info');
     }
 
     function closeOauthModal() {
@@ -1584,103 +1674,11 @@
       if (modal) modal.classList.remove('open');
     }
 
-    function onOauthInputChange(val) {
-      if (currentProvider !== 'github') return;
-      clearTimeout(ghDebounceTimer);
-      const clean = val.trim().replace(/^@/, '');
-      const previewBox = document.getElementById('gh-live-preview');
-      if (!clean) { previewBox.style.display = 'none'; return; }
-      ghDebounceTimer = setTimeout(async () => {
-        try {
-          const res = await fetch(`https://api.github.com/users/${encodeURIComponent(clean)}`);
-          if (res.ok) {
-            const data = await res.json();
-            verifiedGhProfile = data;
-            document.getElementById('gh-prev-avatar').src = data.avatar_url;
-            document.getElementById('gh-prev-name').textContent = data.name || data.login;
-            document.getElementById('gh-prev-bio').textContent = `@${data.login} • ${data.public_repos || 0} repos`;
-            previewBox.style.display = 'flex';
-          } else {
-            previewBox.style.display = 'none';
-          }
-        } catch {
-          previewBox.style.display = 'none';
-        }
-      }, 300);
-    }
+    function onOauthInputChange() {}
 
-    async function submitOauthAction() {
-      const val = document.getElementById('oauth-input-val').value.trim();
-      const defaultBtnLabel = currentProvider === 'google' ? 'Continue with Google →' : 'Continue with GitHub →';
-      if (!val) {
-        showToast(currentProvider === 'google' ? 'Enter your Google email address.' : 'Enter your GitHub username.', 'error');
-        document.getElementById('oauth-input-val').focus();
-        return;
-      }
-      if (currentProvider === 'google') {
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
-          showToast('Enter a valid Google email address.', 'error');
-          document.getElementById('oauth-input-val').focus();
-          return;
-        }
-      } else if (currentProvider === 'github') {
-        const cleanUser = val.replace(/^@/, '').trim();
-        if (!cleanUser || !/^[a-zA-Z0-9-]+$/.test(cleanUser)) {
-          showToast('Enter a valid GitHub username.', 'error');
-          document.getElementById('oauth-input-val').focus();
-          return;
-        }
-      }
-      const btn = document.getElementById('btn-oauth-confirm');
-      btn.disabled = true;
-      btn.innerHTML = `<span class="spinner"></span> Connecting...`;
-      try {
-        const endpoint = `${API_BASE}/v1/auth/oauth/${currentProvider}`;
-        let payload = {};
-        if (currentProvider === 'google') {
-          payload = { email: val, name: val.split('@')[0], avatar_url: `https://www.gravatar.com/avatar/${val}?d=mp` };
-        } else {
-          const cleanUser = val.replace(/^@/, '');
-          payload = {
-            username: cleanUser,
-            name: (verifiedGhProfile && verifiedGhProfile.name) || cleanUser,
-            email: `${cleanUser}@users.noreply.github.com`,
-            avatar_url: (verifiedGhProfile && verifiedGhProfile.avatar_url) || `https://github.com/${cleanUser}.png`,
-          };
-        }
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify(payload),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (res.ok && data.success) {
-          const userSession = {
-            id: (data.user && data.user.id) || 'usr_' + Date.now(),
-            name: (data.user && data.user.name) || payload.name || val,
-            email: (data.user && data.user.email) || payload.email || val,
-            role: (data.user && data.user.role) || 'developer',
-            is_admin: !!(data.user && data.user.is_admin),
-            provider: currentProvider,
-          };
-          localStorage.setItem('np_user', JSON.stringify(userSession));
-          localStorage.setItem('mlops_user', JSON.stringify(userSession));
-          const token = data.session || data.token || (data.user && data.user.id);
-          if (token) localStorage.setItem('mlops_token', token);
-          closeOauthModal();
-          showToast(`Authenticated via ${currentProvider.toUpperCase()}. Launching...`, 'success');
-          setTimeout(() => { window.location.href = 'dashboard.html'; }, 450);
-        } else {
-          showToast(data.error || 'OAuth connection failed.', 'error');
-          btn.disabled = false;
-          btn.innerHTML = `<span id="btn-oauth-label">${defaultBtnLabel}</span>`;
-        }
-      } catch {
-        showToast('Network error. Try again.', 'error');
-        btn.disabled = false;
-        btn.innerHTML = `<span id="btn-oauth-label">${defaultBtnLabel}</span>`;
-      }
+    function submitOauthAction() {
+      closeOauthModal();
+      showToast('Direct OAuth profile spoofing is disabled. Use verified OAuth redirect or Email + OTP.', 'error');
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -1689,7 +1687,6 @@
       if (params.get('oauth_fallback')) {
         const prov = params.get('oauth_fallback');
         openFallbackModal(prov);
-        showToast(`Verify your ${prov === 'google' ? 'Google' : 'GitHub'} account to continue`, 'info');
       }
       if (params.get('error')) showToast(params.get('error'), 'error');
       const notice = params.get('notice');

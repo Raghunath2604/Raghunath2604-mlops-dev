@@ -24,6 +24,8 @@ type SlotManifest struct {
 	ActiveSHA256       string    `json:"active_sha256"`
 	ActiveLoraPath     string    `json:"active_lora_path,omitempty"`
 	ActiveLoraTag      string    `json:"active_lora_tag,omitempty"`
+	LastGoodLoraPath   string    `json:"last_good_lora_path,omitempty"`
+	LastGoodLoraTag    string    `json:"last_good_lora_tag,omitempty"`
 	PendingVerify      bool      `json:"pending_verify"`
 	ConsecutiveHealthy int       `json:"consecutive_healthy"`
 	ActivationTime     time.Time `json:"activation_time"`
@@ -108,19 +110,60 @@ func (sm *SlotManager) persistManifest(m *SlotManifest) error {
 	return os.Rename(tmpPath, filepath.Join(dir, "manifest.json"))
 }
 
-// ActiveBinaryPath returns the file path inside the active symlinked slot.
+// ScanBootState restores persisted slot manifests from <baseDir>/*/manifest.json after daemon reboot.
+func (sm *SlotManager) ScanBootState() []*SlotManifest {
+	sm.mu.Lock()
+	defer sm.mu.Unlock()
+	entries, err := os.ReadDir(sm.baseDir)
+	if err != nil {
+		return nil
+	}
+	var loaded []*SlotManifest
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		mPath := filepath.Join(sm.baseDir, e.Name(), "manifest.json")
+		raw, rerr := os.ReadFile(mPath)
+		if rerr != nil {
+			continue
+		}
+		var m SlotManifest
+		if jerr := json.Unmarshal(raw, &m); jerr != nil || m.ActiveSlot == "" {
+			continue
+		}
+		if m.ModelName == "" {
+			m.ModelName = e.Name()
+		}
+		sm.manifests[m.ModelName] = &m
+		loaded = append(loaded, &m)
+	}
+	return loaded
+}
+
+// ActiveBinaryPath returns the file path inside the active symlinked slot or ACTIVE_SLOT fallback.
 func (sm *SlotManager) ActiveBinaryPath(modelName string) string {
 	sm.mu.Lock()
 	defer sm.mu.Unlock()
 	m := sm.LoadManifest(modelName)
-	if m.ActiveSlot == "" {
-		return ""
-	}
-	cur := filepath.Join(sm.modelDir(modelName), "current", "model.bin")
+	dir := sm.modelDir(modelName)
+	cur := filepath.Join(dir, "current", "model.bin")
 	if _, err := os.Stat(cur); err == nil {
 		return cur
 	}
-	return filepath.Join(sm.modelDir(modelName), "slots", m.ActiveSlot, "model.bin")
+	if ptrRaw, err := os.ReadFile(filepath.Join(dir, "ACTIVE_SLOT")); err == nil {
+		ptrSlot := strings.TrimSpace(string(ptrRaw))
+		if ptrSlot == "A" || ptrSlot == "B" {
+			ptrBin := filepath.Join(dir, "slots", ptrSlot, "model.bin")
+			if _, serr := os.Stat(ptrBin); serr == nil {
+				return ptrBin
+			}
+		}
+	}
+	if m.ActiveSlot == "" {
+		return ""
+	}
+	return filepath.Join(dir, "slots", m.ActiveSlot, "model.bin")
 }
 
 // SlotBinaryPath returns the exact file path inside slot A or B without following current.
@@ -257,11 +300,23 @@ func (sm *SlotManager) StageLoraAdapter(manifest ArtifactManifest, loraBytes []b
 	}
 	tmpPath := filepath.Join(slotDir, "adapter.lora.staging")
 	finalPath := filepath.Join(slotDir, "adapter.lora")
+	bakPath := filepath.Join(slotDir, "adapter.lora.bak")
+	if prevBytes, rerr := os.ReadFile(finalPath); rerr == nil && len(prevBytes) > 0 {
+		_ = os.WriteFile(bakPath, prevBytes, 0o644)
+		m.LastGoodLoraPath = bakPath
+		m.LastGoodLoraTag = m.ActiveLoraTag
+	}
 	if err := os.WriteFile(tmpPath, loraBytes, 0o644); err != nil {
 		return "", err
 	}
 	if err := os.Rename(tmpPath, finalPath); err != nil {
 		return "", err
+	}
+	if m.ActiveSlot == "" {
+		m.ActiveSlot = slot
+	}
+	if m.LastGoodSlot == "" {
+		m.LastGoodSlot = slot
 	}
 	m.ActiveLoraPath = finalPath
 	m.ActiveLoraTag = manifest.Tag
@@ -291,7 +346,7 @@ func (sm *SlotManager) MarkHealthy(modelName string) bool {
 	return false
 }
 
-// Rollback switches the active symlink deterministically back to LastGoodSlot
+// Rollback switches the active symlink deterministically back to LastGoodSlot (and restores LoRA backup if any)
 // and returns elapsed milliseconds (guaranteed <300ms local operation).
 func (sm *SlotManager) Rollback(modelName string) (fromTag, toTag string, elapsed time.Duration, err error) {
 	start := time.Now()
@@ -308,6 +363,17 @@ func (sm *SlotManager) Rollback(modelName string) (fromTag, toTag string, elapse
 		return fromTag, "", time.Since(start), err
 	}
 
+	if m.ActiveLoraTag != "" && m.LastGoodLoraPath != "" {
+		bakData, rerr := os.ReadFile(m.LastGoodLoraPath)
+		if rerr == nil && len(bakData) > 0 {
+			loraFinal := filepath.Join(sm.modelDir(modelName), "slots", targetSlot, "adapter.lora")
+			_ = os.WriteFile(loraFinal, bakData, 0o644)
+			m.ActiveLoraPath = loraFinal
+			fromTag = m.ActiveLoraTag
+			m.ActiveLoraTag = m.LastGoodLoraTag
+		}
+	}
+
 	m.ActiveSlot = targetSlot
 	if m.LastGoodTag != "" {
 		m.ActiveTag = m.LastGoodTag
@@ -318,5 +384,9 @@ func (sm *SlotManager) Rollback(modelName string) (fromTag, toTag string, elapse
 	if err := sm.persistManifest(m); err != nil {
 		return fromTag, m.ActiveTag, time.Since(start), err
 	}
-	return fromTag, m.ActiveTag, time.Since(start), nil
+	toTag = m.ActiveTag
+	if m.ActiveLoraTag != "" {
+		toTag = m.ActiveLoraTag
+	}
+	return fromTag, toTag, time.Since(start), nil
 }

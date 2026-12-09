@@ -22,26 +22,28 @@ var AgentVersion = "0.7.0"
 var startTime = time.Now()
 
 type AgentConfig struct {
-	APIKey    string
-	APIURL    string
-	DeviceID  string
-	StateDir  string
-	LocalAddr string
-	PubKey    string
-	RunnerBin string
+	APIKey           string
+	APIURL           string
+	DeviceID         string
+	StateDir         string
+	LocalAddr        string
+	PubKey           string
+	RunnerBin        string
+	PreferredRuntime string
 }
 
 func loadConfig() AgentConfig {
 	apiURL := strings.TrimRight(getEnvOr("MLOPS_API_URL", "https://mlopsde.me/v1"), "/")
 	stateDir := getEnvOr("MLOPS_STATE_DIR", defaultStateDir())
 	return AgentConfig{
-		APIKey:    os.Getenv("MLOPS_API_KEY"),
-		APIURL:    apiURL,
-		DeviceID:  resolveDeviceID(stateDir),
-		StateDir:  stateDir,
-		LocalAddr: getEnvOr("MLOPS_LOCAL_ADDR", "127.0.0.1:9109"),
-		PubKey:    os.Getenv("MLOPS_ED25519_PUBKEY"),
-		RunnerBin: os.Getenv("MLOPS_RUNNER_BIN"),
+		APIKey:           os.Getenv("MLOPS_API_KEY"),
+		APIURL:           apiURL,
+		DeviceID:         resolveDeviceID(stateDir),
+		StateDir:         stateDir,
+		LocalAddr:        getEnvOr("MLOPS_LOCAL_ADDR", "127.0.0.1:9109"),
+		PubKey:           os.Getenv("MLOPS_ED25519_PUBKEY"),
+		RunnerBin:        os.Getenv("MLOPS_RUNNER_BIN"),
+		PreferredRuntime: strings.TrimSpace(os.Getenv("MLOPS_PREFERRED_RUNTIME")),
 	}
 }
 
@@ -93,6 +95,9 @@ func main() {
 	}
 
 	cfg := loadConfig()
+	if cfg.PreferredRuntime != "" {
+		profile.PreferredFormat = cfg.PreferredRuntime
+	}
 	log.Printf("Starting mlopsde.me Edge Agent v%s hw=%s arch=%s format=%s gguf=%v lora=%v",
 		AgentVersion, profile.HWClass, profile.Arch, profile.PreferredFormat, profile.SupportsGGUF, profile.SupportsLoRASwap)
 
@@ -114,6 +119,21 @@ func main() {
 
 	wd := NewDriftWatchdog(DefaultDriftConfig(), BaselineDistribution())
 	rm := NewRuntimeManager(cfg.DeviceID, cgCfg, slots, wd, st)
+	rm.runnerBin = cfg.RunnerBin
+	for _, bm := range slots.ScanBootState() {
+		binPath := slots.ActiveBinaryPath(bm.ModelName)
+		if binPath == "" {
+			continue
+		}
+		rm.activeModel = bm.ModelName
+		rm.activeTag = bm.ActiveTag
+		rm.activeSlot = bm.ActiveSlot
+		rm.loraPath = bm.ActiveLoraPath
+		log.Printf("[BOOT] Restoring persisted model %s:%s from Slot %s (%s)", bm.ModelName, bm.ActiveTag, bm.ActiveSlot, binPath)
+		if lerr := rm.LaunchRunner(cfg.RunnerBin, binPath, bm.ActiveLoraPath); lerr != nil {
+			log.Printf("[BOOT] Runner launch warn for %s: %v", bm.ModelName, lerr)
+		}
+	}
 
 	notifier := NewSystemdNotifier()
 	if err := notifier.Ready(fmt.Sprintf("mlops-agent v%s ready on %s", AgentVersion, profile.HWClass)); err != nil {
@@ -184,24 +204,26 @@ func runSyncCycle(cfg *AgentConfig, profile SiliconProfile, cgCfg CgroupConfig, 
 	}
 
 	payload := map[string]interface{}{
-		"device_id":     cfg.DeviceID,
-		"hw_class":      profile.HWClass,
-		"arch":          profile.Arch,
-		"drift_score":   dec.KLScore,
-		"status":        dec.Status,
-		"cpu_pct":       hw.MemUsedPct, // host pressure indicator
-		"ram_mb":        hw.MemUsedMB,
-		"temp_c":        hw.TempPeakC,
-		"uptime_s":      int(time.Since(startTime).Seconds()),
-		"model_name":    rm.activeModel,
-		"model_tag":     rm.activeTag,
-		"active_slot":   rm.activeSlot,
-		"agent_version": AgentVersion,
+		"device_id":        cfg.DeviceID,
+		"hw_class":         profile.HWClass,
+		"arch":             profile.Arch,
+		"preferred_format": profile.PreferredFormat,
+		"drift_score":      dec.KLScore,
+		"status":           dec.Status,
+		"cpu_pct":          hw.CPUUsedPct,
+		"mem_used_pct":     hw.MemUsedPct,
+		"ram_mb":           hw.MemUsedMB,
+		"temp_c":           hw.TempPeakC,
+		"uptime_s":         int(time.Since(startTime).Seconds()),
+		"model_name":       rm.activeModel,
+		"model_tag":        rm.activeTag,
+		"active_slot":      rm.activeSlot,
+		"agent_version":    AgentVersion,
+		"event_ts":         time.Now().UTC().Format(time.RFC3339),
 	}
 
-	_ = st.QueueEvent("heartbeat", payload)
-
 	if err := pushHeartbeat(cfg, payload, profile, slots, rm); err != nil {
+		_ = st.QueueEvent("heartbeat", payload)
 		log.Printf("Control plane sync offline (queued in SQLite WAL): %v", err)
 		return
 	}
@@ -275,17 +297,19 @@ func fetchPublicSigningKey(cfg AgentConfig) (string, error) {
 
 func registerDevice(cfg AgentConfig, profile SiliconProfile) {
 	body, _ := json.Marshal(map[string]interface{}{
-		"device_id":     cfg.DeviceID,
-		"name":          cfg.DeviceID,
-		"hw_class":      profile.HWClass,
-		"arch":          profile.Arch,
-		"os":            profile.OS,
-		"agent_version": AgentVersion,
+		"device_id":        cfg.DeviceID,
+		"name":             cfg.DeviceID,
+		"hw_class":         profile.HWClass,
+		"arch":             profile.Arch,
+		"os":               profile.OS,
+		"preferred_format": profile.PreferredFormat,
+		"agent_version":    AgentVersion,
 		"metadata": map[string]interface{}{
-			"board":        profile.BoardModel,
-			"accelerators": profile.Accelerators,
-			"gguf":         profile.SupportsGGUF,
-			"lora_swap":    profile.SupportsLoRASwap,
+			"board":            profile.BoardModel,
+			"accelerators":     profile.Accelerators,
+			"preferred_format": profile.PreferredFormat,
+			"gguf":             profile.SupportsGGUF,
+			"lora_swap":        profile.SupportsLoRASwap,
 		},
 	})
 	req, _ := http.NewRequest("POST", fmt.Sprintf("%s/agent/register", cfg.APIURL), bytes.NewBuffer(body))
@@ -330,6 +354,10 @@ func pushHeartbeat(cfg *AgentConfig, payload map[string]interface{}, profile Sil
 	if dep.ModelName == rm.activeModel && dep.Tag == rm.activeTag {
 		return nil
 	}
+	if dep.ModelName == rm.quarantinedModel && dep.Tag == rm.quarantinedTag {
+		log.Printf("[OTA] Skipping quarantined rollout %s:%s (rolled back by local watchdog)", dep.ModelName, dep.Tag)
+		return nil
+	}
 
 	log.Printf("[OTA] Reconciling deployment %s:%s (format=%s)...", dep.ModelName, dep.Tag, dep.Format)
 	if err := reconcileDeployment(cfg, *dep, profile, slots, rm); err != nil {
@@ -364,7 +392,7 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 		return err
 	}
 
-	// Read cryptographic headers supplied by control plane.
+	// Read cryptographic headers supplied by control plane, NEVER blindly trust unpinned public key from download headers.
 	if hSig := resp.Header.Get("X-MLOps-Signature-Ed25519"); hSig != "" {
 		manifest.Signature = hSig
 	}
@@ -374,8 +402,8 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 	if hSize := resp.Header.Get("X-MLOps-Size-Bytes"); hSize != "" {
 		_, _ = fmt.Sscanf(hSize, "%d", &manifest.SizeBytes)
 	}
-	if hPub := resp.Header.Get("X-MLOps-Public-Key"); hPub != "" && cfg.PubKey == "" {
-		cfg.PubKey = hPub
+	if strings.TrimSpace(cfg.PubKey) == "" && os.Getenv("MLOPS_ALLOW_UNSIGNED_OTA") != "true" {
+		return fmt.Errorf("refusing unverified OTA rollout %s:%s: no pinned Ed25519 public key configured", manifest.ModelName, manifest.Tag)
 	}
 
 	var targetBytes []byte
@@ -416,7 +444,11 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 	rm.activeModel = m.ModelName
 	rm.activeTag = m.ActiveTag
 	rm.activeSlot = m.ActiveSlot
-	_ = rm.LaunchRunner(cfg.RunnerBin, slots.ActiveBinaryPath(m.ModelName), m.ActiveLoraPath)
+	rm.quarantinedModel = ""
+	rm.quarantinedTag = ""
+	if lerr := rm.LaunchRunner(cfg.RunnerBin, slots.ActiveBinaryPath(m.ModelName), m.ActiveLoraPath); lerr != nil {
+		log.Printf("[RUNTIME] Runner launch failed for %s:%s: %v", m.ModelName, m.ActiveTag, lerr)
+	}
 	log.Printf("[OTA] Activated %s:%s cleanly in Slot %s (verified Ed25519 + SHA-256)", m.ModelName, m.ActiveTag, m.ActiveSlot)
 	return nil
 }

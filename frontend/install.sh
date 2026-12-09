@@ -113,11 +113,6 @@ if command -v curl >/dev/null 2>&1; then
     fi
 fi
 
-if [ "$PROBE_ONLY" -eq 1 ]; then
-    "$BIN_PATH" --probe
-    exit 0
-fi
-
 if [ "$DOWNLOADED" -eq 0 ]; then
     if command -v go >/dev/null 2>&1; then
         echo "Building Apache 2.0 static Go binary from source ($REPO_URL)..."
@@ -133,8 +128,17 @@ if [ "$DOWNLOADED" -eq 0 ]; then
     fi
 fi
 
+if [ "$PROBE_ONLY" -eq 1 ]; then
+    "$BIN_PATH" --probe
+    exit 0
+fi
+
 # Fetch Ed25519 control-plane signing public key for zero-trust OTA verification
 PUB_KEY=$(curl -fsSL "$API_URL/keys/public" 2>/dev/null | sed -n 's/.*"public_key_ed25519"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' || true)
+if [ -z "$PUB_KEY" ]; then
+    echo "WARNING: Could not fetch Ed25519 signing public key from $API_URL/keys/public."
+    echo "Signed OTA verification requires setting MLOPS_ED25519_PUBKEY in /etc/mlops/agent.env."
+fi
 
 cat << EOF > /etc/mlops/agent.env
 MLOPS_API_KEY=$MLOPS_API_KEY

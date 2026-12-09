@@ -40,9 +40,15 @@ def load_or_create_signing_key() -> Tuple[ed25519.Ed25519PrivateKey, str]:
 
     key_path = _default_key_path()
     if key_path.exists():
-        raw = key_path.read_bytes().strip()
-        if len(raw) >= 32:
-            priv = ed25519.Ed25519PrivateKey.from_private_bytes(raw[:32])
+        raw = key_path.read_bytes()
+        if len(raw) == 32:
+            priv = ed25519.Ed25519PrivateKey.from_private_bytes(raw)
+        elif len(raw) > 32:
+            raw_stripped = raw.strip()
+            priv = ed25519.Ed25519PrivateKey.from_private_bytes(raw_stripped[:32]) if len(raw_stripped) >= 32 else None
+        else:
+            priv = None
+        if priv is not None:
             pub_b64 = base64.b64encode(
                 priv.public_key().public_bytes(
                     encoding=serialization.Encoding.Raw,
@@ -59,6 +65,10 @@ def load_or_create_signing_key() -> Tuple[ed25519.Ed25519PrivateKey, str]:
     )
     try:
         key_path.write_bytes(raw_priv)
+        try:
+            os.chmod(key_path, 0o600)
+        except Exception:
+            pass
     except Exception:
         pass
     pub_b64 = base64.b64encode(

@@ -110,11 +110,16 @@ func ProbeHardware(fs FSReader) SiliconProfile {
 		}
 	}
 
-	// 2. Hailo-8 / Hailo-8L PCIe NPU detection (/dev/hailo0).
+	// 2. Hailo-8 / Hailo-8L PCIe NPU detection (/dev/hailo0 across ARM64/RPi5 and x86_64 gateways).
 	if fs.Exists("/dev/hailo0") || fs.Exists("/sys/class/hailo_chardev") {
 		p.Accelerators = append(p.Accelerators, "hailo8")
 		if p.HWClass == "arm_custom" || strings.Contains(lowerModel, "raspberry pi 5") {
 			p.HWClass = "rpi5"
+			p.PreferredFormat = "hef"
+		} else if p.HWClass == "x86_64" && p.PreferredFormat == "onnx" {
+			p.HWClass = "hailo8"
+			p.PreferredFormat = "hef"
+		} else if p.PreferredFormat == "onnx" {
 			p.PreferredFormat = "hef"
 		}
 		p.AvailableRuntimes = append(p.AvailableRuntimes, "hailort")
@@ -147,8 +152,8 @@ func ProbeHardware(fs FSReader) SiliconProfile {
 		p.PreferredFormat = "tflite"
 	}
 
-	// 6. x86_64 Intel OpenVINO / AVX2 / iGPU detection.
-	if p.HWClass == "x86_64" {
+	// 6. x86_64 Intel OpenVINO / AVX2 / iGPU detection (never overwrite already-selected discrete NPU/GPU formats).
+	if p.HWClass == "x86_64" || (runtime.GOARCH == "amd64" && runtime.GOOS == "linux") {
 		if raw, err := fs.ReadFile("/proc/cpuinfo"); err == nil {
 			cpuLower := strings.ToLower(string(raw))
 			if strings.Contains(cpuLower, "avx_vnni") || strings.Contains(cpuLower, "avx2") {
@@ -157,7 +162,9 @@ func ProbeHardware(fs FSReader) SiliconProfile {
 		}
 		if fs.Exists("/dev/dri/renderD128") || fs.LookPath("ovc") || fs.LookPath("benchmark_app") {
 			p.Accelerators = append(p.Accelerators, "igpu_vaapi", "openvino")
-			p.PreferredFormat = "openvino"
+			if p.PreferredFormat == "onnx" {
+				p.PreferredFormat = "openvino"
+			}
 			p.AvailableRuntimes = append(p.AvailableRuntimes, "openvino")
 		}
 	}

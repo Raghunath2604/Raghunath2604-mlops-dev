@@ -33,9 +33,27 @@ import api as server_api
 
 
 @pytest.fixture
-def flask_client():
+def flask_client(tmp_path):
+    import os
+    import secrets
+    os.environ["TESTING"] = "true"
+    os.environ.pop("DATABASE_URL", None)
     server_api.app.config["TESTING"] = True
+    server_api.DB_PATH = str(tmp_path / "enterprise_test.db")
+    server_api.MODELS_DIR = tmp_path / "models"
+    server_api.MODELS_DIR.mkdir(parents=True, exist_ok=True)
     with server_api.app.test_client() as client:
+        with server_api.app.app_context():
+            server_api.init_db()
+            db = server_api.get_db()
+            raw_admin_token = "ent_admin_" + secrets.token_hex(12)
+            admin_hash = hashlib.sha256(raw_admin_token.encode()).hexdigest()
+            db.execute(
+                "UPDATE api_keys SET key_hash = ?, role = 'admin', approval_status = 'approved' WHERE id = 'admin'",
+                (admin_hash,),
+            )
+            db.commit()
+            client.admin_token = raw_admin_token
         yield client
 
 
@@ -59,7 +77,7 @@ def test_bsdiff4_patch_generation_and_header():
 
 
 def test_signed_model_push_delta_and_download_headers(flask_client):
-    headers = {"Authorization": "Bearer admin"}
+    headers = {"Authorization": f"Bearer {flask_client.admin_token}"}
     base_bytes = b"ONNX_WEIGHTS_" + b"\x11\x22\x33\x44" * 120
     r1 = flask_client.post(
         "/v1/models",
@@ -129,7 +147,7 @@ def test_compiler_accepts_gguf_and_vision_targets(flask_client):
 
 
 def test_copilot_postmortem_active_learning_and_readonly_guard(flask_client):
-    headers = {"Authorization": "Bearer admin"}
+    headers = {"Authorization": f"Bearer {flask_client.admin_token}"}
 
     # 1. Queue deduplicated hard example using unique perceptual hash per run
     ph = uuid.uuid4().hex[:16]
@@ -217,7 +235,10 @@ def test_rbac_admin_clearance_isolation(flask_client):
     r_demo_admin = flask_client.get("/v1/admin/overview", headers={"Authorization": "Bearer demo"})
     assert r_demo_admin.status_code == 403
 
-    r_admin = flask_client.get("/v1/admin/overview", headers={"Authorization": "Bearer admin"})
+    r_weak_admin = flask_client.get("/v1/admin/overview", headers={"Authorization": "Bearer admin"})
+    assert r_weak_admin.status_code == 401
+
+    r_admin = flask_client.get("/v1/admin/overview", headers={"Authorization": f"Bearer {flask_client.admin_token}"})
     assert r_admin.status_code == 200
 
 
