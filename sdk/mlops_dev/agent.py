@@ -9,8 +9,61 @@ import glob
 import hashlib
 import platform
 import threading
-import json
-import requests
+import urllib.request
+import urllib.error
+try:
+    import requests
+except ImportError:  # Pure-stdlib fallback so edge hosts never require pip packages
+    requests = None
+
+
+class _StdlibResponse:
+    def __init__(self, status_code: int, content: bytes, headers):
+        self.status_code = status_code
+        self.content = content
+        self.headers = headers or {}
+        self._text = None
+
+    @property
+    def text(self) -> str:
+        if self._text is None:
+            self._text = self.content.decode("utf-8", errors="replace")
+        return self._text
+
+    def json(self):
+        return json.loads(self.text)
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise RuntimeError(f"HTTP {self.status_code}: {self.text[:240]}")
+
+
+class _StdlibSession:
+    def __init__(self):
+        self.headers = {}
+
+    def _send(self, method: str, url: str, body: bytes = None, headers: dict = None, timeout: int = 15):
+        merged = dict(self.headers)
+        if headers:
+            merged.update(headers)
+        req = urllib.request.Request(url, data=body, headers=merged, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return _StdlibResponse(resp.status, resp.read(), resp.headers)
+        except urllib.error.HTTPError as e:
+            return _StdlibResponse(e.code, e.read() if e.fp else b"", e.headers)
+
+    def post(self, url: str, json=None, data=None, headers: dict = None, timeout: int = 15):
+        body = None
+        if json is not None:
+            import json as _json
+            body = _json.dumps(json).encode("utf-8")
+        elif data is not None:
+            body = data.encode("utf-8") if isinstance(data, str) else data
+        return self._send("POST", url, body=body, headers=headers, timeout=timeout)
+
+    def get(self, url: str, headers: dict = None, timeout: int = 30):
+        return self._send("GET", url, body=None, headers=headers, timeout=timeout)
 from pathlib import Path
 from typing import Optional, Dict
 
@@ -79,8 +132,9 @@ class MLOpsAgent:
         self.device_id = self._load_or_create_device_id(device_name)
         
         self._running = False
+        self._registered = False
         self._thread = None
-        self._session = requests.Session()
+        self._session = requests.Session() if requests is not None else _StdlibSession()
         self._session.headers.update({
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json"
@@ -152,10 +206,12 @@ class MLOpsAgent:
             "preferred_format": detect_hardware_profile().get("preferred_format", "onnx"),
         }
         try:
-            res = self._session.post(f"{self.api_url}/agent/register", json=payload)
+            res = self._session.post(f"{self.api_url}/agent/register", json=payload, timeout=12)
             res.raise_for_status()
+            self._registered = True
         except Exception as e:
-            print(f"[MLOps] Failed to register device: {e}")
+            self._registered = False
+            print(f"[MLOps] Failed to register device (will buffer & retry): {e}")
 
     def _heartbeat_loop(self):
         """Background loop to send heartbeats and sync deployments."""
@@ -215,7 +271,13 @@ class MLOpsAgent:
                     "preferred_format": detect_hardware_profile().get("preferred_format", "onnx"),
                 }
                 
+                if not self._registered:
+                    self._register()
                 res = self._session.post(f"{self.api_url}/devices/{self.device_id}/heartbeat", json=payload, timeout=10)
+                if res.status_code == 404:
+                    self._registered = False
+                    self._register()
+                    res = self._session.post(f"{self.api_url}/devices/{self.device_id}/heartbeat", json=payload, timeout=10)
                 if res.status_code == 200:
                     data = res.json()
                     deployment = data.get("deployment")

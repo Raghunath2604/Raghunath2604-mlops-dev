@@ -81,6 +81,8 @@ while [ $# -gt 0 ]; do
 done
 
 API_URL="${MLOPS_API_URL:-https://mlopsde.me/v1}"
+SITE_ORIGIN=$(printf '%s' "$API_URL" | sed 's|/v1/*$||')
+[ -z "$SITE_ORIGIN" ] && SITE_ORIGIN="https://mlopsde.me"
 OS_SYS=$(uname -s)
 ARCH=$(uname -m)
 case "$ARCH" in
@@ -155,7 +157,7 @@ if [ "$FORCE_PYTHON" -eq 0 ] && [ "$OS_SYS" = "Linux" ] && command -v curl >/dev
     fi
 fi
 
-# Tier 2: Build Apache 2.0 static Go binary directly from repository archive (supports existing Go >=1.23)
+# Tier 2: Build Apache 2.0 static Go binary from control-plane bundle or GitHub archive (Go >=1.23)
 if [ "$DOWNLOADED" -eq 0 ] && [ "$FORCE_PYTHON" -eq 0 ] && [ "$OS_SYS" = "Linux" ] && { [ "$GOARCH" = "arm64" ] || [ "$GOARCH" = "amd64" ]; }; then
     GO_BIN=""
     if command -v go >/dev/null 2>&1; then
@@ -165,7 +167,8 @@ if [ "$DOWNLOADED" -eq 0 ] && [ "$FORCE_PYTHON" -eq 0 ] && [ "$OS_SYS" = "Linux"
     if [ -n "$GO_BIN" ] && command -v curl >/dev/null 2>&1 && command -v tar >/dev/null 2>&1; then
         echo "Building Apache 2.0 static Go daemon from source ($ARCH -> linux/$GOARCH)..."
         SRC_TMP=$(mktemp -d)
-        if curl -fsSL "$REPO_URL/archive/refs/heads/master.tar.gz" | tar -xz -C "$SRC_TMP" 2>/dev/null; then
+        if curl -fsSL --connect-timeout 10 "$SITE_ORIGIN/dl/edge-agent-src.tar.gz" | tar -xz -C "$SRC_TMP" 2>/dev/null || \
+           curl -fsSL --connect-timeout 10 "$REPO_URL/archive/refs/heads/master.tar.gz" | tar -xz -C "$SRC_TMP" 2>/dev/null; then
             AGENT_DIR=$(find "$SRC_TMP" -maxdepth 2 -type d -name "edge-agent" | head -n 1)
             if [ -n "$AGENT_DIR" ]; then
                 (cd "$AGENT_DIR" && CGO_ENABLED=0 GOOS=linux GOARCH="$GOARCH" "$GO_BIN" build -trimpath -ldflags="-s -w -X main.AgentVersion=0.7.0" -o "$BIN_PATH" .)
@@ -179,7 +182,7 @@ if [ "$DOWNLOADED" -eq 0 ] && [ "$FORCE_PYTHON" -eq 0 ] && [ "$OS_SYS" = "Linux"
     fi
 fi
 
-# Tier 3: Cross-platform Python SDK Daemon Fallback (via PyPI `mlops-dev`, zero Go toolchain needed)
+# Tier 3: Cross-platform Python Edge Daemon (pure stdlib compatible — zero Go or pip required)
 if [ "$DOWNLOADED" -eq 0 ]; then
     PY_BIN=""
     for cand in python3 python; do
@@ -193,18 +196,49 @@ if [ "$DOWNLOADED" -eq 0 ]; then
         echo "Install Python 3.8+ or Go 1.23+ and re-run." >&2
         exit 1
     fi
-    echo "Installing mlops-dev Python edge agent from PyPI (offline SQLite WAL + KL drift + hardware telemetry)..."
-    "$PY_BIN" -m pip install --upgrade --quiet mlops-dev 2>/dev/null || "$PY_BIN" -m pip install --upgrade --quiet --break-system-packages mlops-dev 2>/dev/null || "$PY_BIN" -m pip install --user --upgrade --quiet mlops-dev
+    echo "Installing mlopsde.me Python Edge Agent bundle (pure Python 3 stdlib + SQLite WAL + KL drift)..."
+    SDK_DIR="$CFG_DIR/sdk"
+    mkdir -p "$SDK_DIR"
+    "$PY_BIN" -c '
+import io, os, sys, tarfile, urllib.request
+url = sys.argv[1]
+dest = sys.argv[2]
+req = urllib.request.Request(url, headers={"User-Agent": "mlops-installer/0.7.0"})
+with urllib.request.urlopen(req, timeout=20) as resp:
+    data = resp.read()
+with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tf:
+    tf.extractall(dest)
+' "$SITE_ORIGIN/dl/mlops-sdk.tar.gz" "$SDK_DIR"
     cat << PYWRAP > "$BIN_PATH"
 #!/bin/sh
+export PYTHONPATH="$SDK_DIR\${PYTHONPATH:+:\$PYTHONPATH}"
+if [ -f "$CFG_DIR/agent.env" ]; then
+  set -a
+  . "$CFG_DIR/agent.env"
+  set +a
+fi
 if [ "\$1" = "--probe" ]; then
   exec "$PY_BIN" -m mlops_dev.cli agent probe
 fi
 exec "$PY_BIN" -m mlops_dev.cli agent start "\$@"
 PYWRAP
     chmod +x "$BIN_PATH"
+    if [ "$PROBE_ONLY" -eq 0 ]; then
+        CLI_WRAP_PATH="$(dirname "$BIN_PATH")/mlops"
+        cat << CLIWRAP > "$CLI_WRAP_PATH"
+#!/bin/sh
+export PYTHONPATH="$SDK_DIR\${PYTHONPATH:+:\$PYTHONPATH}"
+if [ -f "$CFG_DIR/agent.env" ]; then
+  set -a
+  . "$CFG_DIR/agent.env"
+  set +a
+fi
+exec "$PY_BIN" -m mlops_dev.cli "\$@"
+CLIWRAP
+        chmod +x "$CLI_WRAP_PATH"
+        echo "Installed mlops-agent launcher at $BIN_PATH and CLI at $CLI_WRAP_PATH"
+    fi
     DOWNLOADED=1
-    echo "Installed mlops-agent Python daemon launcher at $BIN_PATH"
 fi
 
 if [ "$PROBE_ONLY" -eq 1 ]; then
@@ -269,6 +303,6 @@ else
     echo "=================================================="
     echo "  mlopsde.me Edge Agent Ready at: $BIN_PATH"
     echo "  Start streaming hardware telemetry now:"
-    echo "    MLOPS_API_KEY=$MLOPS_API_KEY MLOPS_API_URL=$API_URL $BIN_PATH"
+    echo "    $BIN_PATH"
     echo "=================================================="
 fi

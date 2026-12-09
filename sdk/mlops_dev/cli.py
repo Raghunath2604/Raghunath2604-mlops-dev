@@ -525,22 +525,38 @@ def cmd_agent_probe(args):
     print(f"  OS / Arch        : {prof['os']} / {prof['arch']}")
 
 
+def _load_agent_env() -> dict:
+    env_map: Dict[str, str] = {}
+    for p in (Path.home() / ".mlops" / "agent.env", Path("/etc/mlops/agent.env")):
+        if p.exists():
+            try:
+                for line in p.read_text(encoding="utf-8", errors="ignore").splitlines():
+                    s = line.strip()
+                    if s and not s.startswith("#") and "=" in s:
+                        k, v = s.split("=", 1)
+                        env_map.setdefault(k.strip(), v.strip())
+            except Exception:
+                pass
+    return env_map
+
+
 def cmd_agent_start(args):
     import socket, signal, time
     from mlops_dev.agent import MLOpsAgent, detect_hardware_profile
     from mlops_dev.http import DEFAULT_BASE
     creds = _load_saved_credentials()
-    token = (getattr(args, "token", None) or getattr(args, "api_key", None) or os.environ.get("MLOPS_API_KEY") or creds.get("api_key") or "").strip()
+    aenv = _load_agent_env()
+    token = (getattr(args, "token", None) or getattr(args, "api_key", None) or os.environ.get("MLOPS_API_KEY") or aenv.get("MLOPS_API_KEY") or creds.get("api_key") or "").strip()
     if not token:
         err("Missing API token. Pass --token KEY, set MLOPS_API_KEY, or run: mlops login")
         sys.exit(1)
-    url = (getattr(args, "url", None) or os.environ.get("MLOPS_API_URL") or creds.get("api_url") or DEFAULT_BASE).rstrip("/")
+    url = (getattr(args, "url", None) or os.environ.get("MLOPS_API_URL") or aenv.get("MLOPS_API_URL") or creds.get("api_url") or DEFAULT_BASE).rstrip("/")
     prof = detect_hardware_profile()
     hw_class = getattr(args, "hw_class", None)
     if not hw_class or hw_class == "auto":
         hw_class = prof["hw_class"]
-    name = (getattr(args, "name", None) or os.environ.get("MLOPS_DEVICE_NAME") or socket.gethostname()).strip()
-    state_dir = getattr(args, "state_dir", None) or os.environ.get("MLOPS_STATE_DIR")
+    name = (getattr(args, "name", None) or os.environ.get("MLOPS_DEVICE_NAME") or aenv.get("MLOPS_DEVICE_NAME") or socket.gethostname()).strip()
+    state_dir = getattr(args, "state_dir", None) or os.environ.get("MLOPS_STATE_DIR") or aenv.get("MLOPS_STATE_DIR")
     agent = MLOpsAgent(api_key=token, device_name=name, hw_class=hw_class, api_url=url, state_dir=state_dir)
     running = [True]
 
