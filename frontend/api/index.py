@@ -1952,6 +1952,24 @@ def auth_oauth_github():
     user = _link_or_create_oauth_user("github", gh_id, email, name, avatar, email_verified=True)
     return _create_auth_response(user)
 
+def _check_device_quota(db, tenant_id: str):
+    """Enforce plan device_limit for non-admin accounts on new device registration."""
+    if getattr(g, "is_admin", False):
+        return None
+    user_row = db_query(db, "SELECT device_limit, subscription_tier FROM api_keys WHERE id=?", (tenant_id,), fetchone=True)
+    limit = _safe_int(user_row.get("device_limit") if isinstance(user_row, dict) else (user_row[0] if user_row else 10), 10, 1, 100000) if user_row else 10
+    cnt_row = db_query(db, "SELECT COUNT(*) AS cnt FROM devices WHERE owner_id=?", (tenant_id,), fetchone=True)
+    current_count = int((cnt_row.get("cnt") if isinstance(cnt_row, dict) else cnt_row[0]) if cnt_row else 0)
+    if current_count >= limit:
+        tier_label = (user_row.get("subscription_tier") if isinstance(user_row, dict) else "starter") if user_row else "starter"
+        return jsonify({
+            "error": f"Device limit ({limit}) reached for your tier ({tier_label}). Upgrade at https://mlopsde.me/pricing to register additional hardware.",
+            "code": "DEVICE_QUOTA_EXCEEDED",
+            "limit": limit,
+            "current_count": current_count,
+        }), 402
+    return None
+
 # ── Devices ───────────────────────────────────────────────────────
 @app.route("/v1/devices/register", methods=["POST"])
 @app.route("/devices/register", methods=["POST"])
@@ -1965,33 +1983,21 @@ def devices_register():
         
     hw_class = data.get("hardware") or data.get("hw_class") or data.get("arch") or "x86_64"
     os_name = data.get("os", "linux")
-    owner = getattr(g, "user_id", "admin")
+    owner = getattr(g, "tenant_id", getattr(g, "user_id", "admin"))
     
     import uuid
     device_id = f"dev_{uuid.uuid4().hex[:12]}"
     
     db = get_db()
-    # Enforce tier-based hardware device limits for non-admin accounts
-    if getattr(g, "role", "user") != "admin":
-        user_row = db_query(db, "SELECT device_limit, subscription_tier FROM api_keys WHERE id=?", (owner,), fetchone=True)
-        limit = (user_row.get("device_limit") if isinstance(user_row, dict) else user_row[0]) if user_row else 10
-        current_count = (db_query(db, "SELECT COUNT(*) FROM devices WHERE owner_id=?", (owner,), fetchone=True) or [0])[0]
-        if current_count >= limit:
-            return jsonify({
-                "error": f"Device limit ({limit}) reached for your tier ({user_row.get('subscription_tier', 'starter') if isinstance(user_row, dict) else 'starter'}). Upgrade at https://mlopsde.me/pricing to register additional hardware.",
-                "code": "DEVICE_QUOTA_EXCEEDED",
-                "limit": limit,
-                "current_count": current_count
-            }), 402
+    quota_err = _check_device_quota(db, owner)
+    if quota_err is not None:
+        return quota_err
     db_query(db,
         "INSERT INTO devices (id, owner_id, name, status, hw_class, os_info, last_seen, drift_score, latency_ms) VALUES (?, ?, ?, 'online', ?, ?, CURRENT_TIMESTAMP, 0.0, 0.0)",
         (device_id, owner, name, hw_class, os_name), commit=True
     )
     
-    db_query(db,
-        "INSERT INTO audit_log (id, owner_id, event_type, device_id, status, msg, created_at) VALUES (?, ?, 'PROVISION', ?, 'SUCCESS', ?, CURRENT_TIMESTAMP)",
-        (f"ev_{uuid.uuid4().hex[:12]}", owner, device_id, f"Hardware node {name} ({hw_class}) provisioned into cluster"), commit=True
-    )
+    _append_audit_entry(db, owner, "PROVISION", device_id, status="SUCCESS", msg=f"Hardware node {name} ({hw_class}) provisioned into cluster")
     
     return jsonify({"success": True, "device_id": device_id, "name": name, "hw_class": hw_class})
 
@@ -2203,6 +2209,9 @@ def agent_register():
             commit=True,
         )
     else:
+        quota_err = _check_device_quota(db, owner)
+        if quota_err is not None:
+            return quota_err
         meta = {"arch": arch}
         if preferred_format:
             meta["preferred_format"] = preferred_format
@@ -2212,6 +2221,7 @@ def agent_register():
             (device_id, owner, name, hw_class, os_name, json.dumps(meta)),
             commit=True,
         )
+        _append_audit_entry(db, owner, "AGENT_REGISTER", device_id, status="success", msg=f"Agent registered {name} ({hw_class})")
 
     return jsonify({"success": True, "device_id": device_id, "name": name, "hw_class": hw_class, "status": "online"}), 200
 
@@ -2329,6 +2339,9 @@ def agent_heartbeat(device_id=None):
         if not g.is_admin and dev.get("owner_id") != owner:
             return jsonify({"error": "Forbidden: device belongs to another tenant"}), 403
     else:
+        quota_err = _check_device_quota(db, owner)
+        if quota_err is not None:
+            return quota_err
         hw_class = data.get("hw_class", "edge_custom")
         db_query(
             db,
@@ -2825,7 +2838,7 @@ MAX_SLM_MANIFEST_SIZE = 8 * 1024 * 1024 * 1024  # 8 GB metadata/SLM compile limi
 
 @app.route("/v1/compiler/compile", methods=["POST"])
 def compiler_compile():
-    """Real multi-silicon model compiler dispatch with SLSA attestation generation."""
+    """Target manifest profile generator (computes SHA-256 and target artifact spec; native compilation runs on SDK/runner toolchains)."""
     model_name = "custom-model"
     target_precision = "fp16"
     file_size = 0
@@ -4612,7 +4625,7 @@ def register():
     is_admin = bool(email == admin_email)
     role = 'admin' if is_admin else 'developer'
     tier = 'enterprise' if is_admin else 'starter'
-    approval_status = 'approved' if is_admin else 'pending'
+    approval_status = 'approved'
 
     db_query(db, '''
         INSERT INTO api_keys (id, key_hash, password_hash, name, role, approval_status, subscription_tier, device_limit, email_verified)
@@ -4913,6 +4926,27 @@ def admin_audit_logs():
         "model_name": l[4], "status": l[5], "msg": l[6], "created_at": str(l[7])
     } for l in logs]
     return jsonify({"success": True, "audit_logs": log_list})
+
+@app.route('/v1/admin/keys', methods=['GET'])
+@require_admin
+def admin_list_keys():
+    db = get_db()
+    rows = db_query(
+        db,
+        "SELECT id, name, role, approval_status, subscription_tier, device_limit, created_at FROM api_keys ORDER BY created_at DESC",
+        fetchall=True,
+    ) or []
+    return jsonify({
+        "success": True,
+        "keys": [
+            dict(r) if hasattr(r, "keys") else {
+                "id": r[0], "name": r[1], "role": r[2], "approval_status": r[3],
+                "subscription_tier": r[4], "device_limit": r[5], "created_at": str(r[6] or "")
+            }
+            for r in rows
+        ],
+    })
+
 
 @app.route('/v1/admin/keys/create', methods=['POST'])
 @require_admin

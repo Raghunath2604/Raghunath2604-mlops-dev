@@ -127,7 +127,7 @@ footer a{color:#C2410C;text-decoration:none}
   <div class="nav-r">
     <button class="nav-ghost" onclick="location.href='/'">← Site</button>
     <button class="nav-ghost" onclick="location.href='/faq'">FAQ</button>
-    <button class="nav-cta" onclick="location.href='/#waitlist'">Join waitlist</button>
+    <button class="nav-cta" onclick="location.href='/pricing#waitlist'">Join waitlist</button>
   </div>
 </nav>
 
@@ -215,7 +215,7 @@ print(<span class="cs">f"Deployment Status: {dep.status}"</span>)</div>
 
       <div class="callout callout-tip">
         <span class="callout-icon">OK</span>
-        <div class="callout-body"><strong>Early access:</strong> These docs cover the current private beta. <a href="/#waitlist">Join the waitlist</a> to get access. Questions? Email <a href="mailto:hello@mlopsde.me">hello@mlopsde.me</a>.</div>
+        <div class="callout-body"><strong>Early access:</strong> These docs cover the current private beta. <a href="/pricing#waitlist">Join the waitlist</a> to get access. Questions? Email <a href="mailto:hello@mlopsde.me">hello@mlopsde.me</a>.</div>
       </div>
 
       <h2 class="doc-h2" id="install">1. Install the agent</h2>
@@ -235,7 +235,7 @@ mlops status</div>
 
       <div class="callout callout-info">
         <span class="callout-icon">INFO</span>
-        <div class="callout-body">The install script detects your architecture (arm64, armv7, amd64) and downloads the correct binary. The agent binary is <strong>7.4MB</strong>, statically compiled with musl libc — no runtime dependencies.</div>
+        <div class="callout-body">The install script detects your architecture (arm64, armv7, amd64) and downloads the verified binary (~10.5 MB statically linked Linux binary, verified via SHA-256 checksum).</div>
       </div>
 
       <h2 class="doc-h2" id="first-deploy">2. Push your first model</h2>
@@ -246,7 +246,7 @@ mlops status</div>
 mlops login
 
 <span class="cm"># Register a model (ONNX, TFLite, or TensorRT)</span>
-mlops push ./model.onnx --name defect-detector --tag v1.0
+mlops models push ./model.onnx --name defect-detector --tag v1.0
 
 <span class="cm"># Deploy to your device</span>
 mlops deploy defect-detector:v1.0 --target device-id-here

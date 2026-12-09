@@ -40,8 +40,8 @@ const EDGE_DEVICES = [
     alt: 'Real Raspberry Pi 5 single board computer with Broadcom BCM2712 processor, RP1 I/O controller, and PCIe FPC connector',
     tops: '26 TOPS M.2 NPU',
     runtime: 'HailoRT HEF · ONNX Runtime',
-    guard: '7.4 MB static Go daemon',
-    compilerMatch: 'Hailo-8 / 8L M.2 NPU',
+    guard: '~10.5 MB static Go daemon',
+    compilerMatch: 'Hailo-8 / 8L',
     presetId: 'vision',
     specs: 'PCIe Gen3 HAT+ · Dual 4-lane MIPI CSI · Low-power factory inspection',
   },
@@ -100,7 +100,7 @@ export function RealHardwareFleet({ onSelectBoard }) {
               Verified Silicon Fleet
             </div>
             <h2 className="font-display font-bold text-[clamp(1.85rem,3vw,2.55rem)] leading-[1.1] tracking-[-0.028em] text-[#111214]">
-              Tested on physical hardware, never simulated stubs.
+              Unified runtime profiles across ARM64, CUDA, and NPU silicon.
             </h2>
           </div>
 

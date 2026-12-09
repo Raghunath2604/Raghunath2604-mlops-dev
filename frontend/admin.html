@@ -553,9 +553,9 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
           <div style="font-size:0.75rem; color:var(--neon-mint); margin-top:4px;">● Connection Active · Latency &lt; 12ms</div>
         </div>
         <div style="background:rgba(255, 255, 255, 0.02); border:1px solid var(--border); border-radius:10px; padding:16px;">
-          <div style="font-size:0.75rem; color:var(--text-dim); text-transform:uppercase; margin-bottom:6px;">Hardware Simulation Twins</div>
-          <div id="sys-sim-status" style="font-size:1.05rem; font-weight:700; color:#FFFFFF;">17 Silicon Nodes Active</div>
-          <div style="font-size:0.75rem; color:var(--accent-blue); margin-top:4px;">Heartbeats streaming at 3.0s interval</div>
+          <div style="font-size:0.75rem; color:var(--text-dim); text-transform:uppercase; margin-bottom:6px;">Fleet Node Inventory</div>
+          <div id="sys-sim-status" style="font-size:1.05rem; font-weight:700; color:#111214;">Checking node inventory...</div>
+          <div id="sys-sim-sub" style="font-size:0.75rem; color:var(--accent-blue); margin-top:4px;">Live DB snapshot via /v1/admin/overview</div>
         </div>
         <div style="background:rgba(255, 255, 255, 0.02); border:1px solid var(--border); border-radius:10px; padding:16px;">
           <div style="font-size:0.75rem; color:var(--text-dim); text-transform:uppercase; margin-bottom:6px;">Platform Maintenance Mode</div>
@@ -589,7 +589,8 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
           <button class="btn-header btn-primary" onclick="openCreateUserModal()">+ Invite Operator</button>
         </div>
       </div>
-      <div class="table-wrap">
+        <div id="new-user-creds-banner" style="display:none; margin:0 20px 14px; padding:14px; background:#EAF6EE; border:1px solid rgba(19,93,51,0.3); border-radius:10px; font-family:var(--font-mono); font-size:0.78rem; color:#111214;"></div>
+        <div class="table-wrap">
         <table>
           <thead>
             <tr>
@@ -688,8 +689,27 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
           Master API keys have direct programmatic clearance to edge model provisioning, device heartbeats, and cluster configuration. Store securely in CI/CD keystores or hardware HSMs.
         </p>
         <div id="new-key-banner" style="display:none; margin-bottom:16px; padding:14px; background:rgba(255, 90, 31, 0.08); border:1px solid rgba(255, 90, 31, 0.3); border-radius:10px;">
-          <div style="font-size:0.75rem; font-weight:700; color:var(--neon-mint); margin-bottom:4px;">NEW KEY GENERATED — SAVE IMMEDIATELY</div>
-          <div id="new-key-val" style="font-family:var(--font-mono); font-size:0.88rem; color:#FFFFFF; word-break:break-all;"></div>
+          <div style="font-size:0.75rem; font-weight:700; color:#135D33; margin-bottom:4px;">NEW KEY GENERATED — SAVE IMMEDIATELY (SHOWN ONCE)</div>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <div id="new-key-val" style="font-family:var(--font-mono); font-size:0.86rem; color:#111214; word-break:break-all; flex:1;"></div>
+            <button type="button" class="btn-action" onclick="navigator.clipboard.writeText(document.getElementById('new-key-val').textContent); showToast('Key copied to clipboard');">Copy Key</button>
+          </div>
+        </div>
+        <div class="table-wrap" style="border-top:1px solid var(--border); padding-top:12px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Key ID</th>
+                <th>Name / Owner</th>
+                <th>Role</th>
+                <th>Tier / Quota</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="admin-keys-tbody">
+              <tr><td colspan="5" style="text-align:center; padding:18px; color:var(--text-dim);">Loading registered keys...</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -747,8 +767,10 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
       <div class="form-group">
         <label class="form-label">Subscription Tier</label>
         <select id="new-user-tier" class="admin-input" style="width:100%;">
-          <option value="free">Free Tier (3 devices)</option>
-          <option value="pro" selected>Pro Tier (25 devices)</option>
+          <option value="free">Free Tier (10 devices)</option>
+          <option value="starter_pro">Starter Pro Tier (25 devices)</option>
+          <option value="growth">Growth Tier (50 devices)</option>
+          <option value="pro" selected>Team Tier (500 devices)</option>
           <option value="enterprise">Enterprise Tier (Unlimited)</option>
         </select>
       </div>
@@ -875,6 +897,7 @@ function switchTab(tabKey, btn) {
   if (tabKey === 'overview') loadOverview();
   else if (tabKey === 'users') loadUsers();
   else if (tabKey === 'fleet') loadDevices();
+  else if (tabKey === 'system') loadAdminKeys();
   else if (tabKey === 'audit') loadAuditLogs();
 }
 
@@ -904,7 +927,7 @@ async function checkAdminAuth() {
     }
     const data = await res.json();
     const isMasterAdmin = Boolean(
-      data && data.user && (data.user.is_admin || data.user.role === 'admin')
+      data && data.user && data.user.is_admin === true
     );
     if (!data.success || !data.user || !isMasterAdmin) {
       window.location.href = 'login.html?notice=admin_clearance_denied';
@@ -1102,7 +1125,18 @@ async function submitCreateUser(e) {
     });
     const data = await res.json();
     if (res.ok && data.success) {
-      showToast(`Operator ${email} created successfully! Initial key generated.`);
+      showToast(`Operator ${email} created!`);
+      const cb = document.getElementById('new-user-creds-banner');
+      if (cb && data.user) {
+        cb.textContent = '';
+        const strong = document.createElement('strong');
+        strong.textContent = `Provisioned ${data.user.email} · Initial Password: `;
+        const code = document.createElement('code');
+        code.textContent = data.user.initial_password || '(set by operator)';
+        cb.appendChild(strong);
+        cb.appendChild(code);
+        cb.style.display = 'block';
+      }
       closeModal('modal-create-user');
       loadUsers();
       loadOverview();
@@ -1190,7 +1224,7 @@ function renderDevices(devs) {
         <td><span style="display:inline-flex; align-items:center; gap:5px; font-weight:600; color:${stateColor}; text-transform:uppercase; font-size:0.74rem;">● ${escapeHTML(d.status)}</span></td>
         <td><span class="badge" style="background:rgba(255, 90, 31, 0.12); color:var(--accent-blue);">${escapeHTML(d.model_tag || 'v1.0.0')}</span></td>
         <td>${driftBadge}</td>
-        <td style="font-family:var(--font-mono); font-size:0.76rem;">${d.latency_ms ? Number(d.latency_ms).toFixed(1) : '18.4'}ms</td>
+        <td style="font-family:var(--font-mono); font-size:0.76rem;">${d.latency_ms ? `${Number(d.latency_ms).toFixed(1)}ms` : '—'}</td>
         <td style="font-size:0.72rem; color:var(--text-dim);">${d.last_seen ? escapeHTML(String(d.last_seen).slice(11, 19)) : 'Just now'}</td>
         <td>
           <div style="display:flex; gap:6px;">
@@ -1298,10 +1332,51 @@ async function submitCreateKey(e) {
         v.textContent = data.key;
         b.style.display = 'block';
       }
+      loadAdminKeys();
     } else {
       showToast(data.error || 'Key generation failed', 'error');
     }
   } catch(e) { showToast('Network error creating key', 'error'); }
+}
+
+async function loadAdminKeys() {
+  const tbody = document.getElementById('admin-keys-tbody');
+  if (!tbody) return;
+  try {
+    const res = await authFetch(`${API}/admin/keys`, { credentials: 'include' });
+    const data = await res.json().catch(() => ({}));
+    const keys = (data && data.keys) || [];
+    if (!keys.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:18px; color:var(--text-dim);">No keys found.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = keys.map(k => `
+      <tr>
+        <td style="font-family:var(--font-mono); font-size:0.74rem;">${escapeHTML(k.id)}</td>
+        <td><strong>${escapeHTML(k.name)}</strong></td>
+        <td><span class="badge">${escapeHTML(k.role)}</span></td>
+        <td style="font-family:var(--font-mono); font-size:0.74rem;">${escapeHTML(k.subscription_tier || 'starter')} (${Number(k.device_limit || 10)})</td>
+        <td>${['admin','key_demo'].includes(k.id) ? '<span style="color:var(--text-dim); font-size:0.72rem;">System</span>' : `<button type="button" class="btn-action reject" onclick="revokeAdminKey('${escapeHTML(k.id)}')">Revoke</button>`}</td>
+      </tr>
+    `).join('');
+  } catch (e) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:18px; color:var(--text-dim);">Failed to load keys.</td></tr>';
+  }
+}
+
+async function revokeAdminKey(keyId) {
+  try {
+    const res = await authFetch(`${API}/admin/keys/${encodeURIComponent(keyId)}`, { method: 'DELETE', credentials: 'include' });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.success) {
+      showToast(`Key ${keyId} revoked`);
+      loadAdminKeys();
+    } else {
+      showToast(data.error || 'Failed to revoke key', 'error');
+    }
+  } catch (e) {
+    showToast('Network error revoking key', 'error');
+  }
 }
 
 // ── 5. System Audit Log ──────────────────────────────────────────────

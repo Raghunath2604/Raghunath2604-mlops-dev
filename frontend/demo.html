@@ -636,7 +636,7 @@ body{animation:pgInD .45s ease both}
       <div class="completion-h">Demo complete.</div>
       <p class="completion-p">You just saw the full mlopsde.me workflow — model registry, agent install, canary deployment, and drift alerting. This is what every team deploying ML to edge devices needs.</p>
       <div class="completion-btns">
-        <button class="btn-sm btn-sm-solid" style="padding:.6rem 1.3rem;font-size:.9rem" onclick="location.href='/#waitlist'">Join the waitlist →</button>
+        <button class="btn-sm btn-sm-solid" style="padding:.6rem 1.3rem;font-size:.9rem" onclick="location.href='/pricing#waitlist'">Join the waitlist →</button>
         <button class="btn-sm btn-sm-ghost" style="padding:.6rem 1.3rem;font-size:.9rem" onclick="location.href='/dashboard'">Open live dashboard</button>
         <button class="btn-sm btn-sm-ghost" style="padding:.6rem 1.3rem;font-size:.9rem" onclick="resetDemo()">Start over</button>
       </div>
@@ -1214,7 +1214,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       document.body.style.overflow='';
       const wl=document.getElementById('wl');
       if(wl) wl.scrollIntoView({behavior:'smooth'});
-      else window.location.href='index.html#wl';
+      else window.location.href='/pricing#waitlist';
     });
   }
 
@@ -1238,7 +1238,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   window.sfContact = function(){
     const el = document.getElementById('contact')||document.getElementById('wl');
     if(el){ el.scrollIntoView({behavior:'smooth'}); }
-    else { window.location.href='index.html#wl'; }
+    else { window.location.href='/pricing#waitlist'; }
   };
 })();
 

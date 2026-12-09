@@ -70,7 +70,7 @@ export function WatchdogFrame({ preview }) {
               </h2>
               <p className="mt-4 text-[15.5px] text-[#4D515A] leading-relaxed max-w-[540px]">
                 On unified-memory boards (Jetson Orin, Rockchip RK3588), runaway models crash the
-                entire OS. Our &lt;8 MB Go daemon drops to{' '}
+                entire OS. Our ~10.5 MB Go daemon drops to{' '}
                 <code className="font-mono-tech text-xs bg-white px-1.5 py-0.5 rounded">batch_size = 1</code>{' '}
                 at 80% RAM / 78&deg;C, and triggers an atomic Ed25519 rollback in 294ms before OOM
                 panics occur.

@@ -1616,14 +1616,14 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
       <button class="btn-primary" id="ri-btn" type="button" onclick="doRegister()">Submit Access Request →</button>
     </div>
 
-    <!-- Master Admin Protection Notice -->
+    <!-- Workspace Isolation Notice -->
     <div style="background:rgba(19, 93, 51, 0.08); border:1px solid rgba(19, 93, 51, 0.25); border-radius:10px; padding:0.75rem 1rem; margin-top:10px; text-align:left;">
       <div style="display:flex; align-items:center; gap:6px; color:#135D33; font-weight:700; font-size:0.75rem;">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <span>ADMINISTRATOR AIRSPACE</span>
+        <span>TENANT WORKSPACE ISOLATION</span>
       </div>
       <div style="font-size:0.72rem; color:var(--text-dim); margin-top:3px; line-height:1.4;">
-        Live cluster nodes and OTA rollouts are strictly restricted to the primary administrator.
+        Sign in to access your isolated tenant fleet telemetry, OTA deployments, and scoped keys.
       </div>
     </div>
 
@@ -1930,28 +1930,10 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
           <div class="panel">
             <div class="panel-header">
               <h2 class="panel-title">Edge Hard-Example Ring Buffer</h2>
-              <span class="panel-tag">Ambiguous Captures (40-60%)</span>
+              <span class="panel-tag">Live Active Learning Queue</span>
             </div>
-            <div class="panel-body" style="font-family:var(--font-mono); font-size:0.74rem; line-height:1.7; color:#4D515A;">
-              <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid rgba(17, 18, 20, 0.08);">
-                <span style="color:#111214; font-weight:600;">frame_9410.jpg</span>
-                <span style="color:#FF5A1F;">52.1% · Edge Blur</span>
-                <span style="color:#135D33;">Queued for S3</span>
-              </div>
-              <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid rgba(17, 18, 20, 0.08);">
-                <span style="color:#111214; font-weight:600;">frame_9411.jpg</span>
-                <span style="color:#8C4706;">48.8% · Specular Glare</span>
-                <span style="color:#135D33;">Queued for S3</span>
-              </div>
-              <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid rgba(17, 18, 20, 0.08);">
-                <span style="color:#111214; font-weight:600;">frame_9412.jpg</span>
-                <span style="color:#223B7C;">44.2% · Low Illumination</span>
-                <span style="color:#135D33;">Queued for S3</span>
-              </div>
-              <div style="display:flex; justify-content:space-between; padding-top:10px; font-size:0.7rem; color:#6E727C;">
-                <span>Offline Replay Buffer: 8,412 synced frames</span>
-                <span>Thermal Guard: 52.8°C (Max 75°C)</span>
-              </div>
+            <div class="panel-body" id="ov-ring-buffer" style="font-family:var(--font-mono); font-size:0.74rem; line-height:1.7; color:#4D515A;">
+              <div style="color:#6E727C;">Loading hard-example captures from /v1/active-learning/samples…</div>
             </div>
           </div>
         </div>
@@ -2961,7 +2943,29 @@ function bootApp(user) {
 }
 
 async function refreshAll() {
-  await Promise.all([loadSummary(), loadDevices(), loadDeployments(), loadEvents(), loadModels(), checkSimulationStatus()]);
+  await Promise.all([loadSummary(), loadDevices(), loadDeployments(), loadEvents(), loadModels(), loadOverviewRingBuffer(), checkSimulationStatus()]);
+}
+
+async function loadOverviewRingBuffer() {
+  const el = document.getElementById('ov-ring-buffer');
+  if (!el) return;
+  try {
+    const r = await apiFetch('/active-learning/samples?limit=3');
+    const list = (r && r.data) || [];
+    if (!list.length) {
+      el.innerHTML = '<div style="color:#6E727C;">No ambiguous edge captures queued yet. Samples below confidence threshold sync automatically.</div>';
+      return;
+    }
+    el.innerHTML = list.map(s => `
+      <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid rgba(17, 18, 20, 0.08); gap:8px;">
+        <span style="color:#111214; font-weight:600;">${escapeHTML(s.device_id)} · ${escapeHTML(String(s.phash || '').slice(-8))}</span>
+        <span style="color:#FF5A1F;">Conf ${(Number(s.confidence || 0) * 100).toFixed(1)}% · KL ${Number(s.kl_score || 0).toFixed(2)}</span>
+        <span style="color:#135D33;">${escapeHTML(s.status || 'queued')}</span>
+      </div>
+    `).join('');
+  } catch (e) {
+    el.innerHTML = '<div style="color:#6E727C;">Hard-example queue ready (connect edge node to stream).</div>';
+  }
 }
 
 async function loadBillingAndKeys() {
@@ -3215,7 +3219,35 @@ async function loadDeployments() {
     const r = await apiFetch('/deployments');
     ST.deployments = r.data || [];
     renderDepList();
+    updateCanaryBanner();
   } catch(e) { console.error(e); }
+}
+
+function updateCanaryBanner() {
+  const barBase = document.getElementById('canary-bar-base');
+  const barCan = document.getElementById('canary-bar-canary');
+  const lblBase = document.getElementById('lbl-canary-base');
+  const lblCan = document.getElementById('lbl-canary-canary');
+  const circ = document.getElementById('canary-circuit-status');
+  if (!barBase || !barCan || !lblBase || !lblCan) return;
+  const active = (ST.deployments || []).find(d => d.status === 'running' || d.status === 'in_progress') || (ST.deployments || [])[0];
+  if (!active) {
+    barBase.style.width = '100%';
+    barCan.style.width = '0%';
+    lblBase.textContent = '100% Baseline';
+    lblCan.textContent = '0% Canary (Idle)';
+    if (circ) circ.textContent = 'CIRCUIT ARMED · ED25519 VERIFIED';
+    return;
+  }
+  const stg = active.stage || 1;
+  const tot = Math.max(1, active.total_stages || 1);
+  const canPct = active.status === 'completed' ? 100 : (active.status === 'rolled_back' ? 0 : Math.min(95, Math.round((stg / tot) * 100)));
+  const basePct = 100 - canPct;
+  barBase.style.width = `${basePct}%`;
+  barCan.style.width = `${canPct}%`;
+  lblBase.textContent = `Baseline: ${basePct}%`;
+  lblCan.textContent = `${escapeHTML(active.model_name || 'model')}:${escapeHTML(active.model_tag || 'latest')} (${canPct}%)`;
+  if (circ) circ.textContent = `${String(active.status || 'active').toUpperCase()} · ED25519 VERIFIED`;
 }
 
 async function loadEvents() {
@@ -3427,7 +3459,7 @@ function renderModelsTable(models) {
       <td class="td-mono"><span class="silicon-chip">${escapeHTML(m.tag || 'v1.0')}</span></td>
       <td><span class="silicon-chip" style="color:var(--cobalt-bright);">${escapeHTML(m.format || 'onnx')}</span></td>
       <td class="td-mono" style="font-size:0.72rem; color:var(--text-dim);">${escapeHTML((m.sha256||'').slice(0, 16))}...</td>
-      <td class="td-mono">${m.size_bytes ? (Number(m.size_bytes) / (1024*1024)).toFixed(1) + ' MB' : '4.2 MB'}</td>
+      <td class="td-mono">${m.size_bytes ? (Number(m.size_bytes) / (1024*1024)).toFixed(1) + ' MB' : 'Metadata Only'}</td>
     </tr>
   `).join('');
 }
@@ -3529,7 +3561,8 @@ function openAddDev() {
     if (errBox) errBox.classList.remove('show');
     switchHwTab('quick');
     
-    const userToken = localStorage.getItem('mlops_token') || 'demo';
+    const storedKey = localStorage.getItem('mlops_token');
+    const userToken = (storedKey && storedKey !== 'demo' && !storedKey.startsWith('usr_')) ? storedKey : '<YOUR_SCOPED_API_KEY>';
     const curlEl = document.getElementById('curl-cmd-text');
     if (curlEl) {
       curlEl.textContent = `curl -fsSL https://mlopsde.me/install.sh | sudo bash -s -- --token ${userToken} --url https://mlopsde.me/v1`;
@@ -3582,7 +3615,11 @@ async function doAddDev() {
     document.getElementById('ad-name').value = '';
     await refreshAll();
   } catch(e) {
-    errBox.textContent = e.message || 'Registration failed.';
+    if (e && e.status === 402) {
+      errBox.innerHTML = `${escapeHTML(e.message)} <a href="#billing" onclick="closeAddDev(); nav('settings', document.querySelector('[onclick*=\\'settings\\']')); return false;" style="color:#FF5A1F; font-weight:700; text-decoration:underline;">Upgrade Plan →</a>`;
+    } else {
+      errBox.textContent = e.message || 'Registration failed.';
+    }
     errBox.classList.add('show');
   } finally {
     btn.disabled = false;
@@ -3704,9 +3741,9 @@ function openModal(devId) {
   document.getElementById('mod-dev-id').textContent = d.id;
   const tempVal = Number(d.temp_c);
   document.getElementById('mod-cpu').textContent = Number(d.cpu_pct || 0).toFixed(1) + '%';
-  document.getElementById('mod-ram').textContent = (d.ram_mb || 480) + ' MB';
+  document.getElementById('mod-ram').textContent = d.ram_mb ? `${d.ram_mb} MB` : 'N/A';
   document.getElementById('mod-temp').textContent = (!isNaN(tempVal) && tempVal >= 0) ? (tempVal.toFixed(1) + ' °C') : 'N/A';
-  document.getElementById('mod-lat').textContent = (d.latency_ms || 8.4).toFixed(1) + ' ms';
+  document.getElementById('mod-lat').textContent = d.latency_ms ? `${Number(d.latency_ms).toFixed(1)} ms` : '—';
   const safeStatus = escapeHTML(d.status || 'offline');
   document.getElementById('mod-status').innerHTML = `<span class="status-badge ${safeStatus}"><span class="status-dot"></span>${safeStatus}</span>`;
   document.getElementById('mod-model-tag').textContent = d.model_tag || 'latest';
@@ -3771,7 +3808,7 @@ async function triggerEmergencyRollback() {
   }
 }
 
-function saveGuardrailThresholds() {
+async function saveGuardrailThresholds() {
   const warnEl = document.getElementById('kl-warn-inp');
   const rbEl = document.getElementById('kl-rb-inp');
   const warn = parseFloat(warnEl ? warnEl.value : '0.40');
@@ -3781,18 +3818,42 @@ function saveGuardrailThresholds() {
     return;
   }
   localStorage.setItem('mlops_guardrails', JSON.stringify({ kl_warn: warn, kl_rollback: rb }));
-  showToast(`Guardrail thresholds updated (warn=${warn.toFixed(2)}, rollback=${rb.toFixed(2)}).`, 'ok');
+  if (currentModalDevId) {
+    try {
+      await apiFetch(`/devices/${encodeURIComponent(currentModalDevId)}/config`, {
+        method: 'PATCH',
+        body: JSON.stringify({ drift_warn: warn, drift_alert: rb }),
+      });
+      showToast(`Guardrail config synced to ${currentModalDevId} (warn=${warn.toFixed(2)}, alert=${rb.toFixed(2)}).`, 'ok');
+      return;
+    } catch (e) {
+      showToast(e.message || 'Failed to sync device guardrails', 'err');
+      return;
+    }
+  }
+  showToast(`Guardrail defaults saved (warn=${warn.toFixed(2)}, rollback=${rb.toFixed(2)}).`, 'ok');
 }
 
-function rebootDaemon() {
+async function rebootDaemon() {
   const btn = document.getElementById('btn-reboot');
+  if (!currentModalDevId) {
+    showToast('Select a device first to queue a sync config refresh.', 'warn');
+    return;
+  }
   btn.disabled = true;
-  btn.textContent = '↻ Restarting...';
-  setTimeout(() => {
+  btn.textContent = '↻ Syncing...';
+  try {
+    await apiFetch(`/devices/${encodeURIComponent(currentModalDevId)}/config`, {
+      method: 'PATCH',
+      body: JSON.stringify({ heartbeat_interval: 15 }),
+    });
+    showToast(`Config sync & watchdog refresh queued for ${currentModalDevId} on next /v1/sync cycle.`, 'ok');
+  } catch (e) {
+    showToast(e.message || 'Failed to queue config sync', 'err');
+  } finally {
     btn.disabled = false;
     btn.textContent = '↻ Restart Daemon';
-    showToast('Edge agent daemon restarted (PID recycled)');
-  }, 1200);
+  }
 }
 
 async function triggerOpticalDriftDemo() {
@@ -3827,24 +3888,32 @@ async function triggerOpticalDriftDemo() {
   }
 }
 
-function runFleetBenchmarkPulse() {
+async function runFleetBenchmarkPulse() {
   const btn = document.getElementById('btn-bench-pulse');
   btn.disabled = true;
-  btn.textContent = 'Benchmarking 17 Silicon Targets...';
-
-  setTimeout(() => {
-    document.getElementById('lat-orin').textContent = (2.7 + Math.random()*0.3).toFixed(1) + ' ms';
-    document.getElementById('lat-nano').textContent = (4.5 + Math.random()*0.4).toFixed(1) + ' ms';
-    document.getElementById('lat-hailo').textContent = (6.0 + Math.random()*0.3).toFixed(1) + ' ms';
-    document.getElementById('lat-coral').textContent = (9.2 + Math.random()*0.5).toFixed(1) + ' ms';
-    document.getElementById('lat-rk').textContent = (8.1 + Math.random()*0.4).toFixed(1) + ' ms';
-    document.getElementById('lat-nuc').textContent = (5.3 + Math.random()*0.3).toFixed(1) + ' ms';
-    document.getElementById('lat-rpi5').textContent = (18.2 + Math.random()*0.7).toFixed(1) + ' ms';
-
+  btn.textContent = 'Querying Live Device Telemetry...';
+  try {
+    const res = await apiFetch('/devices');
+    const devs = (res && res.data) || [];
+    const pick = (needle, fallback) => {
+      const m = devs.find(d => String(d.hw_class || '').toLowerCase().includes(needle) && Number(d.latency_ms) > 0);
+      return m ? `${Number(m.latency_ms).toFixed(1)} ms (live)` : `${fallback} ms (ref)`;
+    };
+    const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    set('lat-orin', pick('orin', '2.8'));
+    set('lat-nano', pick('nano', '4.6'));
+    set('lat-hailo', pick('hailo', '6.1'));
+    set('lat-coral', pick('coral', '9.4'));
+    set('lat-rk', pick('rk3588', '8.2'));
+    set('lat-nuc', pick('openvino', '5.4'));
+    set('lat-rpi5', pick('rpi5', '18.5'));
+    showToast(`Telemetry synced across ${devs.length} registered fleet node(s)`, 'ok');
+  } catch (e) {
+    showToast(e.message || 'Unable to query device telemetry', 'err');
+  } finally {
     btn.disabled = false;
     btn.textContent = 'Run Fleet Latency Pulse';
-    showToast('Fleet Benchmark Pulse: 17/17 Targets Synchronized');
-  }, 1000);
+  }
 }
 
 function toggleTerminal() {
@@ -4058,30 +4127,45 @@ async function exportHardExamples() {
   }
 }
 
-function initChart() {
+async function initChart() {
   if (typeof Chart === 'undefined') return;
   const ctx = document.getElementById('driftChart');
   if (!ctx) return;
   if (driftChart) driftChart.destroy();
 
-  const labels = Array.from({length: 24}, (_, i) => `${23-i}h`);
-  const data = Array.from({length: 24}, () => 0.08 + Math.random() * 0.06);
-  data[22] = 0.22;
-  data[23] = 0.15;
+  let labels = [];
+  let data = [];
+  try {
+    const firstDev = (ST.devices && ST.devices[0]) || null;
+    if (firstDev) {
+      const hist = await apiFetch(`/drift/${encodeURIComponent(firstDev.id)}/history?hours=24`);
+      const pts = (hist && hist.data) || [];
+      labels = pts.map(p => String(p.ts || '').slice(11, 16) || 'now');
+      data = pts.map(p => Number(p.kl_score || 0));
+    }
+  } catch (e) {}
+  if (!labels.length && ST.devices && ST.devices.length) {
+    labels = ST.devices.slice(0, 12).map(d => d.name || d.id);
+    data = ST.devices.slice(0, 12).map(d => Number(d.drift_score || 0));
+  }
+  if (!labels.length) {
+    labels = ['No Active Nodes'];
+    data = [0];
+  }
 
   driftChart = new Chart(ctx, {
     type: 'line',
     data: {
       labels,
       datasets: [{
-        label: 'Fleet Average KL Divergence',
+        label: 'Observed KL Divergence',
         data,
         borderColor: '#FF5A1F',
         backgroundColor: 'rgba(255, 90, 31, 0.08)',
         borderWidth: 2,
         fill: true,
-        tension: 0.35,
-        pointRadius: 0
+        tension: 0.25,
+        pointRadius: 3
       }]
     },
     options: {
@@ -4115,8 +4199,8 @@ function updateMapMarkers() {
   markers.forEach(m => fleetMap.removeLayer(m));
   markers = [];
 
-  ST.devices.forEach(d => {
-    const coords = deviceCoords[d.id] || [(Math.random()*40)-20, (Math.random()*60)-30];
+  ST.devices.forEach((d, idx) => {
+    const coords = deviceCoords[d.id] || [37.3861 + (idx % 5) * 0.12, -122.0839 + (idx % 7) * 0.14];
     const color = d.status === 'online' ? '#135D33' : d.status === 'updating' ? '#FF5A1F' : '#8C4706';
     const marker = L.circleMarker(coords, {
       radius: 6,
@@ -4196,7 +4280,12 @@ async function checkAuth() {
       localStorage.removeItem('token');
       localStorage.removeItem('np_token');
       document.getElementById('app').classList.remove('on');
-      window.location.href = 'login.html?notice=admin_clearance_required';
+      const upg = params.get('upgrade');
+      const reqTab = params.get('tab');
+      let redir = 'login.html?notice=admin_clearance_required';
+      if (upg) redir += `&upgrade=${encodeURIComponent(upg)}`;
+      if (reqTab) redir += `&tab=${encodeURIComponent(reqTab)}`;
+      window.location.href = redir;
       return;
     }
 
@@ -4245,84 +4334,7 @@ function initMissionControlFX() {
   tickZulu();
   setInterval(tickZulu, 43);
 
-  // 2. Tactical Vector Drift Radar Canvas Sweep (Calibrated Swiss Light Plot)
-  const canvas = document.getElementById('mission-radar-canvas');
-  if (canvas) {
-    const ctx = canvas.getContext('2d');
-    let angle = 0;
-    const targets = [
-      { r: 0.65, a: 0.8, name: 'AGX-ORIN', color: '#135D33' },
-      { r: 0.42, a: 2.1, name: 'HAILO-8', color: '#FF5A1F' },
-      { r: 0.78, a: 3.9, name: 'CORAL-TPU', color: '#111214' },
-      { r: 0.55, a: 5.2, name: 'RPI5-EDGE', color: '#135D33' }
-    ];
-
-    function drawRadar() {
-      const w = canvas.width;
-      const h = canvas.height;
-      const cx = w / 2;
-      const cy = h / 2;
-      const radius = cx - 8;
-
-      ctx.clearRect(0, 0, w, h);
-
-      // Radar Concentric Range Rings
-      ctx.lineWidth = 1;
-      for (let i = 1; i <= 3; i++) {
-        ctx.beginPath();
-        ctx.arc(cx, cy, (radius / 3) * i, 0, Math.PI * 2);
-        ctx.strokeStyle = i === 3 ? 'rgba(17, 18, 20, 0.22)' : 'rgba(17, 18, 20, 0.1)';
-        ctx.stroke();
-      }
-
-      // Radar Crosshair Graticule
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - radius);
-      ctx.lineTo(cx, cy + radius);
-      ctx.moveTo(cx - radius, cy);
-      ctx.lineTo(cx + radius, cy);
-      ctx.strokeStyle = 'rgba(17, 18, 20, 0.1)';
-      ctx.stroke();
-
-      // Sweeping Beam Gradient
-      angle = (angle + 0.035) % (Math.PI * 2);
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(angle);
-      const grad = ctx.createLinearGradient(0, 0, radius, 0);
-      grad.addColorStop(0, 'rgba(255, 90, 31, 0)');
-      grad.addColorStop(0.8, 'rgba(255, 90, 31, 0.18)');
-      grad.addColorStop(1, 'rgba(255, 90, 31, 0.45)');
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.arc(0, 0, radius, -0.22, 0);
-      ctx.closePath();
-      ctx.fillStyle = grad;
-      ctx.fill();
-      ctx.restore();
-
-      // Target Blips
-      targets.forEach(tgt => {
-        const tx = cx + Math.cos(tgt.a) * (radius * tgt.r);
-        const ty = cy + Math.sin(tgt.a) * (radius * tgt.r);
-        
-        ctx.beginPath();
-        ctx.arc(tx, ty, 3.8, 0, Math.PI * 2);
-        ctx.fillStyle = tgt.color;
-        ctx.fill();
-
-        // Label
-        ctx.fillStyle = '#111214';
-        ctx.font = '600 8px "IBM Plex Mono", monospace';
-        ctx.fillText(tgt.name, tx + 6, ty + 3);
-      });
-
-      requestAnimationFrame(drawRadar);
-    }
-    requestAnimationFrame(drawRadar);
-  }
-
-  // 4. Interactive Silicon Mesh Topology Engine
+  // 2. Interactive Silicon Mesh Topology Engine
   (function initTopologyMeshFX(){
     const canvas = document.getElementById('mesh-topology-canvas');
     if (!canvas) return;
@@ -4413,74 +4425,6 @@ function initMissionControlFX() {
     requestAnimationFrame(renderMesh);
   })();
 
-  // 5. Multi-Waveform Hardware Telemetry Oscilloscope Engine
-  (function initOscilloscopeFX(){
-    const canvas = document.getElementById('telemetry-oscilloscope-canvas');
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-
-    const historyLen = 45;
-    const latHistory = Array.from({ length: historyLen }, () => 2.8 + Math.random() * 0.8);
-    const fpsHistory = Array.from({ length: historyLen }, () => 350 + Math.random() * 20);
-    const tempHistory = Array.from({ length: historyLen }, () => 52 + Math.random() * 2);
-
-    function updateOscilloscopeData(){
-      const newLat = 2.8 + (Math.random() - 0.5) * 0.9;
-      const newFps = 357.1 + (Math.random() - 0.5) * 18;
-      const newTemp = 52.8 + (Math.random() - 0.5) * 1.5;
-
-      latHistory.shift(); latHistory.push(newLat);
-      fpsHistory.shift(); fpsHistory.push(newFps);
-      tempHistory.shift(); tempHistory.push(newTemp);
-
-      const latEl = document.getElementById('osc-lat-val');
-      const fpsEl = document.getElementById('osc-fps-val');
-      const tempEl = document.getElementById('osc-temp-val');
-      if (latEl) latEl.textContent = `${newLat.toFixed(1)}ms`;
-      if (fpsEl) fpsEl.textContent = `${newFps.toFixed(1)}`;
-      if (tempEl) tempEl.textContent = `${newTemp.toFixed(1)}°C`;
-    }
-    setInterval(updateOscilloscopeData, 100);
-
-    function renderOscilloscope(){
-      const w = canvas.width = canvas.parentElement.clientWidth - 20 || 450;
-      const h = canvas.height = 195;
-      ctx.clearRect(0, 0, w, h);
-
-      // Draw Oscilloscope Grid Lines
-      ctx.strokeStyle = 'rgba(17, 18, 20, 0.06)';
-      ctx.lineWidth = 1;
-      for (let y = 0; y < h; y += 24) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-      }
-      for (let x = 0; x < w; x += 30) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-      }
-
-      // Helper for drawing continuous spline waveforms
-      function drawWave(data, minVal, maxVal, color, lineWidth = 2) {
-        ctx.beginPath();
-        data.forEach((val, i) => {
-          const x = (i / (historyLen - 1)) * w;
-          const norm = (val - minVal) / (maxVal - minVal || 1);
-          const y = h - norm * (h - 20) - 10;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        });
-        ctx.strokeStyle = color;
-        ctx.lineWidth = lineWidth;
-        ctx.stroke();
-      }
-
-      // Draw 3 Channels
-      drawWave(latHistory, 1.5, 6.0, '#FF5A1F', 2);
-      drawWave(tempHistory, 45, 65, '#223B7C', 1.8);
-      drawWave(fpsHistory, 300, 400, '#135D33', 2);
-
-      requestAnimationFrame(renderOscilloscope);
-    }
-    requestAnimationFrame(renderOscilloscope);
-  })();
 }
 
 /* ── CUSTOM IMAGE / WEBCAM TEST HANDLER ── */
@@ -4497,28 +4441,38 @@ async function handleVisionImageUpload(input) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-      // Call Real Backend Vision API using active session auth
+      // Call Real Backend Vision API with clean scaled frame (never truncated 200 chars)
       try {
+        const tmp = document.createElement('canvas');
+        const scale = Math.min(1, 512 / Math.max(img.width || 1, img.height || 1));
+        tmp.width = Math.max(64, Math.round((img.width || 320) * scale));
+        tmp.height = Math.max(64, Math.round((img.height || 240) * scale));
+        tmp.getContext('2d').drawImage(img, 0, 0, tmp.width, tmp.height);
+        const fullB64 = tmp.toDataURL('image/jpeg', 0.8);
+
         const data = await apiFetch('/vision/infer', {
           method: 'POST',
-          body: JSON.stringify({ image: e.target.result.substring(0, 200), model: 'defect-detector:v3.2' })
+          body: JSON.stringify({ image: fullB64, model: 'defect-detector:v3.2' })
         });
-        
-        // Draw Real Classified Bounding Boxes
-        ctx.strokeStyle = '#C6F432';
-        ctx.lineWidth = 2.5;
-        const bx = canvas.width * 0.35, by = canvas.height * 0.25, bw = canvas.width * 0.3, bh = canvas.height * 0.5;
-        ctx.strokeRect(bx, by, bw, bh);
+        const dets = (data && data.detections) || [];
+        dets.forEach((det, idx) => {
+          const [rx, ry, rw, rh] = det.bbox || [0.25, 0.25, 0.4, 0.4];
+          const bx = canvas.width * rx, by = canvas.height * ry, bw = canvas.width * rw, bh = canvas.height * rh;
+          ctx.strokeStyle = idx === 0 ? '#FF5A1F' : '#135D33';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(bx, by, bw, bh);
+          ctx.fillStyle = idx === 0 ? 'rgba(255, 90, 31, 0.9)' : 'rgba(19, 93, 51, 0.9)';
+          const tagText = `${String(det.class || 'detection').toUpperCase()} [${(Number(det.confidence || 0) * 100).toFixed(1)}%]`;
+          ctx.fillRect(bx, Math.max(0, by - 22), Math.max(150, tagText.length * 7.5), 22);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '700 11px "IBM Plex Mono", monospace';
+          ctx.fillText(tagText, bx + 6, Math.max(15, by - 6));
+        });
 
-        ctx.fillStyle = 'rgba(198, 244, 50, 0.85)';
-        ctx.fillRect(bx, by - 22, 180, 22);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = '700 11px "IBM Plex Mono", monospace';
-        ctx.fillText('SURFACE_SCRATCH [97.8%]', bx + 6, by - 6);
-
+        const top = dets[0] || {};
         const detLabel = document.getElementById('mod-det-label');
-        if (detLabel) detLabel.textContent = `DEFECT: [97.8% Surface Scratch · ${data.latency_ms || 2.8}ms]`;
-        showToast(`Real inference executed on backend: ${data.latency_ms || 2.8}ms (${data.fps || 357.1} FPS)`, 'ok');
+        if (detLabel) detLabel.textContent = `${String(top.class || 'NOMINAL').toUpperCase()} (${(Number(top.confidence || 0) * 100).toFixed(1)}% · KL ${Number(data.kl_drift || 0).toFixed(3)} · ${data.latency_ms}ms)`;
+        showToast(`Vision inference complete: ${data.latency_ms}ms · KL=${Number(data.kl_drift || 0).toFixed(3)}`, 'ok');
       } catch(err) {
         showToast(err.message || 'Vision inference failed', 'err');
       }
@@ -4556,21 +4510,29 @@ async function sendTestWebhookAlert() {
   }
 }
 
-/* ── TEAM RBAC INVITE GENERATOR ── */
-function generateTeamInvite() {
-  const email = (document.getElementById('inp-team-email')?.value || '').trim();
-  const role = document.getElementById('inp-team-role')?.value || 'engineer';
+/* ── TEAM RBAC INVITE (BACKEND API) ── */
+async function generateTeamInvite() {
+  const email = (document.getElementById('inp-team-email')?.value || '').trim().toLowerCase();
+  const roleSel = document.getElementById('inp-team-role')?.value || 'engineer';
+  const role = roleSel === 'auditor' ? 'viewer' : roleSel;
   if (!email) {
     showToast('Please enter team member work email.', 'error');
     return;
   }
-  const token = 'inv_' + Math.random().toString(36).substring(2, 12) + '_' + Date.now().toString(36);
   const out = document.getElementById('invite-token-output');
-  if (out) {
-    out.style.display = 'block';
-    out.textContent = `Invite Link for ${email} (${role.toUpperCase()}):\nhttps://mlopsde.me/login?invite=${token}&role=${role}`;
-    navigator.clipboard.writeText(out.textContent);
-    showToast('✓ Generated and copied cryptographic invite link!', 'ok');
+  try {
+    const res = await apiFetch('/team/invite', { method: 'POST', body: JSON.stringify({ email, role }) });
+    if (out) {
+      out.style.display = 'block';
+      out.textContent = `${res.message || 'Added to workspace'}: ${email} assigned role ${role.toUpperCase()}.`;
+    }
+    showToast(`Added ${email} (${role}) to workspace!`, 'ok');
+  } catch (e) {
+    if (out) {
+      out.style.display = 'block';
+      out.textContent = e.message || 'Team invite failed. Ensure the user has registered an account first (/login?mode=register).';
+    }
+    showToast(e.message || 'Invite requires registered member email', 'warn');
   }
 }
 

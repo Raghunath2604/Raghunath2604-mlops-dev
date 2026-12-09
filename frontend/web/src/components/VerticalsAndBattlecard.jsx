@@ -169,7 +169,7 @@ export function VerticalsAndBattlecard() {
                   Medical Imaging &amp; Diagnostic Carts
                 </h3>
                 <p className="text-xs text-[#4D515A] leading-relaxed">
-                  Air-gapped FDA 21 CFR Part 11 immutable audit logs with local patient-data residency.
+                  SHA-256 hash-chained immutable audit logs with on-premise patient-data residency.
                 </p>
                 <span className="inline-flex items-center gap-1 font-mono-tech text-[11px] font-semibold text-[#111214] group-hover:text-[#FF5A1F]">
                   Read clinical architecture <ArrowRight size={12} />
@@ -196,7 +196,7 @@ export function VerticalsAndBattlecard() {
                   Retail Checkout &amp; Shelf Vision
                 </h3>
                 <p className="text-xs text-[#4D515A] leading-relaxed">
-                  Detect SKU packaging drift across 1,000+ store nodes and gate rollouts by store traffic.
+                  Detect SKU packaging drift across multi-store camera fleets and gate rollouts by store traffic.
                 </p>
                 <span className="inline-flex items-center gap-1 font-mono-tech text-[11px] font-semibold text-[#111214] group-hover:text-[#FF5A1F]">
                   Read retail architecture <ArrowRight size={12} />

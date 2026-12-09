@@ -1,11 +1,16 @@
 # mlopsde.me robots.txt
-# mlopsde.me
 
 User-agent: *
 Allow: /
 
-# Disallow dashboard (requires auth anyway)
+# Disallow authenticated & internal API endpoints
 Disallow: /dashboard
+Disallow: /admin
+Disallow: /login
+Disallow: /v1/
+Disallow: /api/
+Disallow: /auth/
+Disallow: /agent/
 
 # Sitemap
 Sitemap: https://mlopsde.me/sitemap.xml

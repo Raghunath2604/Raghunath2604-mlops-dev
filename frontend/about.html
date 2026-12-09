@@ -251,7 +251,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
   </div>
   <div class="nr">
     <button class="bg" onclick="location.href='demo.html'">Watch demo</button>
-    <button class="bv" onclick="location.href='index.html#wl'">Get early access</button>
+    <button class="bv" onclick="location.href='/pricing#waitlist'">Get early access</button>
   </div>
 </nav>
 
@@ -262,7 +262,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
     <h1 class="hh1">Building the <span class="acc">infrastructure</span><br/>edge AI deserves.</h1>
     <p class="hsub"><strong>Raghunathareddy GR</strong> built mlopsde.me to solve a real problem — <strong>deploying ML models to edge devices is broken</strong>. SSH scripts. USB sticks. Zero visibility. One founder. One obsession. One platform to fix it all.</p>
     <div class="hbtns">
-      <button class="bp" onclick="location.href='index.html#wl'">
+      <button class="bp" onclick="location.href='/pricing#waitlist'">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M5 3l14 9-14 9V3z"/></svg>
         Join the waitlist
       </button>
@@ -365,7 +365,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
     <div style="margin-top:3.5rem">
       <span class="ey rv" style="margin-bottom:1rem;display:block">Core values</span>
       <div class="vgrid">
-        <div class="vc rv d1"><div class="vn">01</div><div class="vt">Honesty over hype</div><div class="vd">We don't claim to manage 10,000 devices on our homepage until we've actually done it. Every stat we publish is real. The 50+ on our waitlist counter is a real API call.</div></div>
+        <div class="vc rv d1"><div class="vn">01</div><div class="vt">Honesty over hype</div><div class="vd">We don't claim to manage 10,000 devices before earning that scale. Every live metric on /status and /investors polls our control plane directly, including our real-time onboarding waitlist counter.</div></div>
         <div class="vc rv d2"><div class="vn">02</div><div class="vt">Engineers first</div><div class="vd">Our users are ML engineers, not executives. The product is designed for people who read stack traces for fun. No enterprise jargon. No "synergy". Just tools that work.</div></div>
         <div class="vc rv d3"><div class="vn">03</div><div class="vt">Offline is normal</div><div class="vd">We treat offline as the default state, not an edge case. Every feature works without internet. Connectivity is a bonus. The device should always keep running.</div></div>
         <div class="vc rv d4"><div class="vn">04</div><div class="vt">Ship then learn</div><div class="vd">We'd rather have 10 design partners using an imperfect product than 100 people on a waitlist for a perfect one that doesn't exist. Build in public. Fix fast.</div></div>
@@ -377,8 +377,8 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
 <!-- ═══════ STATS ═══════ -->
 <div class="sts">
   <div class="stgrid">
-    <div class="stcard rv d1"><div class="stv">50<span>+</span></div><div class="stl">Teams on the waitlist</div><div class="sts2">↑ growing daily</div></div>
-    <div class="stcard rv d2"><div class="stv">&lt;8<span>MB</span></div><div class="stl">Agent binary size</div><div class="sts2">any ARM device</div></div>
+    <div class="stcard rv d1"><div class="stv" id="about-wl-ct">Live</div><div class="stl">Waitlist via /api/waitlist</div><div class="sts2">real-time counter</div></div>
+    <div class="stcard rv d2"><div class="stv">~10.5<span>MB</span></div><div class="stl">Static Go agent binary</div><div class="sts2">linux/arm64 &amp; amd64</div></div>
     <div class="stcard rv d3"><div class="stv">20<span>+</span></div><div class="stl">Customer discovery calls</div><div class="sts2">before writing line 1</div></div>
     <div class="stcard rv d4"><div class="stv">1<span></span></div><div class="stl">Founder, full-time</div><div class="sts2">Bengaluru → world</div></div>
   </div>
@@ -394,7 +394,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
       <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
       Email Raghunath
     </button>
-    <button class="bwo" onclick="location.href='index.html#wl'">Join the waitlist</button>
+    <button class="bwo" onclick="location.href='/pricing#waitlist'">Join the waitlist</button>
     <button class="bwo" onclick="location.href='demo.html'">Watch the demo</button>
   </div>
 </div>
@@ -410,9 +410,9 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
     <div class="sf-col"><h4>Product</h4><ul>
       <li><a onclick="sfNav('platform')">Platform</a></li>
       <li><a onclick="sfNav('pricing')">Pricing</a></li>
-      <li><a onclick="sfModal('Changelog','Release notes at changelog.mlopsde.me','https://changelog.mlopsde.me')">Changelog</a></li>
-      <li><a onclick="sfModal('Roadmap','Public roadmap at roadmap.mlopsde.me','roadmap.html')">Roadmap</a></li>
-      <li><a onclick="location.href='status.html'">Status</a> · <a href='changelog.html' style='color:#FF5A1F;text-decoration:none'>Changelog</a></li>
+      <li><a onclick="location.href='/changelog'">Changelog</a></li>
+      <li><a onclick="location.href='/roadmap'">Roadmap</a></li>
+      <li><a onclick="location.href='/status'">Status</a> · <a href='/changelog' style='color:#FF5A1F;text-decoration:none'>Changelog</a></li>
     </ul></div>
     <div class="sf-col"><h4>Developers</h4><ul>
       <li><a onclick="location.href='docs.html'">Documentation</a></li>
@@ -426,15 +426,15 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
       <li><a onclick="location.href='blog.html'">Blog</a></li>
       <li><a onclick="location.href='careers.html'">Careers</a></li>
       <li><a onclick="sfContact()">Contact</a></li>
-      <li><a onclick="sfModal('Press','Press kit and media resources','https://mlopsde.me/press')">Press</a></li>
+      <li><a href="/investors">Press &amp; Brief</a></li>
     </ul></div>
   </div>
   <div class="sf-bot">
     <span>© 2026 mlopsde.me Technologies Pvt. Ltd. · Raghunathareddy GR<span class="sf-domain-tag">mlopsde.me</span></span>
     <div class="sf-legal">
-      <a onclick="location.href='faq.html'">FAQ</a></li><li><a onclick="location.href='privacy.html'">Privacy</a>
-      <a onclick="location.href='terms.html'">Terms</a>
-      <a onclick="sfModal('Security','Security policy for mlopsde.me','https://mlopsde.me/security')">Security</a>
+      <a href="/faq">FAQ</a><a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="/.well-known/security.txt">Security</a>
     </div>
   </div>
 </footer>
@@ -509,7 +509,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
     ov.style.display='none'; document.body.style.overflow='';
     var wl = document.getElementById('wl');
     if(wl) wl.scrollIntoView({behavior:'smooth'});
-    else window.location.href = '/#waitlist';
+    else window.location.href = '/pricing#waitlist';
   };
 
   btns.appendChild(closeBtn);
@@ -546,7 +546,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
   window.sfContact = function(){
     var el = document.getElementById('contact') || document.getElementById('wl');
     if(el) el.scrollIntoView({behavior:'smooth'});
-    else window.location.href = 'index.html#wl';
+    else window.location.href = '/pricing#waitlist';
   };
 })();
 

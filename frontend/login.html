@@ -1386,6 +1386,15 @@
       }
     }
 
+    function getPostAuthRedirect() {
+      const p = new URLSearchParams(window.location.search);
+      const upg = p.get('upgrade');
+      const tab = p.get('tab');
+      if (upg) return `dashboard.html?tab=settings&upgrade=${encodeURIComponent(upg)}`;
+      if (tab) return `dashboard.html?tab=${encodeURIComponent(tab)}`;
+      return 'dashboard.html';
+    }
+
     async function loginDemoSandbox() {
       const btn = document.getElementById('btn-demo-sandbox');
       const arrow = document.getElementById('demo-arrow');
@@ -1412,7 +1421,7 @@
           localStorage.setItem('mlops_user', JSON.stringify(userSession));
           localStorage.setItem('mlops_token', 'demo');
           showToast('Sandbox fleet session active. Redirecting...', 'success');
-          setTimeout(() => { window.location.href = 'dashboard.html'; }, 350);
+          setTimeout(() => { window.location.href = getPostAuthRedirect(); }, 350);
           return;
         }
         showToast(data.error || 'Could not start demo sandbox.', 'error');
@@ -1534,7 +1543,7 @@
           localStorage.removeItem('np_token');
           closeOtpModal();
           showToast('Email verified. Launching console...', 'success');
-          setTimeout(() => { window.location.href = 'dashboard.html'; }, 450);
+          setTimeout(() => { window.location.href = getPostAuthRedirect(); }, 450);
         } else {
           showToast(data.error || 'Invalid or expired code. Please try again.', 'error');
           btn.disabled = false;
@@ -1645,7 +1654,7 @@
           localStorage.removeItem('token');
           localStorage.removeItem('np_token');
           showToast('Credentials verified. Launching console...', 'success');
-          setTimeout(() => { window.location.href = 'dashboard.html'; }, 450);
+          setTimeout(() => { window.location.href = getPostAuthRedirect(); }, 450);
         } else {
           showToast(loginData.error || 'Invalid email or password.', 'error');
           btn.disabled = false;

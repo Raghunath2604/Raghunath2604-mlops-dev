@@ -122,7 +122,7 @@ export function HeroSection({ preview }) {
           <div className="pt-2 space-y-2 max-w-[490px]">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 font-mono-tech text-[11px] text-[#6E727C]">
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <Terminal size={12} className="text-[#FF5A1F]" /> Open-source Go agent (&lt;8 MB) · Apache 2.0
+                <Terminal size={12} className="text-[#FF5A1F]" /> Open-source Go agent (~10.5 MB) · Apache 2.0
               </span>
               <div className="flex gap-3 whitespace-nowrap">
                 {[

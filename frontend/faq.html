@@ -189,7 +189,7 @@ footer a:hover{color:#FFFFFF}
   </a>
   <div class="nav-r">
     <button class="nav-ghost" onclick="location.href='index.html'">← Home</button>
-    <button class="nav-cta" onclick="location.href='index.html#wl'">Join waitlist</button>
+    <button class="nav-cta" onclick="location.href='/pricing#waitlist'">Join waitlist</button>
   </div>
 </nav>
 
@@ -230,7 +230,7 @@ footer a:hover{color:#FFFFFF}
         <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
         Email hello@mlopsde.me
       </a>
-      <a href="index.html#wl" class="btn-g">Join the waitlist →</a>
+      <a href="/pricing#waitlist" class="btn-g">Join the waitlist →</a>
       <a href="https://discord.gg/Tb47N9NaPk" target="_blank" rel="noopener" class="btn-g">Discord community →</a>
     </div>
   </div>
@@ -254,7 +254,7 @@ var FAQS = [
   {cat:'technical', q:'How is drift detection computed on the device?',
    a:'We use KL divergence (Kullback-Leibler) comparing the current input distribution against a baseline captured at deployment time. The computation runs every 100 inferences using a sliding circular buffer and integer arithmetic — optimised to run in under 2ms on a Cortex-A57. When KL divergence exceeds 0.4 (warning) or 0.7 (alert), the agent sends an upstream notification. See our blog post <a href="blog.html">Statistical drift detection without the cloud</a> for the full implementation.'},
   {cat:'technical', q:'How small is the edge agent binary?',
-   a:'7.4MB for the standard ARM64 build. We got there by: stripping debug symbols (−12MB), using musl libc for a genuinely static binary (−8MB), UPX compression (−14MB), build tags to exclude optional features like Prometheus export (−4MB), and replacing heavy dependencies like logrus with zerolog (−1.6MB). The agent starts in under 200ms and uses 14MB of RAM at steady state.'},
+   a:'~10.5 MB for the static ARM64 build (~11.0 MB AMD64) compiled cleanly from Go with debug symbols stripped (-ldflags="-s -w") and pure-Go SQLite storage. It installs via a single curl command with SHA-256 verification and runs comfortably under Linux cgroups v2 limits.'},
   {cat:'hardware', q:'Which edge devices are supported?',
    a:'Any Linux device with an ARM or x86-64 CPU. Tested on: <ul><li>NVIDIA Jetson Orin, Orin NX, AGX Orin, Nano</li><li>Raspberry Pi 5, 4B, 3B+, Zero 2W</li><li>Google Coral Dev Board (Mini and standard)</li><li>Qualcomm Snapdragon-based platforms</li><li>Custom ARM Cortex-A platforms running any Linux distro</li><li>x86-64 industrial PCs running embedded Linux</li></ul>Minimum: 256MB RAM, Linux kernel 4.9+, any storage.'},
   {cat:'technical', q:'Which ML model formats does mlopsde.me support?',
@@ -264,7 +264,7 @@ var FAQS = [
   {cat:'product', q:'Is the edge agent open-source?',
    a:'Yes. The Go edge agent is Apache 2.0 licensed. You can audit every line, fork it, compile it reproducibly, and inspect its SHA-256 checksums. The source is at <a href="https://github.com/Raghunath2604/Raghunath2604-mlops-dev" target="_blank" rel="noopener">github.com/Raghunath2604/Raghunath2604-mlops-dev</a>. The cloud control plane and fleet dashboard are licensed under the commercial tiers.'},
   {cat:'pricing', q:'What is included in the free Starter tier?',
-   a:'Starter ($0/month) includes up to 10 edge devices, the full Apache 2.0 Go agent (<8MB), SQLite WAL offline buffer, bsdiff4 delta OTA, and 7-day telemetry history. Free forever with no credit card required.'},
+   a:'Starter ($0/month) includes up to 10 edge devices, the full Apache 2.0 Go agent (~10.5 MB), SQLite WAL offline buffer, bsdiff4 delta OTA, and 7-day telemetry history. Free forever with no credit card required.'},
   {cat:'pricing', q:'How do Starter Pro, Growth, and Fleet pricing work?',
    a:'Starter Pro ($49/mo or ₹3,999/mo) covers up to 25 devices with Ed25519 signed OTA and &lt;300ms A/B rollback. Growth ($99/mo or ₹7,999/mo) covers up to 50 devices and adds the Multi-Silicon Auto-Compiler (TensorRT / Hailo / RKNN / OpenVINO / CoreML), GGUF/MLC/TensorRT-LLM SLMs + LoRA hot-swapping, 3B Ops Copilot, and Active Learning. Fleet ($499/mo) scales up to 500 devices, alongside usage-based add-ons ($0.08/GB delta CDN overage, $39/mo 1-year audit retention, $1.50/node overage) and custom on-prem air-gapped licensing.'},
   {cat:'security', q:'Where is my data stored and who can access it?',
@@ -279,8 +279,8 @@ var FAQS = [
    a:'Yes. You can target specific devices with a deployment using hardware classes, tags, or specific device IDs. For example, you can deploy a new variant to 5% of Jetson Orin devices and compare telemetry outputs directly in the dashboard before rolling out to the entire fleet.'},
   {cat:'hardware', q:'Can I run the agent on an air-gapped network?',
    a:'Yes, with the Enterprise tier. We offer an on-premise installation of the control plane that can be deployed entirely within your VPC or air-gapped network. The edge agents communicate directly with your private instance.'},
-  {cat:'security', q:'How does the agent secure model weights on the device?',
-   a:'The agent supports hardware-backed encryption using a TPM module. Model weights are stored encrypted on disk and only decrypted into RAM at the moment of activation, preventing unauthorized extraction of your intellectual property.'},
+  {cat:'security', q:'How does the agent verify model integrity on the device?',
+   a:'Every OTA artifact and LoRA delta is verified with SHA-256 checksums and Ed25519 asymmetric signatures before staging into an atomic A/B slot. Corrupted or unsigned payloads are rejected and trigger automatic rollback/quarantine without disturbing active inference.'},
 ];
 
 var currentCat = 'all';

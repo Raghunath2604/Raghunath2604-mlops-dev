@@ -318,3 +318,34 @@ def test_exif_metadata_stripped_on_active_learning_ingest(client):
     assert stored_bytes.startswith(b"\xff\xd8") and stored_bytes.endswith(b"\xff\xd9")
 
 
+def test_agent_device_quota_enforced_and_downgrade_nonblocking(client):
+    """Both /v1/agent/register and /v1/agent/heartbeat reject new devices beyond device_limit (402) while existing devices keep syncing."""
+    tok = "tok_quota_" + hashlib.sha256(b"quota").hexdigest()[:12]
+    with app.app_context():
+        db = get_db()
+        db.execute(
+            "INSERT OR IGNORE INTO api_keys (id, key_hash, name, role, approval_status, subscription_tier, device_limit) VALUES (?, ?, ?, 'developer', 'approved', 'free', 1)",
+            ("usr_quota_cap", hashlib.sha256(tok.encode()).hexdigest(), "quota@acme.ai"),
+        )
+        db.commit()
+
+    hdr = {"Authorization": f"Bearer {tok}"}
+    # 1st device succeeds
+    r1 = client.post("/v1/agent/register", headers=hdr, json={"device_id": "qnode-1", "name": "Node 1", "hw_class": "rpi5"})
+    assert r1.status_code == 200
+
+    # 2nd device via agent/register blocked with 402
+    r2 = client.post("/v1/agent/register", headers=hdr, json={"device_id": "qnode-2", "name": "Node 2", "hw_class": "rpi5"})
+    assert r2.status_code == 402
+    assert json.loads(r2.data)["code"] == "DEVICE_QUOTA_EXCEEDED"
+
+    # Unregistered 3rd device via agent/heartbeat auto-provision also blocked with 402
+    r3 = client.post("/v1/agent/heartbeat", headers=hdr, json={"device_id": "qnode-3", "drift_score": 0.1})
+    assert r3.status_code == 402
+
+    # Existing device qnode-1 continues heartbeating uninterrupted ("downgrade, never lock out")
+    r_ok = client.post("/v1/agent/heartbeat", headers=hdr, json={"device_id": "qnode-1", "drift_score": 0.05})
+    assert r_ok.status_code == 200
+
+
+

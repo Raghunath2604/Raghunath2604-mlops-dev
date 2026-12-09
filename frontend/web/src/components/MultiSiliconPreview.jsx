@@ -175,10 +175,14 @@ export function MultiSiliconPreview({ standalone = false }) {
             {data && (
               <div className="w-full max-w-[420px] mt-2 flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[11px] text-[#52565F]">
                 <span>
-                  BUILD <strong className="text-[#111214]">{result.compilation_id}</strong>
+                  {result.execution_mode === 'target_manifest_profile' ? 'SPEC' : 'BUILD'}{' '}
+                  <strong className="text-[#111214]">{result.compilation_id}</strong>
+                  {result.execution_mode === 'target_manifest_profile' && (
+                    <span className="ml-1.5 text-[#7C808B]">· runner builds weights</span>
+                  )}
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-[#135D33] font-semibold">
-                  <Layers size={12} /> SLSA L{data.slsa_level} Verified
+                  <Layers size={12} /> SHA-256 · SLSA L{data.slsa_level} Spec
                 </span>
               </div>
             )}

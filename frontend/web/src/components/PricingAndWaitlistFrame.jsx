@@ -11,7 +11,7 @@ const PRICING_TIERS = [
     devices: 'Up to 10 devices',
     highlight: false,
     features: [
-      'Apache 2.0 <8 MB Go edge daemon',
+      'Apache 2.0 ~10.5 MB Go edge daemon',
       'Ed25519 manifest & SHA-256 checks',
       'ONNX, TensorRT, RKNN & Hailo compile',
       'Local SQLite WAL & 294ms rollback',
@@ -229,7 +229,8 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
         </div>
       </section>
 
-      <section className="band-stone py-20">
+      <section id="waitlist" className="band-stone py-20">
+        <span id="wl" />
         <div className="max-w-[1340px] mx-auto px-5 md:px-10 grid grid-cols-1 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-6 space-y-5">
             <div className="flex items-center gap-2 font-mono-tech text-xs font-semibold text-[#111214]">
@@ -241,7 +242,7 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
               <code className="font-mono-tech text-xl bg-white px-2 py-0.5 rounded">curl | sh</code>.
             </h3>
             <p className="text-sm text-[#4D515A] leading-relaxed max-w-[520px]">
-              Our &lt;8 MB Go daemon, <code className="font-mono-tech text-xs">bsdiff4</code> patcher,
+              Our ~10.5 MB static Go daemon, <code className="font-mono-tech text-xs">bsdiff4</code> patcher,
               and hardware probes are open source under Apache 2.0 with SHA-256 verified installs.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
@@ -317,6 +318,12 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
                   </option>
                   <option value="drones-robotics">
                     Autonomous Drones &amp; Agri/Field Robotics
+                  </option>
+                  <option value="clinical-imaging">
+                    Clinical Imaging &amp; Diagnostics
+                  </option>
+                  <option value="retail-pos">
+                    Retail Checkout &amp; Shelf Vision
                   </option>
                 </select>
                 <button

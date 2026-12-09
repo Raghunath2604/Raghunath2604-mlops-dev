@@ -98,7 +98,7 @@ export function BenchmarksPage() {
                 <div className="font-display font-bold text-2xl text-[#135D33] mt-1">
                   ${savedMonthly.toLocaleString()}
                 </div>
-                <div className="font-mono-tech text-[11px] text-[#52565F] mt-0.5">per month</div>
+                <div className="font-mono-tech text-[11px] text-[#52565F] mt-0.5">per month (at $8/GB cellular WAN)</div>
               </div>
             </div>
           </div>
