@@ -85,7 +85,7 @@ def tool_hard_examples(db: Any, owner_id: str, is_admin: bool, limit: int = 20) 
     params = (limit,) if is_admin else (owner_id, limit)
     return execute_readonly_sql(
         db,
-        f"SELECT id, device_id, model_name, model_tag, phash, kl_score, confidence, metadata, status, created_at "
+        f"SELECT id, device_id, model_name, model_tag, phash, kl_score, confidence, metadata, sample_b64, status, created_at "
         f"FROM hard_examples {where} ORDER BY created_at DESC LIMIT ?",
         params,
     )

@@ -101,14 +101,18 @@ type HealthDecision struct {
 
 // DriftWatchdog tracks real inference outputs inside a bounded sliding window.
 type DriftWatchdog struct {
-	mu           sync.Mutex
-	cfg          DriftConfig
-	baseline     []int32
-	buckets      []int
-	confidences  []float64
-	latencies    []float64
-	crashStreak  int
-	totalSamples int64
+	mu              sync.Mutex
+	cfg             DriftConfig
+	baseline        []int32
+	autoCalibrate   bool
+	calibrated      bool
+	warmupTarget    int
+	lastResetStamp  string
+	buckets         []int
+	confidences     []float64
+	latencies       []float64
+	crashStreak     int
+	totalSamples    int64
 }
 
 // NewDriftWatchdog constructs a sliding-window drift and latency circuit breaker.
@@ -116,13 +120,63 @@ func NewDriftWatchdog(cfg DriftConfig, baseline []int32) *DriftWatchdog {
 	if cfg.WindowSize <= 0 {
 		cfg.WindowSize = 200
 	}
-	if len(baseline) != numBuckets {
+	cal := len(baseline) == numBuckets
+	if !cal {
 		baseline = BaselineDistribution()
 	}
 	return &DriftWatchdog{
-		cfg:      cfg,
-		baseline: baseline,
+		cfg:        cfg,
+		baseline:   baseline,
+		calibrated: cal,
 	}
+}
+
+// NewAutoCalibratingWatchdog starts uncalibrated and locks the baseline histogram from the first
+// warmupTarget real edge inference samples so diverse production sensors do not false-trip on boot.
+func NewAutoCalibratingWatchdog(cfg DriftConfig, warmupTarget int) *DriftWatchdog {
+	if warmupTarget <= 0 {
+		warmupTarget = 20
+	}
+	wd := NewDriftWatchdog(cfg, nil)
+	wd.autoCalibrate = true
+	wd.calibrated = false
+	wd.warmupTarget = warmupTarget
+	return wd
+}
+
+// UpdateConfig dynamically applies remote control-plane threshold updates safely.
+func (w *DriftWatchdog) UpdateConfig(klWarn, klAlert float64) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if klWarn > 0 && klWarn < 10 {
+		w.cfg.KLWarn = klWarn
+	}
+	if klAlert > 0 && klAlert < 10 {
+		w.cfg.KLAlert = klAlert
+	}
+}
+
+// ResetBaseline clears calibration and sliding samples so the watchdog captures a fresh baseline.
+func (w *DriftWatchdog) ResetBaseline(stamp string) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.buckets = nil
+	w.confidences = nil
+	w.latencies = nil
+	w.crashStreak = 0
+	w.calibrated = false
+	w.autoCalibrate = true
+	if w.warmupTarget <= 0 {
+		w.warmupTarget = 20
+	}
+	w.lastResetStamp = stamp
+}
+
+// LastResetStamp returns the last applied remote baseline reset timestamp token.
+func (w *DriftWatchdog) LastResetStamp() string {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.lastResetStamp
 }
 
 // Observe records an inference output sample into the sliding window.
@@ -146,6 +200,20 @@ func (w *DriftWatchdog) Observe(bucket int, confidence, latencyMs float64) {
 		w.buckets = w.buckets[len(w.buckets)-w.cfg.WindowSize:]
 		w.confidences = w.confidences[len(w.confidences)-w.cfg.WindowSize:]
 		w.latencies = w.latencies[len(w.latencies)-w.cfg.WindowSize:]
+	}
+	if w.autoCalibrate && !w.calibrated && len(w.buckets) >= w.warmupTarget {
+		calHist := make([]int32, numBuckets)
+		nn := len(w.buckets)
+		scale := int32(10000 / nn)
+		rem := 10000 - (int(scale) * nn)
+		for i, b := range w.buckets {
+			calHist[b] += scale
+			if i < rem {
+				calHist[b]++
+			}
+		}
+		w.baseline = calHist
+		w.calibrated = true
 	}
 }
 
@@ -178,6 +246,10 @@ func (w *DriftWatchdog) Evaluate(hw HardwareHealthSnapshot) HealthDecision {
 	latsCopy := make([]float64, n)
 	copy(latsCopy, w.latencies)
 	crashes := w.crashStreak
+	isCalibrated := w.calibrated
+	isAuto := w.autoCalibrate
+	baselineCopy := make([]int32, len(w.baseline))
+	copy(baselineCopy, w.baseline)
 	w.mu.Unlock()
 
 	recBatch := hw.RecommendedBatchSize
@@ -237,7 +309,10 @@ func (w *DriftWatchdog) Evaluate(hw HardwareHealthSnapshot) HealthDecision {
 		confSum += confsCopy[i]
 	}
 
-	dec.KLScore = math.Round(ComputeKL(w.baseline, curr)*10000) / 10000
+	dec.KLScore = math.Round(ComputeKL(baselineCopy, curr)*10000) / 10000
+	if isAuto && !isCalibrated {
+		dec.KLScore = 0.0
+	}
 	dec.AvgConfidence = math.Round((confSum/float64(n))*10000) / 10000
 
 	sort.Float64s(latsCopy)
@@ -259,7 +334,7 @@ func (w *DriftWatchdog) Evaluate(hw HardwareHealthSnapshot) HealthDecision {
 		dec.FPS = math.Round((1000.0/dec.P50LatencyMs)*10) / 10
 	}
 
-	if dec.KLScore >= w.cfg.KLAlert {
+	if (!isAuto || isCalibrated) && dec.KLScore >= w.cfg.KLAlert {
 		dec.Status = "drift"
 		dec.ShouldRollback = true
 		dec.Reason = fmt.Sprintf("kl_divergence_breach_%.3f>=%.2f", dec.KLScore, w.cfg.KLAlert)

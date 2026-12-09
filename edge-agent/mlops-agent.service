@@ -1,6 +1,6 @@
 [Unit]
 Description=mlopsde.me Edge AI Runtime & Self-Healing Daemon
-Documentation=https://mlopsde.me/docs.html
+Documentation=https://mlopsde.me/docs
 After=network-online.target
 Wants=network-online.target
 
@@ -14,7 +14,8 @@ Restart=always
 RestartSec=3
 WatchdogSec=15s
 NotifyAccess=main
-MemoryMax=512M
+MemoryHigh=2G
+MemoryMax=3G
 CPUQuota=80%
 StandardOutput=journal
 StandardError=journal

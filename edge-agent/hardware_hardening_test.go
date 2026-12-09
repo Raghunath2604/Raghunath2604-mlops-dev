@@ -197,3 +197,53 @@ func TestWarmupCheckFailurePreservesActiveSlotAndPercentiles(t *testing.T) {
 		t.Fatalf("unexpected backoff durations d0=%v d2=%v", d0, d2)
 	}
 }
+
+func TestAutoCalibratingWatchdogLocalAuthAndPersistentQuarantine(t *testing.T) {
+	wd := NewAutoCalibratingWatchdog(DefaultDriftConfig(), 10)
+	hw := SampleHardwareHealth(DefaultCgroupConfig())
+	for i := 0; i < 10; i++ {
+		wd.Observe(42, 0.96, 8.0)
+	}
+	dec := wd.Evaluate(hw)
+	if dec.ShouldRollback || dec.KLScore != 0.0 {
+		t.Fatalf("expected clean calibrated baseline without false rollback, got %+v", dec)
+	}
+
+	tmp := t.TempDir()
+	st, err := OpenStore(tmp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	sm, err := NewSlotManager(tmp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Setenv("MLOPS_LOCAL_TOKEN", "local-secret")
+	defer os.Unsetenv("MLOPS_LOCAL_TOKEN")
+	rm := NewRuntimeManager("edge-02", DefaultCgroupConfig(), sm, wd, st)
+	rm.SetActive("vision", "v1.0", "A", "")
+	rm.SetQuarantine("vision", "v2.0")
+
+	if qm, _ := st.GetState("quarantined_model"); qm != "vision" {
+		t.Fatalf("expected persisted quarantine model vision, got %q", qm)
+	}
+	if !rm.IsQuarantined("vision", "v2.0") {
+		t.Fatal("expected IsQuarantined(vision, v2.0) == true")
+	}
+
+	recUnauth := httptest.NewRecorder()
+	reqUnauth := httptest.NewRequest(http.MethodPost, "/infer", bytes.NewReader([]byte(`{"feature_bucket":42,"confidence":0.95,"latency_ms":5}`)))
+	rm.Handler().ServeHTTP(recUnauth, reqUnauth)
+	if recUnauth.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 when MLOPS_LOCAL_TOKEN omitted, got %d", recUnauth.Code)
+	}
+
+	recAuth := httptest.NewRecorder()
+	reqAuth := httptest.NewRequest(http.MethodPost, "/infer", bytes.NewReader([]byte(`{"feature_bucket":42,"confidence":0.95,"latency_ms":5}`)))
+	reqAuth.Header.Set("X-MLOps-Local-Token", "local-secret")
+	rm.Handler().ServeHTTP(recAuth, reqAuth)
+	if recAuth.Code != http.StatusOK {
+		t.Fatalf("expected 200 with valid X-MLOps-Local-Token, got %d", recAuth.Code)
+	}
+}

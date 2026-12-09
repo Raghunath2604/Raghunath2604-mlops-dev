@@ -70,7 +70,7 @@ class DriftAlert:
             kl_score=float(d.get("kl_score", 0.0)),
             severity=d.get("severity", "warning"),
             monitor=d.get("monitor", "input_distribution"),
-            detected_at=d.get("detected_at", ""),
+            detected_at=d.get("detected_at") or d.get("created_at", ""),
             model_name=d.get("model_name", ""),
             model_tag=d.get("model_tag", ""),
             resolved_at=d.get("resolved_at"),

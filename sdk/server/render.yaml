@@ -3,9 +3,10 @@ services:
     name: mlops-dev-server
     env: python
     region: ohio
-    plan: free
+    plan: starter
+    healthCheckPath: /v1/health
     buildCommand: "pip install -r requirements.txt"
-    startCommand: "gunicorn -k gevent -b 0.0.0.0:$PORT app:app"
+    startCommand: "gunicorn -k gevent -w 2 -b 0.0.0.0:$PORT api:app"
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.0
@@ -15,14 +16,14 @@ services:
           property: connectionString
       - key: STRIPE_SECRET_KEY
         sync: false
+      - key: SESSION_SECRET
+        generateValue: true
       - key: FRONTEND_URL
         value: "https://mlopsde.me"
-      - key: THEME_PALETTE
-        value: "midnight-black,pure-white,lime-green"
 
 databases:
   - name: mlops-db
     region: ohio
-    plan: free
+    plan: starter
     databaseName: mlops
     user: mlops

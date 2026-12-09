@@ -183,22 +183,54 @@ func main() {
 	if err != nil {
 		log.Fatalf("Failed to initialize A/B slot manager: %v", err)
 	}
+	slots.WarmupCheck = func(modelName, tag, binPath string) error {
+		info, serr := os.Stat(binPath)
+		if serr != nil || info.Size() == 0 {
+			return fmt.Errorf("staged artifact empty or unreadable: %v", serr)
+		}
+		if strings.HasSuffix(strings.ToLower(binPath), ".gguf") && info.Size() >= 4 {
+			hdr := make([]byte, 4)
+			if f, ferr := os.Open(binPath); ferr == nil {
+				_, _ = io.ReadFull(f, hdr)
+				_ = f.Close()
+				if string(hdr) != "GGUF" {
+					return fmt.Errorf("invalid GGUF header magic in %s:%s", modelName, tag)
+				}
+			}
+		}
+		return nil
+	}
 
-	wd := NewDriftWatchdog(DefaultDriftConfig(), BaselineDistribution())
+	wd := NewAutoCalibratingWatchdog(DefaultDriftConfig(), 20)
 	rm := NewRuntimeManager(cfg.DeviceID, cgCfg, slots, wd, st)
-	rm.runnerBin = cfg.RunnerBin
+	rm.SetRunnerBin(cfg.RunnerBin)
+	if qm, qerr := st.GetState("quarantined_model"); qerr == nil && qm != "" {
+		qt, _ := st.GetState("quarantined_tag")
+		rm.SetQuarantine(qm, qt)
+		log.Printf("[BOOT] Restored quarantine gate for rolled-back release %s:%s", qm, qt)
+	}
+	var bootBin, bootModel, bootTag, bootSlot, bootLora string
 	for _, bm := range slots.ScanBootState() {
 		binPath := slots.ActiveBinaryPath(bm.ModelName)
 		if binPath == "" {
 			continue
 		}
-		rm.activeModel = bm.ModelName
-		rm.activeTag = bm.ActiveTag
-		rm.activeSlot = bm.ActiveSlot
-		rm.loraPath = bm.ActiveLoraPath
-		log.Printf("[BOOT] Restoring persisted model %s:%s from Slot %s (%s)", bm.ModelName, bm.ActiveTag, bm.ActiveSlot, binPath)
-		if lerr := rm.LaunchRunner(cfg.RunnerBin, binPath, bm.ActiveLoraPath); lerr != nil {
-			log.Printf("[BOOT] Runner launch warn for %s: %v", bm.ModelName, lerr)
+		bootBin = binPath
+		bootModel = bm.ModelName
+		bootTag = bm.ActiveTag
+		bootSlot = bm.ActiveSlot
+		bootLora = bm.ActiveLoraPath
+	}
+	if bootModel != "" && bootBin != "" {
+		rm.mu.Lock()
+		rm.activeModel = bootModel
+		rm.activeTag = bootTag
+		rm.activeSlot = bootSlot
+		rm.loraPath = bootLora
+		rm.mu.Unlock()
+		log.Printf("[BOOT] Restoring persisted model %s:%s from Slot %s (%s)", bootModel, bootTag, bootSlot, bootBin)
+		if lerr := rm.LaunchRunner(cfg.RunnerBin, bootBin, bootLora); lerr != nil {
+			log.Printf("[BOOT] Runner launch warn for %s: %v", bootModel, lerr)
 		}
 	}
 
@@ -275,35 +307,40 @@ func main() {
 func runSyncCycle(cfg *AgentConfig, profile SiliconProfile, cgCfg CgroupConfig, st *Store, slots *SlotManager, wd *DriftWatchdog, rm *RuntimeManager) bool {
 	hw := SampleHardwareHealth(cgCfg)
 	dec := wd.Evaluate(hw)
+	aModel, aTag, aSlot, _, qModel, qTag := rm.Snapshot()
 
-	if dec.ShouldRollback && rm.activeModel != "" {
-		rm.TriggerDeterministicRollback(rm.activeModel, dec.Reason, dec.KLScore)
+	if dec.ShouldRollback && aModel != "" {
+		rm.TriggerDeterministicRollback(aModel, dec.Reason, dec.KLScore)
+		aModel, aTag, aSlot, _, qModel, qTag = rm.Snapshot()
 	}
 
 	now := time.Now().UTC()
 	payload := map[string]interface{}{
-		"device_id":        cfg.DeviceID,
-		"hw_class":         profile.HWClass,
-		"arch":             profile.Arch,
-		"preferred_format": profile.PreferredFormat,
-		"drift_score":      dec.KLScore,
-		"status":           dec.Status,
-		"cpu_pct":          hw.CPUUsedPct,
-		"mem_used_pct":     hw.MemUsedPct,
-		"ram_mb":           hw.MemUsedMB,
-		"temp_c":           hw.TempPeakC,
-		"latency_ms":       dec.P50LatencyMs,
-		"p50_latency_ms":   dec.P50LatencyMs,
-		"p95_latency_ms":   dec.P95LatencyMs,
-		"p99_latency_ms":   dec.P99LatencyMs,
-		"fps":              dec.FPS,
-		"uptime_s":         int(time.Since(startTime).Seconds()),
-		"model_name":       rm.activeModel,
-		"model_tag":        rm.activeTag,
-		"active_slot":      rm.activeSlot,
-		"agent_version":    AgentVersion,
-		"event_ts":         float64(now.UnixNano()) / 1e9,
-		"event_iso":        now.Format(time.RFC3339),
+		"device_id":         cfg.DeviceID,
+		"hw_class":          profile.HWClass,
+		"arch":              profile.Arch,
+		"preferred_format":  profile.PreferredFormat,
+		"drift_score":       dec.KLScore,
+		"status":            dec.Status,
+		"cpu_pct":           hw.CPUUsedPct,
+		"gpu_pct":           hw.GPUUsedPct,
+		"mem_used_pct":      hw.MemUsedPct,
+		"ram_mb":            hw.MemUsedMB,
+		"temp_c":            hw.TempPeakC,
+		"latency_ms":        dec.P50LatencyMs,
+		"p50_latency_ms":    dec.P50LatencyMs,
+		"p95_latency_ms":    dec.P95LatencyMs,
+		"p99_latency_ms":    dec.P99LatencyMs,
+		"fps":               dec.FPS,
+		"uptime_s":          int(time.Since(startTime).Seconds()),
+		"model_name":        aModel,
+		"model_tag":         aTag,
+		"active_slot":       aSlot,
+		"quarantined_model": qModel,
+		"quarantined_tag":   qTag,
+		"agent_version":     AgentVersion,
+		"event_ts":          float64(now.UnixNano()) / 1e9,
+		"event_iso":         now.Format(time.RFC3339),
 	}
 
 	if err := pushHeartbeat(cfg, payload, profile, slots, rm); err != nil {
@@ -312,8 +349,8 @@ func runSyncCycle(cfg *AgentConfig, profile SiliconProfile, cgCfg CgroupConfig, 
 		return false
 	}
 
-	// Pull pending manifest deltas via /v1/sync as secondary safety net.
-	_ = pullSyncManifest(cfg, profile, slots, rm)
+	// Pull pending manifest deltas and remote drift/sync config via /v1/sync as secondary safety net.
+	_ = pullSyncManifest(cfg, profile, slots, wd, rm)
 
 	flushOfflineBuffer(cfg, st)
 	flushIncidents(cfg, st)
@@ -410,7 +447,7 @@ func registerDevice(cfg AgentConfig, profile SiliconProfile) {
 	}
 }
 
-func pullSyncManifest(cfg *AgentConfig, profile SiliconProfile, slots *SlotManager, rm *RuntimeManager) error {
+func pullSyncManifest(cfg *AgentConfig, profile SiliconProfile, slots *SlotManager, wd *DriftWatchdog, rm *RuntimeManager) error {
 	req, _ := http.NewRequest("GET", fmt.Sprintf("%s/sync?device_id=%s", cfg.APIURL, cfg.DeviceID), nil)
 	req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
 	client := newControlPlaneClient(*cfg, 8*time.Second)
@@ -424,18 +461,37 @@ func pullSyncManifest(cfg *AgentConfig, profile SiliconProfile, slots *SlotManag
 	}
 	var syncRes struct {
 		Deployment *ArtifactManifest `json:"deployment"`
+		Config     struct {
+			DriftWarn       float64 `json:"drift_warn"`
+			DriftAlert      float64 `json:"drift_alert"`
+			SyncInterval    int     `json:"sync_interval"`
+			BaselineResetAt string  `json:"baseline_reset_ts"`
+		} `json:"config"`
 	}
-	if err := json.NewDecoder(resp.Body).Decode(&syncRes); err != nil || syncRes.Deployment == nil {
+	if err := json.NewDecoder(resp.Body).Decode(&syncRes); err != nil {
 		return nil
+	}
+	if wd != nil {
+		if syncRes.Config.DriftWarn > 0 || syncRes.Config.DriftAlert > 0 {
+			wd.UpdateConfig(syncRes.Config.DriftWarn, syncRes.Config.DriftAlert)
+		}
+		if syncRes.Config.BaselineResetAt != "" && syncRes.Config.BaselineResetAt != wd.LastResetStamp() {
+			wd.ResetBaseline(syncRes.Config.BaselineResetAt)
+			log.Printf("[SYNC] Baseline reset triggered remotely (%s); recalibrating", syncRes.Config.BaselineResetAt)
+		}
+	}
+	if syncRes.Config.SyncInterval >= 5 {
+		cfg.SyncInterval = time.Duration(syncRes.Config.SyncInterval) * time.Second
 	}
 	dep := syncRes.Deployment
-	if dep.ModelName == "" || dep.Tag == "" {
+	if dep == nil || dep.ModelName == "" || dep.Tag == "" {
 		return nil
 	}
-	if dep.ModelName == rm.activeModel && dep.Tag == rm.activeTag {
+	aModel, aTag, _, _, _, _ := rm.Snapshot()
+	if dep.ModelName == aModel && dep.Tag == aTag {
 		return nil
 	}
-	if dep.ModelName == rm.quarantinedModel && dep.Tag == rm.quarantinedTag {
+	if rm.IsQuarantined(dep.ModelName, dep.Tag) {
 		return nil
 	}
 	log.Printf("[SYNC] Pulling deployment %s:%s via /v1/sync...", dep.ModelName, dep.Tag)
@@ -471,10 +527,11 @@ func pushHeartbeat(cfg *AgentConfig, payload map[string]interface{}, profile Sil
 	if dep.ModelName == "" || dep.Tag == "" {
 		return nil
 	}
-	if dep.ModelName == rm.activeModel && dep.Tag == rm.activeTag {
+	aModel, aTag, _, _, _, _ := rm.Snapshot()
+	if dep.ModelName == aModel && dep.Tag == aTag {
 		return nil
 	}
-	if dep.ModelName == rm.quarantinedModel && dep.Tag == rm.quarantinedTag {
+	if rm.IsQuarantined(dep.ModelName, dep.Tag) {
 		log.Printf("[OTA] Skipping quarantined rollout %s:%s (rolled back by local watchdog)", dep.ModelName, dep.Tag)
 		return nil
 	}
@@ -490,9 +547,10 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 	if manifest.Variant == "" {
 		manifest.Variant = "all"
 	}
+	aModel, aTag, aSlot, _, _, _ := rm.Snapshot()
 	dlURL := fmt.Sprintf("%s/models/%s/%s/download?variant=%s", cfg.APIURL, manifest.ModelName, manifest.Tag, manifest.Variant)
-	if rm.activeTag != "" && rm.activeModel == manifest.ModelName {
-		dlURL += "&from_tag=" + rm.activeTag
+	if aTag != "" && aModel == manifest.ModelName {
+		dlURL += "&from_tag=" + aTag
 	}
 
 	req, _ := http.NewRequest("GET", dlURL, nil)
@@ -545,12 +603,12 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 	}
 
 	// LoRA adapter hot-swap keeps base GGUF weights intact.
-	if strings.EqualFold(manifest.Format, "lora") && rm.activeModel != "" {
+	if strings.EqualFold(manifest.Format, "lora") && aModel != "" {
 		loraPath, err := slots.StageLoraAdapter(manifest, targetBytes, cfg.PubKey)
 		if err != nil {
 			return err
 		}
-		rm.activeTag = manifest.Tag
+		rm.SetActive(aModel, manifest.Tag, aSlot, loraPath)
 		basePath := slots.ActiveBinaryPath(manifest.ModelName)
 		_ = rm.LaunchRunner(cfg.RunnerBin, basePath, loraPath)
 		log.Printf("[SLM] Hot-swapped LoRA adapter %s:%s -> %s", manifest.ModelName, manifest.Tag, loraPath)
@@ -561,11 +619,7 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 	if err != nil {
 		return err
 	}
-	rm.activeModel = m.ModelName
-	rm.activeTag = m.ActiveTag
-	rm.activeSlot = m.ActiveSlot
-	rm.quarantinedModel = ""
-	rm.quarantinedTag = ""
+	rm.SetActive(m.ModelName, m.ActiveTag, m.ActiveSlot, m.ActiveLoraPath)
 	if lerr := rm.LaunchRunner(cfg.RunnerBin, slots.ActiveBinaryPath(m.ModelName), m.ActiveLoraPath); lerr != nil {
 		log.Printf("[RUNTIME] Runner launch failed for %s:%s: %v", m.ModelName, m.ActiveTag, lerr)
 	}

@@ -1,0 +1,53 @@
+name: Release Edge Agent Binaries
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go 1.25
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+
+      - name: Install UPX compression toolchain
+        run: sudo apt-get update && sudo apt-get install -y upx-ucl
+
+      - name: Build & verify static ARM64/AMD64 binaries (<8 MB)
+        working-directory: edge-agent
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && VER="0.7.0"
+          mkdir -p dist
+          go vet ./...
+          go test -v -race ./...
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w -X main.AgentVersion=${VER}" -o dist/mlops-agent-linux-arm64 .
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w -X main.AgentVersion=${VER}" -o dist/mlops-agent-linux-amd64 .
+          upx --best --lzma dist/mlops-agent-linux-arm64 dist/mlops-agent-linux-amd64
+          cd dist
+          for bin in mlops-agent-linux-arm64 mlops-agent-linux-amd64; do
+            SIZE=$(stat -c%s "$bin")
+            echo "$bin -> $SIZE bytes"
+            test "$SIZE" -lt 8388608
+            sha256sum "$bin" > "${bin}.sha256"
+          done
+
+      - name: Publish GitHub Release Assets & SHA-256 Digests
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            edge-agent/dist/mlops-agent-linux-arm64
+            edge-agent/dist/mlops-agent-linux-arm64.sha256
+            edge-agent/dist/mlops-agent-linux-amd64
+            edge-agent/dist/mlops-agent-linux-amd64.sha256

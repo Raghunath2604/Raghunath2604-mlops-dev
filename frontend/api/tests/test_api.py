@@ -201,3 +201,120 @@ def test_pdf_sync_account_keys_billing_and_iso_heartbeat(client):
     after_revoke = client.get("/v1/account", headers={"Authorization": f"Bearer {raw_key}"})
     assert after_revoke.status_code == 401
 
+
+def test_team_admin_cannot_escalate_to_platform_admin(client):
+    """Invited tenant-admin members must NEVER inherit global platform admin clearance."""
+    tenant_tok = "tok_owner_" + hashlib.sha256(b"owner").hexdigest()[:12]
+    member_tok = "tok_member_" + hashlib.sha256(b"member").hexdigest()[:12]
+    with app.app_context():
+        db = get_db()
+        db.execute(
+            "INSERT OR IGNORE INTO api_keys (id, key_hash, name, role, approval_status) VALUES (?, ?, ?, 'developer', 'approved')",
+            ("usr_tenant_owner", hashlib.sha256(tenant_tok.encode()).hexdigest(), "owner@acme.ai"),
+        )
+        db.execute(
+            "INSERT OR IGNORE INTO api_keys (id, key_hash, name, role, approval_status) VALUES (?, ?, ?, 'developer', 'approved')",
+            ("usr_team_member", hashlib.sha256(member_tok.encode()).hexdigest(), "lead@acme.ai"),
+        )
+        db.execute(
+            "INSERT OR IGNORE INTO team_members (id, tenant_id, user_id, role) VALUES (?, ?, ?, 'admin')",
+            ("tm_lead_admin", "usr_tenant_owner", "usr_team_member"),
+        )
+        db.commit()
+
+    # Tenant-level admin can view team context
+    me = client.get("/v1/auth/me", headers={"Authorization": f"Bearer {member_tok}"})
+    assert me.status_code == 200
+    assert json.loads(me.data)["user"]["is_admin"] is False
+
+    # Global platform admin routes must deny tenant-level admin with 403
+    adm = client.get("/v1/admin/overview", headers={"Authorization": f"Bearer {member_tok}"})
+    assert adm.status_code == 403
+
+
+def test_audit_chain_verify_and_cross_tenant_model_push_guard(client):
+    """Hash-chained audit entries verify cleanly, and JSON model pushes cannot hijack another org's model."""
+    hdr = {"Authorization": f"Bearer {client.token}"}
+    # Push a valid model and create an API key so hash-chained audit rows exist
+    p1 = client.post(
+        "/v1/models",
+        headers=hdr,
+        json={"name": "tenant-guarded-net", "tag": "v1.0", "format": "onnx", "variant": "all", "size_bytes": 1024},
+    )
+    assert p1.status_code == 201
+
+    verify = client.get("/v1/audit/verify", headers=hdr)
+    assert verify.status_code == 200
+    vdata = json.loads(verify.data)
+    assert vdata["verified"] is True
+    assert vdata["chain_valid"] is True
+    assert vdata["chained_entries"] >= 1
+
+    # Second tenant tries overwriting tenant-guarded-net:v1.0
+    other_tok = "tok_other_" + hashlib.sha256(b"other").hexdigest()[:12]
+    with app.app_context():
+        db = get_db()
+        db.execute(
+            "INSERT OR IGNORE INTO api_keys (id, key_hash, name, role, approval_status) VALUES (?, ?, ?, 'developer', 'approved')",
+            ("usr_attacker_org", hashlib.sha256(other_tok.encode()).hexdigest(), "attacker@evil.io"),
+        )
+        db.commit()
+
+    # Ensure previous row belonged to a non-admin tenant
+    p_other_own = client.post(
+        "/v1/models",
+        headers={"Authorization": f"Bearer {other_tok}"},
+        json={"name": "victim-exclusive", "tag": "v1.0", "format": "onnx", "variant": "all", "size_bytes": 1024},
+    )
+    assert p_other_own.status_code == 201
+
+    # Attacker C attempts overwrite of victim-exclusive:v1.0
+    third_tok = "tok_third_" + hashlib.sha256(b"third").hexdigest()[:12]
+    with app.app_context():
+        db = get_db()
+        db.execute(
+            "INSERT OR IGNORE INTO api_keys (id, key_hash, name, role, approval_status) VALUES (?, ?, ?, 'developer', 'approved')",
+            ("usr_third_org", hashlib.sha256(third_tok.encode()).hexdigest(), "third@org.io"),
+        )
+        db.commit()
+
+    conflict = client.post(
+        "/v1/models",
+        headers={"Authorization": f"Bearer {third_tok}"},
+        json={"name": "victim-exclusive", "tag": "v1.0", "format": "onnx", "variant": "all", "size_bytes": 2048},
+    )
+    assert conflict.status_code == 403
+
+
+def test_exif_metadata_stripped_on_active_learning_ingest(client):
+    """Camera EXIF APP1 segments carrying GPS/serial tags are stripped on ingest."""
+    import base64
+    hdr = {"Authorization": f"Bearer {client.token}"}
+    # Minimal JPEG: SOI + APP1 (0xFFE1 + len 0x0008 + "Exif\x00\x00") + EOI
+    raw_jpeg_with_exif = b"\xff\xd8\xff\xe1\x00\x08Exif\x00\x00\xff\xd9"
+    b64_in = base64.b64encode(raw_jpeg_with_exif).decode("ascii")
+
+    res = client.post(
+        "/v1/active-learning/samples",
+        headers=hdr,
+        json={
+            "device_id": "device_1",
+            "phash": "exifstrip001",
+            "kl_score": 0.44,
+            "confidence": 0.62,
+            "sample_b64": f"data:image/jpeg;base64,{b64_in}",
+        },
+    )
+    assert res.status_code in (200, 201)
+
+    listed = client.get("/v1/active-learning/samples", headers=hdr)
+    assert listed.status_code == 200
+    rows = json.loads(listed.data)["data"]
+    matched = [r for r in rows if "exifstrip001" in str(r.get("phash", ""))]
+    assert matched
+    stored_b64 = matched[0]["sample_b64"].split(",", 1)[1]
+    stored_bytes = base64.b64decode(stored_b64)
+    assert b"Exif" not in stored_bytes
+    assert stored_bytes.startswith(b"\xff\xd8") and stored_bytes.endswith(b"\xff\xd9")
+
+

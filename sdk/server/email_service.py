@@ -64,7 +64,7 @@ def send_admin_approval_email(email: str, name: str, source: str, admin_email: s
     """
     
     if not resend.api_key:
-        print(f"Mock Admin Approval Email -> {admin_email}\nLink: {approve_url}")
+        print(f"Skipping approval email dispatch for {email} - RESEND_API_KEY not set")
         return
         
     try:
@@ -100,7 +100,7 @@ def send_approval_success_email(email: str, name: str, new_api_key: str):
     """
     
     if not resend.api_key:
-        print(f"Mock Success Email -> {email}\nKey: {new_api_key}")
+        print(f"Skipping approval success email dispatch for {email} - RESEND_API_KEY not set")
         return
         
     try:

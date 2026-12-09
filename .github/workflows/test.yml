@@ -20,16 +20,19 @@ jobs:
     - name: Install UPX compression toolchain
       run: sudo apt-get update && sudo apt-get install -y upx-ucl
 
-    - name: Run Go Edge Agent Tests & Verify Static ARM64 Binary (<8MB)
+    - name: Run Go Edge Agent Tests & Verify Static ARM64/AMD64 Binaries (<8MB)
       working-directory: edge-agent
       run: |
         go vet ./...
         go test -v -race ./...
-        CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o dist/mlops-agent-linux-arm64 .
-        upx --best --lzma dist/mlops-agent-linux-arm64
-        SIZE=$(stat -c%s dist/mlops-agent-linux-arm64)
-        echo "Compressed arm64 size: $SIZE bytes"
-        test "$SIZE" -lt 8388608
+        CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w -X main.AgentVersion=0.7.0" -o dist/mlops-agent-linux-arm64 .
+        CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w -X main.AgentVersion=0.7.0" -o dist/mlops-agent-linux-amd64 .
+        upx --best --lzma dist/mlops-agent-linux-arm64 dist/mlops-agent-linux-amd64
+        for bin in dist/mlops-agent-linux-arm64 dist/mlops-agent-linux-amd64; do
+          SIZE=$(stat -c%s "$bin")
+          echo "Compressed $bin size: $SIZE bytes"
+          test "$SIZE" -lt 8388608
+        done
 
   test:
     runs-on: ubuntu-latest

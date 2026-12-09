@@ -1410,7 +1410,7 @@ html, body {
         </select>
       </div>
       <div style="background:#F4F3EE; border:1px solid rgba(17, 18, 20, 0.1); border-radius:6px; padding:0.75rem 0.9rem; font-size:0.75rem; color:#4D515A; margin-bottom:1rem; line-height:1.45;">
-        ℹ️ Instant provisioning assigns the hardware to your tenant, sets up the cryptographic device token, and configures the default defect detection model with active circuit breakers.
+        <strong style="color:#111214;">Note:</strong> Instant provisioning assigns the hardware to your tenant, sets up the cryptographic device token, and configures the default defect detection model with active circuit breakers.
       </div>
     </div>
 
@@ -2243,14 +2243,16 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
       <section class="page" id="page-events">
         <div class="panel">
           <div class="panel-header">
-            <h2 class="panel-title">Cluster Audit Trail & Events</h2>
-            <div style="display:flex; gap:0.4rem;">
+            <h2 class="panel-title">Cluster Audit Trail &amp; Events</h2>
+            <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
+              <button class="action-btn" onclick="verifyAuditIntegrity(this)" style="border-color:rgba(19,93,51,0.3); color:#135D33; font-weight:600;">Verify Hash Chain</button>
               <button class="action-btn" onclick="filterEv('all',this)">All</button>
               <button class="action-btn" onclick="filterEv('warning',this)">Warnings Only</button>
               <button class="action-btn" onclick="filterEv('info',this)">Info</button>
             </div>
           </div>
-          <div class="panel-body" id="ev-list" style="max-height:calc(100vh - 200px); overflow-y:auto;"></div>
+          <div id="audit-verify-banner" style="display:none; padding:0.75rem 1.2rem; border-bottom:1px solid rgba(17,18,20,0.08); font-family:var(--font-mono); font-size:0.75rem; background:#FAF9F6;"></div>
+          <div class="panel-body" id="ev-list" style="max-height:calc(100vh - 230px); overflow-y:auto;"></div>
         </div>
       </section>
 
@@ -2309,16 +2311,69 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
 
       <!-- PAGE: SETTINGS -->
       <section class="page" id="page-settings">
+        <!-- Row 0: Self-Serve Plan & Stripe Billing + Scoped API Key Vault -->
+        <div class="grid-2col" style="margin-bottom:1.5rem;">
+          <div class="panel" id="billing-panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Plan Quota &amp; Billing</h2>
+              <span class="panel-tag" id="billing-status-pill" style="color:#135D33;">LOADING…</span>
+            </div>
+            <div class="panel-body">
+              <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:0.75rem; margin-bottom:1rem; background:#F4F3EE; padding:0.85rem; border-radius:8px; border:1px solid rgba(17,18,20,0.08);">
+                <div>
+                  <div style="font-size:0.68rem; color:#52565F; font-family:var(--font-mono); text-transform:uppercase;">Current Plan</div>
+                  <div id="bill-tier-val" style="font-size:0.98rem; font-weight:700; color:#111214; text-transform:uppercase;">—</div>
+                </div>
+                <div>
+                  <div style="font-size:0.68rem; color:#52565F; font-family:var(--font-mono); text-transform:uppercase;">Device Quota</div>
+                  <div id="bill-quota-val" style="font-size:0.98rem; font-weight:700; color:#111214;">—</div>
+                </div>
+                <div>
+                  <div style="font-size:0.68rem; color:#52565F; font-family:var(--font-mono); text-transform:uppercase;">Subscription</div>
+                  <div id="bill-state-val" style="font-size:0.98rem; font-weight:700; color:#135D33;">Active</div>
+                </div>
+              </div>
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.85rem;">
+                <button type="button" class="action-btn" data-plan="starter_pro" onclick="startBillingCheckout('starter_pro')">Starter Pro · $49/mo</button>
+                <button type="button" class="action-btn" data-plan="growth" onclick="startBillingCheckout('growth')">Growth · $99/mo</button>
+                <button type="button" class="btn-primary" data-plan="team" onclick="startBillingCheckout('team')" style="padding:0.45rem 0.9rem; font-size:0.76rem;">Upgrade to Team · $499/mo</button>
+              </div>
+              <button type="button" class="action-btn" onclick="openBillingPortal()">Manage Subscription in Stripe Portal →</button>
+            </div>
+          </div>
+
+          <div class="panel" id="api-key-vault-panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Scoped Edge API Keys (SHA-256 Hashed)</h2>
+              <span class="panel-tag">TENANT SCOPED</span>
+            </div>
+            <div class="panel-body">
+              <div style="display:flex; gap:0.5rem; margin-bottom:0.8rem;">
+                <input class="form-control" id="inp-new-key-name" placeholder="Key label (e.g. jetson-factory-line-1)" maxlength="64"/>
+                <button type="button" class="btn-primary" onclick="mintScopedApiKey()" style="white-space:nowrap;">Mint Key</button>
+              </div>
+              <div id="new-key-reveal" style="display:none; margin-bottom:0.8rem; background:#FFF6F2; border:1px solid rgba(255,90,31,0.4); border-radius:6px; padding:0.75rem;">
+                <div style="font-size:0.72rem; font-weight:700; color:#A8200D; margin-bottom:4px;">Shown once — store securely on your edge node:</div>
+                <div style="display:flex; gap:0.5rem; align-items:center;">
+                  <code id="new-key-raw" style="font-family:var(--font-mono); font-size:0.74rem; color:#111214; word-break:break-all; flex:1;"></code>
+                  <button type="button" class="action-btn" onclick="navigator.clipboard.writeText(document.getElementById('new-key-raw').textContent); showToast('API key copied', 'ok');">Copy</button>
+                </div>
+              </div>
+              <div id="scoped-keys-list" style="max-height:175px; overflow-y:auto; font-size:0.78rem; color:#4D515A;">Loading API keys…</div>
+            </div>
+          </div>
+        </div>
+
         <div class="grid-2col" style="margin-bottom:1.5rem;">
           <div class="panel">
-            <div class="panel-header"><h2 class="panel-title">Cluster API Keys & SDK</h2></div>
+            <div class="panel-header"><h2 class="panel-title">Control Plane Endpoint &amp; Bootstrap</h2></div>
             <div class="panel-body">
               <div class="form-group">
                 <label>Control Plane API Endpoint</label>
                 <input class="form-control td-mono" value="https://mlopsde.me/v1" readonly/>
               </div>
               <div class="form-group">
-                <label>Active API Token</label>
+                <label>Active Session Token</label>
                 <input class="form-control td-mono" id="s-key" type="password" value="demo" readonly/>
               </div>
               <div style="display:flex; gap:0.6rem; margin-top:0.8rem;">
@@ -2854,7 +2909,7 @@ function bootApp(user) {
   }
   document.getElementById('sb-urole').textContent = roleTitle;
 
-  const hasAdminAccess = Boolean(user && (user.is_admin === true || user.role === 'admin'));
+  const hasAdminAccess = Boolean(user && user.is_admin === true);
   if (document.getElementById('nav-admin')) {
     document.getElementById('nav-admin').style.display = hasAdminAccess ? 'flex' : 'none';
   }
@@ -2872,6 +2927,30 @@ function bootApp(user) {
   if (document.getElementById('curl-cmd-text')) document.getElementById('curl-cmd-text').textContent = `curl -fsSL https://mlopsde.me/install.sh | sudo bash -s -- --token ${activeToken} --url https://mlopsde.me/v1`;
 
   refreshAll();
+  loadBillingAndKeys();
+  const urlP = new URLSearchParams(window.location.search);
+  const reqTab = urlP.get('tab');
+  const reqUpgrade = urlP.get('upgrade');
+  const billNotice = urlP.get('billing');
+  if (reqTab === 'settings' || reqUpgrade || billNotice) {
+    const settingsBtn = document.querySelector('[onclick*="nav(\'settings\'"]');
+    nav('settings', settingsBtn);
+    if (reqUpgrade) {
+      const targetBtn = document.querySelector(`#billing-panel [data-plan="${CSS.escape(reqUpgrade)}"]`);
+      if (targetBtn) {
+        targetBtn.style.outline = '2px solid #FF5A1F';
+        targetBtn.focus();
+      }
+      showToast(`Selected ${reqUpgrade} plan — click Upgrade to open Stripe Checkout`, 'info');
+    } else if (billNotice === 'success') {
+      showToast('Subscription updated cleanly via Stripe!', 'success');
+    } else if (billNotice === 'canceled') {
+      showToast('Checkout canceled — current workspace plan unchanged.', 'warn');
+    }
+  } else if (reqTab && ['overview','devices','deployments','models','drift','events','copilot'].includes(reqTab)) {
+    const tBtn = document.querySelector(`[onclick*="nav('${reqTab}'"]`);
+    nav(reqTab, tBtn);
+  }
   initChart();
   if (document.readyState === 'complete') {
     setTimeout(initMap, 80);
@@ -2883,6 +2962,128 @@ function bootApp(user) {
 
 async function refreshAll() {
   await Promise.all([loadSummary(), loadDevices(), loadDeployments(), loadEvents(), loadModels(), checkSimulationStatus()]);
+}
+
+async function loadBillingAndKeys() {
+  try {
+    const b = await apiFetch('/billing/status');
+    const pill = document.getElementById('billing-status-pill');
+    const tierEl = document.getElementById('bill-tier-val');
+    const quotaEl = document.getElementById('bill-quota-val');
+    const stateEl = document.getElementById('bill-state-val');
+    if (tierEl) tierEl.textContent = (b.tier || 'starter').toUpperCase();
+    if (quotaEl) quotaEl.textContent = `${b.device_count ?? 0} / ${b.device_limit ?? 10} devs`;
+    const subStatus = (b.subscription_status || b.status || 'active').toUpperCase();
+    if (stateEl) stateEl.textContent = subStatus;
+    if (pill) pill.textContent = b.stripe_configured === false ? 'BILLING SANDBOX' : (b.tier === 'enterprise' ? 'ENTERPRISE' : 'SELF-SERVE ACTIVE');
+  } catch (e) {
+    const pill = document.getElementById('billing-status-pill');
+    if (pill) pill.textContent = 'STATUS UNAVAILABLE';
+  }
+  await loadScopedKeys();
+}
+
+async function loadScopedKeys() {
+  const listEl = document.getElementById('scoped-keys-list');
+  if (!listEl) return;
+  try {
+    const res = await apiFetch('/keys');
+    const keys = res.keys || [];
+    if (!keys.length) {
+      listEl.innerHTML = '<div style="padding:0.5rem 0; color:#767A84;">No scoped API keys minted yet.</div>';
+      return;
+    }
+    listEl.innerHTML = keys.map(k => `
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:0.45rem 0.6rem; border-bottom:1px solid rgba(17,18,20,0.07);">
+        <div>
+          <strong style="color:#111214;">${escapeHTML(k.name)}</strong>
+          <span style="font-family:var(--font-mono); font-size:0.72rem; color:#52565F; margin-left:6px;">${escapeHTML(k.prefix)}</span>
+        </div>
+        ${k.revoked
+          ? '<span style="font-family:var(--font-mono); font-size:0.7rem; color:#A8200D;">REVOKED</span>'
+          : `<button type="button" class="action-btn" onclick="revokeScopedApiKey('${escapeHTML(k.id)}')" style="padding:2px 8px; font-size:0.7rem; color:#A8200D;">Revoke</button>`}
+      </div>
+    `).join('');
+  } catch (e) {
+    listEl.innerHTML = '<div style="color:#767A84;">Sign in with a workspace account to manage scoped API keys.</div>';
+  }
+}
+
+async function mintScopedApiKey() {
+  const inp = document.getElementById('inp-new-key-name');
+  const keyName = (inp ? inp.value.trim() : '') || 'edge-fleet-node';
+  try {
+    const res = await apiFetch('/keys', { method: 'POST', body: JSON.stringify({ name: keyName }) });
+    const rev = document.getElementById('new-key-reveal');
+    const raw = document.getElementById('new-key-raw');
+    if (rev && raw && res.key) {
+      raw.textContent = res.key;
+      rev.style.display = 'block';
+    }
+    if (inp) inp.value = '';
+    showToast(`Minted scoped API key "${keyName}"`, 'success');
+    await loadScopedKeys();
+  } catch (e) {
+    showToast(e.message || 'Unable to mint API key', 'warn');
+  }
+}
+
+async function revokeScopedApiKey(keyId) {
+  try {
+    await apiFetch(`/keys/${encodeURIComponent(keyId)}`, { method: 'DELETE' });
+    showToast('API key revoked immediately', 'ok');
+    await loadScopedKeys();
+  } catch (e) {
+    showToast(e.message || 'Failed to revoke key', 'error');
+  }
+}
+
+async function startBillingCheckout(plan) {
+  try {
+    const res = await apiFetch('/billing/checkout', { method: 'POST', body: JSON.stringify({ plan }) });
+    const targetUrl = res && (res.url || res.checkout_url);
+    if (targetUrl) {
+      window.location.href = targetUrl;
+    } else {
+      showToast('Checkout session initialized', 'ok');
+    }
+  } catch (e) {
+    showToast(e.message || 'Billing checkout unavailable', 'warn');
+  }
+}
+
+async function openBillingPortal() {
+  try {
+    const res = await apiFetch('/billing/portal', { method: 'POST', body: JSON.stringify({}) });
+    const targetUrl = res && (res.url || res.portal_url);
+    if (targetUrl) {
+      window.location.href = targetUrl;
+    }
+  } catch (e) {
+    showToast(e.message || 'Billing portal unavailable until first checkout', 'warn');
+  }
+}
+
+async function verifyAuditIntegrity(btn) {
+  const banner = document.getElementById('audit-verify-banner');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await apiFetch('/audit/verify');
+    if (banner) {
+      banner.style.display = 'block';
+      const ok = Boolean(res.chain_valid);
+      banner.style.color = ok ? '#135D33' : '#A8200D';
+      banner.style.background = ok ? '#EAF6EE' : '#FDECEC';
+      banner.textContent = ok
+        ? `VERIFIED SHA-256 AUDIT CHAIN: ${res.chained_entries} cryptographic links intact (${res.legacy_unhashed || 0} legacy) · Head: ${(res.head_hash || '').slice(0, 16)}...`
+        : `AUDIT INTEGRITY VIOLATION DETECTED: ${(res.broken_links || []).length} broken link(s)`;
+    }
+    showToast(res.chain_valid ? 'Audit hash chain verified!' : 'Audit chain check flagged issues', res.chain_valid ? 'success' : 'error');
+  } catch (e) {
+    showToast(e.message || 'Failed to verify audit hash chain', 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 let isSimulatorRunning = false;
@@ -3927,8 +4128,8 @@ function updateMapMarkers() {
 function startSSE() {
   if (sseSource) return;
   try {
-    const token = localStorage.getItem('mlops_token') || localStorage.getItem('token') || localStorage.getItem('np_token');
-    const sseUrl = token ? `${API}/fleet/stream?token=${encodeURIComponent(token)}` : `${API}/fleet/stream`;
+    // Authenticate via HttpOnly session cookie (never expose tokens in SSE URL query params)
+    const sseUrl = `${API}/fleet/stream`;
     sseSource = new EventSource(sseUrl, {withCredentials: true});
     sseSource.onmessage = e => {
       try {
@@ -3938,9 +4139,15 @@ function startSSE() {
         }
       } catch{}
     };
-    sseSource.onerror = () => { if (sseSource) { sseSource.close(); sseSource = null; } };
+    sseSource.onerror = () => {
+      if (sseSource) {
+        sseSource.close();
+        sseSource = null;
+      }
+      setTimeout(() => { if (!document.hidden && !sseSource) startSSE(); }, 5000);
+    };
   } catch{}
-  setInterval(refreshAll, 20000);
+  setInterval(() => { if (!document.hidden) refreshAll(); }, 20000);
 }
 
 // Verification & Access Control
@@ -3960,10 +4167,7 @@ async function checkAuth() {
     if (resp && resp.ok) {
       const data = await resp.json().catch(() => ({}));
       if (data && data.user) {
-        const isAdmin = Boolean(
-          data.user.is_admin ||
-          data.user.role === 'admin'
-        );
+        const isAdmin = Boolean(data.user.is_admin === true);
         user = {
           id: data.user.id,
           name: data.user.name || data.user.email || 'Developer',

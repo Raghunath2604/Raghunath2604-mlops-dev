@@ -1,4 +1,7 @@
+import json
+import math
 import os
+import sqlite3
 import sys
 import time
 import uuid
@@ -37,10 +40,27 @@ class MLOpsAgent:
         self.active_model = None
         self.active_tag = None
         
-        # Telemetry buffer
+        # Real-time KL divergence sliding-window telemetry state
         self._telemetry_lock = threading.Lock()
         self._inference_count = 0
         self._drift_score = 0.0
+        self._num_buckets = 16
+        self._warmup_target = 20
+        self._baseline_hist = None
+        self._window_buckets = []
+        self._confs = []
+        self._window_size = 200
+        self._db_conn = self._init_local_db()
+
+    def _init_local_db(self):
+        try:
+            conn = sqlite3.connect(str(self._state_dir / "python_agent.db"), check_same_thread=False)
+            conn.execute("PRAGMA journal_mode=WAL;")
+            conn.execute("CREATE TABLE IF NOT EXISTS buffered_events (id INTEGER PRIMARY KEY AUTOINCREMENT, payload TEXT NOT NULL)")
+            conn.commit()
+            return conn
+        except Exception:
+            return None
 
     def _load_or_create_device_id(self, device_name: str) -> str:
         safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in device_name) or "edge"
@@ -151,14 +171,43 @@ class MLOpsAgent:
                         new_tag = deployment.get("model_tag") or deployment.get("tag")
                         if new_model and new_tag and (new_model != self.active_model or new_tag != self.active_tag):
                             self._download_model(new_model, new_tag, deployment.get("url"), deployment.get("variant") or self.hw_class)
-                            
+                    self._flush_offline_events()
+                else:
+                    self._buffer_offline_event(payload)
+
                 with self._telemetry_lock:
-                    self._inference_count = 0 # reset after successful sync
-                    
+                    self._inference_count = 0 # reset after sync cycle
+
             except Exception:
-                pass
-                
+                try:
+                    self._buffer_offline_event(payload)
+                except Exception:
+                    pass
+
             time.sleep(10)
+
+    def _buffer_offline_event(self, payload: Dict):
+        if self._db_conn is None:
+            return
+        try:
+            self._db_conn.execute("INSERT INTO buffered_events (payload) VALUES (?)", (json.dumps(payload),))
+            self._db_conn.execute("DELETE FROM buffered_events WHERE id NOT IN (SELECT id FROM buffered_events ORDER BY id DESC LIMIT 1000)")
+            self._db_conn.commit()
+        except Exception:
+            pass
+
+    def _flush_offline_events(self):
+        if self._db_conn is None:
+            return
+        try:
+            rows = self._db_conn.execute("SELECT id, payload FROM buffered_events ORDER BY id ASC LIMIT 25").fetchall()
+            for row_id, raw_payload in rows:
+                r = self._session.post(f"{self.api_url}/devices/{self.device_id}/heartbeat", data=raw_payload, timeout=5)
+                if r.status_code < 300:
+                    self._db_conn.execute("DELETE FROM buffered_events WHERE id = ?", (row_id,))
+            self._db_conn.commit()
+        except Exception:
+            pass
 
     def _download_model(self, model_name: str, tag: str, url: Optional[str] = None, variant: str = "all"):
         """Download real artifact binary, verify SHA-256 digest, and stage atomically under ~/.mlops/models."""
@@ -183,14 +232,43 @@ class MLOpsAgent:
 
     def log_inference(self, input_data, output_data):
         """
-        Log an inference event. 
-        Calculates drift locally to save bandwidth.
+        Log an inference event and compute local sliding-window KL divergence over
+        quantized input/confidence feature buckets with zero network dependency.
         """
+        bucket = None
+        conf = 1.0
+        if isinstance(output_data, dict):
+            conf = float(output_data.get("confidence", 1.0))
+            if "feature_bucket" in output_data:
+                bucket = int(output_data["feature_bucket"]) % self._num_buckets
+        if bucket is None:
+            try:
+                if isinstance(input_data, (list, tuple)) and input_data:
+                    val = float(sum(float(x) for x in input_data[:16]) / min(len(input_data), 16))
+                    bucket = max(0, min(self._num_buckets - 1, int(abs(val) * (self._num_buckets - 1))))
+                else:
+                    bucket = max(0, min(self._num_buckets - 1, int(conf * (self._num_buckets - 1))))
+            except Exception:
+                bucket = max(0, min(self._num_buckets - 1, int(conf * (self._num_buckets - 1))))
+
         with self._telemetry_lock:
             self._inference_count += 1
-            # Simulate drift calculation (in reality, KL divergence on prob distributions)
-            # We'll just randomly increment drift if output confidence is low
-            if isinstance(output_data, dict) and output_data.get("confidence", 1.0) < 0.6:
-                self._drift_score = min(1.0, self._drift_score + 0.05)
+            self._window_buckets.append(bucket)
+            self._confs.append(conf)
+            if len(self._window_buckets) > self._window_size:
+                self._window_buckets = self._window_buckets[-self._window_size:]
+                self._confs = self._confs[-self._window_size:]
+
+            hist = [0.0] * self._num_buckets
+            n = len(self._window_buckets)
+            for b in self._window_buckets:
+                hist[b] += 1.0
+            hist = [(h + 1e-4) / (n + self._num_buckets * 1e-4) for h in hist]
+
+            if self._baseline_hist is None:
+                if n >= self._warmup_target:
+                    self._baseline_hist = hist
+                self._drift_score = 0.0
             else:
-                self._drift_score = max(0.0, self._drift_score - 0.01)
+                kl = sum(p * math.log(p / q) for p, q in zip(hist, self._baseline_hist) if p > 0)
+                self._drift_score = round(min(2.0, max(0.0, kl)), 4)

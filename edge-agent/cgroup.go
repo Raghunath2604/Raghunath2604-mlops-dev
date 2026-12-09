@@ -51,6 +51,7 @@ type HardwareHealthSnapshot struct {
 	MemUsedMB            int     `json:"mem_used_mb"`
 	MemUsedPct           float64 `json:"mem_used_pct"`
 	CPUUsedPct           float64 `json:"cpu_used_pct"`
+	GPUUsedPct           float64 `json:"gpu_used_pct"`
 	CgroupCurrentMB      int     `json:"cgroup_current_mb"`
 	TempPeakC            float64 `json:"temp_peak_c"`
 	ThermalWarning       bool    `json:"thermal_warning"`
@@ -108,6 +109,7 @@ func SampleHardwareHealth(cfg CgroupConfig) HardwareHealthSnapshot {
 	}
 	snap := HardwareHealthSnapshot{
 		TempPeakC:            -1.0,
+		GPUUsedPct:           -1.0,
 		RecommendedBatchSize: 4,
 	}
 
@@ -236,6 +238,29 @@ func SampleHardwareHealth(cfg CgroupConfig) HardwareHealthSnapshot {
 						snap.Reason = fmt.Sprintf("degrade_batch_size_thermal %.1fC >= %.1fC", maxTemp, cfg.ThermalWarnC)
 					}
 				}
+			}
+		}
+	}
+
+	// Probe real GPU/NPU utilization from Linux sysfs nodes when available (-1.0 otherwise).
+	gpuLoadPaths := []struct {
+		path  string
+		scale float64
+	}{
+		{"/sys/devices/gpu.0/load", 10.0},
+		{"/sys/devices/platform/17000000.ga10b/load", 10.0},
+		{"/sys/class/drm/card0/device/gpu_busy_percent", 1.0},
+	}
+	for _, gp := range gpuLoadPaths {
+		if raw, err := os.ReadFile(gp.path); err == nil {
+			var gval float64
+			if _, serr := fmt.Sscanf(strings.TrimSpace(string(raw)), "%f", &gval); serr == nil && gval >= 0 {
+				pct := gval / gp.scale
+				if pct > 100.0 {
+					pct = 100.0
+				}
+				snap.GPUUsedPct = pct
+				break
 			}
 		}
 	}

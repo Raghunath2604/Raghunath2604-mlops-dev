@@ -163,10 +163,39 @@ def cmd_devices_logs(args):
         return
     print(f"\n  Logs for {args.device_id}\n")
     for entry in logs:
-        lvl = entry.get('level', 'info').upper()
-        col = {"INFO": "\033[36m", "WARN": "\033[33m", "ERROR": "\033[31m"}.get(lvl, "")
+        lvl = (entry.get('level') or entry.get('event_type') or 'info').upper()
+        ts = entry.get('ts') or entry.get('created_at') or ''
+        col = {"INFO": "\033[36m", "WARN": "\033[33m", "ERROR": "\033[31m", "ROLLBACK": "\033[31m", "DRIFT": "\033[33m"}.get(lvl, "")
         reset = "\033[0m" if col else ""
-        print(f"  {entry.get('ts','')}  {col}[{lvl}]{reset}  {entry.get('msg','')}")
+        print(f"  {ts}  {col}[{lvl}]{reset}  {entry.get('msg','')}")
+    print()
+
+
+def cmd_devices_deregister(args):
+    client = get_client(args.api_key, args.url)
+    client.devices.deregister(args.device_id)
+    ok(f"Deregistered device {args.device_id} from fleet")
+    print()
+
+
+def cmd_devices_config(args):
+    client = get_client(args.api_key, args.url)
+    opts = {}
+    if getattr(args, "drift_warn", None) is not None:
+        opts["drift_warn"] = args.drift_warn
+    if getattr(args, "drift_alert", None) is not None:
+        opts["drift_alert"] = args.drift_alert
+    if getattr(args, "sync_interval", None) is not None:
+        opts["sync_interval"] = args.sync_interval
+    if getattr(args, "heartbeat_interval", None) is not None:
+        opts["heartbeat_interval"] = args.heartbeat_interval
+    if getattr(args, "buffer_mb", None) is not None:
+        opts["telemetry_buffer_mb"] = args.buffer_mb
+    if not opts:
+        err("Specify at least one option (e.g. --drift-warn, --drift-alert, --sync-interval).")
+        sys.exit(1)
+    res = client.devices.config(args.device_id, **opts)
+    ok(f"Updated agent config on {args.device_id}: {fmt_json(res)}")
     print()
 
 
@@ -368,19 +397,27 @@ def cmd_health(args):
 
 def cmd_audit(args):
     c = get_client(args.api_key, args.url)
+    fmt = getattr(args, "format", "json") or "json"
     try:
         log = c.audit(
             device_id=args.device,
             event_type=args.type,
             since=args.since,
             until=args.until,
-            format="json",
+            format=fmt,
             limit=args.limit
         )
     except Exception as e:
         err(f"Audit fetch failed: {e}")
         sys.exit(1)
-        
+
+    if fmt == "csv":
+        if isinstance(log, str):
+            print(log)
+        else:
+            print(log.get("csv", fmt_json(log)))
+        return
+
     if args.json:
         print(fmt_json(log))
         return
@@ -484,6 +521,7 @@ Discord: https://discord.gg/Tb47N9NaPk
     aud.add_argument("--type", help="Filter by event type (deployment, drift, rollback, auth)")
     aud.add_argument("--since", help="Start date (ISO 8601)")
     aud.add_argument("--until", help="End date (ISO 8601)")
+    aud.add_argument("--format", choices=["json", "csv"], default="json", help="Output format")
     aud.add_argument("--limit", type=int, default=100)
 
     # generate-cicd
@@ -505,6 +543,17 @@ Discord: https://discord.gg/Tb47N9NaPk
     dlg.add_argument("device_id")
     dlg.add_argument("--limit", type=int, default=50)
     dlg.add_argument("--level", help="info|warn|error")
+
+    dd = dev_sub.add_parser("deregister", parents=[parent_parser], help="Remove a device from the fleet")
+    dd.add_argument("device_id")
+
+    dc = dev_sub.add_parser("config", parents=[parent_parser], help="Update device agent config")
+    dc.add_argument("device_id")
+    dc.add_argument("--drift-warn", type=float, dest="drift_warn")
+    dc.add_argument("--drift-alert", type=float, dest="drift_alert")
+    dc.add_argument("--sync-interval", type=int, dest="sync_interval")
+    dc.add_argument("--heartbeat-interval", type=int, dest="heartbeat_interval")
+    dc.add_argument("--buffer-mb", type=int, dest="buffer_mb")
 
     # models
     mod = sub.add_parser("models", parents=[parent_parser], help="Manage model registry")
@@ -570,7 +619,8 @@ Discord: https://discord.gg/Tb47N9NaPk
             dispatch[args.command](args)
         elif args.command == "devices":
             {"list": cmd_devices_list, "get": cmd_devices_get,
-             "logs": cmd_devices_logs}.get(args.subcommand, lambda a: dev.print_help())(args)
+             "logs": cmd_devices_logs, "deregister": cmd_devices_deregister,
+             "config": cmd_devices_config}.get(args.subcommand, lambda a: dev.print_help())(args)
         elif args.command == "models":
             {"list": cmd_models_list, "push": cmd_models_push,
              "delete": cmd_models_delete}.get(args.subcommand, lambda a: mod.print_help())(args)

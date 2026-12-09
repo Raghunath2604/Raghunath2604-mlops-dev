@@ -26,7 +26,8 @@ def create_checkout_session():
         if getattr(g, "user_id", "") == "key_demo":
             return jsonify({"error": "Demo sandbox accounts cannot open billing checkouts. Register a real account."}), 403
         db = get_db()
-        user = db_query(db, "SELECT id, name, stripe_customer_id FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+        tenant_id = getattr(g, "tenant_id", g.user_id)
+        user = db_query(db, "SELECT id, name, stripe_customer_id FROM api_keys WHERE id = ?", (tenant_id,), fetchone=True)
         if not user:
             return jsonify({"error": "User not found"}), 404
 
@@ -55,7 +56,7 @@ def create_checkout_session():
                 "line_items": [{"price": price_id, "quantity": 1}],
                 "mode": "subscription",
                 "success_url": f"{FRONTEND_URL}/dashboard?session_id={{CHECKOUT_SESSION_ID}}",
-                "cancel_url": f"{FRONTEND_URL}/pricing.html",
+                "cancel_url": f"{FRONTEND_URL}/pricing",
                 "client_reference_id": user["id"],
                 "metadata": {"plan": plan},
                 "subscription_data": {"trial_period_days": 14},
@@ -69,7 +70,8 @@ def create_checkout_session():
             checkout_session = stripe.checkout.Session.create(**session_params)
             return jsonify({"url": checkout_session.url})
         except Exception as e:
-            return jsonify({"error": str(e)}), 500
+            print(f"[Billing] Checkout creation error: {e}")
+            return jsonify({"error": "Unable to initiate Stripe checkout session"}), 500
 
     return _inner()
 
@@ -82,7 +84,8 @@ def create_portal_session():
     @require_auth
     def _inner():
         db = get_db()
-        user = db_query(db, "SELECT stripe_customer_id FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+        tenant_id = getattr(g, "tenant_id", g.user_id)
+        user = db_query(db, "SELECT stripe_customer_id FROM api_keys WHERE id = ?", (tenant_id,), fetchone=True)
         if not user or not user.get("stripe_customer_id"):
             return jsonify({"error": "No active billing profile found. Please subscribe first."}), 400
         if stripe.api_key == "sk_test_mock":
@@ -94,7 +97,8 @@ def create_portal_session():
             )
             return jsonify({"url": portalSession.url})
         except Exception as e:
-            return jsonify({"error": str(e)}), 500
+            print(f"[Billing] Portal creation error: {e}")
+            return jsonify({"error": "Unable to open Stripe billing portal"}), 500
 
     return _inner()
 
@@ -138,22 +142,24 @@ def webhook():
         status = subscription.get('status')
         
         if customer_id:
-            db.execute(
+            db_query(
+                db,
                 "UPDATE api_keys SET subscription_status=? WHERE stripe_customer_id=?",
-                (status, customer_id)
+                (status, customer_id),
+                commit=True,
             )
-            db.commit()
             
     elif event['type'] == 'customer.subscription.deleted':
         subscription = event['data']['object']
         customer_id = subscription.get('customer')
         
         if customer_id:
-            db.execute(
-                "UPDATE api_keys SET subscription_tier='free', subscription_status='canceled' WHERE stripe_customer_id=?",
-                (customer_id,)
+            db_query(
+                db,
+                "UPDATE api_keys SET subscription_tier='free', subscription_status='canceled', device_limit=10 WHERE stripe_customer_id=?",
+                (customer_id,),
+                commit=True,
             )
-            db.commit()
 
     return jsonify({"status": "success"}), 200
 

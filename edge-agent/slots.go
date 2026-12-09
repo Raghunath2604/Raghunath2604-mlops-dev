@@ -296,6 +296,17 @@ func (sm *SlotManager) StageLoraAdapter(manifest ArtifactManifest, loraBytes []b
 		if err := VerifyArtifactSignature(loraBytes, manifest, pubKey); err != nil {
 			return "", fmt.Errorf("lora adapter signature rejected: %w", err)
 		}
+	} else {
+		if manifest.SizeBytes > 0 && int64(len(loraBytes)) != manifest.SizeBytes {
+			return "", fmt.Errorf("lora adapter size mismatch: got %d, want %d", len(loraBytes), manifest.SizeBytes)
+		}
+		if manifest.SHA256 != "" {
+			sum := sha256.Sum256(loraBytes)
+			actualHex := hex.EncodeToString(sum[:])
+			if !strings.EqualFold(actualHex, strings.TrimSpace(manifest.SHA256)) {
+				return "", fmt.Errorf("lora adapter sha256 rejected: expected %s, got %s", manifest.SHA256, actualHex)
+			}
+		}
 	}
 	m := sm.LoadManifest(manifest.ModelName)
 	slot := m.ActiveSlot

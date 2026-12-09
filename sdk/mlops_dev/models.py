@@ -25,6 +25,7 @@ Usage:
 """
 
 import hashlib
+import json
 from pathlib import Path
 from dataclasses import dataclass, field
 from typing import List, Dict, Optional, Any
@@ -276,7 +277,7 @@ class ModelsAPI:
                 "sha256":    local_sha,
             }
             if variant:  form_data["variant"]  = variant
-            if metadata: form_data["metadata"] = str(metadata)
+            if metadata: form_data["metadata"] = json.dumps(metadata)
 
             data = self._http.upload(
                 "/models",

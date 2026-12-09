@@ -132,6 +132,10 @@ func OpenStore(stateDir string) (*Store, error) {
 		uploaded INTEGER DEFAULT 0,
 		created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 	);
+	CREATE TABLE IF NOT EXISTS kv_state (
+		k TEXT PRIMARY KEY,
+		v TEXT NOT NULL
+	);
 	`
 	if _, err := db.Exec(schema); err != nil {
 		db.Close()
@@ -260,8 +264,28 @@ func (s *Store) QueueHardExample(rec HardExampleRecord) error {
 				break
 			}
 		}
+		s.enforceGlobalByteCap()
 	}
 	return nil
+}
+
+// SetState persists durable scalar daemon state across restarts in SQLite WAL.
+func (s *Store) SetState(key, val string) error {
+	if s == nil || s.db == nil {
+		return nil
+	}
+	_, err := s.db.Exec("INSERT INTO kv_state (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", key, val)
+	return err
+}
+
+// GetState retrieves durable scalar daemon state persisted across restarts.
+func (s *Store) GetState(key string) (string, error) {
+	if s == nil || s.db == nil {
+		return "", nil
+	}
+	var v string
+	err := s.db.QueryRow("SELECT v FROM kv_state WHERE k = ?", key).Scan(&v)
+	return v, err
 }
 
 // HardExamplesTotalBytes returns the approximate stored payload size inside the hard-example ring buffer.
@@ -351,6 +375,7 @@ func (s *Store) RecordIncident(inc IncidentRecord) error {
 			)
 		`, s.maxIncidents)
 	}
+	s.enforceGlobalByteCap()
 	return nil
 }
 

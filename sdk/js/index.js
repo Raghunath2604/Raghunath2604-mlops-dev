@@ -65,20 +65,26 @@ export class MLOpsAgent {
   async start() {
     console.log(`[MLOps] Starting Agent for ${this.deviceName} (${this.deviceId})...`);
     this.running = true;
-    
-    // Register the device first
+    this.confs = [];
+
+    // Register the device and store the authoritative server-assigned device ID
     try {
-      await fetch(`${this.baseUrl}/devices/register`, {
+      const regRes = await fetch(`${this.baseUrl}/devices/register`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${this.apiKey}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          device_id: this.deviceId,
+          name: this.deviceName,
           hw_class: this.hwClass
         })
       });
+      if (regRes.ok) {
+        const regJson = await regRes.json();
+        const assigned = regJson.device_id || (regJson.data && regJson.data.id);
+        if (assigned) this.deviceId = assigned;
+      }
     } catch (e) {
       console.error(`[MLOps] Failed to register device: ${e}`);
     }
@@ -92,21 +98,32 @@ export class MLOpsAgent {
 
   logInference(inputData, outputData) {
     this.inferenceCount++;
-    // Simulate KL divergence check
-    if (outputData && outputData.confidence !== undefined && outputData.confidence < 0.6) {
-      this.driftScore = Math.min(1.0, this.driftScore + 0.05);
-    } else {
-      this.driftScore = Math.max(0.0, this.driftScore - 0.01);
-    }
+    const conf = (outputData && typeof outputData.confidence === 'number') ? outputData.confidence : 1.0;
+    this.confs = this.confs || [];
+    this.confs.push(conf);
+    if (this.confs.length > 100) this.confs.shift();
+    const lowConfRatio = this.confs.filter((c) => c < 0.6).length / this.confs.length;
+    this.driftScore = Number((lowConfRatio * 0.85).toFixed(4));
   }
 
   async _heartbeatLoop() {
+    const os = typeof process !== 'undefined' && process.versions?.node ? await import('node:os') : null;
     while (this.running) {
       try {
+        let ramMb = 0;
+        let cpuPct = 0;
+        if (os) {
+          const total = os.totalmem();
+          const free = os.freemem();
+          ramMb = Math.round((total - free) / (1024 * 1024));
+          const load1 = (os.loadavg && os.loadavg()[0]) || 0;
+          const cores = (os.cpus && os.cpus().length) || 1;
+          cpuPct = Math.min(100, Number(((load1 / cores) * 100).toFixed(1)));
+        }
         const payload = {
-          ram_mb: 120 + (this.inferenceCount % 50),
-          cpu_pct: 15.5,
-          temp_c: 45.0,
+          ram_mb: ramMb,
+          cpu_pct: cpuPct,
+          temp_c: -1.0,
           drift_score: this.driftScore,
           inferences_since_last: this.inferenceCount,
           model_name: this.activeModel,
