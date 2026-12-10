@@ -3,11 +3,16 @@ import { motion, useScroll, useSpring } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 
-export function Navbar({ activePage = 'landing', healthStatus = 'ok' }) {
+export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUser = null, onLogout }) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 180, damping: 28, restDelta: 0.001 });
+  const isAdmin = Boolean(sessionUser && sessionUser.is_admin === true);
+  const userLabel = sessionUser
+    ? (sessionUser.name || sessionUser.email || 'Workspace').split('@')[0]
+    : '';
+  const userTier = sessionUser ? String(sessionUser.tier || 'starter').toUpperCase() : '';
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 36);
@@ -54,20 +59,58 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok' }) {
         </nav>
 
         {/* Right Clean Actions */}
-        <div className="hidden lg:flex items-center gap-3">
-          <a
-            href="/login"
-            className="text-[13.5px] font-medium text-[#4D515A] hover:text-[#111214] transition-colors px-2.5 py-1.5"
-          >
-            Sign in
-          </a>
-          <a
-            href="/dashboard"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#111214] hover:bg-[#27292E] text-white text-[13px] font-medium px-4 py-1.5 transition-colors"
-            title={healthStatus === 'ok' ? 'Control plane online' : 'Syncing'}
-          >
-            Console
-          </a>
+        <div className="hidden lg:flex items-center gap-2.5">
+          {sessionUser ? (
+            <>
+              <a
+                href="/dashboard?tab=settings"
+                className="inline-flex items-center gap-2 rounded-full bg-white/85 border border-black/10 px-3 py-1 text-[12px] text-[#111214] hover:border-black/20 transition-colors"
+                title={sessionUser.email || 'Workspace settings'}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-[#135D33]" />
+                <span className="font-medium max-w-[130px] truncate">{userLabel}</span>
+                <span className="font-mono-tech text-[10px] font-bold text-[#B9380D] uppercase">{userTier}</span>
+              </a>
+              <a
+                href="/dashboard"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#111214] hover:bg-[#FF5A1F] text-white text-[13px] font-medium px-4 py-1.5 transition-colors"
+                title={healthStatus === 'ok' ? 'Open Client Workspace' : 'Syncing'}
+              >
+                My Workspace
+              </a>
+              {isAdmin && (
+                <a
+                  href="/admin"
+                  className="inline-flex items-center rounded-full bg-[#FFF6F2] border border-[#FF5A1F]/40 text-[#B9380D] text-[12px] font-mono-tech font-bold px-3 py-1 transition-colors hover:bg-[#FF5A1F] hover:text-white"
+                >
+                  Admin
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={onLogout}
+                className="text-[12.5px] font-medium text-[#52565F] hover:text-[#111214] px-2 py-1 cursor-pointer transition-colors"
+              >
+                Sign out
+              </button>
+            </>
+          ) : (
+            <>
+              <a
+                href="/login"
+                className="text-[13.5px] font-medium text-[#4D515A] hover:text-[#111214] transition-colors px-2.5 py-1.5"
+              >
+                Sign in
+              </a>
+              <a
+                href="/dashboard"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#111214] hover:bg-[#27292E] text-white text-[13px] font-medium px-4 py-1.5 transition-colors"
+                title={healthStatus === 'ok' ? 'Control plane online' : 'Syncing'}
+              >
+                Console
+              </a>
+            </>
+          )}
         </div>
 
         <button
@@ -92,14 +135,35 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok' }) {
               {item.label}
             </a>
           ))}
-          <div className="pt-2 flex gap-2">
-            <a href="/login" className="cta-ash flex-1 justify-center">
-              Sign in
-            </a>
-            <a href="/dashboard" className="cta-ink flex-1 justify-center">
-              Console
-            </a>
-          </div>
+          {sessionUser ? (
+            <div className="pt-2 space-y-2">
+              <div className="text-xs font-mono-tech text-[#4D515A]">
+                Signed in: <strong className="text-[#111214]">{sessionUser.email || userLabel}</strong> ({userTier})
+              </div>
+              <div className="flex gap-2">
+                <a href="/dashboard" className="cta-ink flex-1 justify-center">
+                  My Workspace
+                </a>
+                {isAdmin && (
+                  <a href="/admin" className="cta-ash flex-1 justify-center">
+                    Admin
+                  </a>
+                )}
+                <button type="button" onClick={onLogout} className="cta-ash px-3 justify-center">
+                  Sign out
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="pt-2 flex gap-2">
+              <a href="/login" className="cta-ash flex-1 justify-center">
+                Sign in
+              </a>
+              <a href="/dashboard" className="cta-ink flex-1 justify-center">
+                Console
+              </a>
+            </div>
+          )}
         </div>
       )}
       {activePage === 'landing' && (

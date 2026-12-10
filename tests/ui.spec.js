@@ -135,5 +135,62 @@ test.describe('Dashboard UI & Access Control', () => {
     await expect(page.locator('#page-copilot')).toBeVisible();
     await expect(page.locator('#copilot-answer')).toBeVisible();
   });
+
+  test('Client tenant login opens dedicated client UI without admin, simulator, or marketing clutter', async ({ page }) => {
+    const email = `client_ui_${Date.now()}@mlopsde.me`;
+    await page.goto('/login.html');
+    const reg = await page.evaluate(async (em) => {
+      const r = await fetch('/v1/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ name: 'Client User', email: em, password: 'TestPassword123!' }),
+      });
+      return { ok: r.ok, status: r.status };
+    }, email);
+    expect(reg.ok).toBe(true);
+
+    // 1. Authenticated homepage / login recognizes signed-in client session
+    await page.goto('/');
+    await expect(page.locator('header a', { hasText: 'My Workspace' }).first()).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('header a[href="/admin"]')).toHaveCount(0);
+
+    await page.goto('/login.html');
+    await expect(page.locator('#active-session-bar')).toBeVisible({ timeout: 10000 });
+
+    // 2. Non-admin hitting /admin is guided cleanly back to their Client Workspace
+    await page.goto('/admin.html');
+    await expect(page).toHaveURL(/dashboard\.html/, { timeout: 15000 });
+
+    // 3. Dedicated client dashboard shell hides admin, simulator, and static benchmark panels
+    await expect(page.locator('body')).toHaveClass(/client-mode/, { timeout: 10000 });
+    await expect(page.locator('#client-workspace-ribbon')).toBeVisible();
+    await expect(page.locator('#ov-checklist-panel')).toBeVisible();
+    await expect(page.locator('.mission-control-ribbon')).toBeHidden();
+    await expect(page.locator('#ov-twins-controls')).toBeHidden();
+    await expect(page.locator('#ov-benchmarks-panel')).toBeHidden();
+    await expect(page.locator('#ov-mesh-panel')).toBeHidden();
+    await expect(page.locator('#nav-master-admin')).toBeHidden();
+    await expect(page.locator('#nav-admin')).toBeHidden();
+
+    // 4. Push Model Artifact modal uploads and lists in Model Registry
+    await page.locator('button.sb-item', { hasText: 'Model Registry' }).click();
+    await page.getByRole('button', { name: /\+ Push Model Artifact/i }).click();
+    await expect(page.locator('#push-model-modal')).toHaveClass(/open/);
+    await page.locator('#pm-name').fill('client-detector');
+    await page.locator('#pm-tag').fill('v1.0');
+    await page.locator('#pm-submit-btn').click();
+    await expect(page.locator('#models-tbody')).toContainText('client-detector', { timeout: 10000 });
+
+    // 5. Drift alerts & settings profile are strictly client-scoped
+    await page.locator('button.sb-item', { hasText: 'Drift' }).click();
+    await expect(page.locator('#drift-alerts-panel')).toBeVisible();
+    await expect(page.locator('#drift-sim-panel')).toBeHidden();
+
+    await page.locator('[onclick*="nav(\'settings\'"]').click();
+    await expect(page.locator('#panel-client-profile')).toBeVisible();
+    await expect(page.locator('#panel-stress-simulator')).toBeHidden();
+    await expect(page.locator('#panel-team-invites')).toBeHidden();
+  });
 });
 

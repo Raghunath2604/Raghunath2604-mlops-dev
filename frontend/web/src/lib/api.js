@@ -47,3 +47,29 @@ export async function joinWaitlist(payload) {
   if (!res.ok) throw new Error(body.error || `Waitlist HTTP ${res.status}`);
   return body;
 }
+
+export async function fetchAuthSession() {
+  try {
+    const res = await fetch('/v1/auth/session', {
+      headers: { Accept: 'application/json' },
+      credentials: 'include',
+    });
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => null);
+    if (data && data.authenticated && data.user) return data.user;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function logoutSession() {
+  try {
+    await fetch('/v1/auth/logout', { method: 'POST', credentials: 'include' });
+  } catch {}
+  try {
+    ['np_user', 'mlops_user', 'mlops_token', 'token', 'np_token', 'np_api_key'].forEach((k) =>
+      window.localStorage.removeItem(k)
+    );
+  } catch {}
+}

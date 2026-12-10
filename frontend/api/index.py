@@ -5454,7 +5454,7 @@ def serve_admin():
     email = (user.get("name") or "").strip().lower()
     role = (user.get("role") or "user").strip().lower()
     if uid == "key_demo" or (role != "admin" and email != admin_email and uid != "admin"):
-        return redirect("/login.html?notice=admin_clearance_denied")
+        return redirect("/dashboard.html?notice=workspace_only")
 
     resp = make_response(send_from_directory(FRONTEND_DIR, "admin.html"))
     resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"

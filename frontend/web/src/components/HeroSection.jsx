@@ -10,7 +10,7 @@ const VIDEO_CHAPTERS = [
   { id: 'copilot', label: '04 Fleet Copilot', time: 27.5, end: 36.0 },
 ];
 
-export function HeroSection({ preview }) {
+export function HeroSection({ preview, sessionUser = null }) {
   const heroRef = useRef(null);
   const videoRef = useRef(null);
   const { scrollYProgress } = useScroll({
@@ -127,7 +127,9 @@ export function HeroSection({ preview }) {
           className="lg:col-span-6 space-y-6"
         >
           <div className="kicker-index">
-            01 — Edge AI Control Plane
+            {sessionUser
+              ? `Client Workspace Active · ${sessionUser.email || sessionUser.name} (${String(sessionUser.tier || 'starter').toUpperCase()})`
+              : '01 — Edge AI Control Plane'}
           </div>
 
           <h1 className="hero-h font-display font-extrabold text-[clamp(2.45rem,4.3vw,3.75rem)] leading-[1.04] tracking-[-0.028em] text-[#111214]">
@@ -144,13 +146,27 @@ export function HeroSection({ preview }) {
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            <a href="/pricing" className="cta-primary">
-              <span>Deploy first node</span>
-              <ArrowRight size={15} />
-            </a>
-            <a href="/#hardware" className="cta-ash">
-              Inspect real boards
-            </a>
+            {sessionUser ? (
+              <>
+                <a href="/dashboard" className="cta-primary">
+                  <span>Open My Workspace</span>
+                  <ArrowRight size={15} />
+                </a>
+                <a href="/dashboard?tab=settings" className="cta-ash">
+                  API Keys &amp; Install Token
+                </a>
+              </>
+            ) : (
+              <>
+                <a href="/pricing" className="cta-primary">
+                  <span>Deploy first node</span>
+                  <ArrowRight size={15} />
+                </a>
+                <a href="/#hardware" className="cta-ash">
+                  Inspect real boards
+                </a>
+              </>
+            )}
           </div>
 
           {/* Grounded Single-Line Installer Control (Linux / macOS / Windows) */}

@@ -207,6 +207,36 @@
   }
 
   /* ══════════════════════════════════════════════════════════════
+     8. CLIENT SESSION HEADER SYNC ACROSS STATIC PAGES
+     ══════════════════════════════════════════════════════════════ */
+  async function initAuthenticatedHeaderSync(){
+    try {
+      if (window.location.pathname.includes('dashboard') || window.location.pathname.includes('admin') || window.location.pathname.includes('login')) {
+        return;
+      }
+      const res = await fetch('/v1/auth/session', { credentials: 'include' });
+      if (!res.ok) return;
+      const data = await res.json().catch(() => null);
+      if (!data || !data.authenticated || !data.user) return;
+      const user = data.user;
+      const isAdmin = Boolean(user.is_admin === true);
+
+      // Keep client experience clean: swap guest Sign-in / Waitlist / Console CTAs for Workspace link
+      qsa('nav a[href*="login"], .nav-right a[href*="login"], .nav-actions a[href*="login"]').forEach(a => {
+        a.style.display = 'none';
+      });
+      qsa('.nav-cta').forEach(cta => {
+        if (cta.getAttribute('href') && !cta.getAttribute('href').includes('logout')) {
+          cta.setAttribute('href', '/dashboard');
+          if (!cta.textContent.toLowerCase().includes('workspace')) {
+            cta.textContent = isAdmin ? 'Admin / Fleet →' : 'My Workspace →';
+          }
+        }
+      });
+    } catch (_) {}
+  }
+
+  /* ══════════════════════════════════════════════════════════════
      INIT ALL ENGINES ON DOM READY
      ══════════════════════════════════════════════════════════════ */
   onReady(function(){
@@ -216,6 +246,7 @@
     initTilt();
     initCounters();
     initScrollProgress();
+    initAuthenticatedHeaderSync();
 
     console.log('[mlopsde.me] Framer Motion & 21st.dev UI Motion Engine initialized');
   });

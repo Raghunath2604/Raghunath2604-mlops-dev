@@ -622,6 +622,85 @@ html, body {
 .page { display: none; }
 .page.active { display: block; }
 
+/* ── ROLE SEPARATION (CLIENT VS SANDBOX VS ADMIN) ── */
+body.client-mode .admin-only,
+body.sandbox-mode .admin-only {
+  display: none !important;
+}
+body.client-mode .sandbox-only {
+  display: none !important;
+}
+body.client-mode .mission-control-ribbon {
+  display: none !important;
+}
+body.admin-mode .client-workspace-ribbon,
+body.sandbox-mode .client-workspace-ribbon {
+  display: none !important;
+}
+.client-workspace-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 1.8rem;
+  min-height: 38px;
+  background: #FAF9F6;
+  border-bottom: 1px solid rgba(17, 18, 20, 0.08);
+  font-size: 0.74rem;
+  color: #4D515A;
+  flex-shrink: 0;
+}
+.client-ribbon-left, .client-ribbon-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.client-tier-pill {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 90, 31, 0.12);
+  color: #B9380D;
+  border: 1px solid rgba(255, 90, 31, 0.28);
+}
+.cs-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  background: #F4F3EE;
+  border: 1px solid rgba(17, 18, 20, 0.07);
+  font-size: 0.78rem;
+  color: #111214;
+}
+.cs-step.done {
+  background: #EAF6EE;
+  border-color: rgba(19, 93, 51, 0.22);
+}
+.cs-step-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  background: rgba(17, 18, 20, 0.09);
+  color: #4D515A;
+}
+.cs-step.done .cs-step-dot {
+  background: #135D33;
+  color: #FFFFFF;
+}
+
 /* ── KPI METRICS STRIP ── */
 .kpi-grid {
   display: grid;
@@ -1223,9 +1302,10 @@ html, body {
   #sb-toggle-btn {
     display: inline-flex !important;
   }
-  .mission-control-ribbon {
+  .mission-control-ribbon, .client-workspace-ribbon {
     padding: 6px 14px;
-    font-size: 0.62rem;
+    font-size: 0.68rem;
+    flex-wrap: wrap;
   }
 }
 
@@ -1241,6 +1321,13 @@ html, body {
     display: none;
   }
   .mission-control-ribbon {
+    display: none;
+  }
+  .client-workspace-ribbon {
+    padding: 6px 0.85rem;
+    font-size: 0.68rem;
+  }
+  .client-ribbon-right {
     display: none;
   }
   .content-area {
@@ -1477,6 +1564,67 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
   </div>
 </div>
 
+<!-- PUSH / UPLOAD MODEL ARTIFACT MODAL -->
+<div class="modal-overlay" id="push-model-modal" onclick="if(event.target===this)closePushModelModal()">
+  <div class="modal-card" style="max-width:560px; max-height:92vh; overflow-y:auto;">
+    <button class="modal-close" onclick="closePushModelModal()">✕</button>
+    <div style="margin-bottom:0.35rem;">
+      <h3 style="margin:0; font-size:1.18rem; font-weight:700; color:#111214;">Push Model Artifact</h3>
+    </div>
+    <div style="font-size:0.78rem; color:#52565F; margin-bottom:1.1rem;">
+      Upload or register a compiled model into your private tenant registry with automatic SHA-256 verification and Ed25519 manifest signing.
+    </div>
+    <div class="grid-2col" style="gap:0.85rem; margin-bottom:0;">
+      <div class="form-group">
+        <label>Model Name *</label>
+        <input class="form-control" id="pm-name" placeholder="e.g. pcb-defect-yolov9"/>
+      </div>
+      <div class="form-group">
+        <label>Version Tag *</label>
+        <input class="form-control" id="pm-tag" value="v1.0" placeholder="e.g. v1.0"/>
+      </div>
+    </div>
+    <div class="grid-2col" style="gap:0.85rem; margin-bottom:0;">
+      <div class="form-group">
+        <label>Runtime Format</label>
+        <select class="form-control" id="pm-format">
+          <option value="onnx">ONNX (.onnx)</option>
+          <option value="tensorrt">NVIDIA TensorRT (.engine)</option>
+          <option value="tflite">TensorFlow Lite INT8 (.tflite)</option>
+          <option value="hailo_hef">Hailo-8 / 8L (.hef)</option>
+          <option value="rknn">Rockchip RK3588 (.rknn)</option>
+          <option value="gguf">Quantized LLM (.gguf)</option>
+          <option value="bin">Binary Weights (.bin)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Target Hardware</label>
+        <select class="form-control" id="pm-variant">
+          <option value="all">All Hardware Targets</option>
+          <option value="jetson_orin">NVIDIA Jetson AGX Orin / Nano</option>
+          <option value="rpi5">Raspberry Pi 5 (ARM64)</option>
+          <option value="hailo8">Hailo-8 / Hailo-8L</option>
+          <option value="rk3588">Rockchip RK3588 NPU</option>
+          <option value="coral_tpu">Google Coral Edge TPU</option>
+          <option value="openvino">Intel OpenVINO</option>
+          <option value="apple_silicon">Apple Silicon CoreML</option>
+          <option value="x86_64">x86_64 CPU / Edge Server</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Model File (.onnx, .tflite, .engine, .hef, .rknn, .gguf, .bin — optional for manifest-only)</label>
+      <input type="file" id="pm-file" class="form-control" accept=".onnx,.tflite,.engine,.trt,.plan,.pt,.bin,.safetensors,.rknn,.hef,.blob,.xml,.gguf" onchange="handleModelFileSelect(this)"/>
+      <div id="pm-file-meta" style="margin-top:6px; font-family:var(--font-mono); font-size:0.71rem; color:#52565F;"></div>
+    </div>
+    <div class="error-msg" id="pm-err"></div>
+    <div style="display:flex; justify-content:flex-end; gap:0.6rem; margin-top:1.1rem;">
+      <button type="button" class="action-btn" onclick="closePushModelModal()">Cancel</button>
+      <button type="button" class="btn-primary" id="pm-submit-btn" onclick="submitPushModel()">Upload &amp; Sign Artifact →</button>
+    </div>
+  </div>
+</div>
+
 <!-- INTERACTIVE EDGE CLI TERMINAL DRAWER -->
 <div id="cli-drawer" class="cli-drawer">
   <div class="cli-header">
@@ -1495,9 +1643,8 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
     </div>
   </div>
   <div id="cli-output" class="cli-output">
-    <div style="color:var(--text-dim);">mlopsde.me Distributed Edge Control Plane CLI v1.4.2</div>
+    <div style="color:var(--text-dim);">mlopsde.me Edge Workspace CLI</div>
     <div style="color:var(--text-dim);">Connected to https://mlopsde.me/v1 (TLS 1.3 Active). Type <span style="color:var(--cobalt-bright); font-weight:600;">help</span> for commands.</div>
-    <div style="margin-top:0.4rem; color:var(--emerald);">Cluster healthy: 18 nodes connected across 17 silicon targets.</div>
     <br>
   </div>
   <div class="cli-input-bar">
@@ -1644,7 +1791,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
     </a>
 
     <div class="sb-nav">
-      <div class="sb-group-title">Fleet & Silicon</div>
+      <div class="sb-group-title" id="sb-group-fleet">My Fleet</div>
       <button class="sb-item active" onclick="nav('overview',this)">
         <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
         <span>Overview</span>
@@ -1663,56 +1810,71 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
         <span>Model Registry</span>
       </button>
 
-      <div class="sb-group-title">Observability</div>
+      <div class="sb-group-title" id="sb-group-obs">Monitoring</div>
       <button class="sb-item" onclick="nav('drift',this)">
         <svg viewBox="0 0 24 24"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
-        <span>Drift & KL Telemetry</span>
+        <span>Drift &amp; Alerts</span>
       </button>
       <button class="sb-item" onclick="nav('events',this)">
         <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-        <span>Audit Logs</span>
+        <span>Activity Logs</span>
         <span class="sb-badge alert" id="sb-alert-ct" style="display:none">0</span>
       </button>
       <button class="sb-item" onclick="nav('copilot',this)">
         <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
-        <span>Ops Copilot &amp; Mining</span>
+        <span>Ops Copilot</span>
       </button>
 
-      <div class="sb-group-title">Administration</div>
+      <div class="sb-group-title" id="sb-group-acct">Workspace &amp; Billing</div>
       <button class="sb-item" onclick="nav('settings',this)">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
-        <span>Cluster Settings</span>
+        <span>API Keys &amp; Plan</span>
       </button>
-      <a href="admin.html" class="sb-item" id="nav-master-admin" style="display:none; color:#B9380D; font-weight:700;">
+      <div class="sb-group-title admin-only" id="sb-group-admin" style="display:none;">Platform Admin</div>
+      <a href="admin.html" class="sb-item admin-only" id="nav-master-admin" style="display:none; color:#B9380D; font-weight:700;">
         <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
         <span>Master Admin Suite</span>
         <span class="sb-badge alert" style="background:#FF5A1F; color:#FFFFFF; font-weight:700; display:inline-block; margin-left:auto;">ADMIN</span>
       </a>
-      <button class="sb-item" onclick="nav('admin',this)" id="nav-admin" style="display:none;">
+      <button class="sb-item admin-only" onclick="nav('admin',this)" id="nav-admin" style="display:none;">
         <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         <span>RBAC Approvals</span>
       </button>
-      <a href="index.html" class="sb-item">
-        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
-        <span>Public Portal</span>
-      </a>
     </div>
 
     <div class="sb-footer">
       <div class="sb-user-card">
-        <div class="sb-avatar" id="sb-ava">AD</div>
+        <div class="sb-avatar" id="sb-ava">WS</div>
         <div class="sb-user-info">
-          <div class="sb-username" id="sb-uname">Administrator</div>
-          <div class="sb-userrole" id="sb-urole">Cluster Admin</div>
+          <div class="sb-username" id="sb-uname">Client Workspace</div>
+          <div class="sb-userrole" id="sb-urole">Edge Developer</div>
         </div>
       </div>
-      <button class="btn-logout" onclick="doLogout()">Sign Out of Control Plane</button>
+      <div style="display:flex; gap:6px;">
+        <button class="btn-logout" onclick="doLogout()" style="flex:1;">Sign Out</button>
+        <a href="docs.html" class="btn-logout" style="flex:0 0 auto; width:auto; padding:0.38rem 0.6rem; text-decoration:none; display:inline-flex; align-items:center;" title="Documentation">Docs</a>
+      </div>
     </div>
   </aside>
 
   <!-- WORKSPACE -->
   <div class="workspace">
-    <!-- TOP ZERO-TRUST TELEMETRY & ZULU MISSION RIBBON -->
+    <!-- CLIENT WORKSPACE RIBBON (SHOWN TO AUTHENTICATED TENANT CLIENTS) -->
+    <div class="client-workspace-ribbon" id="client-workspace-ribbon">
+      <div class="client-ribbon-left">
+        <span class="client-tier-pill" id="cw-tier">STARTER</span>
+        <span style="font-weight:600; color:#111214;" id="cw-email">Client Fleet</span>
+        <span style="color:#828690;">&middot;</span>
+        <span style="font-family:var(--font-mono); color:#135D33; font-weight:600;" id="cw-quota">0 / 10 Nodes Used</span>
+      </div>
+      <div class="client-ribbon-right">
+        <span style="font-family:var(--font-mono); color:#52565F;">Tenant Isolated · SHA-256 + Ed25519</span>
+        <button type="button" class="action-btn" style="padding:3px 10px; font-size:0.72rem;" onclick="openPushModelModal()">+ Push Model</button>
+        <button type="button" class="action-btn" style="padding:3px 10px; font-size:0.72rem;" onclick="openWorkspaceSection('settings')">Keys &amp; Plan</button>
+      </div>
+    </div>
+
+    <!-- TOP ZERO-TRUST TELEMETRY & ZULU MISSION RIBBON (ADMIN / SANDBOX) -->
     <div class="mission-control-ribbon">
       <div class="ribbon-group">
         <div class="zulu-badge">
@@ -1813,7 +1975,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
         </div>
 
         <!-- CANARY ROLLOUT STATE & HARDWARE SANDBOX CONTROLS -->
-        <div class="panel" style="margin-bottom:1.25rem;">
+        <div class="panel" id="ov-canary-panel" style="margin-bottom:1.25rem;">
           <div class="panel-body" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px;">
             <div style="flex:1 1 320px;">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -1830,7 +1992,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
               </div>
             </div>
 
-            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div class="sandbox-only" id="ov-twins-controls" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <div id="sim-status-indicator" style="font-family:var(--font-mono); font-size:0.72rem; color:#135D33; background:#DFF3E4; border:1px solid rgba(19, 93, 51, 0.2); padding:5px 11px; border-radius:8px; display:flex; align-items:center; gap:6px;">
                 <span style="width:6px; height:6px; background:#135D33; border-radius:50%; display:inline-block;"></span>
                 <span id="sim-status-label">TWINS STANDBY</span>
@@ -1859,7 +2021,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
               Mint a SHA-256 scoped edge token and run one command on your Jetson Orin, Raspberry Pi, RK3588, Coral, or Linux/macOS host to begin streaming live thermals, SQLite WAL offline metrics, and KL divergence.
             </p>
             <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
-              <button type="button" class="btn-primary" id="btn-qs-mint" onclick="quickMintOnboardingKey()">1. Mint Edge API Key</button>
+              <button type="button" class="btn-primary" id="btn-qs-mint" style="width:auto;" onclick="quickMintOnboardingKey()">1. Mint Edge API Key</button>
               <button type="button" class="action-btn" onclick="openRegModal()">+ Register Virtual/Manual Node</button>
               <button type="button" class="action-btn" onclick="refreshAll(); showToast('Polled control plane for live node heartbeats', 'ok');">Verify Connection</button>
             </div>
@@ -1929,9 +2091,22 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
           </div>
         </div>
 
-        <!-- CLUSTER MESH TOPOLOGY & HARD-EXAMPLE RING BUFFER -->
+        <!-- WORKSPACE READINESS CHECKLIST / MESH & HARD-EXAMPLE RING BUFFER -->
         <div class="grid-2col" style="margin-bottom:1.25rem;">
-          <div class="panel">
+          <div class="panel" id="ov-checklist-panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Workspace Readiness Checklist</h2>
+              <span class="panel-tag" id="ov-checklist-badge">0 / 4 Complete</span>
+            </div>
+            <div class="panel-body" id="ov-checklist-body" style="display:flex; flex-direction:column; gap:8px;">
+              <div class="cs-step" id="chk-key"><div style="display:flex;align-items:center;gap:10px;"><span class="cs-step-dot">1</span><span>Mint a scoped edge API key</span></div><button type="button" class="action-btn" style="padding:2px 9px;font-size:0.72rem;" onclick="openWorkspaceSection('settings')">Keys →</button></div>
+              <div class="cs-step" id="chk-dev"><div style="display:flex;align-items:center;gap:10px;"><span class="cs-step-dot">2</span><span>Connect your first edge device</span></div><button type="button" class="action-btn" style="padding:2px 9px;font-size:0.72rem;" onclick="openAddDev()">Connect →</button></div>
+              <div class="cs-step" id="chk-mod"><div style="display:flex;align-items:center;gap:10px;"><span class="cs-step-dot">3</span><span>Push &amp; sign a model artifact</span></div><button type="button" class="action-btn" style="padding:2px 9px;font-size:0.72rem;" onclick="openPushModelModal()">Push →</button></div>
+              <div class="cs-step" id="chk-dep"><div style="display:flex;align-items:center;gap:10px;"><span class="cs-step-dot">4</span><span>Ship your first canary rollout</span></div><button type="button" class="action-btn" style="padding:2px 9px;font-size:0.72rem;" onclick="openWorkspaceSection('deployments')">Deploy →</button></div>
+            </div>
+          </div>
+
+          <div class="panel sandbox-only" id="ov-mesh-panel">
             <div class="panel-header">
               <h2 class="panel-title">Fleet Silicon Mesh Topology</h2>
               <span class="panel-tag">Inter-Node Latency</span>
@@ -1957,8 +2132,8 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
           </div>
         </div>
 
-        <!-- SILICON BENCHMARK & TOPS COMPARISON -->
-        <div class="panel">
+        <!-- SILICON BENCHMARK & TOPS COMPARISON (SANDBOX / ADMIN REFERENCE ONLY) -->
+        <div class="panel sandbox-only" id="ov-benchmarks-panel">
           <div class="panel-header">
             <div>
               <h2 class="panel-title">Silicon Compute Matrix & Multi-Target Hardware Benchmarks</h2>
@@ -2138,7 +2313,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
                 </select>
               </div>
               <div class="error-msg" id="dep-err"></div>
-              <div class="error-msg" id="dep-suc" style="background:var(--emerald-dim); border-color:rgba(198, 244, 50, 0.3); color:#C6F432;"></div>
+              <div class="error-msg" id="dep-suc" style="background:#EAF6EE; border-color:rgba(19, 93, 51, 0.28); color:#135D33;"></div>
               <button class="btn-primary" id="dep-btn" onclick="doDeploy()">Deploy to Target Silicon</button>
               
               <div style="margin-top:1rem; display:none;" id="dep-prog">
@@ -2160,7 +2335,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
               <h2 class="panel-title">Model Registry & Artifact Catalog</h2>
               <span class="panel-tag">Compiled Silicon Formats (.engine, .onnx, .tflite, .hef, .rknn, .blob)</span>
             </div>
-            <button class="action-btn primary" onclick="showToast('Use CLI: mlops models push <model> --variant=<hw>')">+ Push Model Artifact</button>
+            <button class="action-btn primary" onclick="openPushModelModal()">+ Push Model Artifact</button>
           </div>
           <div class="data-table-wrap">
             <table class="data-table">
@@ -2171,6 +2346,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
                   <th>Format</th>
                   <th>Fingerprint (SHA-256)</th>
                   <th>Size</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody id="models-tbody"></tbody>
@@ -2181,6 +2357,19 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
 
       <!-- PAGE: DRIFT -->
       <section class="page" id="page-drift">
+        <div class="panel" style="margin-bottom:1.25rem;" id="drift-alerts-panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Active Drift Alerts</h2>
+              <span class="panel-tag">On-Device KL Divergence Breaches &amp; Baseline Resets</span>
+            </div>
+            <button type="button" class="action-btn" onclick="loadDriftAlerts()">Refresh Alerts</button>
+          </div>
+          <div class="panel-body" id="drift-alerts-list" style="font-size:0.82rem; color:#4D515A;">
+            Checking active drift alerts...
+          </div>
+        </div>
+
         <div class="grid-2col">
           <div class="panel">
             <div class="panel-header">
@@ -2211,8 +2400,8 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
           </div>
         </div>
 
-        <!-- SIMULATE OPTICAL DRIFT & EMERGENCY FALLBACK -->
-        <div class="panel" style="margin-top:1.2rem;">
+        <!-- SIMULATE OPTICAL DRIFT & EMERGENCY FALLBACK (SANDBOX / ADMIN DEMO) -->
+        <div class="panel sandbox-only" id="drift-sim-panel" style="margin-top:1.2rem;">
           <div class="panel-header">
             <div>
               <h2 class="panel-title">Interactive Edge Circuit Breaker & Optical Drift Simulator</h2>
@@ -2417,10 +2606,29 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
           </div>
         </div>
 
-        <!-- 2nd Row: Team Workspaces & Fleet Stress Simulator -->
+        <!-- 2nd Row: Workspace Profile & SDK Reference (or Admin Team RBAC / Simulator) -->
         <div class="grid-2col">
-          <!-- Team & RBAC Invites -->
-          <div class="panel">
+          <!-- Client Workspace Identity & Tenant Isolation -->
+          <div class="panel" id="panel-client-profile">
+            <div class="panel-header">
+              <h2 class="panel-title">Workspace Identity &amp; Isolation</h2>
+              <span class="panel-tag" style="color:#135D33;">TENANT ISOLATED</span>
+            </div>
+            <div class="panel-body">
+              <div style="display:grid; gap:0.7rem; background:#F4F3EE; padding:0.9rem 1rem; border-radius:8px; border:1px solid rgba(17,18,20,0.08); font-size:0.8rem;">
+                <div style="display:flex; justify-content:space-between;"><span style="color:#52565F;">Account Email</span><strong id="prof-email" style="color:#111214;">—</strong></div>
+                <div style="display:flex; justify-content:space-between;"><span style="color:#52565F;">Workspace Role</span><strong id="prof-role" style="color:#111214;">Developer</strong></div>
+                <div style="display:flex; justify-content:space-between;"><span style="color:#52565F;">Registry Namespace</span><strong id="prof-tenant" class="td-mono" style="color:#135D33;">Isolated</strong></div>
+                <div style="display:flex; justify-content:space-between;"><span style="color:#52565F;">Artifact Verification</span><strong style="color:#111214;">SHA-256 + Ed25519</strong></div>
+              </div>
+              <div style="margin-top:0.9rem; font-size:0.75rem; color:#52565F; line-height:1.45;">
+                Your devices, model binaries, telemetry logs, and drift alerts are cryptographically scoped to your workspace owner key.
+              </div>
+            </div>
+          </div>
+
+          <!-- Team & RBAC Invites (Admin Workspace Only) -->
+          <div class="panel admin-only" id="panel-team-invites" style="display:none;">
             <div class="panel-header">
               <h2 class="panel-title">Team Workspaces & RBAC Invites</h2>
               <span class="panel-tag">Clearance Levels</span>
@@ -2435,7 +2643,6 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
                 <select class="form-control" id="inp-team-role">
                   <option value="engineer">ML Engineer (Deploy Models & Monitor Drift)</option>
                   <option value="auditor">Security Auditor (Read-Only Audit Logs)</option>
-                  <option value="admin">Cluster Administrator (Full Fleet Clearance)</option>
                 </select>
               </div>
               <button class="btn-primary" onclick="generateTeamInvite()">
@@ -2445,8 +2652,25 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
             </div>
           </div>
 
-          <!-- 1,000-Node Fleet Scalability & Stress Simulator -->
-          <div class="panel">
+          <!-- Python SDK & CLI Quick Reference -->
+          <div class="panel" id="panel-sdk-ref">
+            <div class="panel-header">
+              <h2 class="panel-title">Python SDK Quick Reference</h2>
+              <span class="panel-tag">mlops-dev v0.7.0</span>
+            </div>
+            <div class="panel-body">
+              <pre id="settings-sdk-snippet" style="background:#111214; color:#F4F3EE; padding:0.85rem 1rem; border-radius:8px; font-family:var(--font-mono); font-size:0.72rem; line-height:1.55; overflow-x:auto;">pip install mlops-dev
+
+from mlops_dev import Client
+client = Client(api_key="YOUR_API_KEY", base_url="https://mlopsde.me/v1")
+client.models.push("./model.onnx", name="defect-net", tag="v1.0")
+client.deployments.create(model_name="defect-net", model_tag="v1.0")</pre>
+              <button type="button" class="action-btn" style="margin-top:0.75rem;" onclick="navigator.clipboard.writeText(document.getElementById('settings-sdk-snippet').textContent); showToast('Copied Python SDK workflow', 'ok');">Copy Python Workflow</button>
+            </div>
+          </div>
+
+          <!-- 1,000-Node Fleet Scalability & Stress Simulator (Sandbox / Admin Demo Only) -->
+          <div class="panel sandbox-only" id="panel-stress-simulator">
             <div class="panel-header">
               <h2 class="panel-title">1,000-Node Fleet Stress Simulator</h2>
               <span class="panel-tag" style="color:#FF5A1F;">CONCURRENCY TEST</span>
@@ -2511,7 +2735,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
 
 const API = '/v1';
 
-let ST = { devices:[], deployments:[], events:[], summary:{}, devFilter:'all', evFilter:'all' };
+let ST = { devices:[], deployments:[], events:[], models:[], keys:[], driftAlerts:[], summary:{}, devFilter:'all', evFilter:'all' };
 let sseSource = null;
 let driftChart = null;
 let driftChartSeq = 0;
@@ -2559,8 +2783,10 @@ async function apiFetch(path, opts={}) {
       if (u && u.token) token = u.token;
     } catch(e) {}
   }
+  const isFormData = (typeof FormData !== 'undefined') && (opts.body instanceof FormData);
   const authHeader = token ? { 'Authorization': `Bearer ${token}` } : {};
-  const h = {'Content-Type':'application/json', ...authHeader, ...(opts.headers||{})};
+  const baseHeaders = isFormData ? {} : {'Content-Type':'application/json'};
+  const h = {...baseHeaders, ...authHeader, ...(opts.headers||{})};
   const res = await fetch(API + path, {...opts, headers:h, credentials:'include'});
   const d = await res.json().catch(()=>({}));
   if (!res.ok) throw Object.assign(new Error(d.error || 'Request failed'), {status: res.status});
@@ -2899,19 +3125,38 @@ function bootApp(user) {
     avaEl.textContent = initials;
   }
 
-  document.getElementById('sb-uname').textContent = user.name || user.email || 'Operator';
+  window._mlopsCurrentUser = user;
+  const hasAdminAccess = Boolean(user && user.is_admin === true);
+  const isSandbox = Boolean(!hasAdminAccess && (user.id === 'key_demo' || user.email === 'demo@mlopsde.me'));
+  document.body.classList.remove('client-mode', 'sandbox-mode', 'admin-mode');
+  document.body.classList.add(hasAdminAccess ? 'admin-mode' : (isSandbox ? 'sandbox-mode' : 'client-mode'));
+
+  document.getElementById('sb-uname').textContent = user.name || user.email || 'Workspace User';
   
-  let roleTitle = user.role || 'Member';
+  let roleTitle = isSandbox ? 'Sandbox Fleet' : (user.role === 'developer' ? 'Edge Developer' : (user.role || 'Member'));
   if (user.provider === 'github') {
     roleTitle = 'GitHub Developer';
   } else if (user.provider === 'google') {
     roleTitle = 'Google Cloud Engineer';
-  } else if (user.role === 'admin') {
-    roleTitle = 'Cluster Admin';
+  } else if (hasAdminAccess) {
+    roleTitle = 'Platform Admin';
   }
   document.getElementById('sb-urole').textContent = roleTitle;
 
-  const hasAdminAccess = Boolean(user && user.is_admin === true);
+  const cwEmail = document.getElementById('cw-email');
+  const cwTier = document.getElementById('cw-tier');
+  if (cwEmail) cwEmail.textContent = user.email || user.name || 'Client Workspace';
+  if (cwTier) cwTier.textContent = (user.tier || 'starter').toUpperCase();
+  if (document.getElementById('prof-email')) document.getElementById('prof-email').textContent = user.email || '—';
+  if (document.getElementById('prof-role')) document.getElementById('prof-role').textContent = roleTitle;
+  if (document.getElementById('prof-tenant')) document.getElementById('prof-tenant').textContent = user.tenant_id || user.id || 'Isolated';
+
+  document.querySelectorAll('.admin-only').forEach(el => {
+    el.style.display = hasAdminAccess ? (el.classList.contains('sb-item') ? 'flex' : (el.tagName === 'A' ? 'inline-flex' : 'block')) : 'none';
+  });
+  if (document.getElementById('panel-client-profile')) {
+    document.getElementById('panel-client-profile').style.display = hasAdminAccess ? 'none' : 'block';
+  }
   if (document.getElementById('nav-admin')) {
     document.getElementById('nav-admin').style.display = hasAdminAccess ? 'flex' : 'none';
   }
@@ -2922,6 +3167,9 @@ function bootApp(user) {
     document.getElementById('topbar-admin-btn').style.display = hasAdminAccess ? 'inline-flex' : 'none';
   }
 
+  const grpAcct = document.getElementById('sb-group-acct');
+  if (grpAcct) grpAcct.textContent = hasAdminAccess ? 'Workspace & Admin' : 'Workspace & Billing';
+
   const storedTok = localStorage.getItem('mlops_token');
   const activeToken = (user.id === 'key_demo') ? 'demo' : ((user.token || (storedTok && !storedTok.startsWith('usr_') ? storedTok : '')) || '<YOUR_MLOPS_API_KEY>');
   if (document.getElementById('s-key')) document.getElementById('s-key').value = activeToken === '<YOUR_MLOPS_API_KEY>' ? '' : activeToken;
@@ -2930,9 +3178,13 @@ function bootApp(user) {
   if (document.getElementById('qs-cmd-text')) document.getElementById('qs-cmd-text').textContent = `curl -fsSL https://mlopsde.me/install.sh | sh -s -- --token ${activeToken}`;
   if (document.getElementById('qs-py-text')) document.getElementById('qs-py-text').textContent = `curl -fsSL https://mlopsde.me/install.sh | sh -s -- --python-agent --token ${activeToken}`;
   if (document.getElementById('qs-win-text')) document.getElementById('qs-win-text').textContent = `& ([scriptblock]::Create((irm https://mlopsde.me/install.ps1))) -Token '${activeToken}'`;
+  if (document.getElementById('settings-sdk-snippet') && activeToken !== '<YOUR_MLOPS_API_KEY>') {
+    document.getElementById('settings-sdk-snippet').textContent = `pip install mlops-dev\n\nfrom mlops_dev import Client\nclient = Client(api_key="${activeToken}", base_url="https://mlopsde.me/v1")\nclient.models.push("./model.onnx", name="defect-net", tag="v1.0")\nclient.deployments.create(model_name="defect-net", model_tag="v1.0")`;
+  }
 
   refreshAll();
   loadBillingAndKeys();
+  loadDriftAlerts();
   const urlP = new URLSearchParams(window.location.search);
   const reqTab = urlP.get('tab');
   const reqUpgrade = urlP.get('upgrade');
@@ -2966,7 +3218,36 @@ function bootApp(user) {
 }
 
 async function refreshAll() {
-  await Promise.all([loadSummary(), loadDevices(), loadDeployments(), loadEvents(), loadModels(), loadOverviewRingBuffer(), checkSimulationStatus()]);
+  const jobs = [loadSummary(), loadDevices(), loadDeployments(), loadEvents(), loadModels(), loadOverviewRingBuffer()];
+  if (!document.body.classList.contains('client-mode')) {
+    jobs.push(checkSimulationStatus());
+  }
+  await Promise.all(jobs);
+  updateClientChecklist();
+}
+
+function updateClientChecklist() {
+  const hasKey = (ST.keys && ST.keys.some(k => !k.revoked)) || Boolean(localStorage.getItem('mlops_token'));
+  const hasDev = Boolean(ST.devices && ST.devices.length > 0);
+  const hasMod = Boolean(ST.models && ST.models.length > 0);
+  const hasDep = Boolean(ST.deployments && ST.deployments.length > 0);
+  const checks = [
+    ['chk-key', hasKey],
+    ['chk-dev', hasDev],
+    ['chk-mod', hasMod],
+    ['chk-dep', hasDep],
+  ];
+  let doneCt = 0;
+  checks.forEach(([id, ok]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle('done', ok);
+    const dot = el.querySelector('.cs-step-dot');
+    if (dot) dot.textContent = ok ? '✓' : dot.textContent.replace('✓', String(checks.findIndex(c => c[0] === id) + 1));
+    if (ok) doneCt++;
+  });
+  const badge = document.getElementById('ov-checklist-badge');
+  if (badge) badge.textContent = `${doneCt} / 4 Complete`;
 }
 
 async function loadOverviewRingBuffer() {
@@ -3001,6 +3282,8 @@ async function loadBillingAndKeys() {
       const stateEl = document.getElementById('bill-state-val');
       if (tierEl) tierEl.textContent = (b.tier || 'starter').toUpperCase();
       if (quotaEl) quotaEl.textContent = `${b.device_count ?? 0} / ${b.device_limit ?? 10} devs`;
+      if (document.getElementById('cw-tier')) document.getElementById('cw-tier').textContent = (b.tier || 'starter').toUpperCase();
+      if (document.getElementById('cw-quota')) document.getElementById('cw-quota').textContent = `${b.device_count ?? 0} / ${b.device_limit ?? 10} Nodes Used`;
       const subStatus = (b.subscription_status || b.status || 'active').toUpperCase();
       if (stateEl) stateEl.textContent = subStatus;
       if (pill) pill.textContent = b.stripe_configured === false ? 'BILLING SANDBOX' : (b.tier === 'enterprise' ? 'ENTERPRISE' : 'SELF-SERVE ACTIVE');
@@ -3018,6 +3301,8 @@ async function loadScopedKeys() {
   try {
     const res = await apiFetch('/keys');
     const keys = res.keys || [];
+    ST.keys = keys;
+    updateClientChecklist();
     if (!keys.length) {
       listEl.innerHTML = '<div style="padding:0.5rem 0; color:#767A84;">No scoped API keys minted yet.</div>';
       return;
@@ -3329,7 +3614,8 @@ async function loadEvents() {
 async function loadModels() {
   try {
     const r = await apiFetch('/models');
-    renderModelsTable(r.data || []);
+    ST.models = r.data || [];
+    renderModelsTable(ST.models);
   } catch(e) { console.error(e); }
 }
 
@@ -3513,7 +3799,7 @@ function renderModelsTable(models) {
   const tb = document.getElementById('models-tbody');
   if (!tb) return;
   if (!models || !models.length) {
-    tb.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:2rem; color:var(--text-dim);">No models in registry. Push an ONNX or TensorRT model to start.</td></tr>';
+    tb.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:2rem; color:var(--text-dim);">No models in your workspace registry yet. Click "+ Push Model Artifact" above to upload or sign your first model.</td></tr>';
     return;
   }
   const flat = [];
@@ -3524,15 +3810,158 @@ function renderModelsTable(models) {
       flat.push(m);
     }
   });
-  tb.innerHTML = flat.map(m => `
+  tb.innerHTML = flat.map(m => {
+    const mName = escapeHTML(m.name);
+    const mTag = escapeHTML(m.tag || 'v1.0');
+    const mSize = Number(m.size_bytes || 0);
+    const sizeText = mSize >= 1048576 ? (mSize / 1048576).toFixed(1) + ' MB' : (mSize > 0 ? Math.max(1, Math.round(mSize / 1024)) + ' KB' : 'Manifest Only');
+    return `
     <tr>
-      <td class="td-primary">${escapeHTML(m.name)}</td>
-      <td class="td-mono"><span class="silicon-chip">${escapeHTML(m.tag || 'v1.0')}</span></td>
+      <td class="td-primary">${mName}</td>
+      <td class="td-mono"><span class="silicon-chip">${mTag}</span> <span class="silicon-chip">${escapeHTML(m.variant || 'all')}</span></td>
       <td><span class="silicon-chip" style="color:var(--cobalt-bright);">${escapeHTML(m.format || 'onnx')}</span></td>
       <td class="td-mono" style="font-size:0.72rem; color:var(--text-dim);">${escapeHTML((m.sha256||'').slice(0, 16))}...</td>
-      <td class="td-mono">${m.size_bytes ? (Number(m.size_bytes) / (1024*1024)).toFixed(1) + ' MB' : 'Metadata Only'}</td>
-    </tr>
-  `).join('');
+      <td class="td-mono">${sizeText}</td>
+      <td><button type="button" class="action-btn" style="padding:3px 10px; font-size:0.72rem;" data-deploy-name="${mName}" data-deploy-tag="${mTag}">Deploy →</button></td>
+    </tr>`;
+  }).join('');
+  if (!tb._deployBound) {
+    tb._deployBound = true;
+    tb.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-deploy-name]');
+      if (btn) prefillDeploy(btn.getAttribute('data-deploy-name'), btn.getAttribute('data-deploy-tag'));
+    });
+  }
+}
+
+function prefillDeploy(name, tag) {
+  const depBtn = document.querySelector('[onclick*="nav(\'deployments\'"]');
+  nav('deployments', depBtn);
+  const nameInp = document.getElementById('dn-name');
+  const tagInp = document.getElementById('dn-ver');
+  if (nameInp) nameInp.value = name || '';
+  if (tagInp) tagInp.value = tag || 'v1.0';
+  if (nameInp) nameInp.focus();
+}
+
+let _pendingModelFile = null;
+function openPushModelModal() {
+  const m = document.getElementById('push-model-modal');
+  if (!m) return;
+  _pendingModelFile = null;
+  const err = document.getElementById('pm-err');
+  if (err) err.classList.remove('show');
+  const meta = document.getElementById('pm-file-meta');
+  if (meta) meta.textContent = '';
+  const fi = document.getElementById('pm-file');
+  if (fi) fi.value = '';
+  m.classList.add('open');
+}
+
+function closePushModelModal() {
+  const m = document.getElementById('push-model-modal');
+  if (m) m.classList.remove('open');
+}
+
+async function handleModelFileSelect(input) {
+  const file = input?.files?.[0] || null;
+  _pendingModelFile = file;
+  const meta = document.getElementById('pm-file-meta');
+  if (!file) { if (meta) meta.textContent = ''; return; }
+  const nameEl = document.getElementById('pm-name');
+  if (nameEl && !nameEl.value.trim()) {
+    nameEl.value = file.name.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9._-]+/g, '-');
+  }
+  const sizeKb = Math.max(1, Math.round(file.size / 1024));
+  if (meta) meta.textContent = `Selected: ${file.name} (${sizeKb} KB) — computing SHA-256...`;
+  try {
+    if (window.crypto?.subtle) {
+      const buf = await file.arrayBuffer();
+      const digest = await crypto.subtle.digest('SHA-256', buf);
+      const hex = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+      if (meta) meta.textContent = `File: ${file.name} (${sizeKb} KB) · SHA-256: ${hex.slice(0, 16)}...`;
+    }
+  } catch (_) {}
+}
+
+async function submitPushModel() {
+  const name = (document.getElementById('pm-name')?.value || '').trim();
+  const tag = (document.getElementById('pm-tag')?.value || '').trim() || 'v1.0';
+  const format = document.getElementById('pm-format')?.value || 'onnx';
+  const variant = document.getElementById('pm-variant')?.value || 'all';
+  const errBox = document.getElementById('pm-err');
+  const btn = document.getElementById('pm-submit-btn');
+  if (errBox) errBox.classList.remove('show');
+
+  if (!name) {
+    if (errBox) { errBox.textContent = 'Model name is required.'; errBox.classList.add('show'); }
+    return;
+  }
+  if (btn) { btn.disabled = true; btn.textContent = 'Signing & Pushing...'; }
+  try {
+    if (_pendingModelFile) {
+      const fd = new FormData();
+      fd.append('model', _pendingModelFile);
+      fd.append('name', name);
+      fd.append('tag', tag);
+      fd.append('format', format);
+      fd.append('variant', variant);
+      await apiFetch('/models', { method: 'POST', body: fd });
+    } else {
+      await apiFetch('/models', {
+        method: 'POST',
+        body: JSON.stringify({ name, tag, format, variant, size_bytes: 7400000 })
+      });
+    }
+    closePushModelModal();
+    showToast(`Model ${name}:${tag} signed & pushed to your registry`, 'ok');
+    await refreshAll();
+  } catch (e) {
+    if (errBox) { errBox.textContent = e.message || 'Model upload failed.'; errBox.classList.add('show'); }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Upload & Sign Artifact →'; }
+  }
+}
+
+async function loadDriftAlerts() {
+  const el = document.getElementById('drift-alerts-list');
+  if (!el) return;
+  try {
+    const res = await apiFetch('/drift/alerts?resolved=false');
+    const list = (res && res.data) || [];
+    ST.driftAlerts = list;
+    const ctEl = document.getElementById('sb-alert-ct');
+    if (ctEl) {
+      ctEl.textContent = String(list.length);
+      ctEl.style.display = list.length ? 'inline-block' : 'none';
+    }
+    if (!list.length) {
+      el.innerHTML = '<div style="color:#135D33; font-weight:600;">All devices nominal — zero unresolved KL divergence alerts.</div>';
+      return;
+    }
+    el.innerHTML = list.map(a => `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:0.65rem 0.75rem; margin-bottom:0.5rem; border-radius:8px; background:#FFF6F2; border:1px solid rgba(255,90,31,0.28); flex-wrap:wrap;">
+        <div>
+          <strong style="color:#111214;">${escapeHTML(a.device_id)}</strong>
+          <span class="td-mono" style="font-size:0.74rem; color:#B9380D; margin-left:8px;">KL ${Number(a.kl_score || 0).toFixed(3)} · ${escapeHTML(a.severity || 'drift')}</span>
+          <div style="font-size:0.72rem; color:#52565F; margin-top:2px;">${escapeHTML(a.message || 'Distribution divergence threshold exceeded')}</div>
+        </div>
+        <button type="button" class="action-btn" style="color:#135D33; border-color:rgba(19,93,51,0.3); font-size:0.74rem;" onclick="resolveDriftAlert('${escapeHTML(a.device_id)}')">Resolve &amp; Reset Baseline</button>
+      </div>
+    `).join('');
+  } catch (e) {
+    el.innerHTML = '<div style="color:#6E727C;">Drift alerts feed unavailable.</div>';
+  }
+}
+
+async function resolveDriftAlert(deviceId) {
+  try {
+    await apiFetch(`/drift/${encodeURIComponent(deviceId)}/baseline/reset`, { method: 'POST', body: JSON.stringify({}) });
+    showToast(`Reset baseline and cleared drift alert for ${deviceId}`, 'ok');
+    await Promise.all([loadDriftAlerts(), refreshAll()]);
+  } catch (e) {
+    showToast(e.message || 'Could not reset baseline', 'err');
+  }
 }
 
 async function doDeploy() {
@@ -4050,33 +4479,43 @@ function execCliCommand(rawCmd) {
     `;
   } else if (lower === 'mlops status' || lower === 'status') {
     const online = ST.devices.filter(d => d.status === 'online').length;
+    const ownerEmail = (window._mlopsCurrentUser && window._mlopsCurrentUser.email) || 'workspace';
     out.innerHTML += `
-      <div style="color:#135D33; font-weight:700;">[OK] Cluster Status: HEALTHY</div>
+      <div style="color:#135D33; font-weight:700;">[OK] Workspace Status: HEALTHY (${escapeHTML(ownerEmail)})</div>
       <div style="color:#111214;">Control Plane: https://mlopsde.me/v1 (TLS 1.3 Active)</div>
-      <div style="color:#111214;">Total Fleet Nodes: ${ST.devices.length} (${online} Online, ${ST.devices.length - online} Offline/Updating)</div>
-      <div style="color:#111214;">Silicon Architectures: 17 Platforms Verified</div>
-      <div style="color:#135D33;">Delta Weight Compression: bsdiff4 Active (88.4% bandwidth reduction)</div>
+      <div style="color:#111214;">Your Connected Nodes: ${ST.devices.length} (${online} Online, ${ST.devices.length - online} Offline/Updating)</div>
+      <div style="color:#111214;">Models in Registry: ${(ST.models || []).length} artifact group(s)</div>
     `;
   } else if (lower.startsWith('mlops devices') || lower === 'devices') {
-    let lines = ST.devices.slice(0, 10).map(d => 
-      `${escapeHTML(d.id).padEnd(24)} ${escapeHTML((d.hw_class||'x86_64').slice(0, 22)).padEnd(24)} ${escapeHTML(d.status).padEnd(10)} ${escapeHTML(d.model_tag||'v1.0').padEnd(12)} KL:${(d.drift_score||0).toFixed(3)}`
-    ).join('\n');
-    out.innerHTML += `<pre style="color:#111214; font-size:0.7rem; margin:0.4rem 0;">${lines}</pre>`;
+    if (!ST.devices.length) {
+      out.innerHTML += `<div style="color:#52565F;">No devices connected yet. Click "+ Register Node" to connect hardware.</div>`;
+    } else {
+      let lines = ST.devices.slice(0, 10).map(d => 
+        `${escapeHTML(d.id).padEnd(24)} ${escapeHTML((d.hw_class||'x86_64').slice(0, 22)).padEnd(24)} ${escapeHTML(d.status).padEnd(10)} ${escapeHTML(d.model_tag||'v1.0').padEnd(12)} KL:${(d.drift_score||0).toFixed(3)}`
+      ).join('\n');
+      out.innerHTML += `<pre style="color:#111214; font-size:0.7rem; margin:0.4rem 0;">${lines}</pre>`;
+    }
   } else if (lower === 'mlops drift' || lower === 'drift') {
     out.innerHTML += `<div style="color:var(--text-muted);">Real-Time KL Divergence Telemetry:</div>`;
-    ST.devices.slice(0, 6).forEach(d => {
-      const score = (d.drift_score || 0).toFixed(3);
-      const color = d.drift_score > 0.4 ? '#FF5A1F' : '#135D33';
-      out.innerHTML += `<div style="color:#111214;">${escapeHTML(d.name)}: <span style="color:${color}; font-weight:700;">KL = ${score}</span></div>`;
-    });
+    if (!ST.devices.length) {
+      out.innerHTML += `<div style="color:#52565F;">No devices streaming drift metrics yet.</div>`;
+    } else {
+      ST.devices.slice(0, 6).forEach(d => {
+        const score = (d.drift_score || 0).toFixed(3);
+        const color = d.drift_score > 0.4 ? '#FF5A1F' : '#135D33';
+        out.innerHTML += `<div style="color:#111214;">${escapeHTML(d.name)}: <span style="color:${color}; font-weight:700;">KL = ${score}</span></div>`;
+      });
+    }
   } else if (lower === 'mlops models' || lower === 'models') {
-    out.innerHTML += `
-      <div style="color:#111214; font-weight:700;">Compiled Silicon Formats in Registry:</div>
-      <div style="color:#4D515A;">• defect-detector:v2.0-orin-agx-trt (TensorRT 10 Engine) - 24.2 MB</div>
-      <div style="color:#4D515A;">• defect-detector:v1.4-hailo8l-hef (Hailo HEF INT8) - 4.1 MB</div>
-      <div style="color:#4D515A;">• defect-detector:v1.2-coral-edgetpu (TFLite INT8) - 3.8 MB</div>
-      <div style="color:#4D515A;">• defect-detector:v1.0-baseline (Multi-Architecture Baseline) - 6.2 MB</div>
-    `;
+    const models = ST.models || [];
+    if (!models.length) {
+      out.innerHTML += `<div style="color:#52565F;">Registry empty. Click "+ Push Model Artifact" or run mlops models push.</div>`;
+    } else {
+      out.innerHTML += `<div style="color:#111214; font-weight:700;">Models in Your Registry:</div>` + models.slice(0, 10).map(m => {
+        const ver = (m.versions && m.versions[0]) || m;
+        return `<div style="color:#4D515A;">• ${escapeHTML(m.name)}:${escapeHTML(ver.tag || 'v1.0')} (${escapeHTML(ver.format || 'onnx')})</div>`;
+      }).join('');
+    }
   } else if (lower.startsWith('mlops deploy')) {
     const arg = cmd.slice('mlops deploy'.length).trim();
     const parts = arg.split(':');
@@ -4114,7 +4553,17 @@ function toggleSidebar(forceState) {
   }
 }
 
+function openWorkspaceSection(page) {
+  const sbBtn = document.querySelector(`button.sb-item[onclick*="nav('${page}'"]`);
+  nav(page, sbBtn);
+}
+
 function nav(page, btn) {
+  if (page === 'admin' && !window._mlopsCurrentUser?.is_admin) {
+    showToast('Client workspace accounts do not include platform admin access.', 'warn');
+    page = 'overview';
+    btn = document.querySelector('[onclick*="nav(\'overview\'"]');
+  }
   toggleSidebar(false);
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   const pg = document.getElementById(`page-${page}`);
@@ -4123,20 +4572,23 @@ function nav(page, btn) {
   document.querySelectorAll('.sb-item').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
 
+  const isClientMode = document.body.classList.contains('client-mode');
   const titles = {
-    overview: 'Fleet Overview',
-    devices: 'Edge Devices Matrix',
-    deployments: 'Canary Rollouts',
+    overview: isClientMode ? 'My Fleet Overview' : 'Fleet Overview',
+    devices: isClientMode ? 'My Edge Devices' : 'Edge Devices Matrix',
+    deployments: 'Model Deployments',
     models: 'Model Registry',
-    drift: 'Drift & KL Telemetry',
-    events: 'Cluster Audit Trail',
-    copilot: 'Ops Copilot & Active Learning',
-    settings: 'Cluster Settings',
+    drift: 'Drift & Alerts',
+    events: isClientMode ? 'Activity Logs' : 'Cluster Audit Trail',
+    copilot: 'Ops Copilot',
+    settings: isClientMode ? 'API Keys & Plan' : 'Workspace Settings',
     admin: 'Access Control (RBAC)'
   };
   document.getElementById('page-title').textContent = titles[page] || page;
   if (page === 'copilot') {
     loadCopilotWorkspace();
+  } else if (page === 'drift') {
+    loadDriftAlerts();
   }
 }
 
@@ -4346,8 +4798,9 @@ function startSSE() {
 async function checkAuth() {
   const params = new URLSearchParams(window.location.search);
   const isAuthSuccess = params.get('auth') === 'success';
-  if (isAuthSuccess) {
-    window.history.replaceState({}, document.title, window.location.pathname);
+  const reqNotice = params.get('notice');
+  if (isAuthSuccess || reqNotice === 'workspace_only') {
+    window.history.replaceState({}, document.title, window.location.pathname + (reqNotice === 'workspace_only' ? '' : window.location.search));
   }
 
   try {
@@ -4363,8 +4816,10 @@ async function checkAuth() {
         const isAdmin = Boolean(data.user.is_admin === true);
         user = {
           id: data.user.id,
+          tenant_id: data.user.tenant_id || data.user.id,
           name: data.user.name || data.user.email || 'Developer',
           email: data.user.email,
+          tier: data.user.tier || 'starter',
           role: isAdmin ? 'admin' : (data.user.role || 'developer'),
           is_admin: isAdmin,
           avatar: data.user.avatar || '',
@@ -4394,6 +4849,8 @@ async function checkAuth() {
     bootApp(user);
     if (isAuthSuccess) {
       showToast(`Welcome ${user.name || user.email}!`, 'success');
+    } else if (reqNotice === 'workspace_only') {
+      showToast('Showing your Client Workspace (platform admin pages require administrator role).', 'info');
     }
   } catch(e) {
     localStorage.removeItem('np_user');

@@ -925,13 +925,22 @@
       </div>
 
       <div class="form-body">
+        <div id="active-session-bar" style="display:none; margin-bottom:14px; padding:12px 14px; border-radius:10px; background:#EAF6EE; border:1px solid rgba(19,93,51,0.26);">
+          <div style="font-family:var(--font-mono); font-size:0.68rem; font-weight:700; color:#135D33; letter-spacing:0.06em; text-transform:uppercase; margin-bottom:4px;">Active Workspace Session</div>
+          <div id="active-session-email" style="font-size:0.84rem; font-weight:600; color:#111214; margin-bottom:10px;">Signed in</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <a id="active-session-go" href="dashboard.html" style="padding:7px 13px; border-radius:8px; background:#111214; color:#FFFFFF; font-size:0.78rem; font-weight:600; text-decoration:none;">Open My Workspace →</a>
+            <button type="button" onclick="switchSignedInAccount()" style="padding:7px 12px; border-radius:8px; background:#FFFFFF; border:1px solid rgba(17,18,20,0.16); color:#4D515A; font-size:0.78rem; font-weight:600; cursor:pointer;">Sign out &amp; switch</button>
+          </div>
+        </div>
+
         <div id="notice-security-banner" class="notice-banner">
           <div class="notice-banner-title">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <span id="notice-banner-title">RESTRICTED CONTROL PLANE</span>
+            <span id="notice-banner-title">CLIENT WORKSPACE ACCESS</span>
           </div>
           <div id="notice-banner-text" class="notice-banner-text">
-            Operator authentication required before opening the Fleet Console.
+            Sign in to open your private edge fleet workspace.
           </div>
         </div>
 
@@ -1389,13 +1398,23 @@
       }
     }
 
-    function getPostAuthRedirect() {
+    function getPostAuthRedirect(userObj) {
       const p = new URLSearchParams(window.location.search);
       const upg = p.get('upgrade');
       const tab = p.get('tab');
+      const next = p.get('next');
+      if (userObj && userObj.is_admin === true && next === 'admin') return 'admin.html';
       if (upg) return `dashboard.html?tab=settings&upgrade=${encodeURIComponent(upg)}`;
       if (tab) return `dashboard.html?tab=${encodeURIComponent(tab)}`;
       return 'dashboard.html';
+    }
+
+    async function switchSignedInAccount() {
+      await fetch(`${API_BASE}/v1/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => {});
+      ['np_user', 'mlops_user', 'mlops_token', 'token', 'np_token'].forEach(k => localStorage.removeItem(k));
+      const bar = document.getElementById('active-session-bar');
+      if (bar) bar.style.display = 'none';
+      showToast('Signed out. Enter credentials for another workspace.', 'info');
     }
 
     async function loginDemoSandbox() {
@@ -1546,7 +1565,7 @@
           localStorage.removeItem('np_token');
           closeOtpModal();
           showToast('Email verified. Launching console...', 'success');
-          setTimeout(() => { window.location.href = getPostAuthRedirect(); }, 450);
+          setTimeout(() => { window.location.href = getPostAuthRedirect(loginData.user); }, 450);
         } else {
           showToast(data.error || 'Invalid or expired code. Please try again.', 'error');
           btn.disabled = false;
@@ -1657,7 +1676,7 @@
           localStorage.removeItem('token');
           localStorage.removeItem('np_token');
           showToast('Credentials verified. Launching console...', 'success');
-          setTimeout(() => { window.location.href = getPostAuthRedirect(); }, 450);
+          setTimeout(() => { window.location.href = getPostAuthRedirect(loginData.user); }, 450);
         } else {
           showToast(loginData.error || 'Invalid email or password.', 'error');
           btn.disabled = false;
@@ -1693,7 +1712,7 @@
       showToast('Direct OAuth profile spoofing is disabled. Use verified OAuth redirect or Email + OTP.', 'error');
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       const params = new URLSearchParams(window.location.search);
       setAuthMode(params.get('mode') === 'register' ? 'register' : 'login');
       if (params.get('oauth_fallback')) {
@@ -1709,13 +1728,32 @@
         if (banner) {
           banner.style.display = 'block';
           if (notice === 'admin_clearance_required') {
-            if (bannerTitle) bannerTitle.textContent = 'CLEARANCE REQUIRED';
-            if (bannerText) bannerText.textContent = 'Sign in with an operator account or open the Sandbox Fleet below.';
+            if (bannerTitle) bannerTitle.textContent = 'SIGN IN REQUIRED';
+            if (bannerText) bannerText.textContent = 'Sign in to access your Client Fleet Workspace, or test live nodes with Sandbox.';
           } else if (notice === 'admin_clearance_denied') {
             if (bannerTitle) bannerTitle.textContent = 'ACCESS DENIED (403)';
-            if (bannerText) bannerText.textContent = 'Your account does not possess administrator clearance.';
+            if (bannerText) bannerText.textContent = 'Your account does not possess platform administrator privileges.';
           }
         }
+      }
+      if (params.get('switch') !== '1') {
+        try {
+          const sRes = await fetch(`${API_BASE}/v1/auth/session`, { credentials: 'include' });
+          if (sRes.ok) {
+            const sData = await sRes.json().catch(() => ({}));
+            if (sData && sData.authenticated && sData.user) {
+              const bar = document.getElementById('active-session-bar');
+              const em = document.getElementById('active-session-email');
+              const go = document.getElementById('active-session-go');
+              if (em) em.textContent = `Signed in as ${sData.user.email || sData.user.name} (${String(sData.user.tier || 'starter').toUpperCase()})`;
+              if (go) {
+                go.href = sData.user.is_admin ? 'admin.html' : getPostAuthRedirect(sData.user);
+                go.textContent = sData.user.is_admin ? 'Open Admin Suite →' : 'Open My Workspace →';
+              }
+              if (bar) bar.style.display = 'block';
+            }
+          }
+        } catch (_) {}
       }
     });
   </script>

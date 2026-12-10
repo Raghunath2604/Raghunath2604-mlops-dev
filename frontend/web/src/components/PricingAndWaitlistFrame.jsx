@@ -5,6 +5,7 @@ import { joinWaitlist } from '../lib/api';
 
 const PRICING_TIERS = [
   {
+    key: 'starter',
     name: 'Starter Free',
     price: '$0',
     period: 'forever',
@@ -20,6 +21,7 @@ const PRICING_TIERS = [
     href: '/dashboard',
   },
   {
+    key: 'starter_pro',
     name: 'Starter Pro',
     price: '$49',
     period: '/month',
@@ -35,6 +37,7 @@ const PRICING_TIERS = [
     href: '/dashboard?upgrade=starter_pro',
   },
   {
+    key: 'growth',
     name: 'Growth Fleet',
     price: '$99',
     period: '/month',
@@ -51,6 +54,7 @@ const PRICING_TIERS = [
     href: '/dashboard?upgrade=growth',
   },
   {
+    key: 'team',
     name: 'Fleet Scale',
     price: '$499',
     period: '/month',
@@ -73,14 +77,19 @@ const USAGE_ADDONS = [
   { title: 'Fleet Watchdog Expansion', rate: '$1.50 / node / mo', note: 'Pay-as-you-grow overage' },
 ];
 
-export function PricingAndWaitlistFrame({ preview, standalone = false }) {
-  const [email, setEmail] = useState('');
-  const [name, setName] = useState('');
+export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUser = null }) {
+  const [email, setEmail] = useState(sessionUser?.email || '');
+  const [name, setName] = useState(sessionUser?.name || '');
   const [vertical, setVertical] = useState('industrial-vision');
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [waitlistCount, setWaitlistCount] = useState(preview?.waitlist_count ?? null);
+
+  React.useEffect(() => {
+    if (sessionUser?.email && !email) setEmail(sessionUser.email);
+    if (sessionUser?.name && !name) setName(sessionUser.name);
+  }, [sessionUser]);
 
   React.useEffect(() => {
     if (preview?.waitlist_count !== undefined) {
@@ -144,11 +153,19 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
           </motion.div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-            {PRICING_TIERS.map((tier) => (
+            {PRICING_TIERS.map((tier) => {
+              const activeTierNorm = String(sessionUser?.tier || '').toLowerCase();
+              const isCurrent =
+                Boolean(sessionUser) &&
+                (activeTierNorm === tier.key ||
+                  (tier.key === 'starter' && (activeTierNorm === 'free' || activeTierNorm === '')));
+              return (
               <div
                 key={tier.name}
                 className={`rounded-xl p-6 flex flex-col justify-between transition-colors ${
-                  tier.highlight
+                  isCurrent
+                    ? 'bg-white border-2 border-[#135D33] shadow-[0_18px_40px_-24px_rgba(19,93,51,0.22)]'
+                    : tier.highlight
                     ? 'bg-white border border-black/15 border-t-2 border-t-[#FF5A1F] shadow-[0_18px_40px_-24px_rgba(17,18,20,0.18)]'
                     : 'bg-[#FAF9F6] border border-black/10'
                 }`}
@@ -158,11 +175,15 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
                     <span className="font-display font-bold text-base text-[#111214]">
                       {tier.name}
                     </span>
-                    {tier.badge && (
+                    {isCurrent ? (
+                      <span className="px-2 py-0.5 rounded bg-[#EAF6EE] border border-[#135D33]/25 text-[#135D33] font-mono-tech text-[10px] font-bold">
+                        Current Plan
+                      </span>
+                    ) : tier.badge ? (
                       <span className="px-2 py-0.5 rounded bg-[#FDF2EE] border border-[#FF5A1F]/25 text-[#FF5A1F] font-mono-tech text-[10px] font-semibold">
                         Most Popular
                       </span>
-                    )}
+                    ) : null}
                   </div>
 
                   <div className="mt-4 flex items-baseline gap-1">
@@ -194,17 +215,20 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
                 </div>
 
                 <a
-                  href={tier.href}
+                  href={isCurrent ? '/dashboard?tab=settings' : tier.href}
                   className={`mt-7 w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-[10px] font-display font-semibold text-xs transition-colors ${
-                    tier.highlight
+                    isCurrent
+                      ? 'bg-[#135D33] hover:bg-[#0F4928] text-white'
+                      : tier.highlight
                       ? 'bg-[#111214] hover:bg-[#FF5A1F] text-white'
                       : 'bg-white border border-black/12 text-[#111214] hover:bg-[#EAE8E3]'
                   }`}
                 >
-                  {tier.cta} <ArrowRight size={13} />
+                  {isCurrent ? 'Open Plan & Usage' : tier.cta} <ArrowRight size={13} />
                 </a>
               </div>
-            ))}
+              );
+            })}
           </div>
 
           <div className="rounded-2xl bg-[#FAF9F6] border border-black/10 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -281,10 +305,10 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
                 CUSTOM SILICON &amp; AIR-GAPPED PILOT
               </div>
               <a
-                href="/login"
+                href={sessionUser ? '/dashboard?tab=settings' : '/login'}
                 className="px-2.5 py-1 rounded-full bg-[#F4F3EE] hover:bg-[#EAE8E3] font-mono-tech text-[11px] font-semibold text-[#111214] transition-colors"
               >
-                Self-Serve 10 Nodes Free →
+                {sessionUser ? 'Manage Keys & Plan →' : 'Self-Serve 10 Nodes Free →'}
               </a>
             </div>
 
