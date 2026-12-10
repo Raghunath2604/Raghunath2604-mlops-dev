@@ -40,7 +40,10 @@ class _StdlibResponse:
 
 class _StdlibSession:
     def __init__(self):
-        self.headers = {}
+        self.headers = {
+            "User-Agent": "mlops-agent-python/0.7.0",
+            "Accept": "application/json, application/octet-stream, */*",
+        }
 
     def _send(self, method: str, url: str, body: bytes = None, headers: dict = None, timeout: int = 15):
         merged = dict(self.headers)
@@ -137,7 +140,9 @@ class MLOpsAgent:
         self._session = requests.Session() if requests is not None else _StdlibSession()
         self._session.headers.update({
             "Authorization": f"Bearer {self.api_key}",
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            "User-Agent": "mlops-agent-python/0.7.0",
+            "Accept": "application/json, application/octet-stream, */*",
         })
         
         self.active_model = None

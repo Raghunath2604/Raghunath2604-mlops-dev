@@ -199,16 +199,28 @@ if [ "$DOWNLOADED" -eq 0 ]; then
     echo "Installing mlopsde.me Python Edge Agent bundle (pure Python 3 stdlib + SQLite WAL + KL drift)..."
     SDK_DIR="$CFG_DIR/sdk"
     mkdir -p "$SDK_DIR"
-    "$PY_BIN" -c '
-import io, os, sys, tarfile, urllib.request
-url = sys.argv[1]
-dest = sys.argv[2]
-req = urllib.request.Request(url, headers={"User-Agent": "mlops-installer/0.7.0"})
-with urllib.request.urlopen(req, timeout=20) as resp:
-    data = resp.read()
-with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tf:
-    tf.extractall(dest)
+    TMP_SDK="${TMPDIR:-/tmp}/mlops-sdk.tar.gz.$$"
+    if command -v curl >/dev/null 2>&1 && curl -fsSL --retry 2 --connect-timeout 10 -H "Accept: */*" "$SITE_ORIGIN/dl/mlops-sdk.tar.gz" -o "$TMP_SDK" 2>/dev/null; then
+        "$PY_BIN" -c 'import sys, tarfile; tarfile.open(sys.argv[1], "r:gz").extractall(sys.argv[2])' "$TMP_SDK" "$SDK_DIR"
+        rm -f "$TMP_SDK"
+    else
+        "$PY_BIN" -c '
+import io, sys, tarfile, time, urllib.request
+url, dest = sys.argv[1], sys.argv[2]
+for attempt in range(3):
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "mlops-installer/0.7.0", "Accept": "*/*"})
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            data = resp.read()
+        with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tf:
+            tf.extractall(dest)
+        break
+    except Exception:
+        if attempt == 2:
+            raise
+        time.sleep(1.0)
 ' "$SITE_ORIGIN/dl/mlops-sdk.tar.gz" "$SDK_DIR"
+    fi
     cat << PYWRAP > "$BIN_PATH"
 #!/bin/sh
 export PYTHONPATH="$SDK_DIR\${PYTHONPATH:+:\$PYTHONPATH}"

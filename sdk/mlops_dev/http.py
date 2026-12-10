@@ -1,6 +1,10 @@
 """HTTP layer — all API calls go through here."""
+import json as _json_mod
 import os
-import json
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
 from typing import Any, Dict, Optional
 
 from .exceptions import (
@@ -10,6 +14,60 @@ from .exceptions import (
 )
 
 DEFAULT_BASE = "https://mlopsde.me/v1"
+
+
+class _StdlibHTTPResp:
+    def __init__(self, status_code: int, content: bytes, headers):
+        self.status_code = status_code
+        self._content = content
+        self.headers = headers or {}
+        self.ok = 200 <= status_code < 400
+
+    @property
+    def text(self) -> str:
+        return self._content.decode("utf-8", errors="replace")
+
+    def json(self):
+        return _json_mod.loads(self.text)
+
+
+def _stdlib_http(method: str, url: str, headers: Dict[str, str], body: Optional[bytes] = None, params: Optional[Dict] = None, timeout: int = 30) -> _StdlibHTTPResp:
+    if params:
+        qs = urllib.parse.urlencode({k: v for k, v in params.items() if v is not None})
+        if qs:
+            url = f"{url}{'&' if '?' in url else '?'}{qs}"
+    req = urllib.request.Request(url, data=body, headers=headers, method=method.upper())
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return _StdlibHTTPResp(r.status, r.read(), r.headers)
+    except urllib.error.HTTPError as e:
+        return _StdlibHTTPResp(e.code, e.read() if e.fp else b"", e.headers)
+    except Exception as e:
+        raise NetworkError(f"Cannot reach {url}: {e}") from e
+
+
+def _encode_multipart(files: Dict, data: Dict):
+    boundary = f"----mlops{uuid.uuid4().hex}"
+    chunks = []
+    for k, v in (data or {}).items():
+        chunks.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n".encode("utf-8"))
+    for k, fval in (files or {}).items():
+        if isinstance(fval, tuple):
+            fname = fval[0]
+            fobj = fval[1]
+            ctype = fval[2] if len(fval) > 2 else "application/octet-stream"
+        else:
+            fname = "artifact.bin"
+            fobj = fval
+            ctype = "application/octet-stream"
+        raw = fobj.read() if hasattr(fobj, "read") else fobj
+        if isinstance(raw, str):
+            raw = raw.encode("utf-8")
+        chunks.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"; filename=\"{fname}\"\r\nContent-Type: {ctype}\r\n\r\n".encode("utf-8"))
+        chunks.append(raw)
+        chunks.append(b"\r\n")
+    chunks.append(f"--{boundary}--\r\n".encode("utf-8"))
+    return b"".join(chunks), f"multipart/form-data; boundary={boundary}"
 
 
 class HTTPClient:
@@ -49,26 +107,26 @@ class HTTPClient:
         headers: Optional[Dict] = None,
         timeout: Optional[int] = None,
     ) -> Dict[str, Any]:
+        url = f"{self.base_url}{path}"
+        req_headers = self._headers(headers)
         try:
             import requests as _r
         except ImportError:
-            raise MLOpsError(
-                "requests is required: pip install mlops-dev"
-            )
-
-        url = f"{self.base_url}{path}"
-        try:
-            resp = _r.request(
-                method.upper(), url,
-                headers=self._headers(headers),
-                json=json,
-                params=params,
-                timeout=timeout or self.timeout,
-            )
-        except _r.exceptions.ConnectionError as e:
-            raise NetworkError(f"Cannot reach {url}: {e}") from e
-        except _r.exceptions.Timeout:
-            raise NetworkError(f"Request timed out: {url}")
+            body_bytes = _json_mod.dumps(json).encode("utf-8") if json is not None else None
+            resp = _stdlib_http(method, url, req_headers, body=body_bytes, params=params, timeout=timeout or self.timeout)
+        else:
+            try:
+                resp = _r.request(
+                    method.upper(), url,
+                    headers=req_headers,
+                    json=json,
+                    params=params,
+                    timeout=timeout or self.timeout,
+                )
+            except _r.exceptions.ConnectionError as e:
+                raise NetworkError(f"Cannot reach {url}: {e}") from e
+            except _r.exceptions.Timeout:
+                raise NetworkError(f"Request timed out: {url}")
 
         # ── Error handling ─────────────────────────────────────────
         if resp.status_code == 401:
@@ -120,7 +178,7 @@ class HTTPClient:
             except: detail = resp.text[:120]
             raise MLOpsError(f"API error {resp.status_code}: {detail}")
 
-        return resp.json()
+        return _json_mod.loads(resp.text) if hasattr(resp, "text") and not callable(resp.json) else resp.json()
 
     def upload(
         self,
@@ -129,14 +187,6 @@ class HTTPClient:
         data:  Dict,
     ) -> Dict[str, Any]:
         """Multipart upload — used for model push."""
-        try:
-            import requests as _r
-        except ImportError:
-            raise MLOpsError("requests is required: pip install mlops-dev")
-
-        # Do NOT set Content-Type here — requests sets it automatically
-        # for multipart/form-data including the boundary parameter.
-        # Setting it manually breaks the upload.
         headers = {
             "Authorization": f"Bearer {self.api_key}",
             "User-Agent":    "mlops-dev-python/0.7.0",
@@ -144,13 +194,20 @@ class HTTPClient:
         }
         url = f"{self.base_url}{path}"
         try:
-            resp = _r.post(url, files=files, data=data,
-                           headers=headers, timeout=300)
-        except _r.exceptions.ConnectionError as e:
-            raise NetworkError(f"Upload failed — cannot reach {url}: {e}") from e
+            import requests as _r
+        except ImportError:
+            body_bytes, ctype = _encode_multipart(files, data)
+            headers["Content-Type"] = ctype
+            resp = _stdlib_http("POST", url, headers, body=body_bytes, timeout=300)
+        else:
+            try:
+                resp = _r.post(url, files=files, data=data,
+                               headers=headers, timeout=300)
+            except _r.exceptions.ConnectionError as e:
+                raise NetworkError(f"Upload failed — cannot reach {url}: {e}") from e
 
         if resp.status_code == 401:
             raise AuthenticationError("Invalid API key.")
         if not resp.ok:
             raise MLOpsError(f"Upload failed {resp.status_code}: {resp.text[:120]}")
-        return resp.json()
+        return _json_mod.loads(resp.text) if hasattr(resp, "text") and not callable(resp.json) else resp.json()

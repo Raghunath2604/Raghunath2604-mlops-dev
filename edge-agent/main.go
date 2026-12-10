@@ -65,11 +65,33 @@ func loadConfig() AgentConfig {
 	}
 }
 
+type agentUARoundTripper struct {
+	base http.RoundTripper
+}
+
+func (rt *agentUARoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
+	clone := req.Clone(req.Context())
+	if clone.Header.Get("User-Agent") == "" {
+		clone.Header.Set("User-Agent", "mlops-agent/"+AgentVersion)
+	}
+	if clone.Header.Get("Accept") == "" {
+		clone.Header.Set("Accept", "application/json, application/octet-stream, */*")
+	}
+	base := rt.base
+	if base == nil {
+		base = http.DefaultTransport
+	}
+	return base.RoundTrip(clone)
+}
+
 // newControlPlaneClient returns an HTTP client configured with optional mTLS client certificates
 // and custom control-plane root CA when MLOPS_MTLS_CERT / MLOPS_MTLS_KEY / MLOPS_MTLS_CA are set.
 func newControlPlaneClient(cfg AgentConfig, timeout time.Duration) *http.Client {
 	if cfg.MTLSCert == "" && cfg.MTLSCA == "" {
-		return &http.Client{Timeout: timeout}
+		return &http.Client{
+			Timeout:   timeout,
+			Transport: &agentUARoundTripper{base: http.DefaultTransport},
+		}
 	}
 	tlsCfg := &tls.Config{MinVersion: tls.VersionTLS12}
 	if cfg.MTLSCert != "" && cfg.MTLSKey != "" {
@@ -89,7 +111,7 @@ func newControlPlaneClient(cfg AgentConfig, timeout time.Duration) *http.Client 
 	}
 	return &http.Client{
 		Timeout:   timeout,
-		Transport: &http.Transport{TLSClientConfig: tlsCfg},
+		Transport: &agentUARoundTripper{base: &http.Transport{TLSClientConfig: tlsCfg}},
 	}
 }
 
