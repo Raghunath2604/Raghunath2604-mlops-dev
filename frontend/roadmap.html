@@ -149,10 +149,10 @@ footer a:hover{color:#FFFFFF}
 </div>
 
 <div class="board rv d2" id="roadmap-board">
-  <!-- SHIPPED -->
+  <!-- SHIPPED CORE -->
   <div class="col col-shipped">
     <div class="col-header">
-      <div class="col-title">Shipped ✓</div>
+      <div class="col-title">Shipped · Core ✓</div>
       <div class="col-count" id="count-shipped">6 items</div>
     </div>
     <div class="rcard" data-tags="agent">
@@ -193,14 +193,14 @@ footer a:hover{color:#FFFFFF}
     </div>
   </div>
 
-  <!-- IN PROGRESS -->
-  <div class="col col-progress">
+  <!-- SHIPPED v0.8 -->
+  <div class="col col-shipped">
     <div class="col-header">
-      <div class="col-title">In progress →</div>
+      <div class="col-title">Shipped · v0.8 ✓</div>
       <div class="col-count" id="count-progress">3 items</div>
     </div>
     <div class="rcard" data-tags="sdk">
-      <span class="rcard-version">v0.8.0 · Shipped Dec 2026</span>
+      <span class="rcard-version">v0.8.0 · Dec 2026</span>
       <div class="rcard-title">Python SDK + Pure-Stdlib Agent &amp; Windows ps1</div>
       <div class="rcard-desc">Full Python client, zero-dependency fallback transport, prebuilt Go bundles for Linux/macOS/Windows.</div>
       <div class="rcard-tags"><span class="rtag rt-sdk">SHIPPED</span></div>
@@ -214,7 +214,7 @@ footer a:hover{color:#FFFFFF}
       </button>
     </div>
     <div class="rcard" data-tags="platform">
-      <span class="rcard-version">v0.8.0 · Shipped Dec 2026</span>
+      <span class="rcard-version">v0.8.0 · Dec 2026</span>
       <div class="rcard-title">Prometheus metrics &amp; Webhook alerts</div>
       <div class="rcard-desc">Live /metrics export alongside Slack, Discord, and PagerDuty signed drift webhooks.</div>
       <div class="rcard-tags"><span class="rtag rt-platform">SHIPPED</span><span class="rtag rt-infra">INFRA</span></div>
@@ -226,6 +226,24 @@ footer a:hover{color:#FFFFFF}
         <svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
         <span class="vote-count">41</span>
       </button>
+    </div>
+    <div class="rcard" data-tags="platform">
+      <span class="rcard-version">v0.8.0 · Live Now</span>
+      <div class="rcard-title">Stripe self-serve billing + Tenant isolation</div>
+      <div class="rcard-desc">Self-serve subscription Checkout, Customer Portal, and strict org-scoped model/device keys.</div>
+      <div class="rcard-tags"><span class="rtag rt-platform">SHIPPED</span></div>
+      <button class="rcard-vote" onclick="vote(this)">
+        <svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
+        <span class="vote-count">52</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- IN PROGRESS / NEXT -->
+  <div class="col col-progress">
+    <div class="col-header">
+      <div class="col-title">In Progress · v0.9 →</div>
+      <div class="col-count" id="count-planned">3 items</div>
     </div>
     <div class="rcard" data-tags="agent">
       <span class="rcard-version">v0.9.0 · Q1 2027</span>
@@ -239,24 +257,6 @@ footer a:hover{color:#FFFFFF}
       <button class="rcard-vote" onclick="vote(this)">
         <svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
         <span class="vote-count">31</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- PLANNED -->
-  <div class="col col-planned">
-    <div class="col-header">
-      <div class="col-title">Shipped v0.8 / Next ◇</div>
-      <div class="col-count" id="count-planned">4 items</div>
-    </div>
-    <div class="rcard" data-tags="platform">
-      <span class="rcard-version">v0.8.0 · Live Now</span>
-      <div class="rcard-title">Stripe self-serve billing + Tenant isolation</div>
-      <div class="rcard-desc">Self-serve subscription Checkout, Customer Portal, and strict org-scoped model/device keys.</div>
-      <div class="rcard-tags"><span class="rtag rt-platform">SHIPPED</span></div>
-      <button class="rcard-vote" onclick="vote(this)">
-        <svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
-        <span class="vote-count">52</span>
       </button>
     </div>
     <div class="rcard" data-tags="agent">
