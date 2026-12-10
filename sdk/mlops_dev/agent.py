@@ -331,7 +331,15 @@ class MLOpsAgent:
 
     def _download_model(self, model_name: str, tag: str, url: Optional[str] = None, variant: str = "all"):
         """Download real artifact binary, verify SHA-256 digest, and stage atomically under ~/.mlops/models."""
-        dl_url = url or f"{self.api_url}/models/{model_name}/{tag}/download?variant={variant}"
+        if url:
+            if url.startswith("/"):
+                from urllib.parse import urlparse
+                parsed = urlparse(self.api_url)
+                dl_url = f"{parsed.scheme}://{parsed.netloc}{url}"
+            else:
+                dl_url = url
+        else:
+            dl_url = f"{self.api_url}/models/{model_name}/{tag}/download?variant={variant}"
         print(f"\n[MLOps] Pulling deployment artifact: {model_name}:{tag} -> {dl_url}")
         resp = self._session.get(dl_url, timeout=120)
         resp.raise_for_status()

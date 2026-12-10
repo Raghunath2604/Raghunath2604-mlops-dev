@@ -386,5 +386,33 @@ def test_session_check_and_live_agent_pull_ota_convergence(client):
     assert json.loads(dep_after.data)["data"]["status"] == "completed"
 
 
+def test_serverless_model_blob_fallback_and_variant_resolution(client):
+    """Models pushed via multipart continue downloading cleanly with valid SHA-256 even when ephemeral disk files disappear across lambdas."""
+    import io, shutil, index as srv
+    hdr = {"Authorization": f"Bearer {client.token}"}
+    payload = b"ONNX_BLOB_SERVERLESS_" + b"x" * 1024
+    expected_sha = hashlib.sha256(payload).hexdigest()
+
+    up = client.post(
+        "/v1/models",
+        headers=hdr,
+        data={"name": "blob-net", "tag": "v1.0", "format": "onnx", "variant": "all", "model": (io.BytesIO(payload), "blob_net.onnx")},
+        content_type="multipart/form-data",
+    )
+    assert up.status_code == 201
+
+    # Simulate ephemeral serverless lambda container losing /tmp/models directory
+    target_disk = srv.MODELS_DIR / "blob-net"
+    if target_disk.exists():
+        shutil.rmtree(target_disk)
+
+    # Download with specific hw variant -> falls back to 'all' AND hydrates from DB model_blobs!
+    dl = client.get("/v1/models/blob-net/v1.0/download?variant=jetson_orin", headers=hdr)
+    assert dl.status_code == 200
+    assert dl.data == payload
+    assert dl.headers.get("X-MLOps-SHA256") == expected_sha
+
+
+
 
 

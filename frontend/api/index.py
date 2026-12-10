@@ -17,6 +17,7 @@ Usage:
 """
 
 import os
+import io
 import sys
 import json
 
@@ -585,6 +586,18 @@ def _init_postgres(db_url):
                 UNIQUE(name, tag, variant),
                 FOREIGN KEY(owner_id) REFERENCES api_keys(id)
             );
+            CREATE TABLE IF NOT EXISTS model_blobs (
+                id TEXT PRIMARY KEY,
+                owner_id TEXT NOT NULL,
+                name TEXT NOT NULL,
+                tag TEXT NOT NULL,
+                variant TEXT NOT NULL,
+                kind TEXT NOT NULL DEFAULT 'model',
+                filename TEXT NOT NULL,
+                payload_b64 TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(owner_id, name, tag, variant, kind)
+            );
             CREATE TABLE IF NOT EXISTS audit_log (
                 id TEXT PRIMARY KEY,
                 owner_id TEXT DEFAULT 'admin',
@@ -881,6 +894,18 @@ def init_db():
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 UNIQUE(name, tag, variant),
                 FOREIGN KEY(owner_id) REFERENCES api_keys(id)
+            );
+            CREATE TABLE IF NOT EXISTS model_blobs (
+                id TEXT PRIMARY KEY,
+                owner_id TEXT NOT NULL,
+                name TEXT NOT NULL,
+                tag TEXT NOT NULL,
+                variant TEXT NOT NULL,
+                kind TEXT NOT NULL DEFAULT 'model',
+                filename TEXT NOT NULL,
+                payload_b64 TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(owner_id, name, tag, variant, kind)
             );
             CREATE TABLE IF NOT EXISTS audit_log (
                 id TEXT PRIMARY KEY,
@@ -2863,6 +2888,38 @@ def get_public_signing_key():
     })
 
 # ── Models ────────────────────────────────────────────────────────
+def _upsert_model_blob(db, owner_id: str, name: str, tag: str, variant: str, kind: str, filename: str, raw_bytes: bytes) -> None:
+    """Persist binary model/delta payloads cleanly across stateless serverless invocations."""
+    if raw_bytes is None or len(raw_bytes) > 6 * 1024 * 1024:
+        return
+    b64 = base64.b64encode(raw_bytes).decode("ascii")
+    blob_id = f"mb_{uuid.uuid4().hex[:10]}"
+    db_query(
+        db,
+        """INSERT INTO model_blobs (id, owner_id, name, tag, variant, kind, filename, payload_b64)
+           VALUES (?,?,?,?,?,?,?,?)
+           ON CONFLICT(owner_id, name, tag, variant, kind) DO UPDATE SET
+             filename=excluded.filename,
+             payload_b64=excluded.payload_b64,
+             created_at=CURRENT_TIMESTAMP""",
+        (blob_id, owner_id, name, tag, variant, kind, filename, b64),
+        commit=True,
+    )
+
+
+def _load_model_blob(db, owner_id: str, name: str, tag: str, variant: str, kind: str = "model"):
+    """Load persisted model/patch bytes from DB when ephemeral serverless /tmp lacks them."""
+    row = db_query(
+        db,
+        "SELECT filename, payload_b64 FROM model_blobs WHERE owner_id=? AND name=? AND tag=? AND variant=? AND kind=?",
+        (owner_id, name, tag, variant, kind),
+        fetchone=True,
+    )
+    if not row:
+        return None, None
+    return row["filename"], base64.b64decode(row["payload_b64"].encode("ascii"))
+
+
 @app.route("/v1/models")
 @require_auth
 def models_list():
@@ -2907,46 +2964,66 @@ def models_download(name, tag):
     from ota_crypto import sign_artifact, load_or_create_signing_key
     db = get_db()
     variant = request.args.get("variant", "all")
-    if g.is_admin:
-        row = db_query(db, "SELECT * FROM models WHERE name=? AND tag=? AND variant=?", (name, tag, variant), fetchone=True)
+    for cand_var in ([variant, "all"] if variant != "all" else ["all"]):
+        if g.is_admin:
+            row = db_query(db, "SELECT * FROM models WHERE name=? AND tag=? AND variant=?", (name, tag, cand_var), fetchone=True)
+        else:
+            row = db_query(db, "SELECT * FROM models WHERE name=? AND tag=? AND variant=? AND (owner_id=? OR (owner_id='admin' AND name='defect-detector'))", (name, tag, cand_var, g.tenant_id), fetchone=True)
+        if row:
+            variant = cand_var
+            break
     else:
-        row = db_query(db, "SELECT * FROM models WHERE name=? AND tag=? AND variant=? AND (owner_id=? OR (owner_id='admin' AND name='defect-detector'))", (name, tag, variant, g.tenant_id), fetchone=True)
+        row = None
     if not row:
         return jsonify({"error": f"Model binary not found: {name}:{tag} ({variant})"}), 404
 
     clean_name = secure_filename(name)
     clean_tag = secure_filename(tag)
-    clean_variant = secure_filename(variant)
+    clean_variant = secure_filename(row.get("variant") or variant)
     if not clean_name or not clean_tag or not clean_variant:
         return jsonify({"error": "Invalid artifact path"}), 400
     base_resolved = MODELS_DIR.resolve()
     model_dir = (MODELS_DIR / clean_name / clean_tag / clean_variant).resolve()
-    if not str(model_dir).startswith(str(base_resolved)) or not model_dir.exists():
-        return jsonify({"error": "Model files missing on server"}), 404
-        
+    if not str(model_dir).startswith(str(base_resolved)):
+        return jsonify({"error": "Invalid artifact path"}), 400
+
     from_tag = request.args.get("from_tag")
     meta = safe_json(row.get("metadata"))
     is_delta = False
-    
-    # Send the first file in the directory
-    # If from_tag is provided, look for a .patch file
+
     target_file = None
-    if from_tag:
-        if meta.get("patch_from_tag") == from_tag:
+    target_bytes = None
+    download_name = f"{clean_name}-{clean_tag}.bin"
+
+    if model_dir.exists():
+        if from_tag and meta.get("patch_from_tag") == from_tag:
             for f in model_dir.iterdir():
                 if f.name.endswith(".patch"):
                     target_file = f
                     is_delta = True
                     break
+        if not target_file:
+            for f in model_dir.iterdir():
+                if not f.name.endswith(".patch"):
+                    target_file = f
+                    break
 
     if not target_file:
-        for f in model_dir.iterdir():
-            if not f.name.endswith(".patch"):
-                target_file = f
-                break
+        owner_lookup = row.get("owner_id") or g.tenant_id
+        if from_tag and meta.get("patch_from_tag") == from_tag:
+            fname, raw = _load_model_blob(db, owner_lookup, clean_name, clean_tag, clean_variant, "patch")
+            if raw is not None:
+                target_bytes = raw
+                download_name = fname or f"{clean_name}-{clean_tag}.patch"
+                is_delta = True
+        if target_bytes is None:
+            fname, raw = _load_model_blob(db, owner_lookup, clean_name, clean_tag, clean_variant, "model")
+            if raw is not None:
+                target_bytes = raw
+                download_name = fname or f"{clean_name}-{clean_tag}.bin"
 
-    if not target_file:
-        return jsonify({"error": "Model file missing"}), 404
+    if not target_file and target_bytes is None:
+        return jsonify({"error": "Model file missing on server"}), 404
 
     sig_b64 = meta.get("signature_ed25519") or ""
     pub_b64 = meta.get("public_key_ed25519") or ""
@@ -2958,7 +3035,10 @@ def models_download(name, tag):
         except Exception:
             _, pub_b64 = load_or_create_signing_key()
 
-    resp = make_response(send_file(target_file, as_attachment=True))
+    if target_file:
+        resp = make_response(send_file(target_file, as_attachment=True))
+    else:
+        resp = make_response(send_file(io.BytesIO(target_bytes), as_attachment=True, download_name=download_name))
     if sig_b64:
         resp.headers["X-MLOps-Signature-Ed25519"] = sig_b64
     if pub_b64:
@@ -3252,14 +3332,13 @@ def models_push():
     model_dir.mkdir(parents=True, exist_ok=True)
     save_path = model_dir / clean_filename
     file.save(str(save_path))
-    size_bytes = save_path.stat().st_size
-
-    # Always compute SHA-256 directly from uploaded bytes (never blindly trust client-submitted hash)
-    h = hashlib.sha256()
-    with open(save_path, "rb") as f:
-        for chunk in iter(lambda: f.read(65536), b""):
-            h.update(chunk)
-    sha256 = h.hexdigest()
+    raw_bytes = save_path.read_bytes()
+    size_bytes = len(raw_bytes)
+    sha256 = hashlib.sha256(raw_bytes).hexdigest()
+    try:
+        _upsert_model_blob(db, g.tenant_id, clean_name, clean_tag, clean_variant, "model", clean_filename, raw_bytes)
+    except Exception as e:
+        app.logger.warning(f"Blob persistence warning: {e}")
 
     try:
         sig_b64, pub_b64 = sign_artifact(clean_name, clean_tag, clean_variant, sha256, size_bytes)
@@ -3271,14 +3350,14 @@ def models_push():
     if g.is_admin:
         prev_model = db_query(
             db,
-            "SELECT tag FROM models WHERE name=? AND variant=? AND tag!=? ORDER BY created_at DESC LIMIT 1",
+            "SELECT tag, owner_id FROM models WHERE name=? AND variant=? AND tag!=? ORDER BY created_at DESC LIMIT 1",
             (clean_name, clean_variant, clean_tag),
             fetchone=True,
         )
     else:
         prev_model = db_query(
             db,
-            "SELECT tag FROM models WHERE name=? AND variant=? AND tag!=? AND owner_id=? ORDER BY created_at DESC LIMIT 1",
+            "SELECT tag, owner_id FROM models WHERE name=? AND variant=? AND tag!=? AND owner_id=? ORDER BY created_at DESC LIMIT 1",
             (clean_name, clean_variant, clean_tag, g.tenant_id),
             fetchone=True,
         )
@@ -3286,21 +3365,27 @@ def models_push():
     patch_path = None
     if prev_model:
         prev_tag = prev_model["tag"] if isinstance(prev_model, dict) else prev_model[0]
+        prev_owner = prev_model["owner_id"] if isinstance(prev_model, dict) else prev_model[1]
+        prev_bytes = None
         prev_model_dir = MODELS_DIR / clean_name / secure_filename(prev_tag) / clean_variant
         if prev_model_dir.exists():
             prev_files = [f for f in prev_model_dir.iterdir() if f.is_file() and not f.name.endswith(".patch")]
             if prev_files:
-                prev_file = prev_files[0]
-                patch_path = model_dir / f"{clean_filename}.patch"
-                try:
-                    patch_bytes = generate_bsdiff4_patch(prev_file.read_bytes(), save_path.read_bytes())
-                    patch_path.write_bytes(patch_bytes)
-                    meta_obj["patch_from_tag"] = prev_tag
-                    meta_obj["patch_size"] = patch_path.stat().st_size
-                except Exception as e:
-                    app.logger.warning(f"Failed to generate bsdiff4 delta patch: {e}")
-                    if patch_path.exists():
-                        patch_path.unlink()
+                prev_bytes = prev_files[0].read_bytes()
+        if prev_bytes is None:
+            _, prev_bytes = _load_model_blob(db, prev_owner, clean_name, secure_filename(prev_tag), clean_variant, "model")
+        if prev_bytes is not None:
+            patch_path = model_dir / f"{clean_filename}.patch"
+            try:
+                patch_bytes = generate_bsdiff4_patch(prev_bytes, raw_bytes)
+                patch_path.write_bytes(patch_bytes)
+                _upsert_model_blob(db, g.tenant_id, clean_name, clean_tag, clean_variant, "patch", f"{clean_filename}.patch", patch_bytes)
+                meta_obj["patch_from_tag"] = prev_tag
+                meta_obj["patch_size"] = len(patch_bytes)
+            except Exception as e:
+                app.logger.warning(f"Failed to generate bsdiff4 delta patch: {e}")
+                if patch_path.exists():
+                    patch_path.unlink()
 
     metadata = json.dumps(meta_obj)
 
@@ -3351,8 +3436,10 @@ def models_delete(name, tag):
         }), 409
     if g.is_admin:
         db_query(db, "DELETE FROM models WHERE name=? AND tag=?", (name, tag), commit=True)
+        db_query(db, "DELETE FROM model_blobs WHERE name=? AND tag=?", (name, tag), commit=True)
     else:
         db_query(db, "DELETE FROM models WHERE name=? AND tag=? AND owner_id=?", (name, tag, g.tenant_id), commit=True)
+        db_query(db, "DELETE FROM model_blobs WHERE name=? AND tag=? AND owner_id=?", (name, tag, g.tenant_id), commit=True)
     return jsonify({"deleted": f"{name}:{tag}"})
 
 # ── Deployments ───────────────────────────────────────────────────
