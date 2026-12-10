@@ -268,7 +268,7 @@ def test_audit_chain_verify_and_cross_tenant_model_push_guard(client):
     )
     assert p_other_own.status_code == 201
 
-    # Attacker C attempts overwrite of victim-exclusive:v1.0
+    # Separate org pushes identical model name/tag — isolated cleanly into its own namespace without affecting victim org
     third_tok = "tok_third_" + hashlib.sha256(b"third").hexdigest()[:12]
     with app.app_context():
         db = get_db()
@@ -278,12 +278,20 @@ def test_audit_chain_verify_and_cross_tenant_model_push_guard(client):
         )
         db.commit()
 
-    conflict = client.post(
+    isolated_push = client.post(
         "/v1/models",
         headers={"Authorization": f"Bearer {third_tok}"},
         json={"name": "victim-exclusive", "tag": "v1.0", "format": "onnx", "variant": "all", "size_bytes": 2048},
     )
-    assert conflict.status_code == 403
+    assert isolated_push.status_code == 201
+
+    victim_get = client.get("/v1/models/victim-exclusive", headers={"Authorization": f"Bearer {other_tok}"})
+    assert victim_get.status_code == 200
+    assert victim_get.get_json()["data"]["versions"][0]["size_bytes"] == 1024
+
+    third_get = client.get("/v1/models/victim-exclusive", headers={"Authorization": f"Bearer {third_tok}"})
+    assert third_get.status_code == 200
+    assert third_get.get_json()["data"]["versions"][0]["size_bytes"] == 2048
 
 
 def test_exif_metadata_stripped_on_active_learning_ingest(client):

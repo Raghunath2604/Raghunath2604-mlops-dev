@@ -583,7 +583,7 @@ def _init_postgres(db_url):
                 sha256 TEXT,
                 metadata TEXT,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                UNIQUE(name, tag, variant),
+                UNIQUE(owner_id, name, tag, variant),
                 FOREIGN KEY(owner_id) REFERENCES api_keys(id)
             );
             CREATE TABLE IF NOT EXISTS model_blobs (
@@ -752,6 +752,29 @@ def _init_postgres(db_url):
             except Exception as e:
                 pass
 
+        # Migrate legacy global UNIQUE(name, tag, variant) -> tenant-scoped UNIQUE(owner_id, name, tag, variant)
+        try:
+            cursor.execute("""
+                SELECT c.conname, pg_get_constraintdef(c.oid)
+                FROM pg_constraint c
+                JOIN pg_class t ON c.conrelid = t.oid
+                WHERE t.relname = 'models' AND c.contype = 'u'
+            """)
+            cons = cursor.fetchall() or []
+            has_tenant_uq = False
+            for cname, cdef in cons:
+                cdef_norm = (cdef or "").lower().replace(" ", "")
+                if "(owner_id,name,tag,variant)" in cdef_norm:
+                    has_tenant_uq = True
+                elif "(name,tag,variant)" in cdef_norm:
+                    cursor.execute(f'ALTER TABLE models DROP CONSTRAINT IF EXISTS "{cname}"')
+            if not has_tenant_uq:
+                cursor.execute(
+                    "ALTER TABLE models ADD CONSTRAINT models_owner_name_tag_variant_key UNIQUE (owner_id, name, tag, variant)"
+                )
+        except Exception as _pg_uq_err:
+            app.logger.warning(f"PostgreSQL models unique migration note: {_pg_uq_err}")
+
         # Rotate legacy weak hardcoded API key hashes if present in existing database (never keep Bearer admin/test)
         _weak_hashes = tuple(
             hashlib.sha256(w.encode("utf-8")).hexdigest()
@@ -892,7 +915,7 @@ def init_db():
                 sha256 TEXT,
                 metadata TEXT,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                UNIQUE(name, tag, variant),
+                UNIQUE(owner_id, name, tag, variant),
                 FOREIGN KEY(owner_id) REFERENCES api_keys(id)
             );
             CREATE TABLE IF NOT EXISTS model_blobs (
@@ -1061,6 +1084,36 @@ def init_db():
                 db.execute(trig)
             except Exception:
                 pass
+
+        # Migrate legacy global UNIQUE(name, tag, variant) -> tenant-scoped UNIQUE(owner_id, name, tag, variant) in SQLite
+        try:
+            _m_sql_row = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='models'").fetchone()
+            _m_sql = (_m_sql_row[0] or "") if _m_sql_row else ""
+            if "UNIQUE(name, tag, variant)" in _m_sql and "UNIQUE(owner_id, name, tag, variant)" not in _m_sql:
+                db.execute("""
+                    CREATE TABLE IF NOT EXISTS models_v2 (
+                        id TEXT PRIMARY KEY,
+                        owner_id TEXT NOT NULL,
+                        name TEXT NOT NULL,
+                        tag TEXT NOT NULL,
+                        format TEXT,
+                        variant TEXT,
+                        size_bytes INTEGER DEFAULT 0,
+                        sha256 TEXT,
+                        metadata TEXT,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                        UNIQUE(owner_id, name, tag, variant),
+                        FOREIGN KEY(owner_id) REFERENCES api_keys(id)
+                    )
+                """)
+                db.execute("""
+                    INSERT OR IGNORE INTO models_v2 (id, owner_id, name, tag, format, variant, size_bytes, sha256, metadata, created_at)
+                    SELECT id, COALESCE(owner_id, 'admin'), name, tag, format, variant, size_bytes, sha256, metadata, created_at FROM models
+                """)
+                db.execute("DROP TABLE models")
+                db.execute("ALTER TABLE models_v2 RENAME TO models")
+        except Exception as _sq_uq_err:
+            app.logger.warning(f"SQLite models unique migration note: {_sq_uq_err}")
 
         # Rotate legacy weak hardcoded API key hashes if present in SQLite
         for _w in ("admin", "test", "1234", "123456", "password", "demo1234", "mlops-admin"):
@@ -2410,9 +2463,12 @@ def _resolve_pending_deployment_for_device(db, dev_owner, hw, dev_id, meta, acti
     m_row = db_query(
         db,
         """SELECT format, variant, size_bytes, sha256, metadata FROM models
-           WHERE owner_id=? AND name=? AND tag=? AND (variant=? OR variant=? OR variant='all')
-           ORDER BY CASE WHEN variant=? THEN 0 WHEN variant=? THEN 1 ELSE 2 END LIMIT 1""",
-        (dev_owner, dep["model_name"], dep["model_tag"], hw, preferred_variant, preferred_variant, hw),
+           WHERE (owner_id=? OR (owner_id='admin' AND name='defect-detector'))
+             AND name=? AND tag=? AND (variant=? OR variant=? OR variant='all')
+           ORDER BY CASE WHEN owner_id=? THEN 0 ELSE 1 END,
+                    CASE WHEN variant=? THEN 0 WHEN variant=? THEN 1 ELSE 2 END
+           LIMIT 1""",
+        (dev_owner, dep["model_name"], dep["model_tag"], hw, preferred_variant, dev_owner, preferred_variant, hw),
         fetchone=True,
     )
     m_fmt = (m_row.get("format") if m_row else None) or "onnx"
@@ -2966,9 +3022,19 @@ def models_download(name, tag):
     variant = request.args.get("variant", "all")
     for cand_var in ([variant, "all"] if variant != "all" else ["all"]):
         if g.is_admin:
-            row = db_query(db, "SELECT * FROM models WHERE name=? AND tag=? AND variant=?", (name, tag, cand_var), fetchone=True)
+            row = db_query(
+                db,
+                "SELECT * FROM models WHERE name=? AND tag=? AND variant=? ORDER BY CASE WHEN owner_id=? THEN 0 ELSE 1 END LIMIT 1",
+                (name, tag, cand_var, g.tenant_id),
+                fetchone=True,
+            )
         else:
-            row = db_query(db, "SELECT * FROM models WHERE name=? AND tag=? AND variant=? AND (owner_id=? OR (owner_id='admin' AND name='defect-detector'))", (name, tag, cand_var, g.tenant_id), fetchone=True)
+            row = db_query(
+                db,
+                "SELECT * FROM models WHERE name=? AND tag=? AND variant=? AND (owner_id=? OR (owner_id='admin' AND name='defect-detector')) ORDER BY CASE WHEN owner_id=? THEN 0 ELSE 1 END LIMIT 1",
+                (name, tag, cand_var, g.tenant_id, g.tenant_id),
+                fetchone=True,
+            )
         if row:
             variant = cand_var
             break
@@ -2980,12 +3046,18 @@ def models_download(name, tag):
     clean_name = secure_filename(name)
     clean_tag = secure_filename(tag)
     clean_variant = secure_filename(row.get("variant") or variant)
+    owner_lookup = row.get("owner_id") or g.tenant_id
+    clean_owner = secure_filename(str(owner_lookup)) or "default"
     if not clean_name or not clean_tag or not clean_variant:
         return jsonify({"error": "Invalid artifact path"}), 400
     base_resolved = MODELS_DIR.resolve()
-    model_dir = (MODELS_DIR / clean_name / clean_tag / clean_variant).resolve()
+    model_dir = (MODELS_DIR / clean_owner / clean_name / clean_tag / clean_variant).resolve()
     if not str(model_dir).startswith(str(base_resolved)):
         return jsonify({"error": "Invalid artifact path"}), 400
+    if not model_dir.exists() and owner_lookup == "admin":
+        legacy_dir = (MODELS_DIR / clean_name / clean_tag / clean_variant).resolve()
+        if str(legacy_dir).startswith(str(base_resolved)) and legacy_dir.exists():
+            model_dir = legacy_dir
 
     from_tag = request.args.get("from_tag")
     meta = safe_json(row.get("metadata"))
@@ -3233,21 +3305,12 @@ def models_push():
         metadata = json.dumps(meta_obj)
 
         db = get_db()
-        existing_model = db_query(
-            db,
-            "SELECT owner_id FROM models WHERE name=? AND tag=? AND variant=?",
-            (clean_name, clean_tag, clean_variant),
-            fetchone=True,
-        )
-        if existing_model and not g.is_admin and existing_model.get("owner_id") != g.tenant_id:
-            return jsonify({"error": "Model artifact name/tag belongs to another organization"}), 403
-
         mv_id = f"mv_{uuid.uuid4().hex[:8]}"
         try:
             db_query(db, """
                 INSERT INTO models (id, owner_id, name, tag, format, variant, size_bytes, sha256, metadata)
                 VALUES (?,?,?,?,?,?,?,?,?)
-                ON CONFLICT(name, tag, variant) DO UPDATE SET
+                ON CONFLICT(owner_id, name, tag, variant) DO UPDATE SET
                     size_bytes=excluded.size_bytes,
                     sha256=excluded.sha256,
                     metadata=excluded.metadata,
@@ -3318,17 +3381,10 @@ def models_push():
         return jsonify({"error": "A valid model name is required"}), 400
 
     db = get_db()
-    existing_model = db_query(
-        db,
-        "SELECT owner_id FROM models WHERE name=? AND tag=? AND variant=?",
-        (clean_name, clean_tag, clean_variant),
-        fetchone=True,
-    )
-    if existing_model and not g.is_admin and existing_model.get("owner_id") != g.tenant_id:
-        return jsonify({"error": "Model artifact name/tag belongs to another organization"}), 403
+    clean_owner = secure_filename(str(g.tenant_id)) or "default"
 
-    # Save file securely only after verifying tenant ownership
-    model_dir = MODELS_DIR / clean_name / clean_tag / clean_variant
+    # Save file strictly within tenant-scoped namespace on disk and in persistent DB blobs
+    model_dir = MODELS_DIR / clean_owner / clean_name / clean_tag / clean_variant
     model_dir.mkdir(parents=True, exist_ok=True)
     save_path = model_dir / clean_filename
     file.save(str(save_path))
@@ -3347,27 +3403,20 @@ def models_push():
     except Exception as e:
         app.logger.warning(f"Ed25519 signing warning: {e}")
 
-    if g.is_admin:
-        prev_model = db_query(
-            db,
-            "SELECT tag, owner_id FROM models WHERE name=? AND variant=? AND tag!=? ORDER BY created_at DESC LIMIT 1",
-            (clean_name, clean_variant, clean_tag),
-            fetchone=True,
-        )
-    else:
-        prev_model = db_query(
-            db,
-            "SELECT tag, owner_id FROM models WHERE name=? AND variant=? AND tag!=? AND owner_id=? ORDER BY created_at DESC LIMIT 1",
-            (clean_name, clean_variant, clean_tag, g.tenant_id),
-            fetchone=True,
-        )
+    prev_model = db_query(
+        db,
+        "SELECT tag, owner_id FROM models WHERE name=? AND variant=? AND tag!=? AND owner_id=? ORDER BY created_at DESC LIMIT 1",
+        (clean_name, clean_variant, clean_tag, g.tenant_id),
+        fetchone=True,
+    )
     
     patch_path = None
     if prev_model:
         prev_tag = prev_model["tag"] if isinstance(prev_model, dict) else prev_model[0]
         prev_owner = prev_model["owner_id"] if isinstance(prev_model, dict) else prev_model[1]
+        prev_clean_owner = secure_filename(str(prev_owner)) or "default"
         prev_bytes = None
-        prev_model_dir = MODELS_DIR / clean_name / secure_filename(prev_tag) / clean_variant
+        prev_model_dir = MODELS_DIR / prev_clean_owner / clean_name / secure_filename(prev_tag) / clean_variant
         if prev_model_dir.exists():
             prev_files = [f for f in prev_model_dir.iterdir() if f.is_file() and not f.name.endswith(".patch")]
             if prev_files:
@@ -3389,13 +3438,13 @@ def models_push():
 
     metadata = json.dumps(meta_obj)
 
-    # Upsert model version
+    # Upsert model version scoped per tenant
     mv_id = f"mv_{uuid.uuid4().hex[:8]}"
     try:
         db_query(db, """
             INSERT INTO models (id, owner_id, name, tag, format, variant, size_bytes, sha256, metadata)
             VALUES (?,?,?,?,?,?,?,?,?)
-            ON CONFLICT(name, tag, variant) DO UPDATE SET
+            ON CONFLICT(owner_id, name, tag, variant) DO UPDATE SET
                 size_bytes=excluded.size_bytes,
                 sha256=excluded.sha256,
                 metadata=excluded.metadata,
@@ -3407,8 +3456,8 @@ def models_push():
         return jsonify({"error": "Failed to store model metadata"}), 500
 
     row = row_to_dict(db_query(db, 
-        "SELECT * FROM models WHERE name=? AND tag=? AND variant=?",
-        (clean_name, clean_tag, clean_variant), fetchone=True
+        "SELECT * FROM models WHERE owner_id=? AND name=? AND tag=? AND variant=?",
+        (g.tenant_id, clean_name, clean_tag, clean_variant), fetchone=True
     ))
     if row:
         row["metadata"] = safe_json(row.get("metadata"))
