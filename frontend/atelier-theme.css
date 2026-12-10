@@ -130,14 +130,14 @@ p, li, span, td, th, label {
   color: inherit;
 }
 
-nav, .top-nav, .price-nav, .bench-nav, .comp-nav, .status-nav, header.topbar, .topbar {
+nav:not(.sidebar), .top-nav, .price-nav, .bench-nav, .comp-nav, .status-nav, header.topbar, .topbar {
   background: rgba(250, 249, 246, 0.9) !important;
   backdrop-filter: blur(18px) !important;
   border-bottom: 1px solid rgba(17, 18, 20, 0.09) !important;
   color: #111214 !important;
 }
 
-nav .logo, .brand-link, nav a:not(.nav-cta):not(.btn-launch):not(.console-pill-btn):not(.shimmer-btn), .logo {
+nav:not(.sidebar) .logo, .brand-link, nav:not(.sidebar) a:not(.nav-cta):not(.btn-launch):not(.console-pill-btn):not(.shimmer-btn):not(.sb-link):not(.sb-item), .logo {
   color: #111214 !important;
 }
 
@@ -149,7 +149,14 @@ nav .logo, .brand-link, nav a:not(.nav-cta):not(.btn-launch):not(.console-pill-b
   stroke: #FFFFFF !important;
 }
 
-.logo em, .doc-eyebrow, .hero-ey, .sec-ey, .uc-ey {
+.logo em {
+  font-family: inherit !important;
+  font-size: inherit !important;
+  font-weight: inherit !important;
+  color: #FF5A1F !important;
+}
+
+.doc-eyebrow, .hero-ey, .sec-ey, .uc-ey {
   color: #FF5A1F !important;
 }
 
