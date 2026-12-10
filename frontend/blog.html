@@ -19,7 +19,7 @@ window.addEventListener('load',function(){setTimeout(function(){var s=document.c
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <meta name="description" content="mlopsde.me Engineering Blog — deep dives on edge ML deployments, offline-first sync, drift detection, TensorRT benchmarks, and Go binary optimization for ARM devices."/>
 <title>Blog — mlopsde.me Engineering</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><rect width='36' height='36' rx='8.5' fill='%23111214'/><circle cx='30' cy='6' r='2.1' fill='%23FF5A1F'/><path d='M8.5 26V11.2C8.5 10.26 9.64 9.79 10.31 10.45L18 18.05L25.69 10.45C26.36 9.79 27.5 10.26 27.5 11.2V26' fill='none' stroke='%23F5F4F0' stroke-width='3.3' stroke-linecap='round' stroke-linejoin='round'/><path d='M12.5 26L18 20.5L23.5 26' fill='none' stroke='%23FF5A1F' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/><circle cx='18' cy='18.05' r='2.4' fill='%23FF5A1F'/></svg>'http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%235B8AF0'/%3E%3Cpolygon points='16,4 4,10.5 4,21.5 16,28 28,21.5 28,10.5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%2300FFB3'/%3E%3C/svg%3E"/>
+<link rel="icon" type="image/svg+xml" href="/logo.svg"/>
 <meta property="og:title" content="mlopsde.me Engineering Blog"/>
 <meta property="og:description" content="Engineering articles from the team building edge MLOps infrastructure."/>
 <meta property="og:image" content="https://mlopsde.me/og-image.png"/>
@@ -191,7 +191,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
 .cb-decline:hover{color:#FF5A1F;border-color:rgba(255, 255, 255, .2)}
 </style>
 <link rel="manifest" href="/manifest.json"/>
-<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><rect width='36' height='36' rx='8.5' fill='%23111214'/><circle cx='30' cy='6' r='2.1' fill='%23FF5A1F'/><path d='M8.5 26V11.2C8.5 10.26 9.64 9.79 10.31 10.45L18 18.05L25.69 10.45C26.36 9.79 27.5 10.26 27.5 11.2V26' fill='none' stroke='%23F5F4F0' stroke-width='3.3' stroke-linecap='round' stroke-linejoin='round'/><path d='M12.5 26L18 20.5L23.5 26' fill='none' stroke='%23FF5A1F' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/><circle cx='18' cy='18.05' r='2.4' fill='%23FF5A1F'/></svg>'180' height='180' viewBox='0 0 180 180' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='180' height='180' rx='40' fill='%23080C16'/%3E%3Cpolygon points='90,22 28,54 28,126 90,158 152,126 152,54' fill='none' stroke='%234F7FEF' stroke-width='8' stroke-linejoin='round'/%3E%3Ccircle cx='90' cy='90' r='20' fill='%2300E5A0'/%3E%3Ccircle cx='90' cy='90' r='11' fill='%23080C16'/%3E%3Ccircle cx='90' cy='90' r='5.5' fill='%2300E5A0'/%3E%3C/svg%3E"/>
+<link rel="apple-touch-icon" href="/logo.svg"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
@@ -226,11 +226,11 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
 
 <div id="sp" aria-hidden="true"></div>
 <nav>
-  <a href="index.html" class="logo"><img src="/logo.svg" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" />mlopsde<em>.me</em></a>
+  <a href="index.html" class="logo"><img src="/logo.svg" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" /><span>mlopsde<em>.me</em></span></a>
   <div class="nl"><a href="index.html">Home</a>
     <a href="faq.html">FAQ</a>
     <a href="changelog.html">Changelog</a><a href="about.html">About</a><a href="demo.html">Demo</a><a href="blog.html" class="act">Blog</a></div>
-  <div class="nr"><button class="bg2" onclick="location.href='demo.html'">Watch demo</button><button class="bv" onclick="location.href='/pricing#waitlist'">Get early access</button></div>
+  <div class="nr"><button class="bg2" onclick="location.href='demo.html'">Watch demo</button><button class="bv" onclick="location.href='/dashboard'">Open Console →</button></div>
 </nav>
 
 <div class="blog-hero rv">
@@ -242,12 +242,12 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
 <!-- FEATURED POST -->
 <div class="featured">
   <a class="feat-card rv" href="#post-1" onclick="openPost(1);return false;">
-    <div class="feat-img"><canvas class="feat-canvas" id="feat-canvas"></canvas></div>
+    <div class="feat-img"><img src="/use-cases/manufacturing-real.jpg" alt="Automated SMT PCB optical inspection camera wired to industrial AI controller" style="width:100%;height:100%;object-fit:cover;display:block;"/></div>
     <div class="feat-body">
       <div class="feat-meta">
         <span class="feat-badge">FEATURED</span>
-        <span class="feat-badge" style="color:var(--green);background:rgba(255, 90, 31, .07);border-color:rgba(255, 90, 31, .2)">DEEP DIVE</span>
-        <span class="feat-date">July 2025 · 12 min read</span>
+        <span class="feat-badge" style="color:#135D33;background:rgba(19, 93, 51, .08);border-color:rgba(19, 93, 51, .22)">DEEP DIVE</span>
+        <span class="feat-date">Dec 2026 · 12 min read</span>
       </div>
       <h2 class="feat-title">Why your MLOps pipeline fails silently at the edge — and what to do about it</h2>
       <p class="feat-desc">You've trained a great model. Your CI/CD pipeline is green. You've shipped to 50 Jetson boards. Three weeks later you discover six of them have been running a stale model version since the Wi-Fi went down on Tuesday. Here's exactly why this happens, and the architecture pattern that prevents it.</p>
@@ -269,8 +269,8 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
   </div>
   <div class="blog-articles-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem;margin-top:2rem"><article class="blog-article-card" onclick="openArt(0)" tabindex="0" role="button" aria-label="Read: Why your MLOps pipeline fails silently at the edge">
   <div class="bac-top">
-    <span class="bac-tag" style="color:#FF5A1F;border-color:rgba(255,90,31,0.4);background:rgba(255,90,31,0.12)">Engineering</span>
-    <span class="bac-meta">July 15, 2025 · 12 min read</span>
+    <span class="bac-tag" style="color:#C2410C;border-color:rgba(255,90,31,0.35);background:rgba(255,90,31,0.08)">Engineering</span>
+    <span class="bac-meta">Dec 2026 · 12 min read</span>
   </div>
   <h2 class="bac-title">Why your MLOps pipeline fails silently at the edge</h2>
   <p class="bac-sub">Three weeks, six cameras, zero alerts. The architecture pattern that prevents it.</p>
@@ -280,8 +280,8 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
   </div>
 </article><article class="blog-article-card" onclick="openArt(1)" tabindex="0" role="button" aria-label="Read: Building an offline-first sync protocol for edge ML agents">
   <div class="bac-top">
-    <span class="bac-tag" style="color:#FF5A1F;border-color:rgba(255,90,31,0.4);background:rgba(255,90,31,0.12)">Engineering</span>
-    <span class="bac-meta">June 28, 2025 · 9 min read</span>
+    <span class="bac-tag" style="color:#C2410C;border-color:rgba(255,90,31,0.35);background:rgba(255,90,31,0.08)">Engineering</span>
+    <span class="bac-meta">Nov 2026 · 9 min read</span>
   </div>
   <h2 class="bac-title">Building an offline-first sync protocol for edge ML agents</h2>
   <p class="bac-sub">How we designed the delta-sync protocol that stays consistent across 2G connections and 6-hour outages.</p>
@@ -291,8 +291,8 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
   </div>
 </article><article class="blog-article-card" onclick="openArt(2)" tabindex="0" role="button" aria-label="Read: Statistical drift detection without the cloud: KL divergence at the edge">
   <div class="bac-top">
-    <span class="bac-tag" style="color:#FF5A1F;border-color:#FF5A1F;background:#FF5A1F">Research</span>
-    <span class="bac-meta">June 14, 2025 · 11 min read</span>
+    <span class="bac-tag" style="color:#135D33;border-color:rgba(19,93,51,0.3);background:rgba(19,93,51,0.08)">Research</span>
+    <span class="bac-meta">Oct 2026 · 11 min read</span>
   </div>
   <h2 class="bac-title">Statistical drift detection without the cloud: KL divergence at the edge</h2>
   <p class="bac-sub">Running Kullback-Leibler divergence checks on a Jetson Nano. Spoiler: it works, if you batch it right.</p>
@@ -302,8 +302,8 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
   </div>
 </article><article class="blog-article-card" onclick="openArt(3)" tabindex="0" role="button" aria-label="Read: Canary deployments to heterogeneous ARM fleets">
   <div class="bac-top">
-    <span class="bac-tag" style="color:#FF5A1F;border-color:#FF5A1F;background:#FF5A1F">DevOps</span>
-    <span class="bac-meta">May 30, 2025 · 7 min read</span>
+    <span class="bac-tag" style="color:#223B7C;border-color:rgba(34,59,124,0.3);background:rgba(34,59,124,0.08)">DevOps</span>
+    <span class="bac-meta">Sep 2026 · 7 min read</span>
   </div>
   <h2 class="bac-title">Canary deployments to heterogeneous ARM fleets</h2>
   <p class="bac-sub">Not all Jetson Nanos are equal. How we target rollouts by hardware capability, not just device count.</p>
@@ -324,8 +324,8 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
   </div>
 </article><article class="blog-article-card" onclick="openArt(5)" tabindex="0" role="button" aria-label="Read: Latency benchmarks: ONNX vs TFLite vs TensorRT on Jetson Orin">
   <div class="bac-top">
-    <span class="bac-tag" style="color:#FF5A1F;border-color:#FF5A1F;background:#FF5A1F">Research</span>
-    <span class="bac-meta">April 22, 2025 · 14 min read</span>
+    <span class="bac-tag" style="color:#135D33;border-color:rgba(19,93,51,0.3);background:rgba(19,93,51,0.08)">Research</span>
+    <span class="bac-meta">Aug 2026 · 14 min read</span>
   </div>
   <h2 class="bac-title">Latency benchmarks: ONNX vs TFLite vs TensorRT on Jetson Orin</h2>
   <p class="bac-sub">Real numbers from real hardware, at sustained load, with thermal throttling data. Not cloud VMs.</p>
@@ -335,8 +335,8 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
   </div>
 </article><article class="blog-article-card" onclick="openArt(6)" tabindex="0" role="button" aria-label="Read: Model Quantization: INT8 vs FP16 on Edge Hardware">
   <div class="bac-top">
-    <span class="bac-tag" style="color:#FF5A1F;border-color:#FF5A1F;background:#FF5A1F">Research</span>
-    <span class="bac-meta">March 10, 2025 · 10 min read</span>
+    <span class="bac-tag" style="color:#135D33;border-color:rgba(19,93,51,0.3);background:rgba(19,93,51,0.08)">Research</span>
+    <span class="bac-meta">Jul 2026 · 10 min read</span>
   </div>
   <h2 class="bac-title">Model Quantization: INT8 vs FP16 on Edge Hardware</h2>
   <p class="bac-sub">The hidden costs of quantization and when the accuracy drop is actually worth the speedup.</p>
@@ -346,8 +346,8 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
   </div>
 </article><article class="blog-article-card" onclick="openArt(7)" tabindex="0" role="button" aria-label="Read: Zero-Trust Security for Edge ML Deployments">
   <div class="bac-top">
-    <span class="bac-tag" style="color:#FF5A1F;border-color:#FF5A1F;background:#FF5A1F">DevOps</span>
-    <span class="bac-meta">February 28, 2025 · 8 min read</span>
+    <span class="bac-tag" style="color:#223B7C;border-color:rgba(34,59,124,0.3);background:rgba(34,59,124,0.08)">DevOps</span>
+    <span class="bac-meta">Jun 2026 · 8 min read</span>
   </div>
   <h2 class="bac-title">Zero-Trust Security for Edge ML Deployments</h2>
   <p class="bac-sub">How we secure model weights at rest and in transit against physical device tampering.</p>

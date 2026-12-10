@@ -242,7 +242,7 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
               <code className="font-mono-tech text-xl bg-white px-2 py-0.5 rounded">curl | sh</code>.
             </h3>
             <p className="text-sm text-[#4D515A] leading-relaxed max-w-[520px]">
-              Our ~10.5 MB static Go daemon, <code className="font-mono-tech text-xs">bsdiff4</code> patcher,
+              Our ~4.5 MB compressed static Go daemon (<code className="font-mono-tech text-xs">mlopsd</code>), <code className="font-mono-tech text-xs">bsdiff4</code> patcher,
               and hardware probes are open source under Apache 2.0 with SHA-256 verified installs.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
@@ -275,16 +275,17 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
             </div>
           </div>
 
-          <div className="lg:col-span-6 rounded-3xl bg-white p-7 md:p-9 flex flex-col justify-between space-y-5">
-            <div className="flex items-center justify-between gap-2">
+          <div className="lg:col-span-6 rounded-3xl bg-white p-7 md:p-9 flex flex-col justify-between space-y-5 border border-black/8">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="font-mono-tech text-xs font-semibold text-[#FF5A1F]">
-                DIRECT ENGINEERING ONBOARDING
+                CUSTOM SILICON &amp; AIR-GAPPED PILOT
               </div>
-              {waitlistCount !== null && (
-                <span className="px-2.5 py-0.5 rounded-full bg-[#F4F3EE] font-mono-tech text-[11px] text-[#111214]">
-                  Queue #{waitlistCount} teams
-                </span>
-              )}
+              <a
+                href="/login"
+                className="px-2.5 py-1 rounded-full bg-[#F4F3EE] hover:bg-[#EAE8E3] font-mono-tech text-[11px] font-semibold text-[#111214] transition-colors"
+              >
+                Self-Serve 10 Nodes Free →
+              </a>
             </div>
 
             <form onSubmit={handleWaitlistSubmit} className="space-y-3">
@@ -331,7 +332,7 @@ export function PricingAndWaitlistFrame({ preview, standalone = false }) {
                   disabled={submitting}
                   className="cta-primary justify-center !py-2.5"
                 >
-                  {submitting ? 'Submitting...' : 'Request Onboarding'}
+                  {submitting ? 'Submitting...' : 'Request Pilot Setup'}
                 </button>
               </div>
             </form>

@@ -80,17 +80,50 @@ export function IncidentsPage({ preview }) {
           </div>
 
           <div className="lg:col-span-7 space-y-6">
-            <div className="rounded-3xl bg-[#F4F3EE] p-7 space-y-3">
+            <div className="rounded-3xl bg-[#F4F3EE] p-7 space-y-4">
               <div className="flex items-center justify-between font-mono-tech text-xs text-[#7C808B]">
                 <span className="inline-flex items-center gap-1.5 text-[#111214] font-semibold">
                   <RotateCcw size={13} className="text-[#FF5A1F]" /> ROOT CAUSE REPORT
                 </span>
                 <span>{selected?.id || 'inc_demo'}</span>
               </div>
-              <pre className="whitespace-pre-wrap font-mono-tech text-xs text-[#111214] bg-white rounded-2xl p-5 leading-relaxed">
-                {selected?.postmortem_md ||
-                  'Select an incident record to view generated post-mortem.'}
-              </pre>
+              {selected ? (
+                <div className="bg-white rounded-2xl p-6 space-y-4 border border-black/6">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div className="rounded-xl bg-[#FAF9F6] p-3 border border-black/6">
+                      <div className="font-mono-tech text-[10px] text-[#7C808B] uppercase">Rollback Speed</div>
+                      <div className="font-display font-bold text-lg text-[#135D33]">{selected.rollback_ms} ms</div>
+                    </div>
+                    <div className="rounded-xl bg-[#FAF9F6] p-3 border border-black/6">
+                      <div className="font-mono-tech text-[10px] text-[#7C808B] uppercase">Version Shift</div>
+                      <div className="font-mono-tech text-xs font-semibold text-[#111214] mt-1">{selected.from_tag} -&gt; {selected.to_tag}</div>
+                    </div>
+                    <div className="rounded-xl bg-[#FAF9F6] p-3 border border-black/6">
+                      <div className="font-mono-tech text-[10px] text-[#7C808B] uppercase">RAM Peak</div>
+                      <div className="font-display font-bold text-lg text-[#111214]">{selected.mem_used_pct}%</div>
+                    </div>
+                    <div className="rounded-xl bg-[#FAF9F6] p-3 border border-black/6">
+                      <div className="font-mono-tech text-[10px] text-[#7C808B] uppercase">Die Thermal</div>
+                      <div className="font-display font-bold text-lg text-[#FF5A1F]">{selected.temp_peak_c}&deg;C</div>
+                    </div>
+                  </div>
+                  <div className="space-y-2 border-t border-black/8 pt-4">
+                    {(selected.postmortem_md || '')
+                      .split('\n')
+                      .map((line) => line.replace(/^#{1,6}\s*/, '').replace(/^-\s*/, '').replace(/\*\*/g, '').replace(/`/g, '').trim())
+                      .filter(Boolean)
+                      .map((cleanLine, i) => (
+                        <div key={i} className={`text-sm ${i === 0 ? 'font-display font-bold text-[#111214]' : 'text-[#4D515A] font-mono-tech text-xs'}`}>
+                          {i === 0 ? cleanLine : `• ${cleanLine}`}
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-white rounded-2xl p-5 font-mono-tech text-xs text-[#7C808B]">
+                  Select an incident record to view diagnostic post-mortem.
+                </div>
+              )}
             </div>
 
             <div className="rounded-3xl bg-[#F4F3EE] p-7 space-y-3">

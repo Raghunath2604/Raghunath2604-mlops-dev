@@ -180,6 +180,10 @@
     {
       "source": "/use-cases/retail",
       "destination": "/use-cases/retail.html"
+    },
+    {
+      "source": "/install",
+      "destination": "/install.sh"
     }
   ],
   "redirects": [

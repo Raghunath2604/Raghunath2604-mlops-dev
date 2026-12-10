@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>API Reference — mlopsde.me</title>
 <link rel="canonical" href="https://mlopsde.me/api-reference"/>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><rect width='36' height='36' rx='8.5' fill='%23111214'/><circle cx='30' cy='6' r='2.1' fill='%23FF5A1F'/><path d='M8.5 26V11.2C8.5 10.26 9.64 9.79 10.31 10.45L18 18.05L25.69 10.45C26.36 9.79 27.5 10.26 27.5 11.2V26' fill='none' stroke='%23F5F4F0' stroke-width='3.3' stroke-linecap='round' stroke-linejoin='round'/><path d='M12.5 26L18 20.5L23.5 26' fill='none' stroke='%23FF5A1F' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/><circle cx='18' cy='18.05' r='2.4' fill='%23FF5A1F'/></svg>'32' height='32' viewBox='0 0 32 32' fill='none'%3E%3Crect width='32' height='32' rx='7' fill='%23080C16'/%3E%3Cpolygon points='16,4 5,9.5 5,22.5 16,28 27,22.5 27,9.5' fill='none' stroke='%234F7FEF' stroke-width='1.5' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%2300E5A0'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23080C16'/%3E%3Ccircle cx='16' cy='16' r='1' fill='%2300E5A0'/%3E%3C/svg%3E"/>
+<link rel="icon" type="image/svg+xml" href="/logo.svg"/>
 <meta name="description" content="mlopsde.me REST API reference — deploy, monitor, and manage ML models on edge devices."/>
 <meta name="author" content="Raghunathareddy GR"/>
 <!-- Google Analytics 4 | mlopsde.me | G-T4N00SB1DN -->
@@ -99,15 +99,13 @@ footer a{color:#FF5A1F;text-decoration:none}
 </div>
 <nav>
   <a href="index.html" class="logo">
-    <img src="/logo.svg" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" />
-    mlopsde<em>.me</em>
-  </a>
+    <img src="/logo.svg" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" /><span>mlopsde<em>.me</em></span></a>
   <span class="nav-slash">/</span>
   <span class="nav-doc">API Reference</span>
   <div class="nav-r">
     <a href="docs.html" class="nav-ghost">Docs</a>
     <a href="https://discord.gg/Tb47N9NaPk" target="_blank" rel="noopener" class="nav-ghost">Discord</a>
-    <a href="/pricing#waitlist" class="nav-cta">Join waitlist</a>
+    <a href="/dashboard" class="nav-cta">Open Console →</a>
   </div>
 </nav>
 
@@ -186,11 +184,11 @@ footer a{color:#FF5A1F;text-decoration:none}
   </div>
   <div class="code-wrap">
     <div class="code-bar"><span class="code-lang">PYTHON SDK</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
-    <div class="code-body"><span class="ck">import</span> mlops
+    <div class="code-body"><span class="ck">import</span> mlops_dev <span class="ck">as</span> mlops
 <span class="cm"># From env variable MLOPS_API_KEY</span>
-client = mlops.Client()
+client = mlops.Client(base_url=<span class="cs">"https://mlopsde.me/v1"</span>)
 <span class="cm"># Or explicit</span>
-client = mlops.Client(api_key=<span class="cs">"mlops_live_xxx"</span>)</div>
+client = mlops.Client(api_key=<span class="cs">"mlops_live_xxx"</span>, base_url=<span class="cs">"https://mlopsde.me/v1"</span>)</div>
   </div>
 </div>
 
@@ -243,12 +241,12 @@ client = mlops.Client(api_key=<span class="cs">"mlops_live_xxx"</span>)</div>
       <span class="cs">"model_format"</span>:  <span class="cs">"tensorrt"</span>,
       <span class="cs">"drift_score"</span>:   <span class="cc">0.12</span>,
       <span class="cs">"latency_ms"</span>:    <span class="cc">3.8</span>,
-      <span class="cs">"last_seen"</span>:     <span class="cs">"2025-07-15T10:42:00Z"</span>,
-      <span class="cs">"agent_version"</span>: <span class="cs">"0.6.0"</span>,
+      <span class="cs">"last_seen"</span>:     <span class="cs">"2026-12-10T10:42:00Z"</span>,
+      <span class="cs">"agent_version"</span>: <span class="cs">"0.8.0"</span>,
       <span class="cs">"ram_mb"</span>:        <span class="cc">14</span>
     }
   ],
-  <span class="cs">"total"</span>: <span class="cc">842</span>,
+  <span class="cs">"total"</span>: <span class="cc">4</span>,
   <span class="cs">"limit"</span>: <span class="cc">100</span>,
   <span class="cs">"offset"</span>: <span class="cc">0</span>
 }</div>

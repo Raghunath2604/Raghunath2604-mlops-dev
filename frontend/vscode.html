@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>VS Code &amp; JetBrains Extension — mlopsde.me</title>
 <link rel="canonical" href="https://mlopsde.me/vscode.html"/>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><rect width='36' height='36' rx='8.5' fill='%23111214'/><circle cx='30' cy='6' r='2.1' fill='%23FF5A1F'/><path d='M8.5 26V11.2C8.5 10.26 9.64 9.79 10.31 10.45L18 18.05L25.69 10.45C26.36 9.79 27.5 10.26 27.5 11.2V26' fill='none' stroke='%23F5F4F0' stroke-width='3.3' stroke-linecap='round' stroke-linejoin='round'/><path d='M12.5 26L18 20.5L23.5 26' fill='none' stroke='%23FF5A1F' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/><circle cx='18' cy='18.05' r='2.4' fill='%23FF5A1F'/></svg>'32' height='32' viewBox='0 0 32 32' fill='none'%3E%3Crect width='32' height='32' rx='7' fill='%23030712'/%3E%3Cpolygon points='16,4 5,9.5 5,22.5 16,28 27,22.5 27,9.5' fill='none' stroke='%235B8AF0' stroke-width='1.5' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%2300FFB3'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23030712'/%3E%3Ccircle cx='16' cy='16' r='1' fill='%2300FFB3'/%3E%3C/svg%3E"/>
+<link rel="icon" type="image/svg+xml" href="/logo.svg"/>
 <meta name="description" content="mlopsde.me VS Code and JetBrains IDE Extension. Deploy edge models, stream real-time drift telemetry, and inspect Jetson nodes directly inside your editor."/>
 
 <!-- Google Fonts -->
@@ -19,8 +19,8 @@
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 body {
-  background-color: var(--stitch-bg-primary, #0B0B0C);
-  color: var(--stitch-text-primary, #FFFFFF);
+  background-color: #F5F4F0;
+  color: #111214;
   font-family: var(--stitch-font-sans, 'IBM Plex Sans', sans-serif);
   line-height: 1.6;
   min-height: 100vh;
@@ -29,13 +29,13 @@ body {
 }
 
 .ide-nav {
-  height: 64px;
+  height: 60px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 clamp(1.5rem, 5vw, 4rem);
-  border-bottom: 1px solid var(--stitch-border-glass, rgba(255, 255, 255, 0.08));
-  background: rgba(11, 11, 12, 0.85);
+  border-bottom: 1px solid rgba(17, 18, 20, 0.08);
+  background: rgba(250, 249, 246, 0.94);
   backdrop-filter: blur(16px);
   position: sticky;
   top: 0;
@@ -44,12 +44,12 @@ body {
 .brand-link {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   text-decoration: none;
-  color: #FFFFFF;
-  font-family: var(--stitch-font-display, 'Plus Jakarta Sans', sans-serif);
+  color: #111214;
+  font-family: 'Plus Jakarta Sans', sans-serif;
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: 1rem;
 }
 
 .ide-hero {
@@ -66,8 +66,8 @@ body {
   margin-bottom: 0.8rem;
 }
 .ide-desc {
-  color: var(--stitch-text-secondary, #FF5A1F);
-  font-size: 1.05rem;
+  color: #4D515A;
+  font-size: 1.02rem;
   max-width: 650px;
   margin: 0 auto 2.5rem;
 }
@@ -79,33 +79,34 @@ body {
   display: grid;
   grid-template-columns: 1.1fr 0.9fr;
   gap: 2rem;
-  align-items: center;
+  align-items: stretch;
 }
 
 .ide-box {
-  background: var(--stitch-bg-secondary, #0B0B0C);
-  border: 1px solid var(--stitch-border-glass, rgba(255, 255, 255, 0.08));
+  background: #FFFFFF;
+  border: 1px solid rgba(17, 18, 20, 0.1);
   border-radius: 16px;
   padding: 2rem;
-  box-shadow: 0 20px 50px rgba(11, 11, 12, 0.6);
+  box-shadow: 0 20px 50px -28px rgba(17, 18, 20, 0.14);
 }
 
 .shortcut-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 10px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 11px 0;
+  border-bottom: 1px solid rgba(17, 18, 20, 0.08);
 }
 .shortcut-row:last-child { border-bottom: none; }
 .kbd {
-  font-family: var(--stitch-font-mono, monospace);
-  font-size: 0.75rem;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  padding: 2px 8px;
-  border-radius: 4px;
-  color: #FF5A1F;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.74rem;
+  background: #F4F3EE;
+  border: 1px solid rgba(17, 18, 20, 0.12);
+  padding: 3px 9px;
+  border-radius: 6px;
+  color: #111214;
+  font-weight: 600;
 }
 
 @media(max-width: 800px) {
@@ -122,63 +123,68 @@ body {
 <!-- NAV -->
 <nav class="ide-nav">
   <a href="index.html" class="brand-link">
-    <img src="/logo.svg" alt="mlopsde.me" style="width:28px;height:28px;display:block;flex-shrink:0;border-radius:6px;" />
+    <img src="/logo.svg" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" />
     <span>mlopsde<span style="color:#FF5A1F;">.me</span></span>
   </a>
   <div style="display:flex; gap:12px; align-items:center;">
-    <a href="docs.html" style="color:#FF5A1F; text-decoration:none; font-size:0.85rem; font-weight:600; padding:6px 12px;">Docs</a>
-    <a href="dashboard.html" class="shimmer-btn" style="background:rgba(255, 90, 31, 0.15); border:1px solid rgba(255, 90, 31, 0.4); color:#FF5A1F; text-decoration:none; padding:6px 14px; border-radius:6px; font-size:0.8rem; font-weight:700;">
-      <span>Dashboard →</span>
+    <a href="/docs" style="color:#4D515A; text-decoration:none; font-size:0.85rem; font-weight:600; padding:6px 12px;">Docs</a>
+    <a href="/dashboard" style="background:#111214; color:#FFFFFF; text-decoration:none; padding:7px 14px; border-radius:999px; font-size:0.82rem; font-weight:600;">
+      Open Console →
     </a>
   </div>
 </nav>
 
 <!-- HERO -->
 <section class="ide-hero">
-  <div style="display:inline-flex; align-items:center; gap:8px; background:rgba(255, 90, 31, 0.1); border:1px solid rgba(255, 90, 31, 0.35); padding:6px 16px; border-radius:999px; font-family:var(--stitch-font-mono, monospace); font-size:0.8rem; font-weight:700; color:#FF5A1F; margin-bottom:1.2rem;">
-    <span>VS CODE &amp; JETBRAINS EXTENSION</span>
+  <div style="display:inline-flex; align-items:center; gap:8px; background:#FAF9F6; border:1px solid rgba(17, 18, 20, 0.1); padding:5px 14px; border-radius:999px; font-family:'IBM Plex Mono', monospace; font-size:0.74rem; font-weight:600; color:#C2410C; margin-bottom:1.2rem;">
+    <span>IDE &amp; TERMINAL WORKFLOW</span>
   </div>
-  <h1 class="ide-title">Deploy Edge AI Directly Inside Your IDE</h1>
-  <p class="ide-desc">One command palette trigger to compile, deploy canary stages, and monitor live hardware telemetry on physical devices.</p>
+  <h1 class="ide-title">Deploy Edge AI Directly From Your Workspace</h1>
+  <p class="ide-desc">Install the Apache 2.0 CLI and SDK in one command, push signed ONNX/GGUF binaries, and tail live hardware telemetry directly inside VS Code or JetBrains terminals.</p>
 </section>
 
 <!-- MAIN -->
 <main class="ide-container">
-  <div class="ide-box border-beam">
-    <h2 style="font-size:1.25rem; font-weight:800; color:#FFFFFF; margin-bottom:1rem; font-family:var(--stitch-font-display, sans-serif);">Install via VS Code Marketplace</h2>
-    <p style="font-size:0.85rem; color:#FF5A1F; margin-bottom:1.2rem;">Search for <code>mlopsde.me Edge Copilot</code> in the VS Code Extensions tab or install via terminal:</p>
+  <div class="ide-box">
+    <h2 style="font-size:1.2rem; font-weight:700; color:#111214; margin-bottom:0.75rem;">Install CLI &amp; Edge Daemon in Your Terminal</h2>
+    <p style="font-size:0.86rem; color:#4D515A; margin-bottom:1.2rem;">Works directly in the VS Code, Cursor, or JetBrains integrated terminal on Linux, macOS, and Windows:</p>
     
-    <div class="code-wrap" style="margin:0 0 1.5rem 0;">
-      <div class="code-bar">
-        <span class="code-lang">BASH</span>
-        <button class="code-copy" onclick="(navigator.clipboard ? navigator.clipboard.writeText('code --install-extension mlops-dev.edge-copilot') : Promise.resolve()).catch(()=>{}); showToast('✓ Copied install command', 'ok');">copy</button>
+    <div style="background:#0B0E14; border-radius:10px; padding:1rem; margin:0 0 1.4rem 0; color:#F5F4F0;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:0.5rem; margin-bottom:0.65rem;">
+        <span style="font-family:'IBM Plex Mono',monospace; font-size:0.68rem; color:#94A3B8;">BASH / POWERSHELL</span>
+        <button onclick="(navigator.clipboard ? navigator.clipboard.writeText('curl -fsSL https://mlopsde.me/install.sh | sh') : Promise.resolve()).catch(()=>{}); showToast('Copied install command', 'ok');" style="background:none;border:1px solid rgba(255,255,255,0.2);color:#F5F4F0;border-radius:4px;font-family:'IBM Plex Mono',monospace;font-size:0.65rem;padding:2px 8px;cursor:pointer;">copy</button>
       </div>
-      <div class="code-body" style="color:#FF5A1F; font-weight:700;">code --install-extension mlops-dev.edge-copilot</div>
+      <div style="font-family:'IBM Plex Mono',monospace; font-size:0.8rem; color:#F5F4F0; line-height:1.65;">curl -fsSL https://mlopsde.me/install.sh | sh<br/><span style="color:#94A3B8;"># Windows: irm https://mlopsde.me/install.ps1 | iex</span></div>
     </div>
 
-    <a href="https://marketplace.visualstudio.com" target="_blank" rel="noopener" class="shimmer-btn" style="background:linear-gradient(135deg, #FF5A1F, #FF5A1F); border:none; color:#FFFFFF; font-weight:700; padding:10px 18px; border-radius:8px; display:inline-block; text-decoration:none; font-size:0.85rem;">
-      Open in Visual Studio Marketplace →
-    </a>
+    <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+      <a href="/docs" style="background:#FF5A1F; color:#FFFFFF; font-weight:600; padding:10px 18px; border-radius:9px; display:inline-block; text-decoration:none; font-size:0.85rem;">
+        Read CLI Reference →
+      </a>
+      <a href="https://github.com/Raghunath2604/Raghunath2604-mlops-dev" target="_blank" rel="noopener" style="background:#FAF9F6; border:1px solid rgba(17,18,20,0.14); color:#111214; font-weight:600; padding:10px 18px; border-radius:9px; display:inline-block; text-decoration:none; font-size:0.85rem;">
+        Source on GitHub ↗
+      </a>
+    </div>
   </div>
 
   <div class="ide-box">
-    <h2 style="font-size:1.25rem; font-weight:800; color:#FFFFFF; margin-bottom:1rem; font-family:var(--stitch-font-display, sans-serif);">Keybinding Cheat Sheet</h2>
+    <h2 style="font-size:1.2rem; font-weight:700; color:#111214; margin-bottom:0.9rem;">CLI Commands Cheat Sheet</h2>
     
     <div class="shortcut-row">
-      <span style="font-size:0.84rem; color:#FFFFFF;">Deploy Model to Fleet</span>
-      <span class="kbd">Cmd + Shift + D</span>
+      <span style="font-size:0.86rem; color:#4D515A; font-weight:500;">Probe Connected Silicon</span>
+      <span class="kbd">mlops agent probe</span>
     </div>
     <div class="shortcut-row">
-      <span style="font-size:0.84rem; color:#FFFFFF;">Stream Live Drift Telemetry</span>
-      <span class="kbd">Cmd + Shift + T</span>
+      <span style="font-size:0.86rem; color:#4D515A; font-weight:500;">Push Signed Model Artifact</span>
+      <span class="kbd">mlops models push</span>
     </div>
     <div class="shortcut-row">
-      <span style="font-size:0.84rem; color:#FFFFFF;">Emergency Circuit Rollback</span>
-      <span class="kbd">Cmd + Shift + R</span>
+      <span style="font-size:0.86rem; color:#4D515A; font-weight:500;">Trigger Canary Deployment</span>
+      <span class="kbd">mlops deploy ...</span>
     </div>
     <div class="shortcut-row">
-      <span style="font-size:0.84rem; color:#FFFFFF;">Open Remote Edge Terminal</span>
-      <span class="kbd">Cmd + Shift + E</span>
+      <span style="font-size:0.86rem; color:#4D515A; font-weight:500;">Roll Back Failing Version</span>
+      <span class="kbd">mlops rollback ...</span>
     </div>
   </div>
 </main>

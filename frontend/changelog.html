@@ -5,7 +5,7 @@
 <link rel="canonical" href="https://mlopsde.me/changelog"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Changelog — mlopsde.me</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><rect width='36' height='36' rx='8.5' fill='%23111214'/><circle cx='30' cy='6' r='2.1' fill='%23FF5A1F'/><path d='M8.5 26V11.2C8.5 10.26 9.64 9.79 10.31 10.45L18 18.05L25.69 10.45C26.36 9.79 27.5 10.26 27.5 11.2V26' fill='none' stroke='%23F5F4F0' stroke-width='3.3' stroke-linecap='round' stroke-linejoin='round'/><path d='M12.5 26L18 20.5L23.5 26' fill='none' stroke='%23FF5A1F' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/><circle cx='18' cy='18.05' r='2.4' fill='%23FF5A1F'/></svg>'32' height='32' viewBox='0 0 32 32' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='32' height='32' rx='7' fill='%23080C16'/%3E%3Cpolygon points='16,4 5,9.5 5,22.5 16,28 27,22.5 27,9.5' fill='none' stroke='%234F7FEF' stroke-width='1.5' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%2300E5A0'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23080C16'/%3E%3Ccircle cx='16' cy='16' r='1' fill='%2300E5A0'/%3E%3C/svg%3E"/>
+<link rel="icon" type="image/svg+xml" href="/logo.svg"/>
 <meta name="description" content="Every release, every fix, every feature shipped by mlopsde.me. Follow the build in public."/>
 <meta name="author" content="Raghunathareddy GR"/>
 <!-- Google Analytics 4 | mlopsde.me | G-T4N00SB1DN -->
@@ -48,12 +48,12 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:52px;display:flex;ali
 .sub-btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
 /* TIMELINE */
 .timeline{max-width:860px;margin:0 auto;padding:0 5% 6rem;position:relative}
-.timeline::before{content:'';position:absolute;left:calc(5% + 95px);top:0;bottom:0;width:1px;background:linear-gradient(to bottom,var(--border2),var(--border),transparent)}
+.timeline::before{content:'';position:absolute;left:calc(5% + 95px + 1rem);top:0;bottom:0;width:1px;background:linear-gradient(to bottom,var(--border2),var(--border),transparent)}
 .cl-entry{display:grid;grid-template-columns:95px 1fr;gap:2rem;margin-bottom:3rem;position:relative}
 .cl-date-col{text-align:right;padding-top:.2rem;position:relative}
 .cl-date{font-family:monospace;font-size:.72rem;color:var(--dim);line-height:1.4;display:block}
 .cl-version{font-family:monospace;font-size:.8rem;font-weight:600;color:#FF5A1F;margin-bottom:.25rem;display:block}
-.cl-dot{position:absolute;right:-2.4rem;top:.35rem;width:9px;height:9px;border-radius:50%;border:2px solid var(--bg);flex-shrink:0}
+.cl-dot{position:absolute;right:calc(-1rem - 4.5px);top:.35rem;width:9px;height:9px;border-radius:50%;border:2px solid var(--bg);flex-shrink:0}
 .cl-dot-major{background:#FF5A1F;box-shadow:0 0 0 3px rgba(255, 90, 31, .2)}
 .cl-dot-minor{background:var(--dim)}
 .cl-dot-fix{background:var(--amber)}
@@ -99,10 +99,10 @@ footer a{color:#FF5A1F;text-decoration:none}
 .rv{opacity:0;transform:translateY(18px);transition:opacity .55s cubic-bezier(.22,1,.36,1),transform .55s cubic-bezier(.22,1,.36,1)}
 .rv.on{opacity:1;transform:none}
 .d1{transition-delay:.06s}.d2{transition-delay:.12s}.d3{transition-delay:.18s}.d4{transition-delay:.24s}.d5{transition-delay:.30s}
-@media(max-width:640px){.timeline::before{left:calc(5% + 72px)}.cl-entry{grid-template-columns:72px 1fr;gap:1.2rem}.sub-form{flex-direction:column;width:100%}.sub-input{width:100%}}
+@media(max-width:640px){.timeline::before{left:calc(5% + 72px + .6rem)}.cl-dot{right:calc(-.6rem - 4.5px)}.cl-entry{grid-template-columns:72px 1fr;gap:1.2rem}.sub-form{flex-direction:column;width:100%}.sub-input{width:100%}}
 </style>
 <link rel="manifest" href="/manifest.json"/>
-<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><rect width='36' height='36' rx='8.5' fill='%23111214'/><circle cx='30' cy='6' r='2.1' fill='%23FF5A1F'/><path d='M8.5 26V11.2C8.5 10.26 9.64 9.79 10.31 10.45L18 18.05L25.69 10.45C26.36 9.79 27.5 10.26 27.5 11.2V26' fill='none' stroke='%23F5F4F0' stroke-width='3.3' stroke-linecap='round' stroke-linejoin='round'/><path d='M12.5 26L18 20.5L23.5 26' fill='none' stroke='%23FF5A1F' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/><circle cx='18' cy='18.05' r='2.4' fill='%23FF5A1F'/></svg>'180' height='180' viewBox='0 0 180 180' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='180' height='180' rx='40' fill='%23080C16'/%3E%3Cpolygon points='90,22 28,54 28,126 90,158 152,126 152,54' fill='none' stroke='%234F7FEF' stroke-width='8' stroke-linejoin='round'/%3E%3Ccircle cx='90' cy='90' r='20' fill='%2300E5A0'/%3E%3Ccircle cx='90' cy='90' r='11' fill='%23080C16'/%3E%3Ccircle cx='90' cy='90' r='5.5' fill='%2300E5A0'/%3E%3C/svg%3E"/>
+<link rel="apple-touch-icon" href="/logo.svg"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
@@ -121,12 +121,10 @@ footer a{color:#FF5A1F;text-decoration:none}
 </div>
 <nav>
   <a href="index.html" class="logo">
-    <img src="/logo.svg" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" />
-    mlopsde<em>.me</em>
-  </a>
+    <img src="/logo.svg" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" /><span>mlopsde<em>.me</em></span></a>
   <div class="nav-r">
     <button class="nav-ghost" onclick="location.href='index.html'">← Home</button>
-    <button class="nav-cta" onclick="location.href='/pricing#waitlist'">Join waitlist</button>
+    <button class="nav-cta" onclick="location.href='/dashboard'">Open Console →</button>
   </div>
 </nav>
 
@@ -158,6 +156,45 @@ footer a{color:#FF5A1F;text-decoration:none}
 </div>
 
 <div class="timeline">
+
+  <!-- v0.8.0 -->
+  <div class="cl-entry rv d1">
+    <div class="cl-date-col">
+      <span class="cl-version">v0.8.0</span>
+      <span class="cl-date">Dec 2026</span>
+      <div class="cl-dot cl-dot-major"></div>
+    </div>
+    <div class="cl-content">
+      <div class="cl-title">Cross-platform static Go binaries, Windows installer &amp; tenant-isolated Postgres OTA</div>
+      <div class="cl-tags">
+        <span class="cl-tag tag-feature">RELEASE</span>
+        <span class="cl-tag tag-security">MULTI-TENANT</span>
+      </div>
+      <p class="cl-desc">Published SHA-256 verified compressed Go daemon bundles (~4.5 MB compressed) for Linux arm64/amd64, Apple Silicon, and Windows amd64, alongside persistent PostgreSQL binary blob fallback and per-organization model namespaces.</p>
+      <ul class="cl-items">
+        <li><strong>Cross-platform installers</strong> — <code>install.sh</code> and PowerShell <code>install.ps1</code> with OS policy fallback and zero-dependency pure-stdlib transport</li>
+        <li><strong>Multi-tenant namespace isolation</strong> — PostgreSQL &amp; SQLite migrated to tenant-scoped <code>UNIQUE(owner_id, name, tag, variant)</code> keys</li>
+        <li><strong>Serverless binary persistence</strong> — pull-based OTA artifacts hydrate seamlessly across stateless workers via Ed25519 signed <code>model_blobs</code></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- v0.7.5 -->
+  <div class="cl-entry rv d1">
+    <div class="cl-date-col">
+      <span class="cl-version">v0.7.5</span>
+      <span class="cl-date">Nov 2026</span>
+      <div class="cl-dot cl-dot-major"></div>
+    </div>
+    <div class="cl-content">
+      <div class="cl-title">Multi-Silicon Auto-Compiler, cgroups v2 Watchdog &amp; Read-Only SQL Copilot</div>
+      <div class="cl-tags">
+        <span class="cl-tag tag-feature">COMPILER</span>
+        <span class="cl-tag tag-perf">WATCHDOG</span>
+      </div>
+      <p class="cl-desc">Added compilation matrix across TensorRT 10, Hailo HEF, RKNN-Toolkit2, OpenVINO IR, CoreML 8, and quantized GGUF + LoRA deltas with 294ms deterministic local rollback and active-learning frame deduplication.</p>
+    </div>
+  </div>
 
   <!-- v0.6 -->
   <div class="cl-entry rv d1">

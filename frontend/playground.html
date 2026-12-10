@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Interactive Edge AI Playground — mlopsde.me</title>
 <link rel="canonical" href="https://mlopsde.me/playground.html"/>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><rect width='36' height='36' rx='8.5' fill='%23111214'/><circle cx='30' cy='6' r='2.1' fill='%23FF5A1F'/><path d='M8.5 26V11.2C8.5 10.26 9.64 9.79 10.31 10.45L18 18.05L25.69 10.45C26.36 9.79 27.5 10.26 27.5 11.2V26' fill='none' stroke='%23F5F4F0' stroke-width='3.3' stroke-linecap='round' stroke-linejoin='round'/><path d='M12.5 26L18 20.5L23.5 26' fill='none' stroke='%23FF5A1F' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/><circle cx='18' cy='18.05' r='2.4' fill='%23FF5A1F'/></svg>'32' height='32' viewBox='0 0 32 32' fill='none'%3E%3Crect width='32' height='32' rx='7' fill='%23030712'/%3E%3Cpolygon points='16,4 5,9.5 5,22.5 16,28 27,22.5 27,9.5' fill='none' stroke='%2338BDF8' stroke-width='1.5' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%2300FFB3'/%3E%3C/svg%3E"/>
+<link rel="icon" type="image/svg+xml" href="/logo.svg"/>
 <meta name="description" content="Simulate real-time edge vision inference, TensorRT quantization, and spatial object detection in your browser across NVIDIA Jetson, Hailo-8L, and Rockchip RKNN."/>
 
 <!-- Fonts & Tokens -->
@@ -17,18 +17,18 @@
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
-  --bg-deep: #08090C;
-  --bg-surface: #0F131D;
-  --bg-card: #121824;
-  --bg-card-hover: #161D2B;
-  --border-glass: rgba(255, 255, 255, 0.08);
+  --bg-deep: #F5F4F0;
+  --bg-surface: #FFFFFF;
+  --bg-card: #FAF9F6;
+  --bg-card-hover: #F2F0EA;
+  --border-glass: rgba(17, 18, 20, 0.1);
   --border-focus: #FF5A1F;
-  --cyan-glow: #06B6D4;
-  --cobalt: #3B82F6;
-  --text-main: #FFFFFF;
-  --text-muted: #94A3B8;
-  --text-dim: #64748B;
-  --radius: 12px;
+  --cyan-glow: #FF5A1F;
+  --cobalt: #111214;
+  --text-main: #111214;
+  --text-muted: #4D515A;
+  --text-dim: #767A84;
+  --radius: 14px;
 }
 
 body {
@@ -43,13 +43,13 @@ body {
 
 /* Nav */
 .pg-nav {
-  height: 64px;
+  height: 60px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 clamp(1.5rem, 4vw, 3rem);
-  border-bottom: 1px solid var(--border-glass);
-  background: rgba(11, 11, 12, 0.85);
+  padding: 0 clamp(1.25rem, 4vw, 3rem);
+  border-bottom: 1px solid rgba(17, 18, 20, 0.08);
+  background: rgba(250, 249, 246, 0.94);
   backdrop-filter: blur(16px);
   position: sticky;
   top: 0;
@@ -58,19 +58,19 @@ body {
 .brand-link {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   text-decoration: none;
-  color: #FFFFFF;
-  font-family: 'IBM Plex Sans', sans-serif;
+  color: #111214;
+  font-family: 'Plus Jakarta Sans', sans-serif;
   font-weight: 700;
-  font-size: 1.1rem;
+  font-size: 1rem;
 }
 .nav-badge {
-  background: rgba(255, 90, 31, 0.1);
-  border: 1px solid rgba(255, 90, 31, 0.3);
-  color: var(--cyan-glow);
+  background: #EAE8E3;
+  border: 1px solid rgba(17, 18, 20, 0.09);
+  color: #C2410C;
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   padding: 2px 8px;
   border-radius: 999px;
   font-weight: 600;
@@ -78,22 +78,22 @@ body {
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 1.2rem;
+  gap: 1.25rem;
 }
 .nav-links a {
-  color: var(--text-muted);
+  color: #4D515A;
   text-decoration: none;
   font-size: 0.86rem;
   font-weight: 500;
   transition: color 0.15s;
 }
-.nav-links a:hover { color: #FFFFFF; }
+.nav-links a:hover { color: #111214; }
 .btn-launch {
-  background: var(--cobalt);
-  color: #FFFFFF;
+  background: #111214;
+  color: #FFFFFF !important;
   border: none;
-  padding: 6px 14px;
-  border-radius: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
@@ -149,17 +149,17 @@ body {
 
 /* Viewport Card */
 .viewport-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-glass);
+  background: #FFFFFF;
+  border: 1px solid rgba(17, 18, 20, 0.1);
   border-radius: var(--radius);
   overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 .viewport-toolbar {
-  padding: 0.75rem 1.2rem;
-  background: rgba(11, 11, 12, 0.6);
-  border-bottom: 1px solid var(--border-glass);
+  padding: 0.75rem 1.1rem;
+  background: #FAF9F6;
+  border-bottom: 1px solid rgba(17, 18, 20, 0.08);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -169,29 +169,44 @@ body {
 .scenario-selector {
   display: flex;
   align-items: center;
-  gap: 6px;
-  background: var(--bg-deep);
-  border: 1px solid var(--border-glass);
+  gap: 4px;
+  background: #EAE8E3;
+  border: 1px solid rgba(17, 18, 20, 0.08);
   padding: 4px;
   border-radius: 8px;
+  flex-wrap: wrap;
 }
 .sc-btn {
   background: transparent;
-  border: none;
-  color: var(--text-muted);
+  border: 1px solid transparent;
+  color: #4D515A;
   font-family: 'IBM Plex Sans', sans-serif;
   font-size: 0.76rem;
   font-weight: 600;
-  padding: 4px 10px;
+  padding: 5px 10px;
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.15s;
 }
+.sc-btn:hover { color: #111214; }
 .sc-btn.active {
-  background: rgba(255, 90, 31, 0.2);
-  color: #FF5A1F;
-  border: 1px solid rgba(255, 90, 31, 0.4);
+  background: #111214;
+  color: #FFFFFF;
+  border-color: #111214;
 }
+.toolbar-action-btn {
+  background: #FFFFFF;
+  border: 1px solid rgba(17, 18, 20, 0.16);
+  color: #111214;
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.toolbar-action-btn:hover { background: #F4F3EE; }
 
 .canvas-frame {
   position: relative;
@@ -283,21 +298,21 @@ body {
   width: 100%;
 }
 .select-input {
-  background: var(--bg-deep);
-  border: 1px solid var(--border-glass);
-  color: var(--text-main);
-  padding: 0.5rem 0.8rem;
-  border-radius: 6px;
+  background: #FAF9F6;
+  border: 1px solid rgba(17, 18, 20, 0.15);
+  color: #111214;
+  padding: 0.55rem 0.8rem;
+  border-radius: 8px;
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.78rem;
   outline: none;
 }
-.select-input:focus { border-color: var(--border-focus); }
+.select-input:focus { border-color: #FF5A1F; }
 
 /* Range Slider */
 input[type="range"] {
   -webkit-appearance: none;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(17, 18, 20, 0.12);
   height: 6px;
   border-radius: 3px;
   outline: none;
@@ -307,61 +322,61 @@ input[type="range"]::-webkit-slider-thumb {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--cyan-glow);
+  background: #FF5A1F;
   cursor: pointer;
-  box-shadow: 0 0 10px var(--cyan-glow);
+  box-shadow: 0 2px 6px rgba(255, 90, 31, 0.35);
 }
 
 /* Metric Display Boxes */
 .metric-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.6rem;
-  margin-top: 0.8rem;
+  gap: 0.65rem;
+  margin-top: 0.9rem;
 }
 .metric-box {
-  background: var(--bg-deep);
-  border: 1px solid var(--border-glass);
-  border-radius: 8px;
-  padding: 0.7rem;
+  background: #FAF9F6;
+  border: 1px solid rgba(17, 18, 20, 0.08);
+  border-radius: 10px;
+  padding: 0.75rem;
   text-align: center;
 }
 .metric-box-val {
   font-family: 'IBM Plex Mono', monospace;
   font-size: 1.15rem;
   font-weight: 700;
-  color: var(--text-main);
+  color: #111214;
 }
-.metric-box-val.green { color: var(--cyan-glow); }
+.metric-box-val.green { color: #135D33; }
 .metric-box-val.blue { color: #FF5A1F; }
 .metric-box-lbl {
-  font-size: 0.68rem;
-  color: var(--text-dim);
+  font-size: 0.67rem;
+  color: #52565F;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
 .btn-export {
   width: 100%;
-  background: linear-gradient(135deg, rgba(255, 90, 31, 0.15) 0%, rgba(255, 90, 31, 0.15) 100%);
-  border: 1px solid rgba(255, 90, 31, 0.4);
-  color: var(--cyan-glow);
+  background: #FF5A1F;
+  border: none;
+  color: #FFFFFF;
   font-family: 'IBM Plex Sans', sans-serif;
   font-weight: 700;
-  font-size: 0.85rem;
-  padding: 0.7rem;
-  border-radius: 8px;
+  font-size: 0.84rem;
+  padding: 0.72rem;
+  border-radius: 10px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: opacity 0.15s;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
 }
 .btn-export:hover {
-  background: linear-gradient(135deg, rgba(255, 90, 31, 0.25) 0%, rgba(255, 90, 31, 0.25) 100%);
-  border-color: var(--cyan-glow);
-  box-shadow: 0 0 15px rgba(255, 90, 31, 0.25);
+  opacity: 0.92;
 }
 </style>
   <link rel="stylesheet" href="/atelier-theme.css" />
@@ -371,31 +386,28 @@ input[type="range"]::-webkit-slider-thumb {
 <!-- Header Nav -->
 <header class="pg-nav">
   <a href="index.html" class="brand-link">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-      <rect width="24" height="24" rx="5" fill="#FF5A1F" fill-opacity=".2"/>
-      <polygon points="12,3 3,7.5 3,16.5 12,21 21,16.5 21,7.5" stroke="#FF5A1F" stroke-width="1.5" stroke-linejoin="round"/>
-      <circle cx="12" cy="12" r="2.5" fill="#FF5A1F"/>
-    </svg>
-    mlopsde.me <span class="nav-badge">STUDIO PLAYGROUND</span>
+    <img src="/logo.svg" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" />
+    <span>mlopsde.me</span>
+    <span class="nav-badge">PLAYGROUND</span>
   </a>
   <div class="nav-links">
-    <a href="compiler.html">Auto-Compiler</a>
-    <a href="benchmarks.html">Benchmarks</a>
-    <a href="dashboard.html">Fleet Control</a>
-    <a href="docs.html">Docs & SDK</a>
-    <a href="login.html" class="btn-launch">Sign In</a>
+    <a href="/compiler">Compiler</a>
+    <a href="/benchmarks">Benchmarks</a>
+    <a href="/dashboard">Console</a>
+    <a href="/docs">Docs</a>
+    <a href="/login" class="btn-launch">Sign In</a>
   </div>
 </header>
 
 <main class="pg-container">
   <div class="pg-header">
     <div>
-      <h1 class="pg-title">In-Browser Edge AI Perception Simulator</h1>
-      <p class="pg-desc">Benchmark object detection, spatial vision bounding boxes, and precision quantization in real time without provisioning physical silicon.</p>
+      <h1 class="pg-title">Edge Perception &amp; Quantization Preview</h1>
+      <p class="pg-desc">Inspect live bounding boxes, confidence gating, and silicon latency envelopes across real factory, retail, clinical, and drone hardware feeds.</p>
     </div>
     <div style="display:flex; gap:0.5rem; align-items:center;">
-      <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--cyan-glow); box-shadow:0 0 8px var(--cyan-glow);"></span>
-      <span style="font-family:'IBM Plex Mono',monospace; font-size:0.75rem; color:var(--text-muted);">WebGPU / WebAssembly Accelerated</span>
+      <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#135D33;"></span>
+      <span style="font-family:'IBM Plex Mono',monospace; font-size:0.75rem; color:#4D515A;">Measured Silicon Envelope · 6 Targets</span>
     </div>
   </div>
 
@@ -404,15 +416,15 @@ input[type="range"]::-webkit-slider-thumb {
     <div class="viewport-card">
       <div class="viewport-toolbar">
         <div class="scenario-selector">
-          <button class="sc-btn active" onclick="switchScenario('robotics')" id="sc-robotics">Warehouse AMR</button>
-          <button class="sc-btn" onclick="switchScenario('pcb')" id="sc-pcb">PCB Defect QA</button>
-          <button class="sc-btn" onclick="switchScenario('adas')" id="sc-adas">Traffic ADAS</button>
-          <button class="sc-btn" onclick="switchScenario('drone')" id="sc-drone">Drone Corridor</button>
+          <button class="sc-btn active" onclick="switchScenario('pcb')" id="sc-pcb">PCB Factory QA</button>
+          <button class="sc-btn" onclick="switchScenario('robotics')" id="sc-robotics">Store Checkout</button>
+          <button class="sc-btn" onclick="switchScenario('adas')" id="sc-adas">Clinical Cart</button>
+          <button class="sc-btn" onclick="switchScenario('drone')" id="sc-drone">Field LTE Node</button>
         </div>
         <div style="display:flex; gap:6px;">
           <input type="file" id="custom-img-upload" accept="image/*" style="display:none;" onchange="loadCustomImage(this)"/>
-          <button class="sc-btn" style="border:1px solid var(--border-glass);" onclick="document.getElementById('custom-img-upload').click()">Custom Media</button>
-          <button class="sc-btn" style="border:1px solid var(--border-glass);" onclick="toggleSimulationPause()" id="pause-btn">Pause</button>
+          <button class="toolbar-action-btn" onclick="document.getElementById('custom-img-upload').click()">Custom Media</button>
+          <button class="toolbar-action-btn" onclick="toggleSimulationPause()" id="pause-btn">Pause</button>
         </div>
       </div>
 
@@ -421,13 +433,13 @@ input[type="range"]::-webkit-slider-thumb {
         
         <!-- Live HUD Overlays -->
         <div class="hud-telemetry">
-          <div class="hud-pill" id="hud-engine">TensorRT 10 · FP16 Engine</div>
+          <div class="hud-pill" id="hud-engine" style="color:#FFFFFF;">TensorRT 10 · FP16 Engine</div>
           <div class="hud-pill" style="color:#FF5A1F;" id="hud-target">Target: NVIDIA Jetson AGX Orin (64GB)</div>
         </div>
 
         <div class="hud-status-bottom">
-          <div class="hud-pill" style="color:#FFFFFF;" id="hud-scenario-info">Scenario: Warehouse Autonomous Forklift & Pallet Tracker</div>
-          <div class="hud-pill" style="color:var(--cyan-glow);" id="hud-detections-count">4 Objects Tracked</div>
+          <div class="hud-pill" style="color:#FFFFFF;" id="hud-scenario-info">Scenario: Automated Optical Inspection (AOI) Solder Defect Detector</div>
+          <div class="hud-pill" style="color:#4ADE80;" id="hud-detections-count">3 Objects Tracked</div>
         </div>
       </div>
     </div>
@@ -518,7 +530,7 @@ input[type="range"]::-webkit-slider-thumb {
 const canvas = document.getElementById('pg-canvas');
 const ctx = canvas.getContext('2d');
 
-let currentScenario = 'robotics';
+let currentScenario = 'pcb';
 let isPaused = false;
 let frameCount = 0;
 let customBgImg = null;
@@ -526,7 +538,7 @@ const scenarioPhotos = {};
 const scenarioSrcMap = {
   robotics: '/use-cases/retail-real.jpg',
   pcb: '/use-cases/manufacturing-real.jpg',
-  adas: '/lab-bench-real.jpg',
+  adas: '/use-cases/medical-real.jpg',
   drone: '/field-lte-real.jpg',
 };
 Object.entries(scenarioSrcMap).forEach(([k, src]) => {
@@ -551,10 +563,10 @@ function switchScenario(sc) {
   if (btn) btn.classList.add('active');
   
   const titles = {
-    robotics: "Warehouse Autonomous Forklift & Pallet Tracker",
+    robotics: "Store Checkout SKU & Shelf Vision Tracker",
     pcb: "Automated Optical Inspection (AOI) Solder Defect Detector",
-    adas: "Commercial ADAS Heavy Vehicle & Pedestrian Tracker",
-    drone: "Autonomous High-Voltage Infrastructure Inspection"
+    adas: "Clinical Workstation DICOM & Patient Privacy Filter",
+    drone: "Field LTE Industrial Gateway & Drone Telemetry"
   };
   document.getElementById('hud-scenario-info').innerText = `Scenario: ${titles[sc]}`;
 }
@@ -661,15 +673,14 @@ function renderSimulation() {
       const dy = Math.sin(time * 1.1) * 12;
       detections = [
         { label: "SMT-PCB-UNIT-OK", conf: 0.99, x: w * 0.44, y: h * 0.64 + dy * 0.4, w: 220, h: 150, color: "#16A34A" },
-        { label: "GIGE-VISION-OPTIC", conf: 0.96, x: w * 0.34, y: h * 0.24, w: 120, h: 170, color: "#FF5A1F" },
-        { label: "DIN-GATEWAY-ORIN", conf: 0.93, x: w * 0.72, y: h * 0.14, w: 185, h: 195, color: "#FF5A1F" }
+        { label: "GIGE-VISION-OPTIC", conf: 0.93, x: w * 0.34, y: h * 0.24, w: 120, h: 170, color: "#FF5A1F" },
+        { label: "DIN-GATEWAY-ORIN", conf: 0.89, x: w * 0.72, y: h * 0.14, w: 185, h: 195, color: "#FF5A1F" }
       ];
     } else if (currentScenario === 'adas') {
       const dx = Math.cos(time * 0.8) * 10;
       detections = [
-        { label: "JETSON-ORIN-HEATSINK", conf: 0.99, x: w * 0.26 + dx * 0.4, y: h * 0.46, w: 230, h: 175, color: "#16A34A" },
-        { label: "LOGIC-PROBE-STREAM", conf: 0.92, x: w * 0.54, y: h * 0.44, w: 145, h: 110, color: "#FF5A1F" },
-        { label: "HOST-DEPLOY-CLI", conf: 0.88, x: w * 0.48, y: h * 0.06, w: 340, h: 250, color: "#FF5A1F" }
+        { label: "DICOM-SCAN-VIEW", conf: 0.99, x: w * 0.14 + dx * 0.4, y: h * 0.16, w: 290, h: 210, color: "#16A34A" },
+        { label: "FANLESS-MEDICAL-NODE", conf: 0.94, x: w * 0.48, y: h * 0.56, w: 190, h: 125, color: "#FF5A1F" }
       ];
     } else {
       const dx = Math.sin(time * 0.9) * 14;

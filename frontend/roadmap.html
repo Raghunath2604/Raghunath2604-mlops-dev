@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Roadmap — mlopsde.me</title>
 <link rel="canonical" href="roadmap.html"/>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><rect width='36' height='36' rx='8.5' fill='%23111214'/><circle cx='30' cy='6' r='2.1' fill='%23FF5A1F'/><path d='M8.5 26V11.2C8.5 10.26 9.64 9.79 10.31 10.45L18 18.05L25.69 10.45C26.36 9.79 27.5 10.26 27.5 11.2V26' fill='none' stroke='%23F5F4F0' stroke-width='3.3' stroke-linecap='round' stroke-linejoin='round'/><path d='M12.5 26L18 20.5L23.5 26' fill='none' stroke='%23FF5A1F' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/><circle cx='18' cy='18.05' r='2.4' fill='%23FF5A1F'/></svg>'32' height='32' viewBox='0 0 32 32' fill='none'%3E%3Crect width='32' height='32' rx='7' fill='%23080C16'/%3E%3Cpolygon points='16,4 5,9.5 5,22.5 16,28 27,22.5 27,9.5' fill='none' stroke='%234F7FEF' stroke-width='1.5' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%2300E5A0'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23080C16'/%3E%3Ccircle cx='16' cy='16' r='1' fill='%2300E5A0'/%3E%3C/svg%3E"/>
+<link rel="icon" type="image/svg+xml" href="/logo.svg"/>
 <meta name="description" content="mlopsde.me public roadmap — what we're building next for edge ML deployment."/>
 <meta name="author" content="Raghunathareddy GR"/>
 <!-- Google Analytics 4 | mlopsde.me | G-T4N00SB1DN -->
@@ -125,13 +125,11 @@ footer a:hover{color:#FFFFFF}
 </div>
 <nav>
   <a href="index.html" class="logo">
-    <img src="/logo.svg" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" />
-    mlopsde<em>.me</em>
-  </a>
+    <img src="/logo.svg" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" /><span>mlopsde<em>.me</em></span></a>
   <div class="nav-r">
     <button class="nav-ghost" onclick="location.href='changelog.html'">Changelog</button>
     <button class="nav-ghost" onclick="location.href='index.html'">← Site</button>
-    <button class="nav-cta" onclick="location.href='/pricing#waitlist'">Join waitlist</button>
+    <button class="nav-cta" onclick="location.href='/dashboard'">Open Console →</button>
   </div>
 </nav>
 
@@ -139,7 +137,7 @@ footer a:hover{color:#FFFFFF}
   <span class="hero-ey">Public roadmap</span>
   <h1 class="hero-h">What we're building next.</h1>
   <p class="hero-p">We build in public. Vote on what matters to you. Suggest features. Everything here is real — no vaporware, no roadmap theater.</p>
-  <span class="hero-note"><span class="hn-dot"></span>Last updated July 2025 · Raghunathareddy GR</span>
+  <span class="hero-note"><span class="hn-dot"></span>Updated December 2026 · Raghunathareddy GR</span>
 </div>
 
 <div class="filter-tabs rv d1">
@@ -202,41 +200,41 @@ footer a:hover{color:#FFFFFF}
       <div class="col-count" id="count-progress">3 items</div>
     </div>
     <div class="rcard" data-tags="sdk">
-      <span class="rcard-version">v0.7.0 · Target Q3 2025</span>
-      <div class="rcard-title">Python SDK — pip install mlops-dev</div>
-      <div class="rcard-desc">Full Python client: model push, deployment management, drift queries, fleet status. Async support.</div>
-      <div class="rcard-tags"><span class="rtag rt-sdk">SDK</span></div>
+      <span class="rcard-version">v0.8.0 · Shipped Dec 2026</span>
+      <div class="rcard-title">Python SDK + Pure-Stdlib Agent &amp; Windows ps1</div>
+      <div class="rcard-desc">Full Python client, zero-dependency fallback transport, prebuilt Go bundles for Linux/macOS/Windows.</div>
+      <div class="rcard-tags"><span class="rtag rt-sdk">SHIPPED</span></div>
+      <div class="rcard-progress">
+        <div class="rcard-progress-bar"><div class="rcard-progress-fill" style="width:100%"></div></div>
+        <div class="rcard-progress-label"><span>Released</span><span>100%</span></div>
+      </div>
+      <button class="rcard-vote" onclick="vote(this)">
+        <svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
+        <span class="vote-count">64</span>
+      </button>
+    </div>
+    <div class="rcard" data-tags="platform">
+      <span class="rcard-version">v0.8.0 · Shipped Dec 2026</span>
+      <div class="rcard-title">Prometheus metrics &amp; Webhook alerts</div>
+      <div class="rcard-desc">Live /metrics export alongside Slack, Discord, and PagerDuty signed drift webhooks.</div>
+      <div class="rcard-tags"><span class="rtag rt-platform">SHIPPED</span><span class="rtag rt-infra">INFRA</span></div>
+      <div class="rcard-progress">
+        <div class="rcard-progress-bar"><div class="rcard-progress-fill" style="width:100%"></div></div>
+        <div class="rcard-progress-label"><span>Live in v1 API</span><span>100%</span></div>
+      </div>
+      <button class="rcard-vote" onclick="vote(this)">
+        <svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
+        <span class="vote-count">41</span>
+      </button>
+    </div>
+    <div class="rcard" data-tags="agent">
+      <span class="rcard-version">v0.9.0 · Q1 2027</span>
+      <div class="rcard-title">eBPF zero-copy NPU telemetry sampler</div>
+      <div class="rcard-desc">Kernel-level TensorRT/RKNN/Hailo thermal &amp; DMA buffer telemetry with &lt;0.3% CPU overhead.</div>
+      <div class="rcard-tags"><span class="rtag rt-platform">ACTIVE</span></div>
       <div class="rcard-progress">
         <div class="rcard-progress-bar"><div class="rcard-progress-fill" style="width:65%"></div></div>
-        <div class="rcard-progress-label"><span>API client</span><span>65%</span></div>
-      </div>
-      <button class="rcard-vote" onclick="vote(this)">
-        <svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
-        <span class="vote-count">24</span>
-      </button>
-    </div>
-    <div class="rcard" data-tags="platform">
-      <span class="rcard-version">v0.7.0 · Target Q3 2025</span>
-      <div class="rcard-title">Prometheus metrics export</div>
-      <div class="rcard-desc">Expose fleet telemetry as Prometheus metrics. Grafana dashboard template included.</div>
-      <div class="rcard-tags"><span class="rtag rt-platform">PLATFORM</span><span class="rtag rt-infra">INFRA</span></div>
-      <div class="rcard-progress">
-        <div class="rcard-progress-bar"><div class="rcard-progress-fill" style="width:40%"></div></div>
-        <div class="rcard-progress-label"><span>Exporter</span><span>40%</span></div>
-      </div>
-      <button class="rcard-vote" onclick="vote(this)">
-        <svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
-        <span class="vote-count">18</span>
-      </button>
-    </div>
-    <div class="rcard" data-tags="platform">
-      <span class="rcard-version">v0.7.0 · Target Q3 2025</span>
-      <div class="rcard-title">Slack + PagerDuty alerting</div>
-      <div class="rcard-desc">Native integrations for drift alerts and deployment events. Webhook support for any provider.</div>
-      <div class="rcard-tags"><span class="rtag rt-platform">PLATFORM</span></div>
-      <div class="rcard-progress">
-        <div class="rcard-progress-bar"><div class="rcard-progress-fill" style="width:55%"></div></div>
-        <div class="rcard-progress-label"><span>Slack done</span><span>55%</span></div>
+        <div class="rcard-progress-label"><span>Kernel probes</span><span>65%</span></div>
       </div>
       <button class="rcard-vote" onclick="vote(this)">
         <svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
@@ -248,53 +246,33 @@ footer a:hover{color:#FFFFFF}
   <!-- PLANNED -->
   <div class="col col-planned">
     <div class="col-header">
-      <div class="col-title">Planned ◎</div>
-      <div class="col-count" id="count-planned">5 items</div>
+      <div class="col-title">Shipped v0.8 / Next ◇</div>
+      <div class="col-count" id="count-planned">4 items</div>
     </div>
     <div class="rcard" data-tags="platform">
-      <span class="rcard-version">v1.0.0 · Q4 2025</span>
-      <div class="rcard-title">Stripe billing integration</div>
-      <div class="rcard-desc">Self-serve subscription management. Team and Enterprise tier checkout. Usage-based metering.</div>
-      <div class="rcard-tags"><span class="rtag rt-platform">PLATFORM</span></div>
+      <span class="rcard-version">v0.8.0 · Live Now</span>
+      <div class="rcard-title">Stripe self-serve billing + Tenant isolation</div>
+      <div class="rcard-desc">Self-serve subscription Checkout, Customer Portal, and strict org-scoped model/device keys.</div>
+      <div class="rcard-tags"><span class="rtag rt-platform">SHIPPED</span></div>
       <button class="rcard-vote" onclick="vote(this)">
         <svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
-        <span class="vote-count">42</span>
-      </button>
-    </div>
-    <div class="rcard" data-tags="platform">
-      <span class="rcard-version">v1.1.0 · Q4 2025</span>
-      <div class="rcard-title">Multi-tenant team management</div>
-      <div class="rcard-desc">Invite team members, role-based access (admin/engineer/viewer), per-team fleet isolation.</div>
-      <div class="rcard-tags"><span class="rtag rt-platform">PLATFORM</span></div>
-      <button class="rcard-vote" onclick="vote(this)">
-        <svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
-        <span class="vote-count">38</span>
+        <span class="vote-count">52</span>
       </button>
     </div>
     <div class="rcard" data-tags="agent">
-      <span class="rcard-version">v1.2.0 · Q1 2026</span>
-      <div class="rcard-title">ONNX auto-quantisation pipeline</div>
-      <div class="rcard-desc">Push FP32 ONNX, mlopsde.me automatically generates INT8 variant. Hardware-aware quantisation.</div>
+      <span class="rcard-version">v0.9.0 · Q1 2027</span>
+      <div class="rcard-title">Hardware-in-the-loop Jetson/Pi CI runner</div>
+      <div class="rcard-desc">Push FP32 ONNX in GitHub Actions and benchmark on physical Jetson &amp; Pi 5 silicon pre-release.</div>
       <div class="rcard-tags"><span class="rtag rt-agent">AGENT</span><span class="rtag rt-platform">PLATFORM</span></div>
       <button class="rcard-vote" onclick="vote(this)">
         <svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
         <span class="vote-count">57</span>
       </button>
     </div>
-    <div class="rcard" data-tags="sdk">
-      <span class="rcard-version">v1.2.0 · Q1 2026</span>
-      <div class="rcard-title">REST API — public v1</div>
-      <div class="rcard-desc">Stable, versioned REST API. OpenAPI 3.0 spec. All fleet management operations. Pagination, webhooks.</div>
-      <div class="rcard-tags"><span class="rtag rt-sdk">SDK</span><span class="rtag rt-platform">PLATFORM</span></div>
-      <button class="rcard-vote" onclick="vote(this)">
-        <svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
-        <span class="vote-count">29</span>
-      </button>
-    </div>
     <div class="rcard" data-tags="enterprise">
-      <span class="rcard-version">v1.3.0 · Q1 2026</span>
+      <span class="rcard-version">v1.0.0 · Q2 2027</span>
       <div class="rcard-title">SSO — SAML 2.0 + OIDC</div>
-      <div class="rcard-desc">Enterprise SSO with Okta, Azure AD, Google Workspace. Just-in-time provisioning.</div>
+      <div class="rcard-desc">Enterprise SSO with Okta, Microsoft Entra ID, Google Workspace, and JIT provisioning.</div>
       <div class="rcard-tags"><span class="rtag rt-enterprise">ENTERPRISE</span></div>
       <button class="rcard-vote" onclick="vote(this)">
         <svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>

@@ -4,7 +4,7 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Global Fleet Map — Live Edge Geo-Telemetry | mlopsde.me</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><rect width='36' height='36' rx='8.5' fill='%23111214'/><circle cx='30' cy='6' r='2.1' fill='%23FF5A1F'/><path d='M8.5 26V11.2C8.5 10.26 9.64 9.79 10.31 10.45L18 18.05L25.69 10.45C26.36 9.79 27.5 10.26 27.5 11.2V26' fill='none' stroke='%23F5F4F0' stroke-width='3.3' stroke-linecap='round' stroke-linejoin='round'/><path d='M12.5 26L18 20.5L23.5 26' fill='none' stroke='%23FF5A1F' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/><circle cx='18' cy='18.05' r='2.4' fill='%23FF5A1F'/></svg>'32' height='32' viewBox='0 0 32 32' fill='none'%3E%3Crect width='32' height='32' rx='7' fill='%23080C16'/%3E%3Ccircle cx='16' cy='16' r='9' stroke='%2300E5A0' stroke-width='1.5' stroke-dasharray='2 2'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%234F7FEF'/%3E%3C/svg%3E"/>
+<link rel="icon" type="image/svg+xml" href="/logo.svg"/>
 <link rel="stylesheet" href="tokens.css"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -292,7 +292,7 @@ html, body {
     </div>
   </div>
   <div style="display:flex; align-items:center; gap:0.8rem;">
-    <span class="pulse-indicator"><span class="pulse-dot"></span> 18 LIVE SATELLITE NODES</span>
+    <span class="pulse-indicator" id="fleet-node-pill"><span class="pulse-dot"></span> 6 GLOBAL HUBS · LIVE SYNC</span>
     <a href="/dashboard" class="console-pill-btn">Open Console →</a>
   </div>
 </nav>
@@ -609,7 +609,20 @@ function triggerNodeReboot() {
   logsEl.scrollTop = logsEl.scrollHeight;
 }
 
-window.addEventListener('load', () => setTimeout(initMap, 80), { once: true });
+window.addEventListener('load', () => {
+  setTimeout(initMap, 80);
+  fetch('/v1/public/preview')
+    .then(r => r.ok ? r.json() : null)
+    .then(d => {
+      const nodes = (d && d.nodes) || [];
+      const pill = document.getElementById('fleet-node-pill');
+      if (pill && nodes.length) {
+        const online = nodes.filter(n => n.status === 'online').length;
+        pill.innerHTML = `<span class="pulse-dot"></span> ${online}/${nodes.length} LIVE SANDBOX NODES`;
+      }
+    })
+    .catch(() => {});
+}, { once: true });
 </script>
 </body>
 </html>

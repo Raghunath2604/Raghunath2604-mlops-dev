@@ -25,7 +25,7 @@ window.addEventListener('load',function(){
 
 <link rel="canonical" href="https://mlopsde.me/dashboard"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><rect width='36' height='36' rx='8.5' fill='%23111214'/><circle cx='30' cy='6' r='2.1' fill='%23FF5A1F'/><path d='M8.5 26V11.2C8.5 10.26 9.64 9.79 10.31 10.45L18 18.05L25.69 10.45C26.36 9.79 27.5 10.26 27.5 11.2V26' fill='none' stroke='%23F5F4F0' stroke-width='3.3' stroke-linecap='round' stroke-linejoin='round'/><path d='M12.5 26L18 20.5L23.5 26' fill='none' stroke='%23FF5A1F' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/><circle cx='18' cy='18.05' r='2.4' fill='%23FF5A1F'/></svg>'http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111214'/%3E%3Crect x='9' y='9' width='6' height='6' rx='1' fill='%23FFFFFF'/%3E%3Crect x='17' y='9' width='6' height='6' rx='1' fill='%23FF5A1F'/%3E%3Crect x='9' y='17' width='6' height='6' rx='1' fill='%23FFFFFF' fill-opacity='0.45'/%3E%3Crect x='17' y='17' width='6' height='6' rx='1' fill='%23FFFFFF'/%3E%3C/svg%3E"/>
+<link rel="icon" type="image/svg+xml" href="/logo.svg"/>
 <title>Fleet Dashboard — mlopsde.me</title>
 <meta name="description" content="Enterprise Edge MLOps Fleet Control Plane — Telemetry, Canary Deployments, and Drift Detection across heterogeneous silicon."/>
 <meta property="og:title" content="mlopsde.me — Edge Fleet Control Plane"/>
@@ -1867,8 +1867,9 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
               <code id="qs-cmd-text" style="word-break:break-all; color:#F4F3EE;">curl -fsSL https://mlopsde.me/install.sh | sh -s -- --token YOUR_MLOPS_API_KEY</code>
               <button type="button" class="action-btn" style="flex-shrink:0;" onclick="navigator.clipboard.writeText(document.getElementById('qs-cmd-text').textContent); showToast('Copied edge install command', 'ok');">Copy</button>
             </div>
-            <div style="font-family:var(--font-mono); font-size:0.72rem; color:#52565F;">
-              Zero-Go Python daemon: <code id="qs-py-text" style="color:#111214; font-weight:600;">curl -fsSL https://mlopsde.me/install.sh | sh -s -- --python-agent --token YOUR_MLOPS_API_KEY</code>
+            <div style="font-family:var(--font-mono); font-size:0.72rem; color:#52565F; display:flex; flex-direction:column; gap:6px;">
+              <div>Zero-Go Python daemon: <code id="qs-py-text" style="color:#111214; font-weight:600;">curl -fsSL https://mlopsde.me/install.sh | sh -s -- --python-agent --token YOUR_MLOPS_API_KEY</code></div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">Windows PowerShell: <code id="qs-win-text" style="color:#111214; font-weight:600;">&amp; ([scriptblock]::Create((irm https://mlopsde.me/install.ps1))) -Token YOUR_MLOPS_API_KEY</code> <button type="button" class="action-btn" style="padding:2px 8px; font-size:0.68rem;" onclick="navigator.clipboard.writeText(document.getElementById('qs-win-text').textContent); showToast('Copied Windows PowerShell command', 'ok');">Copy Win</button></div>
             </div>
           </div>
         </div>
@@ -2928,6 +2929,7 @@ function bootApp(user) {
   if (document.getElementById('curl-cmd-text')) document.getElementById('curl-cmd-text').textContent = `curl -fsSL https://mlopsde.me/install.sh | sudo bash -s -- --token ${activeToken} --url https://mlopsde.me/v1`;
   if (document.getElementById('qs-cmd-text')) document.getElementById('qs-cmd-text').textContent = `curl -fsSL https://mlopsde.me/install.sh | sh -s -- --token ${activeToken}`;
   if (document.getElementById('qs-py-text')) document.getElementById('qs-py-text').textContent = `curl -fsSL https://mlopsde.me/install.sh | sh -s -- --python-agent --token ${activeToken}`;
+  if (document.getElementById('qs-win-text')) document.getElementById('qs-win-text').textContent = `& ([scriptblock]::Create((irm https://mlopsde.me/install.ps1))) -Token '${activeToken}'`;
 
   refreshAll();
   loadBillingAndKeys();
@@ -3050,6 +3052,9 @@ async function applyMintedTokenUI(rawKey) {
   }
   if (document.getElementById('qs-py-text')) {
     document.getElementById('qs-py-text').textContent = `curl -fsSL https://mlopsde.me/install.sh | sh -s -- --python-agent --token ${rawKey}`;
+  }
+  if (document.getElementById('qs-win-text')) {
+    document.getElementById('qs-win-text').textContent = `& ([scriptblock]::Create((irm https://mlopsde.me/install.ps1))) -Token '${rawKey}'`;
   }
 }
 

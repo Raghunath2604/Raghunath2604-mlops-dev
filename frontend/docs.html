@@ -5,7 +5,7 @@
 <link rel="canonical" href="https://mlopsde.me/docs"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Documentation — mlopsde.me</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><rect width='36' height='36' rx='8.5' fill='%23111214'/><circle cx='30' cy='6' r='2.1' fill='%23FF5A1F'/><path d='M8.5 26V11.2C8.5 10.26 9.64 9.79 10.31 10.45L18 18.05L25.69 10.45C26.36 9.79 27.5 10.26 27.5 11.2V26' fill='none' stroke='%23F5F4F0' stroke-width='3.3' stroke-linecap='round' stroke-linejoin='round'/><path d='M12.5 26L18 20.5L23.5 26' fill='none' stroke='%23FF5A1F' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/><circle cx='18' cy='18.05' r='2.4' fill='%23FF5A1F'/></svg>'32' height='32' viewBox='0 0 32 32' fill='none'%3E%3Crect width='32' height='32' rx='7' fill='%23080C16'/%3E%3Cpolygon points='16,4 5,9.5 5,22.5 16,28 27,22.5 27,9.5' fill='none' stroke='%234F7FEF' stroke-width='1.5' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%2300E5A0'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23080C16'/%3E%3Ccircle cx='16' cy='16' r='1' fill='%2300E5A0'/%3E%3C/svg%3E"/>
+<link rel="icon" type="image/svg+xml" href="/logo.svg"/>
 <meta name="description" content="mlopsde.me documentation — install the agent, deploy your first model, configure drift detection."/>
 <meta name="author" content="Raghunathareddy GR"/>
 <!-- Google Analytics 4 | mlopsde.me | G-T4N00SB1DN -->
@@ -100,7 +100,7 @@ footer a{color:#C2410C;text-decoration:none}
 @media(max-width:800px){.docs-layout{grid-template-columns:1fr}.sidebar{display:none}.doc-content{padding:2rem 1.5rem 4rem}}
 </style>
 <link rel="manifest" href="/manifest.json"/>
-<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><rect width='36' height='36' rx='8.5' fill='%23111214'/><circle cx='30' cy='6' r='2.1' fill='%23FF5A1F'/><path d='M8.5 26V11.2C8.5 10.26 9.64 9.79 10.31 10.45L18 18.05L25.69 10.45C26.36 9.79 27.5 10.26 27.5 11.2V26' fill='none' stroke='%23F5F4F0' stroke-width='3.3' stroke-linecap='round' stroke-linejoin='round'/><path d='M12.5 26L18 20.5L23.5 26' fill='none' stroke='%23FF5A1F' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/><circle cx='18' cy='18.05' r='2.4' fill='%23FF5A1F'/></svg>'180' height='180' viewBox='0 0 180 180' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='180' height='180' rx='40' fill='%23080C16'/%3E%3Cpolygon points='90,22 28,54 28,126 90,158 152,126 152,54' fill='none' stroke='%234F7FEF' stroke-width='8' stroke-linejoin='round'/%3E%3Ccircle cx='90' cy='90' r='20' fill='%2300E5A0'/%3E%3Ccircle cx='90' cy='90' r='11' fill='%23080C16'/%3E%3Ccircle cx='90' cy='90' r='5.5' fill='%2300E5A0'/%3E%3C/svg%3E"/>
+<link rel="apple-touch-icon" href="/logo.svg"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
@@ -119,15 +119,13 @@ footer a{color:#C2410C;text-decoration:none}
 </div>
 <nav>
   <a href="index.html" class="logo">
-    <img src="/logo.svg" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" />
-    mlopsde<em>.me</em>
-  </a>
+    <img src="/logo.svg" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" /><span>mlopsde<em>.me</em></span></a>
   <span class="nav-slash">/</span>
   <span class="nav-doc">Docs</span>
   <div class="nav-r">
     <button class="nav-ghost" onclick="location.href='/'">← Site</button>
     <button class="nav-ghost" onclick="location.href='/faq'">FAQ</button>
-    <button class="nav-cta" onclick="location.href='/pricing#waitlist'">Join waitlist</button>
+    <button class="nav-cta" onclick="location.href='/dashboard'">Open Console →</button>
   </div>
 </nav>
 
@@ -214,28 +212,27 @@ print(<span class="cs">f"Deployment Status: {dep.status}"</span>)</div>
       </div>
 
       <div class="callout callout-tip">
-        <span class="callout-icon">OK</span>
-        <div class="callout-body"><strong>Early access:</strong> These docs cover the current private beta. <a href="/pricing#waitlist">Join the waitlist</a> to get access. Questions? Email <a href="mailto:hello@mlopsde.me">hello@mlopsde.me</a>.</div>
+        <span class="callout-icon">LIVE</span>
+        <div class="callout-body"><strong>Self-Serve Cloud &amp; Local Sandbox:</strong> Start free up to 10 physical devices in the <a href="/login">Console</a>, or run locally with <code>key="demo"</code>. Questions? Email <a href="mailto:hello@mlopsde.me">hello@mlopsde.me</a>.</div>
       </div>
 
       <h2 class="doc-h2" id="install">1. Install the agent</h2>
-      <p class="doc-p">Run this on your edge device. Works on any Linux ARM or x86-64 system with 256MB+ RAM.</p>
+      <p class="doc-p">Run this on your edge device or workstation (Linux ARM64/AMD64, macOS Apple Silicon, or Windows AMD64).</p>
       <div class="code-wrap">
-        <div class="code-bar"><span class="code-lang">BASH</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
-        <div class="code-body"><span class="cm"># One-line install</span>
+        <div class="code-bar"><span class="code-lang">LINUX / MACOS BASH (OR WINDOWS POWERSHELL)</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
+        <div class="code-body"><span class="cm"># Linux (Jetson / Pi / x86) or macOS one-line install</span>
 curl -fsSL https://mlopsde.me/install.sh | sh
 
-<span class="cm"># Verify installation</span>
-mlops --version
-<span class="cs"># mlops-agent v0.7.0 linux/arm64</span>
+<span class="cm"># Windows 10 / 11 / IoT PowerShell install</span>
+irm https://mlopsde.me/install.ps1 | iex
 
-<span class="cm"># Check device is registered</span>
-mlops status</div>
+<span class="cm"># Probe hardware &amp; verify runtime acceleration</span>
+mlops-agent --probe</div>
       </div>
 
       <div class="callout callout-info">
         <span class="callout-icon">INFO</span>
-        <div class="callout-body">The install script detects your architecture (arm64, armv7, amd64) and downloads the verified binary (~10.5 MB statically linked Linux binary, verified via SHA-256 checksum).</div>
+        <div class="callout-body">Downloads and verifies SHA-256 checksums for prebuilt compressed static Go binaries (~4.5 MB download / ~10.8 MB unpacked), with automatic Go source compilation or zero-dependency pure-stdlib Python 3 fallback.</div>
       </div>
 
       <h2 class="doc-h2" id="first-deploy">2. Push your first model</h2>
@@ -256,9 +253,9 @@ mlops status --fleet</div>
       </div>
       <div class="code-wrap">
         <div class="code-bar"><span class="code-lang">PYTHON SDK</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
-        <div class="code-body"><span class="ck">import</span> mlops
+        <div class="code-body"><span class="ck">import</span> mlops_dev <span class="ck">as</span> mlops
 
-client = mlops.Client(api_key=<span class="cs">"your-api-key"</span>)
+client = mlops.Client(api_key=<span class="cs">"your-api-key"</span>, base_url=<span class="cs">"https://mlopsde.me/v1"</span>)
 
 <span class="cm"># Register model</span>
 model = client.models.push(
@@ -284,13 +281,13 @@ deployment = client.deploy(
       <table class="doc-table">
         <thead><tr><th>Property</th><th>Value</th></tr></thead>
         <tbody>
-          <tr><td>Binary size</td><td>7.4MB (arm64 production build)</td></tr>
+          <tr><td>Binary size</td><td>~4.5 MB compressed (~10.8 MB static Go binary)</td></tr>
           <tr><td>RAM usage</td><td>~14MB at steady state</td></tr>
           <tr><td>Startup time</td><td>&lt;200ms</td></tr>
-          <tr><td>Architectures</td><td>arm64, armv7, amd64</td></tr>
-          <tr><td>OS</td><td>Any Linux, kernel 4.9+</td></tr>
+          <tr><td>Architectures</td><td>linux/arm64, linux/amd64, darwin/arm64, windows/amd64</td></tr>
+          <tr><td>OS</td><td>Linux (kernel 4.9+), macOS 13+, Windows 10/11 &amp; IoT</td></tr>
           <tr><td>License</td><td>Apache 2.0</td></tr>
-          <tr><td>Source</td><td>github.com/Raghunath2604/Raghunath2604-mlops-dev/Raghunath2604-mlops-dev</td></tr>
+          <tr><td>Source</td><td>github.com/Raghunath2604/Raghunath2604-mlops-dev</td></tr>
         </tbody>
       </table>
     </div>

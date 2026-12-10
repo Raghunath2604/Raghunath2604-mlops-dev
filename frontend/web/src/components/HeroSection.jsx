@@ -23,18 +23,28 @@ export function HeroSection({ preview }) {
   const [activeBeat, setActiveBeat] = useState('compile');
   const [modalOpen, setModalOpen] = useState(false);
 
+  const [osTab, setOsTab] = useState('posix');
   const [installMode, setInstallMode] = useState('standard');
   const [copied, setCopied] = useState(false);
 
   const installCommands = {
-    standard: 'curl -fsSL https://mlopsde.me/install.sh | sh',
-    dryrun: 'curl -fsSL https://mlopsde.me/install.sh | sh -s -- --dry-run',
-    probe: 'curl -fsSL https://mlopsde.me/install.sh | sh -s -- --probe-only',
+    posix: {
+      standard: 'curl -fsSL https://mlopsde.me/install.sh | sh',
+      dryrun: 'curl -fsSL https://mlopsde.me/install.sh | sh -s -- --dry-run',
+      probe: 'curl -fsSL https://mlopsde.me/install.sh | sh -s -- --probe-only',
+    },
+    win: {
+      standard: 'irm https://mlopsde.me/install.ps1 | iex',
+      dryrun: '& ([scriptblock]::Create((irm https://mlopsde.me/install.ps1))) -DryRun',
+      probe: '& ([scriptblock]::Create((irm https://mlopsde.me/install.ps1))) -ProbeOnly',
+    },
   };
+
+  const activeCommand = installCommands[osTab][installMode];
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(installCommands[installMode]);
+      await navigator.clipboard.writeText(activeCommand);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -143,17 +153,35 @@ export function HeroSection({ preview }) {
             </a>
           </div>
 
-          {/* Grounded Single-Line Installer Control */}
-          <div className="pt-2 space-y-2 max-w-[490px]">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 font-mono-tech text-[11px] text-[#6E727C]">
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <Terminal size={12} className="text-[#FF5A1F]" /> Open-source Go agent (~10.5 MB) · Apache 2.0
-              </span>
+          {/* Grounded Single-Line Installer Control (Linux / macOS / Windows) */}
+          <div className="pt-2 space-y-2 max-w-[520px]">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 font-mono-tech text-[11px] text-[#6E727C]">
+              <div className="flex items-center gap-2 whitespace-nowrap">
+                <Terminal size={12} className="text-[#FF5A1F]" />
+                <span>Go daemon (~4.5 MB tgz)</span>
+                <span className="inline-flex rounded-md bg-black/5 p-0.5 text-[10px]">
+                  {[
+                    { id: 'posix', label: 'Linux / macOS' },
+                    { id: 'win', label: 'Windows' },
+                  ].map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setOsTab(p.id)}
+                      className={`px-2 py-0.5 rounded cursor-pointer transition-colors ${
+                        osTab === p.id ? 'bg-white text-[#111214] font-semibold shadow-2xs' : 'text-[#52565F] hover:text-[#111214]'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </span>
+              </div>
               <div className="flex gap-3 whitespace-nowrap">
                 {[
                   { id: 'standard', label: 'install' },
-                  { id: 'dryrun', label: '--dry-run' },
-                  { id: 'probe', label: '--probe-only' },
+                  { id: 'dryrun', label: osTab === 'win' ? '-DryRun' : '--dry-run' },
+                  { id: 'probe', label: osTab === 'win' ? '-ProbeOnly' : '--probe-only' },
                 ].map((m) => (
                   <button
                     key={m.id}
@@ -171,7 +199,7 @@ export function HeroSection({ preview }) {
 
             <div className="flex items-center justify-between gap-2 bg-white rounded-[10px] px-3.5 py-2.5 border border-black/10 shadow-[0_2px_10px_-6px_rgba(17,18,20,0.12)]">
               <code className="font-mono-tech text-[12px] text-[#111214] truncate">
-                {installCommands[installMode]}
+                {activeCommand}
               </code>
               <button
                 type="button"
