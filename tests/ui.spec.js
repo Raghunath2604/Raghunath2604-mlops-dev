@@ -160,7 +160,7 @@ test.describe('Dashboard UI & Access Control', () => {
 
     // 2. Non-admin hitting /admin is guided cleanly back to their Client Workspace
     await page.goto('/admin.html');
-    await expect(page).toHaveURL(/dashboard\.html/, { timeout: 15000 });
+    await expect(page).toHaveURL(/\/dashboard(\.html)?/, { timeout: 15000 });
 
     // 3. Dedicated client dashboard shell hides admin, simulator, and static benchmark panels
     await expect(page.locator('body')).toHaveClass(/client-mode/, { timeout: 10000 });
