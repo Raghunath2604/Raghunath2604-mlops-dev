@@ -2452,8 +2452,10 @@ def _resolve_pending_deployment_for_device(db, dev_owner, hw, dev_id, meta, acti
         db,
         """SELECT id, model_name, model_tag FROM deployments
            WHERE owner_id = ? AND (target = 'all' OR target = ? OR target = ?) AND status NOT IN ('failed', 'rolled_back')
-           ORDER BY created_at DESC LIMIT 1""",
-        (dev_owner, hw, dev_id),
+           ORDER BY created_at DESC,
+                    CASE WHEN target = ? THEN 0 WHEN target = ? THEN 1 ELSE 2 END
+           LIMIT 1""",
+        (dev_owner, hw, dev_id, dev_id, hw),
         fetchone=True,
     )
     if not dep or dep["id"] == quarantined_dep or (dep["model_name"] == active_model and dep["model_tag"] == active_tag):
@@ -3623,11 +3625,12 @@ def deployments_create():
         "last_advance": time.time()
     }
 
+    created_ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S.%f")
     db.execute("""
-        INSERT INTO deployments (id, owner_id, model_name, model_tag, status, stage, total_stages, target, health_gate, stages)
-        VALUES (?,?,?,?,?,?,?,?,?,?)
+        INSERT INTO deployments (id, owner_id, model_name, model_tag, status, stage, total_stages, target, health_gate, stages, created_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?)
     """, (dep_id, g.tenant_id, model_name, model_tag, dep_status, stage, total_stages,
-          target, json.dumps(health_gate), json.dumps(stages_data)))
+          target, json.dumps(health_gate), json.dumps(stages_data), created_ts))
 
     _append_audit_entry(db, g.tenant_id, "deployment", target, model_name, model_tag, dep_status, f"Deployed {model_name}:{model_tag} to {target}", commit=False)
     trigger_webhooks(g.tenant_id, "deploy", {"msg": f"Deployed {model_name}:{model_tag} to {target}"})
