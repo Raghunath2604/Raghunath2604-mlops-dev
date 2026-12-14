@@ -1292,8 +1292,8 @@
       } else {
         if (nameWrap) nameWrap.classList.remove('collapsed');
         title.innerHTML = 'Deploy <em>faster</em>.';
-        sub.textContent = 'Provision your workspace and install the <8 MB Go daemon in seconds.';
-        btnLabel.textContent = 'Verify email & create account';
+        sub.textContent = 'Provision your isolated workspace and install the <8 MB daemon in seconds.';
+        btnLabel.textContent = 'Create workspace account';
         footerPrompt.textContent = 'Already have an operator seat?';
         footerLink.textContent = 'Sign in';
       }
@@ -1638,19 +1638,41 @@
 
       try {
         if (authMode === 'register') {
-          const codeRes = await fetch(`${API_BASE}/v1/auth/send-code`, {
+          const regRes = await fetch(`${API_BASE}/v1/auth/register`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email }),
+            credentials: 'include',
+            body: JSON.stringify({
+              name: fullname || email.split('@')[0],
+              email,
+              password,
+            }),
           });
-          const codeData = await codeRes.json().catch(() => ({}));
+          const regData = await regRes.json().catch(() => ({}));
+          if (regRes.ok && regData.success) {
+            const userSession = {
+              id: (regData.user && regData.user.id) || 'usr_' + Date.now(),
+              name: (regData.user && regData.user.name) || fullname || email.split('@')[0],
+              email: (regData.user && regData.user.email) || email,
+              role: (regData.user && regData.user.role) || 'developer',
+              is_admin: !!(regData.user && regData.user.is_admin),
+            };
+            localStorage.setItem('np_user', JSON.stringify(userSession));
+            localStorage.setItem('mlops_user', JSON.stringify(userSession));
+            localStorage.removeItem('mlops_token');
+            localStorage.removeItem('token');
+            localStorage.removeItem('np_token');
+            showToast('Workspace created cleanly. Launching console...', 'success');
+            setTimeout(() => { window.location.href = getPostAuthRedirect(regData.user); }, 400);
+            return;
+          }
           btn.disabled = false;
           btn.innerHTML = `<span id="btn-submit-label">${origText}</span>`;
-          if (codeRes.ok && codeData.success) {
-            showToast(`Verification code sent to ${email}`, 'success');
-            openOtpModal(email, password, fullname);
+          if (String(regData.error || '').toLowerCase().includes('already')) {
+            setAuthMode('login');
+            showToast('Email already registered. Enter your password to sign in.', 'info');
           } else {
-            showToast(codeData.error || 'Failed to send verification code.', 'error');
+            showToast(regData.error || 'Could not create workspace account.', 'error');
           }
           return;
         }

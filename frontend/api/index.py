@@ -2267,38 +2267,74 @@ def device_test_inference(device_id):
         dev = db_query(db, "SELECT * FROM devices WHERE id=? AND owner_id=?", (device_id, g.tenant_id), fetchone=True)
     if not dev:
         return jsonify({"error": f"Device {device_id} not found or access denied"}), 404
-        
+
+    data = request.get_json(silent=True) or {}
     hw = (dev.get("hw_class") if isinstance(dev, dict) else dev[3]) or "x86_64"
     name = (dev.get("name") if isinstance(dev, dict) else dev[2]) or device_id
-    
-    latencies = {
-        "NVIDIA Jetson AGX Orin (64GB) - TensorRT 10": 2.8,
-        "NVIDIA Jetson Orin Nano / NX - TensorRT 10": 4.6,
-        "NVIDIA Jetson Nano (4GB) - TensorRT 8.2": 14.2,
-        "Raspberry Pi AI Kit (Hailo-8L 13 TOPS)": 6.1,
-        "Google Coral Dev Board (Edge TPU)": 9.4,
-        "Google Coral USB Accelerator (Edge TPU)": 9.8,
-        "Orange Pi 5 Plus (Rockchip RK3588 RKNN)": 8.2,
-        "Raspberry Pi 5 (8GB) - ARM64 ONNX": 18.5,
-        "Raspberry Pi 4 Model B - TFLite INT8": 32.4,
-        "Intel NUC 13 Pro (OpenVINO FP16)": 5.4,
-        "Luxonis OAK-D Pro (Myriad X Blob)": 12.0
-    }
-    lat = latencies.get(hw, 8.4)
-    
-    db_query(db, "UPDATE devices SET last_seen=CURRENT_TIMESTAMP, latency_ms=? WHERE id=?", (lat, device_id), commit=True)
-    
-    owner = getattr(g, "tenant_id", g.user_id)
-    _append_audit_entry(db, owner, "INFERENCE_PULSE", device_id=device_id, status="SUCCESS", msg=f"Inference benchmark verified on {name}: {lat:.1f}ms latency", commit=True)
-    
+    dev_owner = (dev.get("owner_id") if isinstance(dev, dict) else dev[1]) or g.tenant_id
+    model_name = (dev.get("model_name") if isinstance(dev, dict) else dev[5]) or "unassigned"
+    model_tag = (dev.get("model_tag") if isinstance(dev, dict) else dev[6]) or "-"
+    meta = safe_json(dev.get("metadata") if isinstance(dev, dict) else "{}")
+    is_live = bool(meta.get("is_live_agent"))
+
+    # Use real measured agent telemetry when live hardware is streaming; derive HW-class profile only for sandbox twins
+    measured_lat = _safe_float(meta.get("p50_latency_ms") or (dev.get("latency_ms") if isinstance(dev, dict) else 0), 0.0, 0.0, 60000.0)
+    if measured_lat <= 0.0:
+        sandbox_latencies = {
+            "jetson_orin": 2.8, "jetson_nano": 14.2, "hailo8": 6.1, "coral": 9.4,
+            "rk3588": 8.2, "rpi5": 18.5, "rpi4": 32.4, "openvino": 5.4,
+        }
+        measured_lat = sandbox_latencies.get(str(hw).lower(), 8.4)
+    measured_fps = _safe_float(meta.get("fps"), round(1000.0 / measured_lat, 1) if measured_lat > 0 else 0.0, 0.0, 10000.0)
+    drift_val = _safe_float(dev.get("drift_score") if isinstance(dev, dict) else 0.0, 0.0, 0.0, 100.0)
+
+    # Verify cryptographic digest presence on the active model version in registry
+    m_row = db_query(
+        db,
+        "SELECT sha256, format FROM models WHERE (owner_id=? OR (owner_id='admin' AND name='defect-detector')) AND name=? AND tag=? LIMIT 1",
+        (dev_owner, model_name, model_tag),
+        fetchone=True,
+    )
+    sha_prefix = ((m_row.get("sha256") or "")[:12] if m_row else "")
+    runtime_fmt = (m_row.get("format") if m_row else None) or meta.get("preferred_format") or "onnx"
+
+    # Also allow client telemetry samples passed in body to run genuine health-gate check
+    sample_lat = _safe_float(data.get("latency_ms"), 0.0, 0.0, 60000.0)
+    if sample_lat > 0:
+        measured_lat = sample_lat
+        measured_fps = round(1000.0 / measured_lat, 1)
+    db_query(db, "UPDATE devices SET last_seen=CURRENT_TIMESTAMP, latency_ms=? WHERE id=?", (measured_lat, device_id), commit=True)
+
+    mode = "live_hardware_telemetry" if is_live else "sandbox_twin_telemetry"
+    status_label = "DRIFT_WARNING" if drift_val >= 0.4 else "NOMINAL"
+    _append_audit_entry(
+        db,
+        dev_owner,
+        "INFERENCE_PULSE",
+        device_id=device_id,
+        model_name=model_name,
+        model_tag=model_tag,
+        status=status_label,
+        msg=f"Telemetry probe on {name} ({mode}): {model_name}:{model_tag} {measured_lat:.1f}ms ({measured_fps:.1f} FPS, KL={drift_val:.3f})",
+        commit=True,
+    )
+
     return jsonify({
         "success": True,
         "device_id": device_id,
-        "latency_ms": lat,
-        "detected_class": "Surface Defect (Micro-Crack)",
-        "confidence": 0.942,
-        "bbox": [124, 88, 310, 240],
-        "fps": round(1000.0 / lat, 1) if lat > 0 else 60.0
+        "mode": mode,
+        "is_live_agent": is_live,
+        "model_ref": f"{model_name}:{model_tag}",
+        "runtime": runtime_fmt,
+        "sha256_prefix": sha_prefix,
+        "active_slot": meta.get("active_slot") or "A",
+        "latency_ms": measured_lat,
+        "fps": measured_fps,
+        "drift_score": drift_val,
+        "temp_c": meta.get("temp_c"),
+        "cpu_pct": meta.get("cpu_pct"),
+        "ram_mb": meta.get("ram_mb"),
+        "status": status_label,
     })
 
 def _resolve_rollback_target(db, owner_id, device_id=None, current_model=None, current_tag=None):
@@ -5141,10 +5177,8 @@ def register():
     key_hash = hashlib.sha256(secrets.token_bytes(32)).hexdigest()
 
     user_id = 'user_' + os.urandom(8).hex()
-    admin_email = os.environ.get("ADMIN_EMAIL", "admin@mlopsde.me").strip().lower()
-    is_admin = bool(email == admin_email)
-    role = 'admin' if is_admin else 'developer'
-    tier = 'enterprise' if is_admin else 'starter'
+    role = 'developer'
+    tier = 'starter'
     approval_status = 'approved'
 
     db_query(db, '''

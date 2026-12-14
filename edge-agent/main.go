@@ -334,6 +334,7 @@ func main() {
 
 func runSyncCycle(cfg *AgentConfig, profile SiliconProfile, cgCfg CgroupConfig, st *Store, slots *SlotManager, wd *DriftWatchdog, rm *RuntimeManager) bool {
 	hw := SampleHardwareHealth(cgCfg)
+	rm.RemediateHardwarePressure(hw)
 	dec := wd.Evaluate(hw)
 	aModel, aTag, aSlot, _, qModel, qTag := rm.Snapshot()
 
@@ -355,6 +356,7 @@ func runSyncCycle(cfg *AgentConfig, profile SiliconProfile, cgCfg CgroupConfig, 
 		"mem_used_pct":      hw.MemUsedPct,
 		"ram_mb":            hw.MemUsedMB,
 		"temp_c":            hw.TempPeakC,
+		"degraded_batch":    rm.IsRemediated(),
 		"latency_ms":        dec.P50LatencyMs,
 		"p50_latency_ms":    dec.P50LatencyMs,
 		"p95_latency_ms":    dec.P95LatencyMs,
@@ -476,7 +478,9 @@ func registerDevice(cfg AgentConfig, profile SiliconProfile) {
 }
 
 func pullSyncManifest(cfg *AgentConfig, profile SiliconProfile, slots *SlotManager, wd *DriftWatchdog, rm *RuntimeManager) error {
-	req, _ := http.NewRequest("GET", fmt.Sprintf("%s/sync?device_id=%s", cfg.APIURL, cfg.DeviceID), nil)
+	aModel, aTag, _, _, _, _ := rm.Snapshot()
+	syncURL := fmt.Sprintf("%s/sync?device_id=%s&model_name=%s&model_tag=%s", cfg.APIURL, cfg.DeviceID, aModel, aTag)
+	req, _ := http.NewRequest("GET", syncURL, nil)
 	req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
 	client := newControlPlaneClient(*cfg, 8*time.Second)
 	resp, err := client.Do(req)
@@ -494,6 +498,7 @@ func pullSyncManifest(cfg *AgentConfig, profile SiliconProfile, slots *SlotManag
 			DriftAlert      float64 `json:"drift_alert"`
 			SyncInterval    int     `json:"sync_interval"`
 			BaselineResetAt string  `json:"baseline_reset_ts"`
+			ForceRollback   bool    `json:"force_rollback"`
 		} `json:"config"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&syncRes); err != nil {
@@ -515,12 +520,15 @@ func pullSyncManifest(cfg *AgentConfig, profile SiliconProfile, slots *SlotManag
 	if dep == nil || dep.ModelName == "" || dep.Tag == "" {
 		return nil
 	}
-	aModel, aTag, _, _, _, _ := rm.Snapshot()
 	if dep.ModelName == aModel && dep.Tag == aTag {
 		return nil
 	}
-	if rm.IsQuarantined(dep.ModelName, dep.Tag) {
+	isForceRb := syncRes.Config.ForceRollback || strings.HasPrefix(dep.ID, "dep_rb_")
+	if !isForceRb && rm.IsQuarantined(dep.ModelName, dep.Tag) {
 		return nil
+	}
+	if isForceRb {
+		rm.ClearQuarantine()
 	}
 	log.Printf("[SYNC] Pulling deployment %s:%s via /v1/sync...", dep.ModelName, dep.Tag)
 	return reconcileDeployment(cfg, *dep, profile, slots, rm)

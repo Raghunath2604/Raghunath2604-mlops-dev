@@ -353,3 +353,8 @@ def test_python_agent_cross_platform_telemetry_and_ab_slot_self_heal(tmp_path):
     assert agent.quarantined_tag == "v2.0"
     assert agent.p50_latency_ms > 0
     assert agent.fps > 0
+
+    # Verify auto-discovered runtime_runner validates staged artifacts cleanly
+    from mlops_dev.runtime_runner import _validate_and_prepare
+    prep_msg = _validate_and_prepare(p1, threads=1)
+    assert "verified-artifact" in prep_msg and "sha=" in prep_msg

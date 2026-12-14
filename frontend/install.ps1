@@ -166,6 +166,8 @@ $EnvFile = Join-Path $CfgDir "agent.env"
     "MLOPS_ED25519_PUBKEY=$PubKey"
     "MLOPS_PREFERRED_RUNTIME=$Runtime"
     "MLOPS_DEVICE_NAME=$Name"
+    "MLOPS_ENABLE_AUTO_RUNNER=1"
+    "PYTHONPATH=$SdkDir"
 ) | Set-Content -Path $EnvFile -Encoding ASCII
 
 $env:MLOPS_API_KEY = $Token

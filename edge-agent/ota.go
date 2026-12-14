@@ -23,6 +23,7 @@ const (
 
 // ArtifactManifest describes a model or LoRA adapter artifact distributed over OTA.
 type ArtifactManifest struct {
+	ID         string `json:"id,omitempty"`
 	ModelName  string `json:"name"`
 	Tag        string `json:"tag"`
 	Variant    string `json:"variant"`

@@ -239,3 +239,43 @@ def test_demo_token_never_resolves_to_admin_even_on_legacy_db(sec_client):
     assert data["user"]["id"] == "key_demo"
     assert data["user"]["is_admin"] is False
     assert data["user"]["role"] != "admin"
+
+
+def test_real_test_inference_and_billing_fallback_and_non_admin_register(sec_client):
+    headers_a = {"Authorization": f"Bearer {sec_client.token_a}"}
+    # 1. Live registered agent returns actual telemetry rather than hardcoded surface-defect stub
+    sec_client.post(
+        "/v1/agent/heartbeat",
+        headers=headers_a,
+        json={
+            "device_id": "dev_tenant_a",
+            "model_name": "yolov8n",
+            "model_tag": "v1.0",
+            "p50_latency_ms": 14.5,
+            "fps": 68.9,
+            "drift_score": 0.12,
+            "active_slot": "B",
+            "ram_mb": 420.0,
+            "cpu_pct": 22.0,
+        },
+    )
+    r_inf = sec_client.post("/v1/devices/dev_tenant_a/test-inference", headers=headers_a, json={})
+    assert r_inf.status_code == 200
+    inf_d = json.loads(r_inf.data)
+    assert inf_d["mode"] == "live_hardware_telemetry"
+    assert inf_d["latency_ms"] == 14.5
+    assert "detected_class" not in inf_d
+    assert inf_d["active_slot"] == "B"
+
+    # 2. Billing checkout logs clean request when Stripe key is unconfigured
+    r_bill = sec_client.post("/v1/billing/checkout", headers=headers_a, json={"plan": "team"})
+    assert r_bill.status_code == 200
+    assert json.loads(r_bill.data).get("status") == "request_logged"
+
+    # 3. Public registration never escalates to admin even if matching ADMIN_EMAIL
+    r_reg = sec_client.post(
+        "/v1/auth/register",
+        json={"name": "Fake Admin", "email": "admin_clone@mlopsde.me", "password": "SafePassword1!"},
+    )
+    assert r_reg.status_code == 200
+    assert json.loads(r_reg.data)["user"]["is_admin"] is False

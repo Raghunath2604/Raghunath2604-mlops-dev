@@ -691,9 +691,30 @@ class MLOpsAgent:
                 payload["quarantined_deployment_id"] = self.quarantined_deployment_id
         return {k: v for k, v in payload.items() if v is not None}
 
+    def _remediate_pressure(self, sys_m: Dict[str, Any]):
+        """Mitigate real hardware thermal or RAM pressure and fall back cleanly if sustained."""
+        mem_pct = (sys_m["ram_mb"] / sys_m["ram_total_mb"]) * 100.0 if sys_m.get("ram_total_mb", 0) > 0 else 0.0
+        temp_c = float(sys_m.get("temp_c", -1.0))
+        high_pressure = mem_pct >= 85.0 or (temp_c >= 78.0)
+        crit_pressure = mem_pct >= 92.0 or (temp_c >= 85.0)
+        if not high_pressure:
+            self._pressure_streak = 0
+            return
+        os.environ["MLOPS_BATCH_SIZE"] = "1"
+        os.environ["MLOPS_MAX_THREADS"] = "1"
+        import gc
+        gc.collect()
+        if crit_pressure:
+            self._pressure_streak = getattr(self, "_pressure_streak", 0) + 1
+            if self._pressure_streak >= 2 and self.previous_model and self.previous_tag:
+                reason = f"critical_pressure_mem_{mem_pct:.0f}pct_temp_{temp_c:.0f}C"
+                self.trigger_rollback(reason, self.drift_score)
+                self._pressure_streak = 0
+
     def _sync_step(self):
         """Send one heartbeat/sync cycle, flush offline WAL queue, and apply pending OTA/rollback."""
         self._load_or_fetch_pubkey()
+        self._remediate_pressure(_sample_system_metrics())
         payload = self._build_heartbeat_payload()
         try:
             self._flush_offline_events()

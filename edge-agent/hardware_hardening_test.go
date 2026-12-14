@@ -273,7 +273,48 @@ func TestStorePersistsOfflineEd25519PubKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := st.GetState("ed25519_pubkey")
-	if err != nil || got != "TEST_PUBKEY_B64" {
+	if got != "TEST_PUBKEY_B64" || err != nil {
 		t.Fatalf("expected persisted ed25519_pubkey TEST_PUBKEY_B64, got %q (%v)", got, err)
+	}
+}
+
+func TestRemediateHardwarePressureClampsAndAutoRollbacks(t *testing.T) {
+	tmp := t.TempDir()
+	st, err := OpenStore(tmp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	sm, err := NewSlotManager(tmp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sm.StageAndActivate(ArtifactManifest{ModelName: "vision", Tag: "v1.0", Variant: "all"}, []byte("V1_SAFE"), ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sm.StageAndActivate(ArtifactManifest{ModelName: "vision", Tag: "v2.0-heavy", Variant: "all"}, []byte("V2_HEAVY"), ""); err != nil {
+		t.Fatal(err)
+	}
+	wd := NewDriftWatchdog(DefaultDriftConfig(), BaselineDistribution())
+	rm := NewRuntimeManager("edge-remediate", DefaultCgroupConfig(), sm, wd, st)
+	rm.SetActive("vision", "v2.0-heavy", "B", "")
+
+	hwHot := HardwareHealthSnapshot{
+		MemTotalMB:       4096,
+		MemUsedMB:        3850,
+		MemUsedPct:       94.0,
+		TempPeakC:        87.5,
+		ThermalCritical:  true,
+		OOMRisk:          true,
+		DegradeBatchSize: true,
+		Reason:           "thermal_critical 87.5C >= 85.0C",
+	}
+	rm.RemediateHardwarePressure(hwHot)
+	if !rm.IsRemediated() || rm.activeTag != "v2.0-heavy" {
+		t.Fatalf("expected remediated=true after 1st pressure tick without premature rollback, got %v / %s", rm.IsRemediated(), rm.activeTag)
+	}
+	rm.RemediateHardwarePressure(hwHot)
+	if rm.activeTag != "v1.0" || rm.quarantinedTag != "v2.0-heavy" {
+		t.Fatalf("expected sustained critical pressure rollback to v1.0 & quarantine v2.0-heavy, got active=%s quarantined=%s", rm.activeTag, rm.quarantinedTag)
 	}
 }

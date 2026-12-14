@@ -35,7 +35,23 @@ def create_checkout_session():
         plan = str(data.get("plan", "starter_pro")).strip().lower()
 
         if stripe.api_key == "sk_test_mock":
-            return jsonify({"error": "Stripe billing is not configured in this environment."}), 503
+            # Record non-blocking workspace upgrade request when Stripe keys are not attached
+            try:
+                import uuid
+                db_query(
+                    db,
+                    "INSERT INTO audit_log (id, owner_id, event_type, device_id, status, msg) VALUES (?, ?, 'billing_upgrade_request', 'workspace', 'pending', ?)",
+                    (f"ev_{uuid.uuid4().hex[:12]}", tenant_id, f"Plan upgrade requested: {plan} by {user.get('name')}"),
+                    commit=True,
+                )
+            except Exception:
+                pass
+            return jsonify({
+                "status": "request_logged",
+                "plan": plan,
+                "stripe_configured": False,
+                "message": f"Upgrade request for '{plan.upper()}' logged for {user.get('name')}. Contact hello@mlopsde.me or configure STRIPE_SECRET_KEY to enable automated card checkout.",
+            }), 200
 
         try:
             prices = {
@@ -89,7 +105,7 @@ def create_portal_session():
         if not user or not user.get("stripe_customer_id"):
             return jsonify({"error": "No active billing profile found. Please subscribe first."}), 400
         if stripe.api_key == "sk_test_mock":
-            return jsonify({"error": "Stripe billing is not configured in this environment."}), 503
+            return jsonify({"error": "Stripe billing portal is not enabled in this environment."}), 503
         try:
             portalSession = stripe.billing_portal.Session.create(
                 customer=user["stripe_customer_id"],

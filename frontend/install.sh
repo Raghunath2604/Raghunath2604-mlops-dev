@@ -152,8 +152,8 @@ DOWNLOADED=0
 
 # Tier 1: Verified prebuilt static Go binary from control plane CDN (~4.5 MB compressed)
 if [ "$FORCE_PYTHON" -eq 0 ] && command -v curl >/dev/null 2>&1 && command -v tar >/dev/null 2>&1; then
-    if { [ "$GOOS_NAME" = "linux" ] && { [ "$GOARCH" = "arm64" ] || [ "$GOARCH" = "amd64" ]; }; } || \
-       { [ "$GOOS_NAME" = "darwin" ] && [ "$GOARCH" = "arm64" ]; }; then
+    if { [ "$GOOS_NAME" = "linux" ] && { [ "$GOARCH" = "arm64" ] || [ "$GOARCH" = "amd64" ] || [ "$GOARCH" = "arm" ]; }; } || \
+       { [ "$GOOS_NAME" = "darwin" ] && { [ "$GOARCH" = "arm64" ] || [ "$GOARCH" = "amd64" ]; }; }; then
         echo "Pulling verified static Go daemon (${GOOS_NAME}/${GOARCH})..."
         if curl -fsSL --retry 2 --connect-timeout 10 -H "User-Agent: mlops-installer/0.8.0" "$DL_ARCHIVE_URL" -o "$TMP_PKG" 2>/dev/null; then
             if [ -z "$EXPECTED_SHA256" ] && curl -fsSL --connect-timeout 6 -H "User-Agent: mlops-installer/0.8.0" "$DL_SUM_URL" -o "$TMP_SUM" 2>/dev/null; then
@@ -319,6 +319,8 @@ MLOPS_STATE_DIR=${STATE_DIR:-$CFG_DIR/state}
 MLOPS_ED25519_PUBKEY=$PUB_KEY
 MLOPS_PREFERRED_RUNTIME=$MLOPS_RUNTIME
 MLOPS_DEVICE_NAME=$MLOPS_DEVICE_NAME
+MLOPS_ENABLE_AUTO_RUNNER=1
+PYTHONPATH=$CFG_DIR/sdk
 EOF
 chmod 600 "$ENV_FILE"
 

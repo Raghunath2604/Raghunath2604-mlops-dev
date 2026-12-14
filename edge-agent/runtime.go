@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"sync"
 )
@@ -38,17 +39,23 @@ type RuntimeManager struct {
 	watchdog         *DriftWatchdog
 	store            *Store
 	deviceID         string
+	batchSize        int
+	maxThreads       int
+	pressureStreak   int
+	remediated       bool
 	onRollback       func(fromTag, toTag, reason string, elapsedMs float64)
 }
 
 // NewRuntimeManager binds the slot switcher, cgroups v2, watchdog, and WAL SQLite store.
 func NewRuntimeManager(deviceID string, cg CgroupConfig, sm *SlotManager, wd *DriftWatchdog, st *Store) *RuntimeManager {
 	return &RuntimeManager{
-		deviceID: deviceID,
-		cgConfig: cg,
-		slots:    sm,
-		watchdog: wd,
-		store:    st,
+		deviceID:   deviceID,
+		cgConfig:   cg,
+		slots:      sm,
+		watchdog:   wd,
+		store:      st,
+		batchSize:  4,
+		maxThreads: 2,
 	}
 }
 
@@ -109,6 +116,80 @@ func (rm *RuntimeManager) IsQuarantined(model, tag string) bool {
 	return rm.quarantinedModel != "" && rm.quarantinedModel == model && rm.quarantinedTag == tag
 }
 
+// ClearQuarantine removes local quarantine lock after an explicit control-plane override.
+func (rm *RuntimeManager) ClearQuarantine() {
+	rm.mu.Lock()
+	rm.quarantinedModel = ""
+	rm.quarantinedTag = ""
+	st := rm.store
+	rm.mu.Unlock()
+	if st != nil {
+		_ = st.SetState("quarantined_model", "")
+		_ = st.SetState("quarantined_tag", "")
+	}
+}
+
+// IsRemediated reports whether thermal or memory pressure clamping is actively applied.
+func (rm *RuntimeManager) IsRemediated() bool {
+	rm.mu.Lock()
+	defer rm.mu.Unlock()
+	return rm.remediated
+}
+
+// RemediateHardwarePressure actively mitigates high memory/thermal pressure on hardware:
+// clamps batchSize/threads to 1, requests cgroups v2 memory.reclaim, restarts runner if needed,
+// and triggers rollback when critical pressure persists across cycles.
+func (rm *RuntimeManager) RemediateHardwarePressure(hw HardwareHealthSnapshot) {
+	if !hw.DegradeBatchSize && !hw.OOMRisk && !hw.ThermalCritical && !hw.ThermalWarning {
+		rm.mu.Lock()
+		rm.pressureStreak = 0
+		if rm.remediated {
+			rm.batchSize = 4
+			rm.maxThreads = 2
+			rm.remediated = false
+		}
+		rm.mu.Unlock()
+		return
+	}
+
+	rm.mu.Lock()
+	prevBatch := rm.batchSize
+	rm.batchSize = 1
+	rm.maxThreads = 1
+	rm.remediated = true
+	if hw.OOMRisk || hw.ThermalCritical {
+		rm.pressureStreak++
+	}
+	streak := rm.pressureStreak
+	aModel := rm.activeModel
+	runnerBin := rm.runnerBin
+	loraPath := rm.loraPath
+	rm.mu.Unlock()
+
+	if rm.cgConfig.SlicePath != "" {
+		_ = os.WriteFile(filepath.Join(rm.cgConfig.SlicePath, "memory.reclaim"), []byte("33554432"), 0o644)
+	}
+
+	if prevBatch > 1 && strings.TrimSpace(runnerBin) != "" && aModel != "" && rm.slots != nil {
+		if activeBin := rm.slots.ActiveBinaryPath(aModel); activeBin != "" {
+			log.Printf("[REMEDIATE] Hardware pressure (%s): clamping batch=1 threads=1 cleanly", hw.Reason)
+			_ = rm.LaunchRunner(runnerBin, activeBin, loraPath)
+		}
+	}
+
+	if streak >= 2 && aModel != "" {
+		reason := hw.Reason
+		if reason == "" {
+			reason = "sustained_hardware_pressure"
+		}
+		log.Printf("[REMEDIATE] Sustained critical pressure streak=%d (%s); initiating fallback rollback", streak, reason)
+		rm.TriggerDeterministicRollback(aModel, reason, 0)
+		rm.mu.Lock()
+		rm.pressureStreak = 0
+		rm.mu.Unlock()
+	}
+}
+
 // buildRunnerArgs builds multi-runtime CLI arguments supporting custom templates via MLOPS_RUNNER_ARGS
 // (e.g. "--loadEngine={model}" for trtexec, or "--model {model} --lora {lora}" for llama-server/python).
 func buildRunnerArgs(modelPath, loraPath string) []string {
@@ -138,7 +219,36 @@ func buildRunnerArgs(modelPath, loraPath string) []string {
 	return args
 }
 
-// LaunchRunner starts an external runner (e.g. llama-server for GGUF, trtexec, onnxruntime, hailortcli, rknn)
+func discoverAutoRunner(modelPath string) (string, []string) {
+	lower := strings.ToLower(modelPath)
+	if strings.HasSuffix(lower, ".gguf") {
+		for _, b := range []string{"llama-server", "llama-cli"} {
+			if p, err := exec.LookPath(b); err == nil {
+				return p, nil
+			}
+		}
+	}
+	if strings.HasSuffix(lower, ".engine") || strings.HasSuffix(lower, ".trt") {
+		if p, err := exec.LookPath("trtexec"); err == nil {
+			return p, nil
+		}
+	}
+	if strings.HasSuffix(lower, ".hef") {
+		if p, err := exec.LookPath("hailortcli"); err == nil {
+			return p, nil
+		}
+	}
+	if strings.HasSuffix(lower, ".onnx") || strings.HasSuffix(lower, ".tflite") {
+		for _, py := range []string{"python3", "python"} {
+			if p, err := exec.LookPath(py); err == nil {
+				return p, []string{"-m", "mlops_dev.runtime_runner"}
+			}
+		}
+	}
+	return "", nil
+}
+
+// LaunchRunner starts an external or auto-discovered runtime runner (e.g. mlops_dev.runtime_runner, llama-server, trtexec)
 // and pins its PID inside the cgroups v2 memory/CPU slice.
 func (rm *RuntimeManager) LaunchRunner(runnerBin string, modelPath string, loraPath string) error {
 	rm.mu.Lock()
@@ -153,16 +263,38 @@ func (rm *RuntimeManager) LaunchRunner(runnerBin string, modelPath string, loraP
 		rm.cmd = nil
 	}
 
-	if strings.TrimSpace(runnerBin) == "" {
-		// Passive supervision mode when inference runs as a peer application.
-		return nil
+	args := buildRunnerArgs(modelPath, loraPath)
+	execBin := strings.TrimSpace(runnerBin)
+	if execBin == "" {
+		if strings.TrimSpace(modelPath) != "" && os.Getenv("MLOPS_ENABLE_AUTO_RUNNER") == "1" {
+			autoBin, autoPrefix := discoverAutoRunner(modelPath)
+			if autoBin != "" {
+				execBin = autoBin
+				args = append(autoPrefix, args...)
+			}
+		}
+		if execBin == "" {
+			// Passive supervision mode when inference runs as a peer application.
+			return nil
+		}
 	}
 	if strings.TrimSpace(modelPath) == "" {
 		return nil
 	}
 
-	args := buildRunnerArgs(modelPath, loraPath)
-	cmd := exec.Command(runnerBin, args...)
+	cmd := exec.Command(execBin, args...)
+	batch := rm.batchSize
+	if batch < 1 {
+		batch = 4
+	}
+	threads := rm.maxThreads
+	if threads < 1 {
+		threads = 2
+	}
+	cmd.Env = append(os.Environ(),
+		fmt.Sprintf("MLOPS_BATCH_SIZE=%d", batch),
+		fmt.Sprintf("MLOPS_MAX_THREADS=%d", threads),
+	)
 	if err := cmd.Start(); err != nil {
 		crashes := rm.watchdog.RecordCrash()
 		log.Printf("Runtime launch failed (%v), crash streak=%d", err, crashes)

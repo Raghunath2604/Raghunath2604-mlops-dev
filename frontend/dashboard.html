@@ -3399,6 +3399,8 @@ async function startBillingCheckout(plan) {
     const targetUrl = res && (res.url || res.checkout_url);
     if (targetUrl) {
       window.location.href = targetUrl;
+    } else if (res && res.status === 'request_logged') {
+      showToast(res.message || `Upgrade request for ${plan.toUpperCase()} recorded cleanly.`, 'ok');
     } else {
       showToast('Checkout session initialized', 'ok');
     }
@@ -4276,11 +4278,11 @@ async function triggerInferenceTest() {
 
   try {
     const res = await apiFetch(`/devices/${currentModalDevId}/test-inference`, {method: 'POST'});
-    document.getElementById('mod-lat').textContent = (res.latency_ms || 3.4).toFixed(1) + ' ms';
-    document.getElementById('mod-fps').textContent = `${(res.fps || 43.4).toFixed(1)} FPS · TensorRT FP16`;
-    showToast(`Inference Pulse: ${res.latency_ms.toFixed(1)}ms (${res.detected_class})`);
+    document.getElementById('mod-lat').textContent = (res.latency_ms || 0).toFixed(1) + ' ms';
+    document.getElementById('mod-fps').textContent = `${(res.fps || 0).toFixed(1)} FPS · ${String(res.runtime || 'onnx').toUpperCase()} (${res.mode === 'live_hardware_telemetry' ? 'LIVE' : 'TWIN'})`;
+    showToast(`Verified ${res.model_ref || 'node'}: ${(res.latency_ms || 0).toFixed(1)}ms · KL=${Number(res.drift_score || 0).toFixed(3)} · Slot ${res.active_slot || 'A'}`);
   } catch(e) {
-    showToast(e.message || 'Inference test completed', 'ok');
+    showToast(e.message || 'Inference probe failed', 'err');
   } finally {
     btn.disabled = false;
     btn.textContent = 'Test Inference Pulse';
