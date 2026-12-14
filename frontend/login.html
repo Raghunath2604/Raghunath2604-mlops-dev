@@ -15,7 +15,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@1,6..72,500;1,6..72,600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Instrument+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
 
   <style>
     :root {
@@ -31,9 +31,9 @@
       --hairline: rgba(17, 18, 20, 0.1);
       --hairline-strong: rgba(17, 18, 20, 0.18);
       --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      --font-serif: 'Newsreader', Georgia, serif;
-      --font-mono: 'JetBrains Mono', 'IBM Plex Mono', monospace;
+      --font-display: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-serif: 'Instrument Sans', sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
     }
 
     *, *::before, *::after {
@@ -951,8 +951,8 @@
         </div>
 
         <div class="form-header">
-          <h1 class="form-title" id="auth-main-title">Welcome <em>back</em>.</h1>
-          <p class="form-subtitle" id="auth-main-sub">Access compiled edge builds, OTA signed releases, and fleet telemetry.</p>
+          <h1 class="form-title" id="auth-main-title">Welcome back.</h1>
+          <p class="form-subtitle" id="auth-main-sub">Access compiled edge builds, signed OTA releases, and fleet telemetry.</p>
         </div>
 
         <form id="auth-form" onsubmit="handleFormSubmit(event)">
@@ -1044,7 +1044,7 @@
       <div class="stage-video-wrap">
         <span class="stage-video-label">
           <span style="width:6px;height:6px;border-radius:50%;background:#FF5A1F;"></span>
-          3D HARDWARE ARCHITECTURE LOOP
+          HARDWARE ARCHITECTURE FILM
         </span>
         <video
           src="/hero-reel.mp4"
@@ -1284,15 +1284,15 @@
 
       if (authMode === 'login') {
         if (nameWrap) nameWrap.classList.add('collapsed');
-        title.innerHTML = 'Welcome <em>back</em>.';
-        sub.textContent = 'Access compiled edge builds, OTA signed releases, and fleet telemetry.';
+        title.textContent = 'Welcome back.';
+        sub.textContent = 'Access compiled edge builds, signed OTA releases, and fleet telemetry.';
         btnLabel.textContent = 'Sign in to console';
         footerPrompt.textContent = 'New to mlopsde.me?';
         footerLink.textContent = 'Create account';
       } else {
         if (nameWrap) nameWrap.classList.remove('collapsed');
-        title.innerHTML = 'Deploy <em>faster</em>.';
-        sub.textContent = 'Provision your isolated workspace and install the <8 MB daemon in seconds.';
+        title.textContent = 'Create your workspace.';
+        sub.textContent = 'Provision an isolated tenant and install the 4.5 MB Go binary in seconds.';
         btnLabel.textContent = 'Create workspace account';
         footerPrompt.textContent = 'Already have an operator seat?';
         footerLink.textContent = 'Sign in';

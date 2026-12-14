@@ -34,8 +34,8 @@ export function CopilotActiveLearningFrame({ preview }) {
   const exportInfo = preview?.export_manifest || {};
 
   return (
-    <section id="copilot" className="band-white py-20 md:py-28">
-      <div className="max-w-[1340px] mx-auto px-5 md:px-10 space-y-10">
+    <section id="copilot" className="band-white py-14 md:py-20">
+      <div className="max-w-[1340px] mx-auto px-5 md:px-10 space-y-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -45,10 +45,10 @@ export function CopilotActiveLearningFrame({ preview }) {
         >
           <div>
             <div className="kicker-index mb-3">
-              05 — Ops Copilot &amp; 500 MB Active Learning Buffer
+              05 — Ops Copilot &amp; 500 MB Active Learning Ring
             </div>
-            <h2 className="font-display font-bold text-[clamp(1.9rem,3.1vw,2.6rem)] leading-[1.08] tracking-[-0.026em] text-[#111214]">
-              Turn field anomalies into <span className="font-serif-accent font-medium text-[#FF5A1F]">retrainable</span> datasets.
+            <h2 className="font-display font-bold text-[clamp(1.85rem,3vw,2.45rem)] leading-[1.08] tracking-[-0.025em] text-[#111214]">
+              Turn field anomalies into curated datasets.
             </h2>
           </div>
 

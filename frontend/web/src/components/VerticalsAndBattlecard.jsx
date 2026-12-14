@@ -49,8 +49,8 @@ const COMPARISON_ROWS = [
 
 export function VerticalsAndBattlecard() {
   return (
-    <section className="band-bone py-20 md:py-28">
-      <div className="max-w-[1340px] mx-auto px-5 md:px-10 space-y-24">
+    <section className="band-bone py-14 md:py-20">
+      <div className="max-w-[1340px] mx-auto px-5 md:px-10 space-y-16">
         {/* Focused Beachhead Verticals (#verticals) */}
         <motion.div
           id="verticals"
@@ -58,15 +58,15 @@ export function VerticalsAndBattlecard() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.15 }}
           transition={{ duration: 0.5 }}
-          className="space-y-10"
+          className="space-y-8"
         >
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div>
               <div className="kicker-index mb-3">
-                06 — Primary Field Deployments
+                06 — Field Deployments
               </div>
-              <h2 className="font-display font-bold text-[clamp(1.9rem,3.1vw,2.6rem)] leading-[1.08] tracking-[-0.026em] text-[#111214]">
-                Built for lines &amp; missions where <span className="font-serif-accent font-medium text-[#FF5A1F]">offline downtime</span> isn&apos;t an option.
+              <h2 className="font-display font-bold text-[clamp(1.85rem,3vw,2.45rem)] leading-[1.08] tracking-[-0.025em] text-[#111214]">
+                Engineered for environments where cloud links drop.
               </h2>
             </div>
             <p className="text-sm text-[#4D515A] max-w-[380px]">
@@ -217,10 +217,10 @@ export function VerticalsAndBattlecard() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-black/10">
             <div>
               <div className="kicker-index mb-2">
-                07 — Architecture Specification Matrix
+                07 — Architecture Comparison
               </div>
-              <h2 className="font-display font-bold text-[clamp(1.75rem,3vw,2.45rem)] tracking-[-0.025em] text-[#111214]">
-                Why field teams switch from <span className="font-serif-accent font-medium">cloud wrappers</span>
+              <h2 className="font-display font-bold text-[clamp(1.75rem,2.9vw,2.35rem)] tracking-[-0.025em] text-[#111214]">
+                Why edge teams replace cloud wrappers
               </h2>
             </div>
             <span className="font-mono-tech text-xs text-[#52565F]">

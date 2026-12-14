@@ -42,7 +42,7 @@
 }
 
 .font-display {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   letter-spacing: -0.025em;
 }
 
@@ -98,7 +98,7 @@
   gap: 10px;
   background-color: var(--signal-orange);
   color: #FFFFFF;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   font-weight: 600;
   font-size: 0.875rem;
   letter-spacing: -0.01em;
@@ -122,7 +122,7 @@
   gap: 8px;
   background-color: var(--ink-primary);
   color: #FFFFFF;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   font-weight: 600;
   font-size: 0.84rem;
   border-radius: 10px;
@@ -144,7 +144,7 @@
   gap: 8px;
   background-color: #D8D5CD;
   color: var(--ink-primary);
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   font-weight: 600;
   font-size: 0.84rem;
   border-radius: 10px;

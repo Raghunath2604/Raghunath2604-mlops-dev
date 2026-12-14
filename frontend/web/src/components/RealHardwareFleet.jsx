@@ -85,9 +85,9 @@ export function RealHardwareFleet({ onSelectBoard }) {
     <section
       id="hardware"
       ref={sectionRef}
-      className="band-bone py-20 md:py-28 border-b border-black/8 overflow-hidden"
+      className="band-bone py-14 md:py-20 border-b border-black/8 overflow-hidden"
     >
-      <div className="max-w-[1340px] mx-auto px-5 md:px-10 space-y-12">
+      <div className="max-w-[1340px] mx-auto px-5 md:px-10 space-y-10">
         <motion.div
           initial={{ opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -97,17 +97,16 @@ export function RealHardwareFleet({ onSelectBoard }) {
         >
           <div className="space-y-3 max-w-[680px]">
             <div className="kicker-index">
-              03 — Verified Silicon Fleet
+              02 — Supported Field Silicon
             </div>
-            <h2 className="font-display font-bold text-[clamp(1.9rem,3.1vw,2.6rem)] leading-[1.08] tracking-[-0.026em] text-[#111214]">
-              Unified runtime profiles across <span className="font-serif-accent font-medium text-[#FF5A1F]">ARM64, CUDA,</span> and NPU silicon.
+            <h2 className="font-display font-bold text-[clamp(1.85rem,3vw,2.45rem)] leading-[1.08] tracking-[-0.025em] text-[#111214]">
+              Unified runtime profiles across ARM64, CUDA, and NPU silicon.
             </h2>
           </div>
 
           <p className="text-[15px] text-[#4D515A] max-w-[440px] leading-relaxed">
             When supply chains shift overnight from NVIDIA Jetson to Rockchip RK3588 or Hailo-8,
-            mlopsde.me keeps every board on one pipeline. Pick any target below to inspect its
-            compiled runtime and thermal guardrails.
+            mlopsde.me keeps every board on one pipeline. Pick a target to inspect its compiled runtime and thermal thresholds.
           </p>
         </motion.div>
 

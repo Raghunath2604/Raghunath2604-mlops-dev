@@ -4,10 +4,10 @@ import { ArrowRight, Check, Copy, Maximize2, Pause, Play, Terminal, Volume2, Vol
 import { HeroThreeCanvas } from './HeroThreeCanvas';
 
 const VIDEO_CHAPTERS = [
-  { id: 'compile', label: '01 Compile ×6', time: 1.0, end: 8.8 },
-  { id: 'delta', label: '02 Delta OTA', time: 9.5, end: 17.8 },
-  { id: 'guard', label: '03 294ms Guard', time: 18.5, end: 26.8 },
-  { id: 'copilot', label: '04 Fleet Copilot', time: 27.5, end: 36.0 },
+  { id: 'compile', label: '01 Silicon Probe', time: 0.5, end: 8.9 },
+  { id: 'delta', label: '02 Delta OTA', time: 9.2, end: 17.9 },
+  { id: 'guard', label: '03 294ms Guard', time: 18.2, end: 26.9 },
+  { id: 'copilot', label: '04 Fleet Sync', time: 27.2, end: 36.0 },
 ];
 
 export function HeroSection({ preview, sessionUser = null }) {
@@ -116,7 +116,7 @@ export function HeroSection({ preview, sessionUser = null }) {
     <section
       id="overview"
       ref={heroRef}
-      className="band-stone relative pt-28 md:pt-32 pb-16 md:pb-24 overflow-hidden border-b border-black/8"
+      className="band-stone relative pt-24 md:pt-28 pb-12 md:pb-16 overflow-hidden border-b border-black/8"
     >
       <div className="max-w-[1320px] w-full mx-auto px-5 md:px-10 grid grid-cols-1 lg:grid-cols-12 items-center gap-10 lg:gap-12">
         {/* Left Calm Editorial Typography Column */}
@@ -132,7 +132,7 @@ export function HeroSection({ preview, sessionUser = null }) {
               : '01 — Edge AI Control Plane'}
           </div>
 
-          <h1 className="hero-h font-display font-extrabold text-[clamp(2.45rem,4.3vw,3.75rem)] leading-[1.04] tracking-[-0.028em] text-[#111214]">
+          <h1 className="hero-h font-display font-bold text-[clamp(2.45rem,4.2vw,3.65rem)] leading-[1.04] tracking-[-0.028em] text-[#111214]">
             Compile once.{' '}
             <span className="block text-[#111214]">
               Never <span className="font-serif-accent text-[#FF5A1F] font-medium px-0.5">brick</span> the edge.

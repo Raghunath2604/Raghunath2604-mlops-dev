@@ -123,8 +123,8 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
 
   return (
     <>
-      <section id="pricing" className={`band-white ${standalone ? 'pt-28 pb-20' : 'py-20 md:py-28'}`}>
-        <div className="max-w-[1340px] mx-auto px-5 md:px-10 space-y-10">
+      <section id="pricing" className={`band-white ${standalone ? 'pt-28 pb-16' : 'py-14 md:py-20'}`}>
+        <div className="max-w-[1340px] mx-auto px-5 md:px-10 space-y-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -137,12 +137,12 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
                 08 — Fleet Licensing
               </div>
               {standalone ? (
-                <h1 className="hero-h font-display font-bold text-[clamp(2rem,3.3vw,2.85rem)] leading-[1.08] tracking-[-0.026em] text-[#111214]">
-                  Scale from 10 pilot boards to <span className="font-serif-accent font-medium text-[#FF5A1F]">500 nodes</span> smoothly.
+                <h1 className="hero-h font-display font-bold text-[clamp(2rem,3.2vw,2.75rem)] leading-[1.08] tracking-[-0.026em] text-[#111214]">
+                  Scale from 10 pilot boards to 500 production nodes.
                 </h1>
               ) : (
-                <h2 className="font-display font-bold text-[clamp(1.85rem,3vw,2.55rem)] leading-[1.1] tracking-[-0.025em] text-[#111214]">
-                  Scale from 10 pilot boards to <span className="font-serif-accent font-medium text-[#FF5A1F]">500 nodes</span> smoothly.
+                <h2 className="font-display font-bold text-[clamp(1.85rem,3vw,2.45rem)] leading-[1.1] tracking-[-0.025em] text-[#111214]">
+                  Scale from 10 pilot boards to 500 production nodes.
                 </h2>
               )}
             </div>
@@ -253,13 +253,13 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
         </div>
       </section>
 
-      <section id="waitlist" className="band-stone py-20">
+      <section id="waitlist" className="band-stone py-14 md:py-20">
         <span id="wl" />
         <div className="max-w-[1340px] mx-auto px-5 md:px-10 grid grid-cols-1 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-6 space-y-5">
             <div className="flex items-center gap-2 font-mono-tech text-xs font-semibold text-[#111214]">
               <ShieldCheck size={15} className="text-[#135D33]" />
-              RADICAL OPEN-SOURCE TRANSPARENCY
+              APACHE 2.0 AUDITABILITY
             </div>
             <h3 className="font-display font-bold text-2xl md:text-3xl text-[#111214]">
               Inspect every byte before running{' '}

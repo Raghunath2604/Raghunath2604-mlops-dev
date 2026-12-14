@@ -27,8 +27,8 @@ export function BenchmarksPage() {
           <div className="kicker-index mb-3">
             Verified Runtime Latency &amp; Cellular Delta ROI
           </div>
-          <h1 className="hero-h font-display font-bold text-[clamp(2rem,3.3vw,2.85rem)] leading-[1.06] tracking-[-0.026em] text-[#111214]">
-            Measured across <span className="font-serif-accent font-medium text-[#FF5A1F]">six</span> hardware targets.
+          <h1 className="hero-h font-display font-bold text-[clamp(2rem,3.2vw,2.75rem)] leading-[1.06] tracking-[-0.026em] text-[#111214]">
+            Measured latency across six hardware targets.
           </h1>
           <p className="mt-4 text-[15.5px] text-[#4D515A] max-w-[660px]">
             Benchmarks compare full model pulls against Ed25519-signed{' '}

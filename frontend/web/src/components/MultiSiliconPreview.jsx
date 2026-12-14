@@ -95,7 +95,7 @@ export function MultiSiliconPreview({ standalone = false }) {
   const data = result?.data;
 
   return (
-    <section id="compiler" className={`band-white ${standalone ? 'pt-28 pb-20' : 'py-20 md:py-28'}`}>
+    <section id="compiler" className={`band-white ${standalone ? 'pt-28 pb-16' : 'py-14 md:py-20'}`}>
       <div className="max-w-[1340px] mx-auto px-5 md:px-10">
         {/* Top Clean Open Split Header (No Outer Border Frame) */}
         <motion.div
@@ -103,20 +103,20 @@ export function MultiSiliconPreview({ standalone = false }) {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.15 }}
           transition={{ duration: 0.5 }}
-          className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center pb-12 border-b border-[rgba(17,18,20,0.08)]"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center pb-10 border-b border-[rgba(17,18,20,0.08)]"
         >
           <div className="lg:col-span-7 space-y-5">
             <div className="kicker-index">
-              02 — Multi-Silicon Auto-Compiler
+              03 — Cross-Silicon Auto-Compiler
             </div>
 
             {standalone ? (
-              <h1 className="hero-h font-display font-bold text-[clamp(2rem,3.3vw,2.85rem)] leading-[1.06] tracking-[-0.026em] text-[#111214]">
-                One source artifact. <span className="font-serif-accent font-medium text-[#FF5A1F]">Six</span> hardware targets.
+              <h1 className="hero-h font-display font-bold text-[clamp(2rem,3.2vw,2.75rem)] leading-[1.06] tracking-[-0.026em] text-[#111214]">
+                One source artifact. Six hardware targets.
               </h1>
             ) : (
-              <h2 className="font-display font-bold text-[clamp(1.9rem,3.1vw,2.6rem)] leading-[1.08] tracking-[-0.026em] text-[#111214]">
-                One source artifact. <span className="font-serif-accent font-medium text-[#FF5A1F]">Six</span> hardware targets.
+              <h2 className="font-display font-bold text-[clamp(1.85rem,3vw,2.45rem)] leading-[1.08] tracking-[-0.025em] text-[#111214]">
+                One source artifact. Six hardware targets.
               </h2>
             )}
 

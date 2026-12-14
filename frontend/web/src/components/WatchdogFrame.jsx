@@ -50,30 +50,28 @@ export function WatchdogFrame({ preview }) {
   const currentBadge = zoneColors[evalResp.zone] || zoneColors.nominal;
 
   return (
-    <section id="watchdog" className="band-stone py-20 md:py-28">
+    <section id="watchdog" className="band-stone py-14 md:py-20">
       <div className="max-w-[1340px] mx-auto px-5 md:px-10">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.15 }}
           transition={{ duration: 0.5 }}
-          className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start"
         >
           {/* Left Open Narrative + Hairline Fleet Rows */}
           <div className="lg:col-span-6 space-y-6">
             <div>
               <div className="kicker-index mb-3">
-                04 — Shared-Memory &amp; Thermal Watchdog
+                04 — Memory &amp; Thermal Watchdog
               </div>
-              <h2 className="font-display font-bold text-[clamp(1.9rem,3.1vw,2.6rem)] leading-[1.08] tracking-[-0.026em] text-[#111214]">
-                Throttle inference before unified memory <span className="font-serif-accent font-medium text-[#FF5A1F]">locks</span>.
+              <h2 className="font-display font-bold text-[clamp(1.85rem,3vw,2.45rem)] leading-[1.08] tracking-[-0.025em] text-[#111214]">
+                Throttle inference before unified memory locks.
               </h2>
               <p className="mt-4 text-[15.5px] text-[#4D515A] leading-relaxed max-w-[540px]">
-                On unified-memory boards (Jetson Orin, Rockchip RK3588), runaway models crash the
-                entire OS. Our ~10.5 MB Go daemon drops to{' '}
+                On unified-memory SoCs, runaway weights starve Linux page cache and freeze the board. The Go agent reduces concurrency to{' '}
                 <code className="font-mono-tech text-xs bg-white px-1.5 py-0.5 rounded">batch_size = 1</code>{' '}
-                at 80% RAM / 78&deg;C, and triggers an atomic Ed25519 rollback in 294ms before OOM
-                panics occur.
+                above 80% RAM or 78&deg;C, falling back to the prior signed slot if thermal pressure persists.
               </p>
             </div>
 
