@@ -84,29 +84,30 @@ def test_oauth_providers(session):
     assert r_github.json().get("success") is True
 
 def test_simulation_lifecycle(session):
+    demo_headers = {"Authorization": "Bearer demo"}
     # Start
-    r_start = session.post(f"{BASE}/v1/simulation/start", json={"interval": 2.0})
+    r_start = session.post(f"{BASE}/v1/simulation/start", headers=demo_headers, json={"interval": 2.0})
     assert r_start.status_code == 200
     assert r_start.json().get("success") is True
     
     # Status
-    r_stat = session.get(f"{BASE}/v1/simulation/status")
+    r_stat = session.get(f"{BASE}/v1/simulation/status", headers=demo_headers)
     assert r_stat.status_code == 200
     stat = r_stat.json()
     assert stat.get("running") is True
     assert stat.get("total_hardware_nodes", 0) >= 17
     
     # Inject Drift
-    r_drift = session.post(f"{BASE}/v1/simulation/drift", json={"node": "jetson_nano", "score": 0.85})
+    r_drift = session.post(f"{BASE}/v1/simulation/drift", headers=demo_headers, json={"node": "jetson_nano", "score": 0.85})
     assert r_drift.status_code == 200
     assert r_drift.json().get("success") is True
     
     # Disconnect Node
-    r_disc = session.post(f"{BASE}/v1/simulation/disconnect", json={"node": "rpi5", "offline": True})
+    r_disc = session.post(f"{BASE}/v1/simulation/disconnect", headers=demo_headers, json={"node": "rpi5", "offline": True})
     assert r_disc.status_code == 200
     assert r_disc.json().get("success") is True
     
     # Stop
-    r_stop = session.post(f"{BASE}/v1/simulation/stop")
+    r_stop = session.post(f"{BASE}/v1/simulation/stop", headers=demo_headers)
     assert r_stop.status_code == 200
     assert r_stop.json().get("success") is True

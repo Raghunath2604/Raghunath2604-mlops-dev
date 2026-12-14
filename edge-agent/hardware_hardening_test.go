@@ -247,3 +247,33 @@ func TestAutoCalibratingWatchdogLocalAuthAndPersistentQuarantine(t *testing.T) {
 		t.Fatalf("expected 200 with valid X-MLOps-Local-Token, got %d", recAuth.Code)
 	}
 }
+
+func TestNativeOSTelemetryReportsHostMemoryOnDesktopAndNonLinux(t *testing.T) {
+	totalMB, usedMB, cpuPct, _ := sampleOSTelemetry()
+	// On Windows/macOS runners, sampleOSTelemetry returns positive real host RAM (> 0 MB).
+	// On Linux CI runners, SampleHardwareHealth reads /proc/meminfo directly.
+	cfg := DefaultCgroupConfig()
+	snap := SampleHardwareHealth(cfg)
+	if snap.MemTotalMB <= 0 {
+		t.Fatalf("expected positive MemTotalMB on host OS, got %d (sampleOSTelemetry=%v/%v cpu=%.2f)", snap.MemTotalMB, totalMB, usedMB, cpuPct)
+	}
+	if snap.CPUUsedPct < 0 || snap.CPUUsedPct > 100 {
+		t.Fatalf("expected CPUUsedPct in [0,100], got %.2f", snap.CPUUsedPct)
+	}
+}
+
+func TestStorePersistsOfflineEd25519PubKey(t *testing.T) {
+	tmp := t.TempDir()
+	st, err := OpenStore(tmp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	if err := st.SetState("ed25519_pubkey", "TEST_PUBKEY_B64"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := st.GetState("ed25519_pubkey")
+	if err != nil || got != "TEST_PUBKEY_B64" {
+		t.Fatalf("expected persisted ed25519_pubkey TEST_PUBKEY_B64, got %q (%v)", got, err)
+	}
+}

@@ -7,15 +7,130 @@ Canonical Ed25519 signature message format matches edge-agent/ota.go:
 import base64
 import bz2
 import difflib
+import hashlib
 import os
+import secrets
 import struct
 from pathlib import Path
-from typing import Tuple
+from typing import Callable, Optional, Tuple
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ed25519
 
 BSDIFF_MAGIC = b"BSDIFF40"
+
+
+def _secret_cache_path(key_name: str) -> Path:
+    db_scope = os.environ.get("DATABASE_URL") or os.environ.get("MLOPS_DB") or str(Path(__file__).resolve().parents[2])
+    scope_hash = hashlib.sha256(db_scope.encode("utf-8")).hexdigest()[:12]
+    safe_name = "".join(c if c.isalnum() or c in "-_" else "_" for c in key_name)
+    if os.environ.get("VERCEL") or os.environ.get("MLOPS_DB"):
+        return Path(os.environ.get("TMPDIR") or "/tmp") / f"mlops_secret_{safe_name}_{scope_hash}.txt"
+    return Path(__file__).resolve().parents[2] / f".mlops_{safe_name}"
+
+
+def load_or_create_db_secret(
+    key_name: str,
+    generator_fn: Optional[Callable[[], str]] = None,
+    *,
+    env_var: Optional[str] = None,
+    legacy_file: Optional[Path] = None,
+) -> str:
+    """Persist and retrieve an operational secret (session HMAC key, Ed25519 seed) consistently across workers."""
+    if env_var:
+        env_val = (os.environ.get(env_var) or "").strip()
+        if env_val:
+            return env_val
+
+    gen = generator_fn or (lambda: secrets.token_hex(32))
+    cache_path = _secret_cache_path(key_name)
+    try:
+        if cache_path.exists():
+            cached = cache_path.read_text(encoding="utf-8").strip()
+            if len(cached) >= 32:
+                return cached
+    except Exception:
+        pass
+
+    candidate = ""
+    if legacy_file is not None and legacy_file.exists():
+        try:
+            raw_b = legacy_file.read_bytes()
+            if len(raw_b) == 32:
+                candidate = base64.b64encode(raw_b).decode("ascii")
+            elif raw_b.strip():
+                candidate = raw_b.strip().decode("utf-8", errors="ignore")
+        except Exception:
+            candidate = ""
+
+    db_val = ""
+    db_url = os.environ.get("DATABASE_URL", "").strip()
+    if db_url:
+        try:
+            import psycopg2
+            conn = psycopg2.connect(db_url)
+            conn.autocommit = True
+            cur = conn.cursor()
+            cur.execute(
+                "CREATE TABLE IF NOT EXISTS system_secrets ("
+                "k TEXT PRIMARY KEY, v TEXT NOT NULL, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"
+            )
+            cur.execute("SELECT v FROM system_secrets WHERE k=%s", (key_name,))
+            row = cur.fetchone()
+            if row and row[0]:
+                db_val = str(row[0]).strip()
+            else:
+                new_val = candidate or gen()
+                cur.execute(
+                    "INSERT INTO system_secrets (k, v) VALUES (%s, %s) ON CONFLICT (k) DO NOTHING",
+                    (key_name, new_val),
+                )
+                cur.execute("SELECT v FROM system_secrets WHERE k=%s", (key_name,))
+                row2 = cur.fetchone()
+                db_val = str(row2[0]).strip() if row2 and row2[0] else new_val
+            cur.close()
+            conn.close()
+        except Exception:
+            db_val = ""
+
+    if not db_val:
+        try:
+            import sqlite3
+            db_file = (
+                Path(os.environ["MLOPS_DB"])
+                if os.environ.get("MLOPS_DB")
+                else (Path("/tmp/mlops.db") if os.environ.get("VERCEL") else Path(__file__).resolve().parents[2] / "mlops.db")
+            )
+            db_file.parent.mkdir(parents=True, exist_ok=True)
+            conn = sqlite3.connect(str(db_file))
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS system_secrets ("
+                "k TEXT PRIMARY KEY, v TEXT NOT NULL, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"
+            )
+            row = conn.execute("SELECT v FROM system_secrets WHERE k=?", (key_name,)).fetchone()
+            if row and row[0]:
+                db_val = str(row[0]).strip()
+            else:
+                new_val = candidate or gen()
+                conn.execute("INSERT OR IGNORE INTO system_secrets (k, v) VALUES (?, ?)", (key_name, new_val))
+                conn.commit()
+                row2 = conn.execute("SELECT v FROM system_secrets WHERE k=?", (key_name,)).fetchone()
+                db_val = str(row2[0]).strip() if row2 and row2[0] else new_val
+            conn.close()
+        except Exception:
+            db_val = ""
+
+    final_val = db_val or candidate or gen()
+    try:
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        cache_path.write_text(final_val, encoding="utf-8")
+        try:
+            os.chmod(cache_path, 0o600)
+        except Exception:
+            pass
+    except Exception:
+        pass
+    return final_val
 
 
 def _default_key_path() -> Path:
@@ -24,60 +139,46 @@ def _default_key_path() -> Path:
     return Path(__file__).resolve().parents[2] / ".mlops_ed25519.key"
 
 
-def load_or_create_signing_key() -> Tuple[ed25519.Ed25519PrivateKey, str]:
-    """Load the persisted Ed25519 control-plane signing key or generate a stable one."""
-    env_b64 = os.environ.get("MLOPS_ED25519_PRIVATE_KEY", "").strip()
-    if env_b64:
-        raw = base64.b64decode(env_b64)
-        priv = ed25519.Ed25519PrivateKey.from_private_bytes(raw[:32])
-        pub_b64 = base64.b64encode(
-            priv.public_key().public_bytes(
-                encoding=serialization.Encoding.Raw,
-                format=serialization.PublicFormat.Raw,
-            )
-        ).decode("ascii")
-        return priv, pub_b64
-
-    key_path = _default_key_path()
-    if key_path.exists():
-        raw = key_path.read_bytes()
-        if len(raw) == 32:
-            priv = ed25519.Ed25519PrivateKey.from_private_bytes(raw)
-        elif len(raw) > 32:
-            raw_stripped = raw.strip()
-            priv = ed25519.Ed25519PrivateKey.from_private_bytes(raw_stripped[:32]) if len(raw_stripped) >= 32 else None
-        else:
-            priv = None
-        if priv is not None:
-            pub_b64 = base64.b64encode(
-                priv.public_key().public_bytes(
-                    encoding=serialization.Encoding.Raw,
-                    format=serialization.PublicFormat.Raw,
-                )
-            ).decode("ascii")
-            return priv, pub_b64
-
+def _gen_ed25519_seed_b64() -> str:
     priv = ed25519.Ed25519PrivateKey.generate()
     raw_priv = priv.private_bytes(
         encoding=serialization.Encoding.Raw,
         format=serialization.PrivateFormat.Raw,
         encryption_algorithm=serialization.NoEncryption(),
     )
-    try:
-        key_path.write_bytes(raw_priv)
-        try:
-            os.chmod(key_path, 0o600)
-        except Exception:
-            pass
-    except Exception:
-        pass
-    pub_b64 = base64.b64encode(
+    return base64.b64encode(raw_priv).decode("ascii")
+
+
+def _pub_b64_from_priv(priv: ed25519.Ed25519PrivateKey) -> str:
+    return base64.b64encode(
         priv.public_key().public_bytes(
             encoding=serialization.Encoding.Raw,
             format=serialization.PublicFormat.Raw,
         )
     ).decode("ascii")
-    return priv, pub_b64
+
+
+def load_or_create_signing_key() -> Tuple[ed25519.Ed25519PrivateKey, str]:
+    """Load the persisted Ed25519 control-plane signing key or generate a DB-shared one."""
+    env_b64 = os.environ.get("MLOPS_ED25519_PRIVATE_KEY", "").strip()
+    if env_b64:
+        raw = base64.b64decode(env_b64)
+        priv = ed25519.Ed25519PrivateKey.from_private_bytes(raw[:32])
+        return priv, _pub_b64_from_priv(priv)
+
+    legacy = _default_key_path() if not os.environ.get("VERCEL") else None
+    stored_b64 = load_or_create_db_secret(
+        "ed25519_private_key_b64",
+        _gen_ed25519_seed_b64,
+        legacy_file=legacy,
+    )
+    try:
+        raw = base64.b64decode(stored_b64)
+        priv = ed25519.Ed25519PrivateKey.from_private_bytes(raw[:32])
+        return priv, _pub_b64_from_priv(priv)
+    except Exception:
+        priv = ed25519.Ed25519PrivateKey.generate()
+        return priv, _pub_b64_from_priv(priv)
 
 
 def canonical_artifact_message(
@@ -184,3 +285,72 @@ def generate_bsdiff4_patch(old_data: bytes, new_data: bytes) -> bytes:
         + _offtout(len(new_data))
     )
     return header + c_bz2 + d_bz2 + e_bz2
+
+
+def _offtin(buf: bytes, offset: int = 0) -> int:
+    """Decode 8-byte BSDIFF4 signed-magnitude little-endian integer."""
+    val = 0
+    for i in range(7, -1, -1):
+        val = (val << 8) | buf[offset + i]
+    if val & (1 << 63):
+        val &= ~(1 << 63)
+        return -val
+    return val
+
+
+def apply_bsdiff4_patch(old_data: bytes, patch_data: bytes) -> bytes:
+    """Apply a standard BSDIFF40 binary delta patch cleanly on any Python platform."""
+    try:
+        import bsdiff4  # type: ignore
+
+        return bsdiff4.patch(old_data, patch_data)
+    except ImportError:
+        pass
+
+    if len(patch_data) < 32 or patch_data[:8] != BSDIFF_MAGIC:
+        raise ValueError("Invalid BSDIFF40 patch header")
+
+    ctrl_len = _offtin(patch_data, 8)
+    diff_len = _offtin(patch_data, 16)
+    new_size = _offtin(patch_data, 24)
+    if ctrl_len < 0 or diff_len < 0 or new_size < 0:
+        raise ValueError("Corrupt BSDIFF40 control lengths")
+
+    off = 32
+    ctrl_raw = bz2.decompress(patch_data[off : off + ctrl_len])
+    off += ctrl_len
+    diff_raw = bz2.decompress(patch_data[off : off + diff_len])
+    off += diff_len
+    extra_raw = bz2.decompress(patch_data[off:])
+
+    out = bytearray(new_size)
+    old_pos = 0
+    new_pos = 0
+    c_pos = 0
+    d_pos = 0
+    e_pos = 0
+
+    while new_pos < new_size:
+        if c_pos + 24 > len(ctrl_raw):
+            raise ValueError("Truncated BSDIFF40 control stream")
+        x = _offtin(ctrl_raw, c_pos)
+        y = _offtin(ctrl_raw, c_pos + 8)
+        z = _offtin(ctrl_raw, c_pos + 16)
+        c_pos += 24
+        if x < 0 or y < 0 or new_pos + x > new_size:
+            raise ValueError("Invalid BSDIFF40 block bounds")
+        for i in range(x):
+            old_b = old_data[old_pos + i] if 0 <= (old_pos + i) < len(old_data) else 0
+            out[new_pos + i] = (diff_raw[d_pos + i] + old_b) & 0xFF
+        new_pos += x
+        old_pos += x
+        d_pos += x
+        if y > 0:
+            if new_pos + y > new_size or e_pos + y > len(extra_raw):
+                raise ValueError("Invalid BSDIFF40 extra bounds")
+            out[new_pos : new_pos + y] = extra_raw[e_pos : e_pos + y]
+            new_pos += y
+            e_pos += y
+        old_pos += z
+
+    return bytes(out)

@@ -282,3 +282,74 @@ def test_typed_exceptions_quota_integrity_and_gate():
     dep = Deployment.from_dict({**MOCK_DEPLOYMENT, "id": "dep_fail", "status": "running"}, http=client._http)
     with pytest.raises(DeploymentGateFailure):
         dep.wait(poll_interval=0.01, timeout=1.0, raise_on_failure=True)
+
+
+def test_python_agent_cross_platform_telemetry_and_ab_slot_self_heal(tmp_path):
+    import os
+    from pathlib import Path
+    import sys
+
+    sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "frontend", "api")))
+    from ota_crypto import sign_artifact, generate_bsdiff4_patch
+    from mlops_dev.agent import (
+        MLOpsAgent,
+        _sample_system_metrics,
+        _apply_bsdiff4_patch,
+        _verify_ed25519_signature,
+        _verify_ed25519_pure_py,
+    )
+    from ota_crypto import canonical_artifact_message
+    import base64
+    import hashlib
+
+    metrics = _sample_system_metrics()
+    assert metrics["ram_total_mb"] > 0
+    assert metrics["ram_mb"] > 0
+    assert 0.0 <= metrics["cpu_pct"] <= 100.0
+
+    # Verify bsdiff4 roundtrip & Ed25519 signature verification (both cryptography & zero-dep pure Python)
+    v1_bytes = b"MODEL_WEIGHTS_V1_" * 120
+    v2_bytes = b"MODEL_WEIGHTS_V2_" * 120
+    patch = generate_bsdiff4_patch(v1_bytes, v2_bytes)
+    assert _apply_bsdiff4_patch(v1_bytes, patch) == v2_bytes
+
+    sha_v2 = hashlib.sha256(v2_bytes).hexdigest()
+    sig_b64, pub_b64 = sign_artifact("defect-detector", "v2.0", "all", sha_v2, len(v2_bytes))
+    ok, reason = _verify_ed25519_signature(pub_b64, "defect-detector", "v2.0", "all", sha_v2, len(v2_bytes), sig_b64)
+    assert ok is True, reason
+    msg = canonical_artifact_message("defect-detector", "v2.0", "all", sha_v2, len(v2_bytes))
+    assert _verify_ed25519_pure_py(base64.b64decode(pub_b64), msg, base64.b64decode(sig_b64)) is True
+    assert _verify_ed25519_pure_py(base64.b64decode(pub_b64), msg + b"x", base64.b64decode(sig_b64)) is False
+    ok_bad, _ = _verify_ed25519_signature(pub_b64, "defect-detector", "v2.0", "all", sha_v2, len(v2_bytes) + 1, sig_b64)
+    assert ok_bad is False
+
+    # Exercise A/B slot swap + auto-calibration + deterministic KL rollback
+    agent = MLOpsAgent(
+        api_key="test_key_xxx",
+        device_name="hw-unit-01",
+        hw_class="jetson_orin",
+        api_url="http://127.0.0.1:1/v1",
+        state_dir=str(tmp_path),
+    )
+    p1 = tmp_path / "models" / "defect-detector_v1.0_all.bin"
+    p2 = tmp_path / "models" / "defect-detector_v2.0_all.bin"
+    p1.write_bytes(v1_bytes)
+    p2.write_bytes(v2_bytes)
+
+    agent._activate_slot("defect-detector", "v1.0", str(p1))
+    agent._activate_slot("defect-detector", "v2.0", str(p2))
+    assert agent.active_tag == "v2.0"
+    assert agent.previous_tag == "v1.0"
+
+    # 10 calibrated clean inferences must not false-trigger rollback
+    for _ in range(10):
+        agent.log_inference({}, {"confidence": 0.94, "latency_ms": 4.2})
+    assert agent.active_tag == "v2.0"
+
+    # Sustained low-confidence distribution shift triggers atomic self-healing rollback to v1.0
+    for _ in range(10):
+        agent.log_inference({}, {"confidence": 0.08, "latency_ms": 11.4})
+    assert agent.active_tag == "v1.0"
+    assert agent.quarantined_tag == "v2.0"
+    assert agent.p50_latency_ms > 0
+    assert agent.fps > 0

@@ -150,3 +150,92 @@ def test_ssrf_webhook_rejected_and_dotfiles_blocked(sec_client):
 
     assert sec_client.get("/.env.local").status_code in (403, 404)
     assert sec_client.get("/api/mlops.db").status_code in (403, 404)
+
+
+def test_session_and_ed25519_secrets_ignore_vercel_seed_and_persist(sec_client, monkeypatch):
+    monkeypatch.setenv("MLOPS_DB", _tmp_sec_db.name)
+    monkeypatch.delenv("MLOPS_SESSION_SECRET", raising=False)
+    monkeypatch.delenv("MLOPS_ED25519_PRIVATE_KEY", raising=False)
+    monkeypatch.setenv("VERCEL_PROJECT_ID", "predictable-public-proj-id")
+
+    sec1 = index._get_session_secret()
+    sec2 = index._get_session_secret()
+    assert sec1 == sec2
+    assert sec1 != hashlib.sha256(b"mlops-sess-v2:predictable-public-proj-id").digest()
+
+    from ota_crypto import load_or_create_signing_key
+    _, pub1 = load_or_create_signing_key()
+    _, pub2 = load_or_create_signing_key()
+    assert pub1 == pub2 and len(pub1) >= 40
+
+
+def test_auth_cookies_use_samesite_lax_not_strict(sec_client):
+    res = sec_client.post("/v1/auth/send-code", json={"email": "laxcheck@example.com"})
+    code = json.loads(res.data)["code"]
+    res_v = sec_client.post(
+        "/v1/auth/verify-code",
+        json={"email": "laxcheck@example.com", "code": code, "password": "LaxPassword123!"},
+    )
+    assert res_v.status_code == 200
+    cookie_hdrs = [v for k, v in res_v.headers.items() if k.lower() == "set-cookie" and "np_token=" in v]
+    assert cookie_hdrs
+    assert "SameSite=Lax" in cookie_hdrs[0]
+    assert "SameSite=Strict" not in cookie_hdrs[0]
+
+
+def test_simulation_mutations_forbidden_for_clients_outside_testing(sec_client):
+    orig_testing = app.config.get("TESTING", True)
+    headers_a = {"Authorization": f"Bearer {sec_client.token_a}"}
+    try:
+        app.config["TESTING"] = False
+        for route in ("/v1/simulation/start", "/v1/simulation/stop", "/v1/simulation/drift", "/v1/simulation/disconnect"):
+            res = sec_client.post(route, headers=headers_a, json={})
+            assert res.status_code == 403
+    finally:
+        app.config["TESTING"] = orig_testing
+
+
+def test_device_rollback_queues_real_deployment_manifest_for_hardware(sec_client):
+    headers_a = {"Authorization": f"Bearer {sec_client.token_a}"}
+    r_hb = sec_client.post(
+        "/v1/agent/heartbeat",
+        headers=headers_a,
+        json={
+            "device_id": "dev_tenant_a",
+            "model_name": "yolov8n",
+            "model_tag": "v2.0",
+            "ram_mb": 512.0,
+            "cpu_pct": 18.0,
+            "active_slot": "B",
+        },
+    )
+    assert r_hb.status_code == 200
+
+    r_rb = sec_client.post(
+        "/v1/devices/dev_tenant_a/rollback",
+        headers=headers_a,
+        json={"model_name": "yolov8n", "model_tag": "v1.0-baseline"},
+    )
+    assert r_rb.status_code == 200
+    rb_data = json.loads(r_rb.data)
+    assert rb_data.get("rollback_queued") is True
+    assert rb_data.get("deployment_id", "").startswith("dep_rb_")
+
+    # Real hardware daemon syncing its reported v2.0 receives the queued v1.0-baseline rollback manifest
+    r_sync = sec_client.get("/v1/sync?device_id=dev_tenant_a&model_name=yolov8n&model_tag=v2.0", headers=headers_a)
+    assert r_sync.status_code == 200
+    s_data = json.loads(r_sync.data)
+    assert s_data.get("deployment") is not None
+    assert s_data["deployment"]["id"] == rb_data["deployment_id"]
+    assert s_data["deployment"]["model_tag"] == "v1.0-baseline"
+    assert s_data["config"].get("force_rollback") is True
+
+
+def test_demo_token_never_resolves_to_admin_even_on_legacy_db(sec_client):
+    res = sec_client.get("/v1/auth/session", headers={"Authorization": "Bearer demo"})
+    assert res.status_code == 200
+    data = json.loads(res.data)
+    assert data.get("authenticated") is True
+    assert data["user"]["id"] == "key_demo"
+    assert data["user"]["is_admin"] is False
+    assert data["user"]["role"] != "admin"

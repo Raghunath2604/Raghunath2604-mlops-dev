@@ -273,11 +273,17 @@ func main() {
 		}
 	}()
 
-	// Fetch Ed25519 control-plane signing key if not injected via env.
+	// Fetch Ed25519 control-plane signing key if not injected via env, persisting offline fallback in SQLite.
 	if cfg.PubKey == "" {
 		if key, err := fetchPublicSigningKey(cfg); err == nil && key != "" {
 			cfg.PubKey = key
+			_ = st.SetState("ed25519_pubkey", key)
 			log.Println("Loaded Ed25519 control-plane public key for signed OTA verification")
+		} else if cachedKey, kerr := st.GetState("ed25519_pubkey"); kerr == nil && cachedKey != "" {
+			cfg.PubKey = cachedKey
+			log.Println("Loaded cached offline Ed25519 control-plane public key from SQLite kv_state")
+		} else {
+			log.Printf("Warning: could not fetch Ed25519 public key (%v) — OTA verification will hold pending key fetch", err)
 		}
 	}
 

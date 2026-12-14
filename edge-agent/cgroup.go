@@ -265,6 +265,41 @@ func SampleHardwareHealth(cfg CgroupConfig) HardwareHealthSnapshot {
 		}
 	}
 
+	if snap.MemTotalMB == 0 {
+		if totalMB, usedMB, cpuPct, tempC := sampleOSTelemetry(); totalMB > 0 || cpuPct > 0 || tempC > 0 {
+			snap.MemTotalMB = int(totalMB)
+			snap.MemUsedMB = int(usedMB)
+			snap.CPUUsedPct = cpuPct
+			if totalMB > 0 {
+				snap.MemUsedPct = (usedMB / totalMB) * 100.0
+			}
+			if snap.MemUsedPct >= float64(cfg.MemoryHighPct) {
+				snap.OOMRisk = true
+				snap.DegradeBatchSize = true
+				snap.RecommendedBatchSize = 1
+				snap.Reason = fmt.Sprintf("host_memory_high %.1f%% >= %d%%", snap.MemUsedPct, cfg.MemoryHighPct)
+			} else if snap.MemUsedPct >= float64(cfg.MemoryDegradePct) {
+				snap.DegradeBatchSize = true
+				snap.RecommendedBatchSize = 1
+				snap.Reason = fmt.Sprintf("degrade_batch_size_memory %.1f%% >= %d%%", snap.MemUsedPct, cfg.MemoryDegradePct)
+			}
+			if tempC > 0 && snap.TempPeakC < 0 {
+				snap.TempPeakC = tempC
+				if tempC >= cfg.ThermalCritC {
+					snap.ThermalCritical = true
+					snap.DegradeBatchSize = true
+					snap.RecommendedBatchSize = 1
+					snap.Reason = fmt.Sprintf("thermal_critical %.1fC >= %.1fC", tempC, cfg.ThermalCritC)
+				} else if tempC >= cfg.ThermalWarnC {
+					snap.ThermalWarning = true
+					snap.DegradeBatchSize = true
+					snap.RecommendedBatchSize = 1
+					snap.Reason = fmt.Sprintf("degrade_batch_size_thermal %.1fC >= %.1fC", tempC, cfg.ThermalWarnC)
+				}
+			}
+		}
+	}
+
 	return snap
 }
 

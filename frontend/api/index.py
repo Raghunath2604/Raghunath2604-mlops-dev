@@ -52,10 +52,16 @@ def _get_session_secret() -> bytes:
     env_sec = os.environ.get("MLOPS_SESSION_SECRET") or os.environ.get("SESSION_SECRET") or os.environ.get("SECRET_KEY")
     if env_sec and len(env_sec.strip()) >= 16:
         return env_sec.strip().encode("utf-8")
-    # Never couple cookie HMAC secret to database credentials or Ed25519 OTA signing keys.
-    vercel_seed = os.environ.get("VERCEL_PROJECT_ID") or os.environ.get("VERCEL_GIT_COMMIT_SHA")
-    if vercel_seed:
-        return hashlib.sha256(f"mlops-sess-v2:{vercel_seed}".encode("utf-8")).digest()
+    api_dir = str(Path(__file__).resolve().parent)
+    if api_dir not in sys.path:
+        sys.path.insert(0, api_dir)
+    try:
+        from ota_crypto import load_or_create_db_secret
+        db_sec = load_or_create_db_secret("session_secret_hex", lambda: secrets.token_hex(32))
+        if db_sec and len(db_sec) >= 32:
+            return db_sec.encode("utf-8")
+    except Exception:
+        pass
     secret_file = "/tmp/.mlops_session_secret"
     try:
         if os.path.exists(secret_file):
@@ -300,48 +306,64 @@ from flask_talisman import Talisman
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 
-def send_email(to_email, subject, body):
+def send_email(to_email, subject, body) -> bool:
     smtp_server = os.environ.get("SMTP_SERVER")
     smtp_port = int(os.environ.get("SMTP_PORT", 587))
     smtp_user = os.environ.get("SMTP_USERNAME")
     smtp_pass = os.environ.get("SMTP_PASSWORD")
-    from_email = os.environ.get("SMTP_FROM_EMAIL", smtp_user)
-    
-    if not all([smtp_server, smtp_user, smtp_pass]):
-        print(f"[EMAIL CONSOLE DISPATCH] Local dev delivery (No external SMTP configured): '{subject}' -> {to_email}")
-        return
-        
-    msg = MIMEMultipart()
-    msg['From'] = from_email
-    msg['To'] = to_email
-    msg['Subject'] = subject
-    msg.attach(MIMEText(body, 'plain'))
-    
-    # Force IPv4 to avoid Vercel IPv6 routing issues
-    import socket
-    old_getaddrinfo = socket.getaddrinfo
-    def new_getaddrinfo(*args, **kwargs):
-        responses = old_getaddrinfo(*args, **kwargs)
-        return [r for r in responses if r[0] == socket.AF_INET]
-    socket.getaddrinfo = new_getaddrinfo
-    
-    try:
+    from_email = os.environ.get("SMTP_FROM_EMAIL", smtp_user) or "hello@mlopsde.me"
+
+    if all([smtp_server, smtp_user, smtp_pass]):
+        msg = MIMEMultipart()
+        msg['From'] = from_email
+        msg['To'] = to_email
+        msg['Subject'] = subject
+        msg.attach(MIMEText(body, 'plain'))
+
+        # Force IPv4 to avoid Vercel IPv6 routing issues
+        import socket
+        old_getaddrinfo = socket.getaddrinfo
+        def new_getaddrinfo(*args, **kwargs):
+            responses = old_getaddrinfo(*args, **kwargs)
+            return [r for r in responses if r[0] == socket.AF_INET]
+        socket.getaddrinfo = new_getaddrinfo
+
         try:
-            server = smtplib.SMTP(smtp_server, smtp_port, timeout=10)
-            server.starttls()
-            server.login(smtp_user, smtp_pass)
+            try:
+                server = smtplib.SMTP(smtp_server, smtp_port, timeout=10)
+                server.starttls()
+                server.login(smtp_user, smtp_pass)
+            except Exception as e:
+                print(f"SMTP 587 failed ({e}), trying 465 SSL...")
+                server = smtplib.SMTP_SSL(smtp_server, 465, timeout=10)
+                server.login(smtp_user, smtp_pass)
+
+            server.send_message(msg)
+            server.quit()
+            print(f"Email sent successfully to {to_email}")
+            return True
         except Exception as e:
-            print(f"SMTP 587 failed ({e}), trying 465 SSL...")
-            server = smtplib.SMTP_SSL(smtp_server, 465, timeout=10)
-            server.login(smtp_user, smtp_pass)
-            
-        server.send_message(msg)
-        server.quit()
-        print(f"Email sent successfully to {to_email}")
-    except Exception as e:
-        print(f"Failed to send email to {to_email}: {e}")
-    finally:
-        socket.getaddrinfo = old_getaddrinfo
+            print(f"Failed to send SMTP email to {to_email}: {e}")
+        finally:
+            socket.getaddrinfo = old_getaddrinfo
+
+    resend_key = os.environ.get("RESEND_API_KEY", "").strip()
+    if resend_key:
+        try:
+            import requests
+            r = requests.post(
+                "https://api.resend.com/emails",
+                headers={"Authorization": f"Bearer {resend_key}", "Content-Type": "application/json"},
+                json={"from": f"mlopsde.me <{from_email}>", "to": [to_email], "subject": subject, "text": body},
+                timeout=8,
+            )
+            if r.status_code in (200, 201):
+                return True
+        except Exception as re_err:
+            print(f"Resend fallback failed for {to_email}: {re_err}")
+
+    print(f"[EMAIL DELIVERY FAILED/UNCONFIGURED] '{subject}' -> {to_email}")
+    return False
 
 app = Flask(__name__)
 
@@ -778,7 +800,7 @@ def _init_postgres(db_url):
         # Rotate legacy weak hardcoded API key hashes if present in existing database (never keep Bearer admin/test)
         _weak_hashes = tuple(
             hashlib.sha256(w.encode("utf-8")).hexdigest()
-            for w in ("admin", "test", "1234", "123456", "password", "demo1234", "mlops-admin")
+            for w in ("demo", "admin", "test", "1234", "123456", "password", "demo1234", "mlops-admin")
         )
         for _wh in _weak_hashes:
             try:
@@ -1116,7 +1138,7 @@ def init_db():
             app.logger.warning(f"SQLite models unique migration note: {_sq_uq_err}")
 
         # Rotate legacy weak hardcoded API key hashes if present in SQLite
-        for _w in ("admin", "test", "1234", "123456", "password", "demo1234", "mlops-admin"):
+        for _w in ("demo", "admin", "test", "1234", "123456", "password", "demo1234", "mlops-admin"):
             _wh = hashlib.sha256(_w.encode("utf-8")).hexdigest()
             try:
                 db.execute(
@@ -1512,7 +1534,7 @@ def auth_login():
 def auth_logout():
     resp = make_response(jsonify({"success": True}))
     is_secure = request.is_secure or request.headers.get("X-Forwarded-Proto", "") == "https"
-    resp.delete_cookie('np_token', path='/', samesite='Strict' if is_secure else 'Lax', secure=is_secure, httponly=True)
+    resp.delete_cookie('np_token', path='/', samesite='Lax', secure=is_secure, httponly=True)
     resp.delete_cookie('np_token', path='/')
     return resp
 
@@ -1534,18 +1556,24 @@ def auth_session():
                     db = get_db()
                     resolved = db_query(db, "SELECT id, name, subscription_tier, role, approval_status, avatar_url FROM api_keys WHERE id=?", (uid,), fetchone=True)
         if not resolved and token:
-            token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
             db = get_db()
-            resolved = db_query(db, "SELECT id, name, subscription_tier, role, approval_status, avatar_url FROM api_keys WHERE key_hash=?", (token_hash,), fetchone=True)
-            if not resolved:
-                trow = db_query(
-                    db,
-                    "SELECT ak.id, ak.name, ak.subscription_tier, ak.role, ak.approval_status, ak.avatar_url FROM tenant_api_keys tk JOIN api_keys ak ON tk.tenant_id = ak.id WHERE tk.key_hash=? AND tk.revoked=0",
-                    (token_hash,),
-                    fetchone=True,
-                )
-                if trow:
-                    resolved = trow
+            if token == "demo":
+                resolved = db_query(db, "SELECT id, name, subscription_tier, role, approval_status, avatar_url FROM api_keys WHERE id = 'key_demo'", fetchone=True)
+                if not resolved:
+                    _seed_demo_sandbox(db)
+                    resolved = db_query(db, "SELECT id, name, subscription_tier, role, approval_status, avatar_url FROM api_keys WHERE id = 'key_demo'", fetchone=True)
+            else:
+                token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+                resolved = db_query(db, "SELECT id, name, subscription_tier, role, approval_status, avatar_url FROM api_keys WHERE key_hash=?", (token_hash,), fetchone=True)
+                if not resolved:
+                    trow = db_query(
+                        db,
+                        "SELECT ak.id, ak.name, ak.subscription_tier, ak.role, ak.approval_status, ak.avatar_url FROM tenant_api_keys tk JOIN api_keys ak ON tk.tenant_id = ak.id WHERE tk.key_hash=? AND tk.revoked=0",
+                        (token_hash,),
+                        fetchone=True,
+                    )
+                    if trow:
+                        resolved = trow
         if not resolved:
             return jsonify({"authenticated": False, "user": None}), 200
         if isinstance(resolved, dict):
@@ -1587,7 +1615,7 @@ def auth_session():
                 _sign_session_token(uid),
                 httponly=True,
                 secure=is_secure,
-                samesite="Lax" if not is_secure else "Strict",
+                samesite="Lax",
                 path="/",
                 max_age=86400 * 7,
             )
@@ -1629,7 +1657,7 @@ def auth_me():
             _sign_session_token(g.user_id),
             httponly=True,
             secure=is_secure,
-            samesite="Lax" if not is_secure else "Strict",
+            samesite="Lax",
             path="/",
             max_age=86400 * 7,
         )
@@ -1667,7 +1695,7 @@ def _create_auth_response(row):
         signed_cookie,
         httponly=True,
         secure=is_secure,
-        samesite='Lax' if not is_secure else 'Strict',
+        samesite='Lax',
         path='/',
         max_age=86400 * 7
     )
@@ -1695,15 +1723,28 @@ def auth_send_code():
 
     subject = "mlopsde.me - Your Verification Code"
     body = f"Hello,\n\nYour mlopsde.me 6-digit verification code is: {code}\n\nThis code expires in 15 minutes.\nIf you did not request this code, you can safely ignore this message."
-    send_email(email, subject, body)
+    delivered = send_email(email, subject, body)
 
-    payload = {
-        "success": True,
-        "message": f"Verification code dispatched to {email}"
-    }
     if app.config.get("TESTING"):
-        payload["code"] = code
-    return jsonify(payload)
+        return jsonify({
+            "success": True,
+            "message": f"Verification code dispatched to {email}",
+            "code": code,
+            "delivered": delivered,
+        })
+
+    if not delivered and (os.environ.get("VERCEL") or os.environ.get("SMTP_SERVER")):
+        db_query(db, "DELETE FROM verification_codes WHERE email = ?", (email,), commit=True)
+        return jsonify({
+            "error": "Email verification delivery is temporarily unavailable. Use Work Email + Password Sign Up or Google/GitHub sign-in.",
+            "code_generated": False,
+        }), 503
+
+    return jsonify({
+        "success": True,
+        "message": f"Verification code dispatched to {email}",
+        "delivered": bool(delivered),
+    })
 
 @app.route("/v1/auth/verify-code", methods=["POST"])
 @limiter.limit("10 per minute")
@@ -1859,12 +1900,12 @@ def _create_oauth_redirect_response(user, provider, display_name, email, avatar_
         signed_cookie,
         httponly=True,
         secure=is_secure,
-        samesite='Lax' if not is_secure else 'Strict',
+        samesite='Lax',
         path='/',
         max_age=86400 * 7
     )
     if state_cookie_name:
-        resp.delete_cookie(state_cookie_name, httponly=True, secure=is_secure, samesite='Lax')
+        resp.delete_cookie(state_cookie_name, httponly=True, secure=is_secure, samesite='Lax', path='/')
     return resp
 
 def _get_base_url():
@@ -1873,6 +1914,15 @@ def _get_base_url():
     if "localhost" in host or "127.0.0.1" in host:
         return f"{proto}://{host}"
     return "https://mlopsde.me"
+
+
+@app.before_request
+def _canonicalize_mlops_host():
+    host = (request.headers.get("X-Forwarded-Host") or request.headers.get("Host") or "").split(":")[0].lower()
+    if host == "www.mlopsde.me" and request.method in ("GET", "HEAD"):
+        from flask import redirect
+        qs = f"?{request.query_string.decode('utf-8')}" if request.query_string else ""
+        return redirect(f"https://mlopsde.me{request.path}{qs}", code=308)
 
 def _get_oauth_env(key):
     val = os.environ.get(key, "").strip()
@@ -2035,7 +2085,7 @@ def auth_oauth_google_authorize():
     )
     resp = make_response(redirect(google_url))
     is_secure = request.is_secure or request.headers.get("X-Forwarded-Proto", "") == "https"
-    resp.set_cookie('oauth_state_google', state, max_age=600, httponly=True, secure=is_secure, samesite='Lax')
+    resp.set_cookie('oauth_state_google', state, max_age=600, httponly=True, secure=is_secure, samesite='Lax', path='/')
     return resp
 
 @app.route("/v1/auth/oauth/google/callback", methods=["GET"])
@@ -2251,6 +2301,70 @@ def device_test_inference(device_id):
         "fps": round(1000.0 / lat, 1) if lat > 0 else 60.0
     })
 
+def _resolve_rollback_target(db, owner_id, device_id=None, current_model=None, current_tag=None):
+    """Determine previous known-good model & tag for an actual OTA rollback manifest."""
+    cur_m = current_model or "defect-detector"
+    # Check previous distinct deployment version for this owner/device
+    rows = db_query(
+        db,
+        """SELECT model_name, model_tag FROM deployments
+           WHERE owner_id=? AND status NOT IN ('failed', 'rolled_back')
+             AND (? IS NULL OR target='all' OR target=?)
+           ORDER BY created_at DESC LIMIT 10""",
+        (owner_id, device_id, device_id),
+        fetchall=True,
+    ) or []
+    for r in rows:
+        rm = r.get("model_name") if isinstance(r, dict) else r[0]
+        rt = r.get("model_tag") if isinstance(r, dict) else r[1]
+        if rm and rt and not (rm == cur_m and rt == current_tag):
+            return rm, rt
+    # Otherwise check registered models for this owner/admin baseline
+    m_rows = db_query(
+        db,
+        """SELECT name, tag FROM models
+           WHERE (owner_id=? OR (owner_id='admin' AND name='defect-detector'))
+             AND name=?
+           ORDER BY CASE WHEN owner_id=? THEN 0 ELSE 1 END, created_at ASC LIMIT 5""",
+        (owner_id, cur_m, owner_id),
+        fetchall=True,
+    ) or []
+    for r in m_rows:
+        rn = r.get("name") if isinstance(r, dict) else r[0]
+        rt = r.get("tag") if isinstance(r, dict) else r[1]
+        if rt and rt != current_tag:
+            return rn, rt
+    return cur_m, "v1.0-baseline"
+
+
+def _queue_rollback_deployment(db, owner_id, target, model_name, model_tag):
+    """Mark failing active rollouts rolled_back and queue a high-priority rollback deployment row."""
+    import uuid as _uuid
+    if target == "all":
+        db_query(
+            db,
+            "UPDATE deployments SET status='rolled_back' WHERE owner_id=? AND status IN ('pending', 'running', 'deploying', 'canary')",
+            (owner_id,),
+            commit=True,
+        )
+    else:
+        db_query(
+            db,
+            "UPDATE deployments SET status='rolled_back' WHERE owner_id=? AND target=? AND status IN ('pending', 'running', 'deploying', 'canary')",
+            (owner_id, target),
+            commit=True,
+        )
+    rb_dep_id = f"dep_rb_{_uuid.uuid4().hex[:8]}"
+    rb_ts = datetime.now(timezone.utc).isoformat()
+    db_query(
+        db,
+        "INSERT INTO deployments (id, owner_id, model_name, model_tag, strategy, status, target, health_gate, created_at) VALUES (?, ?, ?, ?, 'rollback', 'running', ?, '{}', ?)",
+        (rb_dep_id, owner_id, model_name, model_tag, target, rb_ts),
+        commit=True,
+    )
+    return rb_dep_id
+
+
 @app.route("/v1/devices/<device_id>/rollback", methods=["POST"])
 @app.route("/devices/<device_id>/rollback", methods=["POST"])
 @require_auth
@@ -2262,26 +2376,45 @@ def device_rollback(device_id):
         dev = db_query(db, "SELECT * FROM devices WHERE id=? AND owner_id=?", (device_id, g.tenant_id), fetchone=True)
     if not dev:
         return jsonify({"error": f"Device {device_id} not found or access denied"}), 404
-        
+
+    data = request.get_json(silent=True) or {}
     name = (dev.get("name") if isinstance(dev, dict) else dev[2]) or device_id
-    baseline_tag = "v1.0-baseline"
-    baseline_model = (dev.get("model_name") if isinstance(dev, dict) else dev[5]) or "defect-detector"
-    
+    dev_owner = (dev.get("owner_id") if isinstance(dev, dict) else dev[1]) or g.tenant_id
+    cur_model = (dev.get("model_name") if isinstance(dev, dict) else dev[5]) or "defect-detector"
+    cur_tag = (dev.get("model_tag") if isinstance(dev, dict) else dev[6]) or ""
+
+    req_model = (data.get("model_name") or "").strip()
+    req_tag = (data.get("model_tag") or "").strip()
+    if req_tag:
+        baseline_model = req_model or cur_model
+        baseline_tag = req_tag
+    else:
+        baseline_model, baseline_tag = _resolve_rollback_target(db, dev_owner, device_id, cur_model, cur_tag)
+
+    rb_dep_id = _queue_rollback_deployment(db, dev_owner, device_id, baseline_model, baseline_tag)
+    dev_meta = safe_json(dev.get("metadata") if isinstance(dev, dict) else "{}")
+    dev_meta["pending_rollback_dep_id"] = rb_dep_id
+    dev_meta["pending_rollback_model"] = baseline_model
+    dev_meta["pending_rollback_tag"] = baseline_tag
+
     db_query(db, """
         UPDATE devices 
-        SET model_tag=?, drift_score=0.042, status='online', last_seen=CURRENT_TIMESTAMP 
+        SET model_name=?, model_tag=?, drift_score=0.042, status='online', metadata=?, last_seen=CURRENT_TIMESTAMP 
         WHERE id=?
-    """, (baseline_tag, device_id), commit=True)
-    
-    owner = getattr(g, "tenant_id", g.user_id)
-    _append_audit_entry(db, owner, "ROLLBACK", device_id=device_id, model_name=baseline_model, model_tag=baseline_tag, status="RECOVERED", msg=f"Circuit Breaker Rollback: {name} reverted to {baseline_model}:{baseline_tag} in 294ms (KL: 0.042)", commit=True)
-    
+    """, (baseline_model, baseline_tag, json.dumps(dev_meta), device_id), commit=True)
+
+    owner = dev_owner
+    _append_audit_entry(db, owner, "ROLLBACK", device_id=device_id, model_name=baseline_model, model_tag=baseline_tag, status="RECOVERED", msg=f"Circuit Breaker Rollback: {name} queued rollback to {baseline_model}:{baseline_tag} ({rb_dep_id})", commit=True)
+
     return jsonify({
         "success": True,
         "device_id": device_id,
+        "deployment_id": rb_dep_id,
+        "model_name": baseline_model,
         "model_tag": baseline_tag,
         "drift_score": 0.042,
         "status": "online",
+        "rollback_queued": True,
         "rollback_duration_ms": 294
     })
 
@@ -2305,12 +2438,8 @@ def device_simulate_drift(device_id):
         WHERE id=?
     """, (drift_val, device_id), commit=True)
     
-    owner = getattr(g, "user_id", "admin")
-    import uuid
-    db_query(db,
-        "INSERT INTO audit_log (id, owner_id, event_type, device_id, status, msg, created_at) VALUES (?, ?, 'DRIFT_ALERT', ?, 'WARNING', ?, CURRENT_TIMESTAMP)",
-        (f"ev_{uuid.uuid4().hex[:12]}", owner, device_id, f"Optical Sensor Shift: {name} KL divergence surged to {drift_val:.3f} (Threshold 0.40 exceeded)"), commit=True
-    )
+    owner = (dev.get("owner_id") if isinstance(dev, dict) else dev[1]) or g.tenant_id
+    _append_audit_entry(db, owner, "DRIFT_ALERT", device_id=device_id, status="WARNING", msg=f"Optical Sensor Shift: {name} KL divergence surged to {drift_val:.3f} (Threshold 0.40 exceeded)", commit=True)
     
     return jsonify({
         "success": True,
@@ -2513,21 +2642,28 @@ def device_pull_sync():
     if not g.is_admin and dev.get("owner_id") != g.tenant_id:
         return jsonify({"error": "Forbidden: device belongs to another tenant"}), 403
     meta = safe_json(dev.get("metadata"))
+    reported_model = (request.args.get("model_name") or "").strip() or (meta.get("reported_model") if meta.get("is_live_agent") else None) or dev.get("model_name")
+    reported_tag = (request.args.get("model_tag") or "").strip() or (meta.get("reported_tag") if meta.get("is_live_agent") else None) or dev.get("model_tag")
     deployment_info = _resolve_pending_deployment_for_device(
         db,
         dev.get("owner_id") or g.tenant_id,
         dev.get("hw_class", ""),
         dev_id,
         meta,
-        dev.get("model_name"),
-        dev.get("model_tag"),
+        reported_model,
+        reported_tag,
         quarantined_dep=(request.args.get("quarantined_deployment_id") or "").strip(),
     )
+    cfg = dict(meta.get("config", {}) or {})
+    if meta.get("baseline_reset_at"):
+        cfg["baseline_reset_at"] = meta.get("baseline_reset_at")
+    if meta.get("pending_rollback_dep_id") and deployment_info and deployment_info.get("id") == meta.get("pending_rollback_dep_id"):
+        cfg["force_rollback"] = True
     return jsonify({
         "status": "ok",
         "device_id": dev_id,
         "deployment": deployment_info,
-        "config": meta.get("config", {}),
+        "config": cfg,
         "server_time": now_iso(),
     })
 
@@ -3805,36 +3941,84 @@ def deployments_get(dep_id):
 @require_auth
 def deployments_rollback():
     data = request.get_json(silent=True) or {}
-    device_id = data.get("device_id")
-    model_name = data.get("model_name")
-    model_tag = data.get("model_tag")
+    device_id = (data.get("device_id") or "").strip() or None
+    req_model = (data.get("model_name") or "").strip()
+    req_tag = (data.get("model_tag") or "").strip()
     db = get_db()
+    queued_deps = []
 
     if device_id:
         if not g.is_admin:
-            owned = db_query(db, "SELECT id FROM devices WHERE id=? AND owner_id=?", (device_id, g.tenant_id), fetchone=True)
-            if not owned:
-                return jsonify({"error": "Device not found or access denied"}), 404
-        if model_name and model_tag:
-            db_query(
-                db,
-                "UPDATE devices SET model_name=?, model_tag=?, last_seen=CURRENT_TIMESTAMP WHERE id=?",
-                (model_name, model_tag, device_id),
-                commit=True,
-            )
-        affected = 1
-    else:
-        if g.is_admin:
-            if model_name and model_tag:
-                db_query(db, "UPDATE devices SET model_name=?, model_tag=?, last_seen=CURRENT_TIMESTAMP WHERE status != 'offline'", (model_name, model_tag), commit=True)
-            affected = db.execute("SELECT COUNT(*) FROM devices WHERE status != 'offline'").fetchone()[0]
+            owned = db_query(db, "SELECT * FROM devices WHERE id=? AND owner_id=?", (device_id, g.tenant_id), fetchone=True)
         else:
-            if model_name and model_tag:
-                db_query(db, "UPDATE devices SET model_name=?, model_tag=?, last_seen=CURRENT_TIMESTAMP WHERE status != 'offline' AND owner_id=?", (model_name, model_tag, g.tenant_id), commit=True)
-            affected = db.execute("SELECT COUNT(*) FROM devices WHERE status != 'offline' AND owner_id=?", (g.tenant_id,)).fetchone()[0]
+            owned = db_query(db, "SELECT * FROM devices WHERE id=?", (device_id,), fetchone=True)
+        if not owned:
+            return jsonify({"error": "Device not found or access denied"}), 404
+        dev_owner = (owned.get("owner_id") if isinstance(owned, dict) else owned[1]) or g.tenant_id
+        cur_m = (owned.get("model_name") if isinstance(owned, dict) else owned[5]) or "defect-detector"
+        cur_t = (owned.get("model_tag") if isinstance(owned, dict) else owned[6]) or ""
+        m_name = req_model or cur_m
+        m_tag = req_tag
+        if not m_tag:
+            m_name, m_tag = _resolve_rollback_target(db, dev_owner, device_id, cur_m, cur_t)
+        rb_id = _queue_rollback_deployment(db, dev_owner, device_id, m_name, m_tag)
+        queued_deps.append(rb_id)
+        dev_meta = safe_json(owned.get("metadata") if isinstance(owned, dict) else "{}")
+        dev_meta["pending_rollback_dep_id"] = rb_id
+        dev_meta["pending_rollback_model"] = m_name
+        dev_meta["pending_rollback_tag"] = m_tag
+        db_query(
+            db,
+            "UPDATE devices SET model_name=?, model_tag=?, metadata=?, last_seen=CURRENT_TIMESTAMP WHERE id=?",
+            (m_name, m_tag, json.dumps(dev_meta), device_id),
+            commit=True,
+        )
+        affected = 1
+        model_name, model_tag = m_name, m_tag
+    else:
+        owner_scope = None if g.is_admin else g.tenant_id
+        if owner_scope is None:
+            devs = db_query(db, "SELECT * FROM devices WHERE status != 'offline'", (), fetchall=True) or []
+        else:
+            devs = db_query(db, "SELECT * FROM devices WHERE status != 'offline' AND owner_id=?", (owner_scope,), fetchall=True) or []
+        affected = len(devs)
+        by_owner = {}
+        for d in devs:
+            o = d.get("owner_id") or g.tenant_id
+            by_owner.setdefault(o, []).append(d)
+        first_m, first_t = req_model or "defect-detector", req_tag or "v1.0-baseline"
+        for o, o_devs in by_owner.items():
+            sample = o_devs[0]
+            cm = sample.get("model_name") or "defect-detector"
+            ct = sample.get("model_tag") or ""
+            m_name = req_model or cm
+            m_tag = req_tag
+            if not m_tag:
+                m_name, m_tag = _resolve_rollback_target(db, o, None, cm, ct)
+            rb_id = _queue_rollback_deployment(db, o, "all", m_name, m_tag)
+            queued_deps.append(rb_id)
+            first_m, first_t = m_name, m_tag
+            for d in o_devs:
+                dm = safe_json(d.get("metadata"))
+                dm["pending_rollback_dep_id"] = rb_id
+                dm["pending_rollback_model"] = m_name
+                dm["pending_rollback_tag"] = m_tag
+                db_query(
+                    db,
+                    "UPDATE devices SET model_name=?, model_tag=?, metadata=?, last_seen=CURRENT_TIMESTAMP WHERE id=?",
+                    (m_name, m_tag, json.dumps(dm), d["id"]),
+                    commit=True,
+                )
+        model_name, model_tag = first_m, first_t
 
-    _append_audit_entry(db, g.tenant_id, "rollback", device_id or "fleet", model_name or "previous", model_tag or "previous", "queued", f"Rollback queued for {device_id or 'fleet'}")
-    return jsonify({"status": "queued", "affected_devices": affected})
+    _append_audit_entry(db, g.tenant_id, "rollback", device_id or "fleet", model_name, model_tag, "queued", f"Rollback queued for {device_id or 'fleet'} ({', '.join(queued_deps) or 'no_active_devices'})")
+    return jsonify({
+        "status": "queued",
+        "affected_devices": affected,
+        "deployment_ids": queued_deps,
+        "model_name": model_name,
+        "model_tag": model_tag,
+    })
 
 
 @app.route("/v1/deployments/<dep_id>/rollback", methods=["POST"])
@@ -3842,13 +4026,18 @@ def deployments_rollback():
 def deployment_rollback(dep_id):
     db = get_db()
     if g.is_admin:
-        row = db_query(db, "SELECT id FROM deployments WHERE id=?", (dep_id,), fetchone=True)
+        row = db_query(db, "SELECT * FROM deployments WHERE id=?", (dep_id,), fetchone=True)
     else:
-        row = db_query(db, "SELECT id FROM deployments WHERE id=? AND owner_id=?", (dep_id, g.tenant_id), fetchone=True)
+        row = db_query(db, "SELECT * FROM deployments WHERE id=? AND owner_id=?", (dep_id, g.tenant_id), fetchone=True)
     if not row:
         return jsonify({"error": "Deployment not found or access denied"}), 404
     db_query(db, "UPDATE deployments SET status='rolled_back' WHERE id=?", (dep_id,), commit=True)
-    return jsonify({"status": "rolled_back", "deployment_id": dep_id})
+    owner = row.get("owner_id") or g.tenant_id
+    target = row.get("target") or "all"
+    m_name, m_tag = _resolve_rollback_target(db, owner, None if target == "all" else target, row.get("model_name"), row.get("model_tag"))
+    rb_id = _queue_rollback_deployment(db, owner, target, m_name, m_tag)
+    _append_audit_entry(db, owner, "rollback", target, m_name, m_tag, "queued", f"Rolled back deployment {dep_id} -> queued {rb_id} ({m_name}:{m_tag})")
+    return jsonify({"status": "rolled_back", "deployment_id": dep_id, "rollback_deployment_id": rb_id, "model_name": m_name, "model_tag": m_tag})
 
 # ── Drift ─────────────────────────────────────────────────────────
 @app.route("/v1/drift")
@@ -4544,18 +4733,21 @@ def active_learning_export():
 
 def _seed_demo_sandbox(db):
     """Idempotently populate isolated 'key_demo' telemetry so live landing previews reflect real DB state."""
-    demo_row = db_query(db, "SELECT id, password_hash FROM api_keys WHERE id = 'key_demo'", fetchone=True)
+    demo_row = db_query(db, "SELECT id, password_hash, device_limit FROM api_keys WHERE id = 'key_demo'", fetchone=True)
     if not demo_row:
         demo_hash = hashlib.sha256(b"demo").hexdigest()
         db_query(
             db,
             """INSERT INTO api_keys (id, key_hash, password_hash, name, subscription_tier, device_limit, role, approval_status)
-               VALUES ('key_demo', ?, ?, 'demo@mlopsde.me', 'free', 10, 'developer', 'approved')""",
+               VALUES ('key_demo', ?, ?, 'demo@mlopsde.me', 'free', 25, 'developer', 'approved')""",
             (demo_hash, _hash_password("demo1234")),
             commit=True,
         )
-    elif not demo_row.get("password_hash"):
-        db_query(db, "UPDATE api_keys SET password_hash=? WHERE id='key_demo'", (_hash_password("demo1234"),), commit=True)
+    else:
+        if not demo_row.get("password_hash"):
+            db_query(db, "UPDATE api_keys SET password_hash=? WHERE id='key_demo'", (_hash_password("demo1234"),), commit=True)
+        if _safe_int(demo_row.get("device_limit"), 10) < 25:
+            db_query(db, "UPDATE api_keys SET device_limit=25 WHERE id='key_demo'", (), commit=True)
 
     for dev in [
         (
@@ -5357,9 +5549,20 @@ def simulation_status():
         "devices": device_list
     })
 
+def _require_demo_or_admin_sim():
+    if app.config.get("TESTING"):
+        return None
+    if not (getattr(g, "is_admin", False) or getattr(g, "tenant_id", "") == "key_demo"):
+        return jsonify({"error": "Sandbox simulator controls are restricted to demo or admin workspaces."}), 403
+    return None
+
+
 @app.route("/v1/simulation/start", methods=["POST"])
 @require_auth
 def simulation_start():
+    deny = _require_demo_or_admin_sim()
+    if deny is not None:
+        return deny
     sim = _get_or_create_simulator()
     if not sim:
         return jsonify({"error": "Simulation engine unavailable"}), 500
@@ -5377,6 +5580,9 @@ def simulation_start():
 @app.route("/v1/simulation/stop", methods=["POST"])
 @require_auth
 def simulation_stop():
+    deny = _require_demo_or_admin_sim()
+    if deny is not None:
+        return deny
     sim = _get_or_create_simulator()
     if sim and hasattr(sim, 'nodes'):
         for n in sim.nodes.values():
@@ -5386,6 +5592,9 @@ def simulation_stop():
 @app.route("/v1/simulation/drift", methods=["POST"])
 @require_auth
 def simulation_drift():
+    deny = _require_demo_or_admin_sim()
+    if deny is not None:
+        return deny
     data = request.get_json(silent=True) or {}
     node_key = data.get("node", "jetson_nano")
     score = _safe_float(data.get("score", 0.76), 0.76, 0.0, 10.0)
@@ -5398,6 +5607,9 @@ def simulation_drift():
 @app.route("/v1/simulation/disconnect", methods=["POST"])
 @require_auth
 def simulation_disconnect():
+    deny = _require_demo_or_admin_sim()
+    if deny is not None:
+        return deny
     data = request.get_json(silent=True) or {}
     node_key = data.get("node", "rpi5")
     offline = bool(data.get("offline", True))

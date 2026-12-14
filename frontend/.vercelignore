@@ -1,7 +1,9 @@
 .env*
 *.db
+*.db-*
 *.sqlite
 *.key
+.mlops_*
 .vercel/
 .git/
 .pytest_cache/
