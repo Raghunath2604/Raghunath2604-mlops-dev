@@ -83,6 +83,7 @@ func OpenStore(stateDir string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
+	db.SetMaxOpenConns(1)
 
 	// Enforce WAL mode & resilient concurrency pragmas for power-loss safety.
 	pragmas := []string{

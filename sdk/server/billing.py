@@ -35,7 +35,7 @@ def create_checkout_session():
         plan = str(data.get("plan", "starter_pro")).strip().lower()
 
         if stripe.api_key == "sk_test_mock":
-            return jsonify({"error": "Stripe billing is not configured in this environment."}), 503
+            return jsonify({"error": "Stripe billing portal is not enabled in this environment."}), 503
 
         try:
             prices = {
@@ -89,7 +89,7 @@ def create_portal_session():
         if not user or not user.get("stripe_customer_id"):
             return jsonify({"error": "No active billing profile found. Please subscribe first."}), 400
         if stripe.api_key == "sk_test_mock":
-            return jsonify({"error": "Stripe billing is not configured in this environment."}), 503
+            return jsonify({"error": "Stripe billing portal is not enabled in this environment."}), 503
         try:
             portalSession = stripe.billing_portal.Session.create(
                 customer=user["stripe_customer_id"],

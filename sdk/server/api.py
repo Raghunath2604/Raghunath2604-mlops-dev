@@ -413,9 +413,13 @@ if _api_dir not in sys.path:
     sys.path.insert(0, _api_dir)
 
 try:
-    from billing import billing_bp
+    import importlib.util as _ilu
+    _billing_spec = _ilu.spec_from_file_location("mlops_server_billing", str(Path(__file__).resolve().parent / "billing.py"))
+    _billing_mod = _ilu.module_from_spec(_billing_spec)
+    _billing_spec.loader.exec_module(_billing_mod)
+    billing_bp = _billing_mod.billing_bp
     app.register_blueprint(billing_bp, url_prefix='/v1/billing')
-except ImportError as e:
+except Exception as e:
     print(f"Warning: Could not import billing module: {e}")
 
 DB_PATH = Path("/tmp/mlops.db") if os.environ.get("VERCEL") else Path(__file__).resolve().parents[2] / "mlops.db"
