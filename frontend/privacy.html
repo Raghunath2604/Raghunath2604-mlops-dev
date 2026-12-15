@@ -20,7 +20,7 @@ window.addEventListener('load',function(){setTimeout(function(){var s=document.c
 
 
 
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@1,6..72,500;1,6..72,600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#F5F4F0;--bg1:#FFFFFF;--bg2:#FAF9F6;--blue:#FF5A1F;--green:#FF5A1F;--snow:#111214;--muted:#5C5F66;--dim:#8E929B;--border:rgba(17, 18, 20, .09)}
@@ -31,28 +31,28 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:52px;display:flex;ali
 .logo{display:flex;align-items:center;gap:8px;font-size:.93rem;font-weight:600;text-decoration:none;color:var(--snow)}
 .lm{width:24px;height:24px;border-radius:5px;background:#FF5A1F;display:grid;place-items:center;flex-shrink:0}
 .lm svg{width:13px;height:13px;fill:none;stroke:#0B0B0C;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.logo em{font-style:normal;font-family:monospace;color:#FF5A1F;font-size:.8rem}
+.logo em{font-style:normal;font-family:'IBM Plex Mono',monospace;color:#FF5A1F;font-size:.8rem}
 .back{background:none;border:1px solid rgba(255, 90, 31, .2);border-radius:6px;color:var(--muted);font-size:.78rem;padding:.3rem .75rem;cursor:pointer;transition:all .2s;font-family:'IBM Plex Sans',sans-serif}
 .back:hover{color:var(--snow);border-color:rgba(255, 90, 31, .5)}
 .main{max-width:760px;margin:0 auto;padding:88px 5% 6rem}
-.doc-label{font-family:monospace;font-size:.68rem;color:#FF5A1F;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.7rem;display:block}
-.doc-h{font-size:clamp(1.8rem,3.5vw,2.8rem);font-weight:700;letter-spacing:-.04em;color:var(--snow);margin-bottom:.5rem;line-height:1.1}
-.doc-meta{font-size:.8rem;color:var(--muted);margin-bottom:3rem;font-family:monospace;display:flex;gap:1.2rem;flex-wrap:wrap}
+.doc-label{font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:#FF5A1F;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.7rem;display:block}
+.doc-h{font-size:clamp(1.8rem,3.5vw,2.8rem);font-weight:700;letter-spacing:-0.018em;color:var(--snow);margin-bottom:.5rem;line-height:1.1}
+.doc-meta{font-size:.8rem;color:var(--muted);margin-bottom:3rem;font-family:'IBM Plex Mono',monospace;display:flex;gap:1.2rem;flex-wrap:wrap}
 .doc-meta span{display:flex;align-items:center;gap:.35rem}
 .doc-meta span::before{content:'·';color:var(--dim)}
 .doc-meta span:first-child::before{content:''}
 h2{font-size:1.05rem;font-weight:700;color:var(--snow);margin:2.5rem 0 .7rem;padding-top:2rem;border-top:1px solid var(--border)}
 h2:first-of-type{border-top:none;margin-top:0}
-p{font-size:.92rem;color:var(--muted);line-height:1.75;margin-bottom:.9rem;font-weight:300}
+p{font-size:.92rem;color:var(--muted);line-height:1.75;margin-bottom:.9rem;font-weight:400}
 p strong{color:#FF5A1F;font-weight:500}
 ul{list-style:none;margin:.5rem 0 1rem;display:flex;flex-direction:column;gap:.45rem}
-ul li{font-size:.88rem;color:var(--muted);padding-left:1.2rem;position:relative;line-height:1.6;font-weight:300}
-ul li::before{content:'→';position:absolute;left:0;color:#FF5A1F;font-family:monospace;font-size:.72rem;top:.2em}
+ul li{font-size:.88rem;color:var(--muted);padding-left:1.2rem;position:relative;line-height:1.6;font-weight:400}
+ul li::before{content:'→';position:absolute;left:0;color:#FF5A1F;font-family:'IBM Plex Mono',monospace;font-size:.72rem;top:.2em}
 .highlight{background:rgba(255, 90, 31, .06);border:1px solid rgba(255, 90, 31, .15);border-radius:8px;padding:1.1rem 1.3rem;margin:1.2rem 0}
 .highlight p{margin:0;font-size:.87rem}
 a{color:#FF5A1F;text-decoration:none}a:hover{text-decoration:underline}
 .toc{background:var(--bg1);border:1px solid var(--border);border-radius:8px;padding:1.2rem 1.4rem;margin-bottom:2.5rem}
-.toc-t{font-size:.72rem;font-family:monospace;color:var(--dim);letter-spacing:.08em;text-transform:uppercase;margin-bottom:.7rem}
+.toc-t{font-size:.72rem;font-family:'IBM Plex Mono',monospace;color:var(--dim);letter-spacing:.08em;text-transform:uppercase;margin-bottom:.7rem}
 .toc ul{margin:0}
 .toc li{font-size:.84rem}
 .toc li::before{content:'#';color:var(--dim)}
@@ -62,13 +62,13 @@ a{color:#FF5A1F;text-decoration:none}a:hover{text-decoration:underline}
 .cb-left p{margin:0;font-size:.87rem}
 .cb-btn{background:#FF5A1F;border:none;border-radius:6px;color:#FFFFFF;font-size:.82rem;font-weight:600;padding:.42rem 1rem;cursor:pointer;white-space:nowrap;font-family:'IBM Plex Sans',sans-serif;text-decoration:none;display:inline-block}
 .cb-btn:hover{background:#FF5A1F;text-decoration:none;color:#FFFFFF}
-footer{border-top:1px solid var(--border);padding:1.5rem 5%;text-align:center;font-family:monospace;font-size:.7rem;color:var(--dim);background:var(--bg1)}
+footer{border-top:1px solid var(--border);padding:1.5rem 5%;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--dim);background:var(--bg1)}
 footer a{color:#FF5A1F;text-decoration:none}
 
 /* ── COOKIE CONSENT ── */
 #cookie-banner{position:fixed;bottom:0;left:0;right:0;z-index:9000;background:rgba(11, 11, 12, .97);backdrop-filter:blur(20px);border-top:1px solid rgba(255, 90, 31, .15);padding:.85rem clamp(1.5rem,5%,4rem);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;transform:translateY(100%);transition:transform .4s cubic-bezier(.22,1,.36,1)}
 #cookie-banner.show{transform:translateY(0)}
-.cb-text{font-size:.78rem;color:#94A3B8;line-height:1.55;max-width:580px;font-weight:300}
+.cb-text{font-size:.78rem;color:#94A3B8;line-height:1.55;max-width:580px;font-weight:400}
 .cb-text a{color:#FF5A1F;text-decoration:none}.cb-text a:hover{text-decoration:underline}
 .cb-actions{display:flex;gap:.6rem;flex-shrink:0;flex-wrap:wrap}
 .cb-accept{background:#FF5A1F;border:none;border-radius:6px;color:#08090C;font-weight:700;font-family:inherit;font-size:.78rem;font-weight:600;padding:.38rem .9rem;cursor:pointer;transition:all .2s}
@@ -85,7 +85,7 @@ footer a{color:#FF5A1F;text-decoration:none}
   <link rel="stylesheet" href="/tokens.css" />
   <link rel="stylesheet" href="/atelier-theme.css" />
 </head>
-<body>
+<body data-page-role="docs">
 <div id="cookie-banner" role="dialog" aria-label="Cookie consent">
   <div class="cb-text">We use cookies to understand how people use mlopsde.me and to improve the product. See our <a href="privacy.html">Privacy Policy</a>.</div>
   <div class="cb-actions">

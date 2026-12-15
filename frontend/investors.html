@@ -8,7 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="/logo.svg"/>
 <link rel="stylesheet" href="tokens.css"/>
 <link rel="stylesheet" href="/atelier-theme.css"/>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Instrument+Sans:wght@500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Chivo+Mono:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -70,11 +70,11 @@ body {
 }
 
 .pitch-headline {
-  font-family: 'Instrument Sans', sans-serif;
-  font-size: clamp(2.1rem, 4.2vw, 3.25rem);
+  font-family: 'Archivo', 'IBM Plex Sans', sans-serif;
+  font-size: clamp(2rem, 3.6vw, 2.95rem);
   font-weight: 700;
-  line-height: 1.06;
-  letter-spacing: -0.028em;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
   color: #111214;
   margin-bottom: 1rem;
   max-width: 820px;
@@ -116,7 +116,7 @@ body {
   font-size: 1.5rem;
   font-weight: 700;
   color: #111214;
-  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Archivo','IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   letter-spacing: -0.025em;
   white-space: nowrap;
 }
@@ -152,7 +152,7 @@ body {
 
 .section-title {
   font-size: 1.65rem;
-  font-weight: 800;
+  font-weight:700;
   color: #111214;
   margin-bottom: 0.4rem;
 }
@@ -244,10 +244,10 @@ body {
 }
 </style>
 </head>
-<body>
+<body data-page-role="showcase">
 
 <nav class="top-nav">
-  <a href="/" style="display:flex; align-items:center; gap:10px; text-decoration:none; color:#111214; font-weight:800; font-size:1.05rem;">
+  <a href="/" style="display:flex; align-items:center; gap:10px; text-decoration:none; color:#111214; font-weight:700; font-size:1.05rem;">
     <img src="/logo.svg" alt="mlopsde.me" style="width:28px;height:28px;display:block;flex-shrink:0;border-radius:6px;" />
     <span>mlopsde<span style="color:#FF5A1F;">.me</span> <span class="nav-hide-mobile" style="font-size:0.74rem; color:#4D515A; font-weight:600; margin-left:4px;">Technical Diligence Brief</span></span>
   </a>
@@ -314,8 +314,8 @@ body {
 <section class="section-container">
   <div class="problem-solution-grid">
     <div class="ps-card" style="border-left:4px solid #A8200D;">
-      <div style="color:#A8200D; font-weight:800; font-size:0.78rem; letter-spacing:0.05em; text-transform:uppercase; margin-bottom:8px;">Field Bottleneck</div>
-      <h3 style="font-size:1.25rem; color:#111214; font-weight:800; margin-bottom:0.9rem;">Edge Deployments Still Rely on Brittle Cloud Assumptions</h3>
+      <div style="color:#A8200D; font-weight:700; font-size:0.78rem; letter-spacing:0.05em; text-transform:uppercase; margin-bottom:8px;">Field Bottleneck</div>
+      <h3 style="font-size:1.25rem; color:#111214; font-weight:700; margin-bottom:0.9rem;">Edge Deployments Still Rely on Brittle Cloud Assumptions</h3>
       <ul style="color:#4D515A; font-size:0.88rem; line-height:1.7; padding-left:1.2rem;">
         <li><strong>Intermittent Connectivity</strong>: Factory cameras, drones, and inspection rigs cannot stream uncompressed frames to the cloud for health scoring.</li>
         <li><strong>Multi-Vendor Fragmentation</strong>: Shipping safely across Jetson, Raspberry Pi, x86 IPCs, and NPU targets demands repeatable artifact signing and staging.</li>
@@ -324,8 +324,8 @@ body {
     </div>
 
     <div class="ps-card" style="border-left:4px solid #135D33;">
-      <div style="color:#135D33; font-weight:800; font-size:0.78rem; letter-spacing:0.05em; text-transform:uppercase; margin-bottom:8px;">Implemented Architecture</div>
-      <h3 style="font-size:1.25rem; color:#111214; font-weight:800; margin-bottom:0.9rem;">Deterministic Control Plane + Resilient Go Agent</h3>
+      <div style="color:#135D33; font-weight:700; font-size:0.78rem; letter-spacing:0.05em; text-transform:uppercase; margin-bottom:8px;">Implemented Architecture</div>
+      <h3 style="font-size:1.25rem; color:#111214; font-weight:700; margin-bottom:0.9rem;">Deterministic Control Plane + Resilient Go Agent</h3>
       <ul style="color:#4D515A; font-size:0.88rem; line-height:1.7; padding-left:1.2rem;">
         <li><strong>Pull-Based Sync &amp; Store-and-Forward</strong>: Agent polls <code style="font-family:'IBM Plex Mono',monospace;">/v1/sync</code>, buffers events offline in SQLite WAL under strict disk caps, and drains in batches.</li>
         <li><strong>On-Device KL Drift &amp; Auto-Quarantine</strong>: Self-calibrating KL watchdog triggers atomic A/B rollback and persists bad artifact quarantine across reboots.</li>
@@ -424,7 +424,7 @@ body {
 
     <div style="background:#FAF9F6; border:1px solid rgba(17, 18, 20, 0.08); border-radius:10px; padding:1.5rem; display:flex; flex-direction:column; justify-content:center;">
       <div style="font-size:0.74rem; text-transform:uppercase; color:#52565F; font-weight:700;">Modeled Annualized Run Rate (ARR)</div>
-      <div class="arr-val" style="font-size:2.7rem; font-weight:800; color:#111214; margin:8px 0; font-family:'IBM Plex Mono',monospace;" id="calc-arr-output">
+      <div class="arr-val" style="font-size:2.7rem; font-weight:700; color:#111214; margin:8px 0; font-family:'IBM Plex Mono',monospace;" id="calc-arr-output">
         $53,280
       </div>
       <div style="font-size:0.8rem; color:#135D33; font-weight:700;" id="calc-mrr-output">

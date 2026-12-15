@@ -32,7 +32,7 @@ export function IncidentsPage({ preview }) {
           <div className="kicker-index mb-3">
             Rollback Post-Mortems &amp; Fleet Diagnostics
           </div>
-          <h1 className="hero-h font-display font-bold text-[clamp(2rem,3.2vw,2.75rem)] leading-[1.06] tracking-[-0.026em] text-[#111214]">
+          <h1 className="hero-h font-display font-semibold text-[clamp(1.85rem,2.8vw,2.35rem)] leading-[1.08] tracking-[-0.018em] text-[#111214]">
             Fault recovery documented in milliseconds.
           </h1>
         </div>

@@ -50,11 +50,14 @@
   --stitch-text-mono-mint: #135D33;
   --stitch-text-accent: #FF5A1F;
 
-  /* ── Precision Font Stacks ── */
-  --stitch-font-display: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --stitch-font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --stitch-font-mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, monospace;
-  --stitch-font-body: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  /* ── Industrial Precision Font Stacks ── */
+  --font-display: 'Archivo', 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'Chivo Mono', 'IBM Plex Mono', ui-monospace, monospace;
+  --stitch-font-display: var(--font-display);
+  --stitch-font-sans: var(--font-sans);
+  --stitch-font-mono: var(--font-mono);
+  --stitch-font-body: var(--font-sans);
 
   /* ── Sub-Pixel Hairline Borders ── */
   --stitch-border-glass: rgba(17, 18, 20, 0.09);

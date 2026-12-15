@@ -137,11 +137,11 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
                 08 — Fleet Licensing
               </div>
               {standalone ? (
-                <h1 className="hero-h font-display font-bold text-[clamp(2rem,3.2vw,2.75rem)] leading-[1.08] tracking-[-0.026em] text-[#111214]">
+                <h1 className="hero-h font-display font-semibold text-[clamp(1.95rem,3vw,2.55rem)] leading-[1.08] tracking-[-0.018em] text-[#111214]">
                   Scale from 10 pilot boards to 500 production nodes.
                 </h1>
               ) : (
-                <h2 className="font-display font-bold text-[clamp(1.85rem,3vw,2.45rem)] leading-[1.1] tracking-[-0.025em] text-[#111214]">
+                <h2 className="font-display font-semibold text-[clamp(1.7rem,2.7vw,2.28rem)] leading-[1.1] tracking-[-0.018em] text-[#111214]">
                   Scale from 10 pilot boards to 500 production nodes.
                 </h2>
               )}

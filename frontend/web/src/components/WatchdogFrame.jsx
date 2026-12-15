@@ -65,7 +65,7 @@ export function WatchdogFrame({ preview }) {
               <div className="kicker-index mb-3">
                 04 — Memory &amp; Thermal Watchdog
               </div>
-              <h2 className="font-display font-bold text-[clamp(1.85rem,3vw,2.45rem)] leading-[1.08] tracking-[-0.025em] text-[#111214]">
+              <h2 className="font-display font-semibold text-[clamp(1.7rem,2.7vw,2.28rem)] leading-[1.1] tracking-[-0.018em] text-[#111214]">
                 Throttle inference before unified memory locks.
               </h2>
               <p className="mt-4 text-[15.5px] text-[#4D515A] leading-relaxed max-w-[540px]">

@@ -34,7 +34,7 @@ window.addEventListener('load',function(){
 
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Instrument+Sans:wght@500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="tokens.css" />
 
 <!-- Chart.js & Leaflet Map (deferred to keep first paint unblocked) -->
@@ -79,7 +79,7 @@ window.addEventListener('load',function(){
   --rose-dim: rgba(198, 244, 50, 0.12);
 
   --font-ui: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'JetBrains Mono', 'IBM Plex Mono', monospace;
+  --font-mono: 'IBM Plex Mono', monospace;
 
   --sidebar-w: 240px;
   --topbar-h: 56px;
@@ -172,7 +172,7 @@ html, body {
 }
 .auth-logo-box svg { width: 20px; height: 20px; fill: none; stroke: #FFFFFF; stroke-width: 2.2; }
 .auth-title-wrap { display: flex; flex-direction: column; }
-.auth-title-text { font-size: 1.15rem; font-weight: 800; color: #FFFFFF; letter-spacing: -0.02em; }
+.auth-title-text { font-size: 1.15rem; font-weight:700; color: #FFFFFF; letter-spacing: -0.02em; }
 .auth-subtitle-text { font-family: var(--font-mono); font-size: 0.72rem; color: var(--cobalt-bright); font-weight: 600; }
 
 /* Social OAuth Grid */
@@ -400,7 +400,7 @@ html, body {
   border-bottom: 1px solid var(--border);
   text-decoration: none;
   color: var(--text-main);
-  font-weight: 800;
+  font-weight:700;
   font-size: 1.05rem;
   letter-spacing: -0.02em;
 }
@@ -733,7 +733,7 @@ body.sandbox-mode .client-workspace-ribbon {
 .kpi-icon svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
 .kpi-value {
   font-size: 2rem;
-  font-weight: 800;
+  font-weight:700;
   letter-spacing: -0.02em;
   line-height: 1.1;
   color: var(--text-main);
@@ -1055,7 +1055,7 @@ body.sandbox-mode .client-workspace-ribbon {
   padding: 6px 24px;
   background: rgba(11, 11, 12, 0.95);
   border-bottom: 1px solid rgba(198, 244, 50, 0.2);
-  font-family: var(--stitch-font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 0.68rem;
   color: #C6F432;
   z-index: 100;
@@ -1359,7 +1359,7 @@ body.sandbox-mode .client-workspace-ribbon {
 </style>
   <link rel="stylesheet" href="/atelier-theme.css" />
 </head>
-<body>
+<body data-page-role="console">
 
 <!-- TOAST -->
 <div class="toast-notice" id="toast"><span id="toast-icon"></span><span id="toast-msg"></span></div>
@@ -1383,19 +1383,19 @@ body.sandbox-mode .client-workspace-ribbon {
     <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:0.8rem; margin-bottom:1.2rem;">
       <div style="background:var(--bg-card); padding:0.8rem; border-radius:6px; border:1px solid var(--border); text-align:center;">
         <div style="font-size:0.68rem; color:var(--text-dim); text-transform:uppercase;">CPU Utilization</div>
-        <div id="mod-cpu" style="font-size:1.3rem; font-weight:800; color:var(--text-main); margin-top:0.2rem;">--%</div>
+        <div id="mod-cpu" style="font-size:1.3rem; font-weight:700; color:var(--text-main); margin-top:0.2rem;">--%</div>
       </div>
       <div style="background:var(--bg-card); padding:0.8rem; border-radius:6px; border:1px solid var(--border); text-align:center;">
         <div style="font-size:0.68rem; color:var(--text-dim); text-transform:uppercase;">Memory (RAM)</div>
-        <div id="mod-ram" style="font-size:1.3rem; font-weight:800; color:var(--cobalt-bright); margin-top:0.2rem;">-- MB</div>
+        <div id="mod-ram" style="font-size:1.3rem; font-weight:700; color:var(--cobalt-bright); margin-top:0.2rem;">-- MB</div>
       </div>
       <div style="background:var(--bg-card); padding:0.8rem; border-radius:6px; border:1px solid var(--border); text-align:center;">
         <div style="font-size:0.68rem; color:var(--text-dim); text-transform:uppercase;">Die Temperature</div>
-        <div id="mod-temp" style="font-size:1.3rem; font-weight:800; color:var(--amber); margin-top:0.2rem;">-- °C</div>
+        <div id="mod-temp" style="font-size:1.3rem; font-weight:700; color:var(--amber); margin-top:0.2rem;">-- °C</div>
       </div>
       <div style="background:var(--bg-card); padding:0.8rem; border-radius:6px; border:1px solid var(--border); text-align:center;">
         <div style="font-size:0.68rem; color:var(--text-dim); text-transform:uppercase;">Inference Latency</div>
-        <div id="mod-lat" style="font-size:1.3rem; font-weight:800; color:var(--emerald); margin-top:0.2rem;">-- ms</div>
+        <div id="mod-lat" style="font-size:1.3rem; font-weight:700; color:var(--emerald); margin-top:0.2rem;">-- ms</div>
       </div>
     </div>
 
@@ -2700,7 +2700,7 @@ client.deployments.create(model_name="defect-net", model_tag="v1.0")</pre>
       <section class="page" id="page-admin">
         <div style="background:#FFFFFF; border:1px solid rgba(17, 18, 20, 0.12); border-radius:12px; padding:1.25rem 1.5rem; margin-bottom:1.5rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem;">
           <div>
-            <div style="font-size:0.75rem; font-weight:800; letter-spacing:0.1em; text-transform:uppercase; color:#FF5A1F; margin-bottom:4px;">Master Administrative Privileges Active</div>
+            <div style="font-size:0.75rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#FF5A1F; margin-bottom:4px;">Master Administrative Privileges Active</div>
             <h3 style="font-size:1.15rem; font-weight:700; color:#111214; margin:0;">Full-System Manipulation &amp; Fleet Operations</h3>
             <p style="font-size:0.82rem; color:#4D515A; margin:4px 0 0 0;">Manipulate operator accounts, broadcast OTA rollouts, manage master API keys, and trigger emergency rollbacks.</p>
           </div>
@@ -5188,10 +5188,10 @@ window.addEventListener('DOMContentLoaded', checkAuth);
         <line x1="12" y1="15" x2="12" y2="18"/>
       </svg>
     </div>
-    <div style="display:inline-block; font-size:0.72rem; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:#FF5A1F; background:rgba(255, 90, 31, 0.1); border:1px solid rgba(255, 90, 31, 0.25); border-radius:999px; padding:0.25rem 0.85rem; margin-bottom:1rem;">
+    <div style="display:inline-block; font-size:0.72rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#FF5A1F; background:rgba(255, 90, 31, 0.1); border:1px solid rgba(255, 90, 31, 0.25); border-radius:999px; padding:0.25rem 0.85rem; margin-bottom:1rem;">
       Air-Gapped Control Plane
     </div>
-    <h2 style="font-family:'Instrument Sans',sans-serif; font-size:1.6rem; font-weight:700; color:#111214; margin-bottom:0.75rem;">
+    <h2 style="font-family:'Archivo','IBM Plex Sans',sans-serif; font-size:1.6rem; font-weight:700; color:#111214; margin-bottom:0.75rem;">
       Administrator Clearance Required
     </h2>
     <p style="color:#4D515A; font-size:0.9rem; line-height:1.55; margin-bottom:1.5rem;">

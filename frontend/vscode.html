@@ -11,7 +11,7 @@
 <!-- Google Fonts -->
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Instrument+Sans:wght@500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 
 <!-- Core Tokens & Design System -->
 <link rel="stylesheet" href="tokens.css"/>
@@ -21,7 +21,7 @@
 body {
   background-color: #F5F4F0;
   color: #111214;
-  font-family: var(--stitch-font-sans, 'IBM Plex Sans', sans-serif);
+  font-family: var(--font-sans, 'IBM Plex Sans', sans-serif);
   line-height: 1.6;
   min-height: 100vh;
   position: relative;
@@ -47,7 +47,7 @@ body {
   gap: 8px;
   text-decoration: none;
   color: #111214;
-  font-family: 'Instrument Sans', sans-serif;
+  font-family: var(--font-display, 'Archivo', 'IBM Plex Sans', sans-serif);
   font-weight: 700;
   font-size: 1rem;
 }
@@ -59,10 +59,10 @@ body {
   text-align: center;
 }
 .ide-title {
-  font-family: var(--stitch-font-display, 'Instrument Sans', sans-serif);
-  font-size: clamp(2.2rem, 4.5vw, 3.2rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-family: var(--font-display, 'Archivo', 'IBM Plex Sans', sans-serif);
+  font-size: clamp(2rem, 3.8vw, 2.85rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
   margin-bottom: 0.8rem;
 }
 .ide-desc {
@@ -115,7 +115,7 @@ body {
 </style>
   <link rel="stylesheet" href="/atelier-theme.css" />
 </head>
-<body class="dot-grid">
+<body class="dot-grid" data-page-role="console">
 
 <!-- Ambient Canvas -->
 <canvas id="ambient-canvas" style="position:fixed; inset:0; pointer-events:none; z-index:0; opacity:0.6;"></canvas>

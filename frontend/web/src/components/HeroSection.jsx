@@ -132,10 +132,10 @@ export function HeroSection({ preview, sessionUser = null }) {
               : '01 — Edge AI Control Plane'}
           </div>
 
-          <h1 className="hero-h font-display font-bold text-[clamp(2.45rem,4.2vw,3.65rem)] leading-[1.04] tracking-[-0.028em] text-[#111214]">
+          <h1 className="hero-h font-display font-bold text-[clamp(2.35rem,4vw,3.45rem)] leading-[1.07] tracking-[-0.02em] text-[#111214]">
             Compile once.{' '}
             <span className="block text-[#111214]">
-              Never <span className="font-serif-accent text-[#FF5A1F] font-medium px-0.5">brick</span> the edge.
+              Never <span className="text-[#FF5A1F]">brick</span> the edge.
             </span>
           </h1>
 

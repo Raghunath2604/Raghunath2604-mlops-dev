@@ -65,7 +65,7 @@ export function VerticalsAndBattlecard() {
               <div className="kicker-index mb-3">
                 06 — Field Deployments
               </div>
-              <h2 className="font-display font-bold text-[clamp(1.85rem,3vw,2.45rem)] leading-[1.08] tracking-[-0.025em] text-[#111214]">
+              <h2 className="font-display font-semibold text-[clamp(1.7rem,2.7vw,2.28rem)] leading-[1.1] tracking-[-0.018em] text-[#111214]">
                 Engineered for environments where cloud links drop.
               </h2>
             </div>
@@ -219,7 +219,7 @@ export function VerticalsAndBattlecard() {
               <div className="kicker-index mb-2">
                 07 — Architecture Comparison
               </div>
-              <h2 className="font-display font-bold text-[clamp(1.75rem,2.9vw,2.35rem)] tracking-[-0.025em] text-[#111214]">
+              <h2 className="font-display font-semibold text-[clamp(1.65rem,2.6vw,2.2rem)] leading-[1.1] tracking-[-0.018em] text-[#111214]">
                 Why edge teams replace cloud wrappers
               </h2>
             </div>

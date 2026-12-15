@@ -99,7 +99,7 @@ export function RealHardwareFleet({ onSelectBoard }) {
             <div className="kicker-index">
               02 — Supported Field Silicon
             </div>
-            <h2 className="font-display font-bold text-[clamp(1.85rem,3vw,2.45rem)] leading-[1.08] tracking-[-0.025em] text-[#111214]">
+            <h2 className="font-display font-semibold text-[clamp(1.7rem,2.7vw,2.28rem)] leading-[1.1] tracking-[-0.018em] text-[#111214]">
               Unified runtime profiles across ARM64, CUDA, and NPU silicon.
             </h2>
           </div>

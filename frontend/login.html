@@ -15,7 +15,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Instrument+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Chivo+Mono:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <style>
     :root {
@@ -31,9 +31,8 @@
       --hairline: rgba(17, 18, 20, 0.1);
       --hairline-strong: rgba(17, 18, 20, 0.18);
       --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      --font-display: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      --font-serif: 'Instrument Sans', sans-serif;
-      --font-mono: 'IBM Plex Mono', monospace;
+      --font-display: 'Archivo', 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Chivo Mono', 'IBM Plex Mono', monospace;
     }
 
     *, *::before, *::after {
@@ -226,18 +225,19 @@
 
     .form-title {
       font-family: var(--font-display);
-      font-size: 1.78rem;
+      font-size: 1.68rem;
       font-weight: 700;
       color: var(--ink);
-      letter-spacing: -0.04em;
-      line-height: 1.12;
+      letter-spacing: -0.02em;
+      line-height: 1.14;
     }
 
     .form-title em {
-      font-family: var(--font-serif);
-      font-style: italic;
-      font-weight: 400;
-      font-size: 1.98rem;
+      font-family: inherit;
+      font-style: normal;
+      font-weight: 700;
+      font-size: inherit;
+      color: var(--accent);
     }
 
     .form-subtitle {
@@ -908,7 +908,7 @@
     }
   </style>
 </head>
-<body>
+<body data-page-role="auth">
 
   <div class="auth-stage-container">
     <!-- Left Column: Animated Swiss Auth Panel -->
