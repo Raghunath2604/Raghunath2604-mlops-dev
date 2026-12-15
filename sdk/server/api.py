@@ -291,7 +291,7 @@ from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from urllib.parse import urlparse
 from pathlib import Path
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 from flask import Flask, request, jsonify, g, make_response, redirect, send_file, send_from_directory
 from flask_cors import CORS
@@ -343,6 +343,8 @@ def send_email(to_email, subject, body):
         socket.getaddrinfo = old_getaddrinfo
 
 app = Flask(__name__)
+if os.environ.get("TESTING", "").strip().lower() in ("1", "true", "yes"):
+    app.config["TESTING"] = True
 
 # Enforce HTTPS/security headers + CSP allowing existing Tailwind/Chart/Leaflet/Fonts while blocking objects & base-uri hijacking
 _CSP = {

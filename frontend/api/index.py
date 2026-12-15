@@ -366,6 +366,8 @@ def send_email(to_email, subject, body) -> bool:
     return False
 
 app = Flask(__name__)
+if os.environ.get("TESTING", "").strip().lower() in ("1", "true", "yes"):
+    app.config["TESTING"] = True
 
 # Enforce HTTPS/security headers + CSP allowing existing Tailwind/Chart/Leaflet/Fonts while blocking objects & base-uri hijacking
 _CSP = {

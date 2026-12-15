@@ -17,16 +17,34 @@ jobs:
       with:
         go-version: '1.25'
 
-    - name: Install UPX compression toolchain
-      run: sudo apt-get update && sudo apt-get install -y upx-ucl
+    - name: Install UPX 5.3.1 compression toolchain
+      run: |
+        curl --retry 3 -fsSL https://github.com/upx/upx/releases/download/v5.3.1/upx-5.3.1-amd64_linux.tar.xz -o /tmp/upx.tar.xz
+        tar -xf /tmp/upx.tar.xz -C /tmp
+        sudo install -m 755 /tmp/upx-5.3.1-amd64_linux/upx /usr/local/bin/upx
+        upx --version
 
-    - name: Run Go Edge Agent Tests & Verify Static ARM64/AMD64 Binaries (<8MB)
+    - name: Go Vet (Linux AMD64 & ARM64)
       working-directory: edge-agent
       run: |
-        go vet ./...
-        go test -v -race ./...
+        GOOS=linux GOARCH=amd64 go vet ./...
+        GOOS=linux GOARCH=arm64 go vet ./...
+
+    - name: Run Go Edge Agent Unit & Hardware Tests (-race)
+      working-directory: edge-agent
+      run: go test -v -race ./...
+
+    - name: Build Static Linux ARM64 & AMD64 Binaries
+      working-directory: edge-agent
+      run: |
+        mkdir -p dist
         CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w -X main.AgentVersion=0.7.0" -o dist/mlops-agent-linux-arm64 .
         CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w -X main.AgentVersion=0.7.0" -o dist/mlops-agent-linux-amd64 .
+        ls -lh dist/
+
+    - name: Compress with UPX & Verify Binary Size (<8MB)
+      working-directory: edge-agent
+      run: |
         upx --best --lzma dist/mlops-agent-linux-arm64 dist/mlops-agent-linux-amd64
         for bin in dist/mlops-agent-linux-arm64 dist/mlops-agent-linux-amd64; do
           SIZE=$(stat -c%s "$bin")
@@ -59,6 +77,8 @@ jobs:
         flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
 
     - name: Start API Server for E2E Tests
+      env:
+        TESTING: "true"
       run: |
         python frontend/api/index.py &
         for i in {1..20}; do
@@ -71,5 +91,7 @@ jobs:
         done
         
     - name: Run test suite with pytest
+      env:
+        TESTING: "true"
       run: |
         pytest

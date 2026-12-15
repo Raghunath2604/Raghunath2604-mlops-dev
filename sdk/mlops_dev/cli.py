@@ -31,7 +31,8 @@ import os
 import sys
 import json
 import argparse
-from typing import Optional
+from pathlib import Path
+from typing import Dict, Optional
 
 if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
