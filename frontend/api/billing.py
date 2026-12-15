@@ -3,10 +3,17 @@ import stripe
 from flask import Blueprint, request, jsonify, redirect
 # from api import get_db, require_auth (Imported inside functions to avoid circular import)
 
+def _clean_env(key: str, default: str = "") -> str:
+    val = (os.environ.get(key) or default).strip()
+    if len(val) >= 2 and ((val.startswith('"') and val.endswith('"')) or (val.startswith("'") and val.endswith("'"))):
+        val = val[1:-1].strip()
+    return val
+
+
 billing_bp = Blueprint('billing', __name__)
 
-stripe.api_key = os.environ.get("STRIPE_SECRET_KEY", "sk_test_mock")
-FRONTEND_URL = os.environ.get("FRONTEND_URL", "https://mlopsde.me")
+stripe.api_key = _clean_env("STRIPE_SECRET_KEY", "sk_test_mock") or "sk_test_mock"
+FRONTEND_URL = _clean_env("FRONTEND_URL", "https://mlopsde.me") or "https://mlopsde.me"
 
 def _get_api_helpers():
     try:
@@ -55,13 +62,13 @@ def create_checkout_session():
 
         try:
             prices = {
-                "pro": os.environ.get("STRIPE_PRICE_STARTER_PRO", "price_starter_pro_monthly"),
-                "starter_pro": os.environ.get("STRIPE_PRICE_STARTER_PRO", "price_starter_pro_monthly"),
-                "growth": os.environ.get("STRIPE_PRICE_GROWTH", "price_growth_monthly"),
-                "team": os.environ.get("STRIPE_PRICE_TEAM", "price_team_monthly"),
-                "enterprise": os.environ.get("STRIPE_PRICE_ENTERPRISE", "price_enterprise_monthly"),
-                "delta_cdn": os.environ.get("STRIPE_PRICE_DELTA_CDN", "price_delta_cdn_gb"),
-                "audit_retention": os.environ.get("STRIPE_PRICE_AUDIT_RETENTION", "price_audit_retention_1yr"),
+                "pro": _clean_env("STRIPE_PRICE_STARTER_PRO", "price_starter_pro_monthly"),
+                "starter_pro": _clean_env("STRIPE_PRICE_STARTER_PRO", "price_starter_pro_monthly"),
+                "growth": _clean_env("STRIPE_PRICE_GROWTH", "price_growth_monthly"),
+                "team": _clean_env("STRIPE_PRICE_TEAM", "price_team_monthly"),
+                "enterprise": _clean_env("STRIPE_PRICE_ENTERPRISE", "price_enterprise_monthly"),
+                "delta_cdn": _clean_env("STRIPE_PRICE_DELTA_CDN", "price_delta_cdn_gb"),
+                "audit_retention": _clean_env("STRIPE_PRICE_AUDIT_RETENTION", "price_audit_retention_1yr"),
             }
             price_id = prices.get(plan)
             if not price_id:
@@ -122,7 +129,7 @@ def create_portal_session():
 def webhook():
     payload = request.data
     sig_header = request.headers.get("Stripe-Signature", "")
-    endpoint_secret = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
+    endpoint_secret = _clean_env("STRIPE_WEBHOOK_SECRET", "")
     
     if not endpoint_secret:
         return jsonify({"status": "ignored - no webhook secret"}), 200

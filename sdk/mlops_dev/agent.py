@@ -10,6 +10,7 @@ Rockchip RK3588, Google Coral, Apple Silicon, Linux ARM64/AMD64, or Windows).
 import base64
 import bz2
 import ctypes
+import glob
 import hashlib
 import hmac
 import json
@@ -19,12 +20,14 @@ import platform
 import shutil
 import socket
 import sqlite3
+import ssl
 import subprocess
 import sys
 import threading
 import time
 import urllib.error
 import urllib.request
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -55,10 +58,11 @@ class _StdlibResponse:
 
 
 class _StdlibSession:
-    """Thread-safe HTTP client built purely on urllib.request."""
+    """Thread-safe HTTP client built purely on urllib.request with optional mTLS SSLContext."""
 
-    def __init__(self):
+    def __init__(self, ssl_context: Optional[ssl.SSLContext] = None):
         self._headers: Dict[str, str] = {"User-Agent": "mlops-dev-py-agent/0.8.0"}
+        self._ssl_ctx = ssl_context
 
     def _send(
         self,
@@ -73,7 +77,7 @@ class _StdlibSession:
             merged.update(headers)
         req = urllib.request.Request(url, data=body, headers=merged, method=method)
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
+            with urllib.request.urlopen(req, timeout=timeout, context=self._ssl_ctx) as resp:
                 return _StdlibResponse(resp.status, resp.read(), resp.headers)
         except urllib.error.HTTPError as e:
             return _StdlibResponse(e.code, e.read() if e.fp else b"", getattr(e, "headers", {}))
@@ -258,19 +262,58 @@ def _verify_ed25519_signature(
         return False, f"ed25519 verification failed: {exc}"
 
 
-def detect_hardware_profile() -> Dict[str, str]:
-    """Auto-detect silicon class, OS architecture, and preferred model format."""
+def _build_ssl_context(mtls_cert: str = "", mtls_key: str = "", ca_cert: str = "") -> Optional[ssl.SSLContext]:
+    if not mtls_cert and not ca_cert:
+        return None
+    ctx = ssl.create_default_context(cafile=ca_cert if ca_cert else None)
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+    if mtls_cert and mtls_key:
+        ctx.load_cert_chain(certfile=mtls_cert, keyfile=mtls_key)
+    return ctx
+
+
+def _compute_hw_fingerprint(board_label: str = "") -> str:
+    seed = f"{board_label}:{platform.system()}:{platform.machine()}:{socket.gethostname()}"
+    for p in ("/etc/machine-id", "/var/lib/dbus/machine-id", "/sys/class/dmi/id/product_uuid"):
+        if os.path.exists(p):
+            try:
+                val = Path(p).read_text(encoding="utf-8", errors="ignore").strip()
+                if val:
+                    seed = f"{val}:{seed}"
+                    break
+            except Exception:
+                pass
+    return hashlib.sha256(seed.encode("utf-8", errors="ignore")).hexdigest()[:32]
+
+
+def _scan_attached_peripherals() -> List[str]:
+    if platform.system().lower() == "windows":
+        return []
+    found: List[str] = []
+    for pat in ("/dev/video*", "/dev/ttyUSB*", "/dev/ttyACM*", "/dev/spidev*", "/dev/i2c-*"):
+        for match in sorted(glob.glob(pat)):
+            if match not in found:
+                found.append(match)
+            if len(found) >= 16:
+                return found
+    return found
+
+
+def detect_hardware_profile() -> Dict[str, Any]:
+    """Auto-detect silicon class, OS architecture, attached peripherals, runtimes, and preferred format."""
     arch = platform.machine().lower()
     sys_os = platform.system().lower()
     hw_class = "arm64_edge" if ("arm" in arch or "aarch64" in arch) else "x86_64"
     preferred_format = "onnx"
+    accelerators: List[str] = []
+    runtimes: List[str] = []
 
     dt_model = ""
     dt_compat = ""
     for p, tgt in (("/proc/device-tree/model", "m"), ("/proc/device-tree/compatible", "c")):
         if os.path.exists(p):
             try:
-                val = open(p, "rb").read().replace(b"\x00", b" ").decode("utf-8", errors="ignore")
+                val = open(p, "rb").read().replace(b"\x00", b" ").decode("utf-8", errors="ignore").strip()
                 if tgt == "m":
                     dt_model = val
                 else:
@@ -281,33 +324,82 @@ def detect_hardware_profile() -> Dict[str, str]:
     if os.path.exists("/dev/hailo0") or shutil.which("hailortcli"):
         hw_class = "hailo8"
         preferred_format = "hef"
-    elif "jetson" in dt_model.lower() or "tegra" in dt_compat.lower() or os.path.exists("/etc/nv_tegra_release"):
+        accelerators.append("hailo8")
+        runtimes.append("hailort")
+    elif "jetson" in dt_model.lower() or "tegra" in dt_compat.lower() or os.path.exists("/etc/nv_tegra_release") or os.path.exists("/dev/nvhost-ctrl"):
         hw_class = "jetson_orin" if "orin" in dt_model.lower() else "jetson_nano"
         preferred_format = "tensorrt"
-    elif "rk3588" in (dt_model + dt_compat).lower():
+        accelerators.extend(["cuda", "tensorrt"])
+        runtimes.append("tensorrt")
+    elif os.path.exists("/dev/rknpu") or "rk3588" in (dt_model + dt_compat).lower():
         hw_class = "rk3588"
         preferred_format = "rknn"
+        accelerators.append("rknpu")
+        runtimes.append("rknn-lite2")
     elif os.path.exists("/dev/apex_0"):
         hw_class = "coral"
         preferred_format = "tflite"
+        accelerators.append("edgetpu")
+        runtimes.append("libedgetpu")
     elif "raspberry pi" in dt_model.lower():
         hw_class = "rpi5" if "pi 5" in dt_model.lower() else "rpi4"
         preferred_format = "tflite"
     elif sys_os == "darwin" and ("arm" in arch or "aarch64" in arch):
         hw_class = "apple_silicon"
         preferred_format = "coreml"
-    elif shutil.which("nvidia-smi"):
+        accelerators.extend(["ane", "metal"])
+        runtimes.append("coreml")
+    elif os.path.exists("/dev/nvidia0") or shutil.which("nvidia-smi"):
         hw_class = "cuda_gpu"
         preferred_format = "onnx"
+        accelerators.append("cuda")
+        if shutil.which("trtexec"):
+            accelerators.append("tensorrt")
+            runtimes.append("tensorrt")
+        runtimes.append("onnxruntime-gpu")
+    elif os.path.exists("/dev/accel/accel0") or os.path.exists("/sys/class/accel/accel0"):
+        hw_class = "intel_npu"
+        preferred_format = "openvino"
+        accelerators.extend(["intel_npu", "openvino"])
+        runtimes.append("openvino")
+    elif os.path.exists("/dev/kfd") or shutil.which("rocminfo") or shutil.which("amd-smi"):
+        hw_class = "amd_rocm"
+        preferred_format = "onnx"
+        accelerators.append("rocm")
+        runtimes.append("rocm")
+    elif os.path.exists("/dev/adsprpc-smd") or shutil.which("qnn-net-run"):
+        hw_class = "qualcomm_qnn"
+        preferred_format = "onnx"
+        accelerators.append("qnn")
+        runtimes.append("qnn")
     elif sys_os == "linux" and os.path.exists("/dev/dri/renderD128"):
         hw_class = "openvino"
         preferred_format = "openvino"
+        accelerators.extend(["igpu_vaapi", "openvino"])
+        runtimes.append("openvino")
+    elif sys_os == "windows":
+        accelerators.append("directml")
+        runtimes.append("onnxruntime-directml")
 
+    has_gguf = bool(shutil.which("llama-server") or shutil.which("llama-cli"))
+    if has_gguf and "llama.cpp" not in runtimes:
+        runtimes.append("llama.cpp")
+    if "onnxruntime" not in runtimes:
+        runtimes.append("onnxruntime")
+
+    board_label = dt_model or f"{platform.system()} {hw_class} ({platform.machine() or arch})"
     return {
         "hw_class": hw_class,
+        "label": board_label,
         "arch": "arm64" if ("arm" in arch or "aarch64" in arch) else "amd64",
         "os": sys_os,
         "preferred_format": preferred_format,
+        "accelerators": list(dict.fromkeys(accelerators)),
+        "available_runtimes": list(dict.fromkeys(runtimes)),
+        "peripherals": _scan_attached_peripherals(),
+        "hardware_fingerprint": _compute_hw_fingerprint(board_label),
+        "supports_gguf": has_gguf,
+        "supports_lora_swap": has_gguf,
     }
 
 
@@ -495,11 +587,17 @@ class MLOpsAgent:
         hw_class: str,
         api_url: str = "https://mlopsde.me/v1",
         state_dir: Optional[str] = None,
+        mtls_cert: str = "",
+        mtls_key: str = "",
+        ca_cert: str = "",
     ):
         self.api_key = api_key
         self.device_name = device_name
         self.hw_class = hw_class
         self.api_url = api_url.rstrip("/")
+        self.mtls_cert = (mtls_cert or os.environ.get("MLOPS_MTLS_CERT", "")).strip()
+        self.mtls_key = (mtls_key or os.environ.get("MLOPS_MTLS_KEY", "")).strip()
+        self.ca_cert = (ca_cert or os.environ.get("MLOPS_MTLS_CA", "")).strip()
 
         self.state_dir = Path(state_dir) if state_dir else Path.home() / ".mlops"
         self.models_dir = self.state_dir / "models"
@@ -511,6 +609,8 @@ class MLOpsAgent:
         self._lock = threading.Lock()
         self._init_local_db()
         self.device_id = self._load_or_create_device_id(device_name)
+        self._hw_profile = detect_hardware_profile()
+        self.hardware_fingerprint = str(self._hw_profile.get("hardware_fingerprint") or "")
 
         self.active_model: Optional[str] = self._get_kv("active_model")
         self.active_tag: Optional[str] = self._get_kv("active_tag")
@@ -538,20 +638,29 @@ class MLOpsAgent:
         self._latencies: List[float] = []
         self._ort_session: Any = None
         self._ort_model_path: str = ""
+        self._ort_provider: str = ""
 
         self._running = False
         self._thread: Optional[threading.Thread] = None
         self._started_at = time.time()
 
+        self._headers = {"Authorization": f"Bearer {self.api_key}"}
+        if self.hardware_fingerprint:
+            self._headers["X-Device-Fingerprint"] = self.hardware_fingerprint
+
+        ssl_ctx = _build_ssl_context(self.mtls_cert, self.mtls_key, self.ca_cert)
         try:
             import requests  # type: ignore
 
             self._session = requests.Session()
-            self._session.headers.update({"Authorization": f"Bearer {self.api_key}"})
+            self._session.headers.update(self._headers)
+            if self.mtls_cert and self.mtls_key:
+                self._session.cert = (self.mtls_cert, self.mtls_key)
+            if self.ca_cert:
+                self._session.verify = self.ca_cert
         except ImportError:
-            self._session = _StdlibSession()
-            self._session._headers.update({"Authorization": f"Bearer {self.api_key}"})
-        self._headers = {"Authorization": f"Bearer {self.api_key}"}
+            self._session = _StdlibSession(ssl_context=ssl_ctx)
+            self._session._headers.update(self._headers)
 
     @property
     def _drift_score(self) -> float:
@@ -643,8 +752,17 @@ class MLOpsAgent:
             "hw_class": self.hw_class,
             "arch": profile["arch"],
             "preferred_format": profile["preferred_format"],
+            "hardware_fingerprint": self.hardware_fingerprint,
             "agent_version": self.AGENT_VERSION,
             "os": f"{platform.system()} {platform.release()}",
+            "metadata": {
+                "board": profile["label"],
+                "accelerators": profile["accelerators"],
+                "available_runtimes": profile["available_runtimes"],
+                "peripherals": profile["peripherals"],
+                "hardware_fingerprint": self.hardware_fingerprint,
+                "mtls": bool(self.mtls_cert and self.mtls_key),
+            },
         }
         try:
             resp = self._session.post(f"{self.api_url}/agent/register", json=payload, headers=self._headers, timeout=10)
@@ -1014,13 +1132,18 @@ class MLOpsAgent:
         if model_fn is not None:
             out = model_fn(input_feed)
         elif self.active_path and self.active_path.endswith(".onnx") and os.path.exists(self.active_path):
-            import onnxruntime as ort  # type: ignore
+            from mlops_dev.runtime_runner import create_onnx_session
 
             if self._ort_session is None or self._ort_model_path != self.active_path:
-                self._ort_session = ort.InferenceSession(self.active_path, providers=["CPUExecutionProvider"])
+                sess, ep = create_onnx_session(Path(self.active_path), preferred=str(self._hw_profile.get("preferred_format") or ""))
+                self._ort_session = sess
+                self._ort_provider = ep
                 self._ort_model_path = self.active_path
             outputs = self._ort_session.run(None, input_feed)
-            out = {"outputs": [o.tolist() if hasattr(o, "tolist") else o for o in outputs]}
+            out = {
+                "outputs": [o.tolist() if hasattr(o, "tolist") else o for o in outputs],
+                "provider": self._ort_provider or "CPUExecutionProvider",
+            }
         else:
             raise RuntimeError("No loaded ONNX model session or callable model_fn available on device")
 
@@ -1085,3 +1208,101 @@ class MLOpsAgent:
 
         if should_rb:
             self.trigger_rollback("kl_threshold_exceeded", kl)
+
+
+def run_hardware_doctor(
+    api_url: str = "https://mlopsde.me/v1",
+    api_key: str = "",
+    state_dir: Optional[str] = None,
+    mtls_cert: str = "",
+    mtls_key: str = "",
+    ca_cert: str = "",
+) -> Dict[str, Any]:
+    """Run local edge hardware diagnostics, permission checks, TLS/clock probe, and temp cleanup."""
+    prof = detect_hardware_profile()
+    sdir = Path(state_dir) if state_dir else Path.home() / ".mlops"
+    models_dir = sdir / "models"
+    sdir.mkdir(parents=True, exist_ok=True)
+    models_dir.mkdir(parents=True, exist_ok=True)
+
+    issues: List[str] = []
+    repaired: List[str] = []
+
+    for dev_node in ("/dev/nvhost-ctrl", "/dev/hailo0", "/dev/rknpu", "/dev/apex_0", "/dev/dri/renderD128", "/dev/accel/accel0", "/dev/kfd"):
+        if os.path.exists(dev_node):
+            try:
+                with open(dev_node, "rb"):
+                    pass
+            except Exception as exc:
+                issues.append(f"Permission or access issue on {dev_node} ({exc}). Fix: sudo usermod -aG video,render $USER && sudo chmod 660 {dev_node}")
+
+    cleaned_tmp = 0
+    for tmpf in models_dir.glob("*.patched.tmp"):
+        try:
+            tmpf.unlink()
+            cleaned_tmp += 1
+        except Exception:
+            pass
+    if cleaned_tmp:
+        repaired.append(f"Removed {cleaned_tmp} stale temporary OTA patch files in {models_dir}")
+
+    free_mb = round(shutil.disk_usage(str(sdir)).free / (1024.0 * 1024.0), 1)
+    if free_mb < 100.0:
+        issues.append(f"Low free storage in {sdir}: {free_mb} MB available (<100 MB recommended)")
+
+    api_reachable = False
+    clock_skew_s: Optional[float] = None
+    health_url = api_url.rstrip("/")
+    if not health_url.endswith("/health"):
+        health_url = health_url[:-3] + "/v1/health" if health_url.endswith("/v1") else health_url + "/v1/health"
+
+    ssl_ctx = _build_ssl_context(
+        mtls_cert or os.environ.get("MLOPS_MTLS_CERT", ""),
+        mtls_key or os.environ.get("MLOPS_MTLS_KEY", ""),
+        ca_cert or os.environ.get("MLOPS_MTLS_CA", ""),
+    )
+    try:
+        req = urllib.request.Request(health_url, headers={"User-Agent": "mlops-doctor/0.8.0"})
+        with urllib.request.urlopen(req, timeout=6, context=ssl_ctx) as resp:
+            api_reachable = resp.status == 200
+            date_hdr = resp.headers.get("Date")
+            if date_hdr:
+                remote_ts = parsedate_to_datetime(date_hdr).timestamp()
+                clock_skew_s = round(abs(time.time() - remote_ts), 2)
+                if clock_skew_s > 60.0:
+                    issues.append(f"System clock skew detected ({clock_skew_s}s). Sync NTP (timedatectl set-ntp true) so Ed25519/TLS validation stays reliable.")
+    except Exception as exc:
+        issues.append(f"Control plane {health_url} unreachable: {exc}")
+
+    key = (api_key or os.environ.get("MLOPS_API_KEY", "")).strip()
+    if not key or key == "demo":
+        issues.append("Using unauthenticated or sandbox API key. Export MLOPS_API_KEY from https://mlopsde.me/dashboard -> Settings.")
+
+    from mlops_dev.runtime_runner import select_onnx_providers
+    eps = ["CPUExecutionProvider"]
+    try:
+        import onnxruntime as ort  # type: ignore
+
+        eps = select_onnx_providers(ort, preferred=str(prof.get("preferred_format") or ""))
+    except ImportError:
+        pass
+
+    return {
+        "status": "ok",
+        "hw_class": prof["hw_class"],
+        "label": prof["label"],
+        "arch": prof["arch"],
+        "os": prof["os"],
+        "preferred_format": prof["preferred_format"],
+        "accelerators": prof["accelerators"],
+        "available_runtimes": prof["available_runtimes"],
+        "onnx_providers": eps,
+        "peripherals": prof["peripherals"],
+        "hardware_fingerprint": prof["hardware_fingerprint"],
+        "free_disk_mb": free_mb,
+        "api_reachable": api_reachable,
+        "clock_skew_s": clock_skew_s,
+        "cleaned_tmp_files": cleaned_tmp,
+        "repaired": repaired,
+        "issues": issues,
+    }

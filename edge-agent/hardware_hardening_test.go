@@ -318,3 +318,54 @@ func TestRemediateHardwarePressureClampsAndAutoRollbacks(t *testing.T) {
 		t.Fatalf("expected sustained critical pressure rollback to v1.0 & quarantine v2.0-heavy, got active=%s quarantined=%s", rm.activeTag, rm.quarantinedTag)
 	}
 }
+
+func TestExtendedMultiSiliconProbesAndDoctor(t *testing.T) {
+	cuda := ProbeHardware(hardeningMockFS{
+		exists: map[string]bool{"/dev/nvidia0": true},
+		bins:   map[string]bool{"nvidia-smi": true, "trtexec": true},
+	})
+	if cuda.HWClass != "cuda_gpu" {
+		t.Fatalf("expected cuda_gpu for workstation NVIDIA GPU, got %s", cuda.HWClass)
+	}
+
+	intelNPU := ProbeHardware(hardeningMockFS{
+		exists: map[string]bool{"/dev/accel/accel0": true},
+	})
+	if intelNPU.PreferredFormat != "openvino" {
+		t.Fatalf("expected openvino for Intel NPU, got %s", intelNPU.PreferredFormat)
+	}
+
+	amd := ProbeHardware(hardeningMockFS{
+		exists: map[string]bool{"/dev/kfd": true},
+	})
+	if amd.HWClass != "amd_rocm" {
+		t.Fatalf("expected amd_rocm for /dev/kfd, got %s", amd.HWClass)
+	}
+
+	qnn := ProbeHardware(hardeningMockFS{
+		exists: map[string]bool{"/dev/adsprpc-smd": true},
+	})
+	if qnn.HWClass != "qualcomm_qnn" {
+		t.Fatalf("expected qualcomm_qnn for /dev/adsprpc-smd, got %s", qnn.HWClass)
+	}
+
+	for _, ext := range []string{"model.rknn", "model.xml", "model.mlmodelc"} {
+		bin, args := discoverAutoRunner(ext)
+		if bin == "" && len(args) == 0 {
+			t.Logf("python unavailable in subshell for %s (acceptable in bare containers)", ext)
+		}
+	}
+
+	tmp := t.TempDir()
+	modelsDir := filepath.Join(tmp, "models")
+	_ = os.MkdirAll(modelsDir, 0o755)
+	_ = os.WriteFile(filepath.Join(modelsDir, "stale.patched.tmp"), []byte("tmp"), 0o644)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(200)
+	}))
+	defer srv.Close()
+	diag := RunHardwareDoctor(AgentConfig{APIURL: srv.URL + "/v1", StateDir: tmp, APIKey: "mlops_live_test"}, cuda)
+	if diag["cleaned_tmp_files"] != 1 || diag["api_reachable"] != true {
+		t.Fatalf("unexpected RunHardwareDoctor output: %+v", diag)
+	}
+}

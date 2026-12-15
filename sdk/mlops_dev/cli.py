@@ -520,10 +520,40 @@ def cmd_agent_probe(args):
     if getattr(args, "json", False):
         print(fmt_json(prof))
         return
-    print(f"  Detected Silicon : {prof['label']}")
+    print(f"  Detected Silicon : {prof.get('label', prof['hw_class'])}")
     print(f"  Hardware Class   : {prof['hw_class']}")
     print(f"  Preferred Format : {prof['preferred_format']}")
     print(f"  OS / Arch        : {prof['os']} / {prof['arch']}")
+    if prof.get("accelerators"):
+        print(f"  Accelerators     : {', '.join(prof['accelerators'])}")
+    if prof.get("available_runtimes"):
+        print(f"  Runtimes         : {', '.join(prof['available_runtimes'])}")
+    if prof.get("peripherals"):
+        print(f"  Peripherals      : {', '.join(prof['peripherals'])}")
+    if prof.get("hardware_fingerprint"):
+        print(f"  Fingerprint      : {prof['hardware_fingerprint']}")
+
+
+def cmd_doctor(args):
+    from mlops_dev.agent import run_hardware_doctor
+    from mlops_dev.http import DEFAULT_BASE
+    creds = _load_saved_credentials()
+    aenv = _load_agent_env()
+    url = (getattr(args, "url", None) or os.environ.get("MLOPS_API_URL") or aenv.get("MLOPS_API_URL") or creds.get("api_url") or DEFAULT_BASE).rstrip("/")
+    key = (getattr(args, "api_key", None) or os.environ.get("MLOPS_API_KEY") or aenv.get("MLOPS_API_KEY") or creds.get("api_key") or "").strip()
+    state_dir = getattr(args, "state_dir", None) or os.environ.get("MLOPS_STATE_DIR") or aenv.get("MLOPS_STATE_DIR")
+    report = run_hardware_doctor(api_url=url, api_key=key, state_dir=state_dir)
+    if getattr(args, "json", False):
+        print(fmt_json(report))
+        return
+    ok(f"Hardware Silicon: {report['label']} [{report['hw_class']}] ({report['preferred_format']})")
+    print(f"  ONNX EPs       : {', '.join(report['onnx_providers'])}")
+    print(f"  Free Disk      : {report['free_disk_mb']} MB")
+    print(f"  Control Plane  : {'REACHABLE' if report['api_reachable'] else 'OFFLINE'} (skew={report['clock_skew_s']}s)")
+    for item in report.get("repaired", []):
+        ok(f"Auto-repaired  : {item}")
+    for iss in report.get("issues", []):
+        warn(iss)
 
 
 def _load_agent_env() -> dict:
@@ -617,6 +647,10 @@ Discord: https://discord.gg/Tb47N9NaPk
 
     # health
     sub.add_parser("health", parents=[parent_parser], help="API health check")
+
+    # doctor
+    docp = sub.add_parser("doctor", parents=[parent_parser], help="Diagnose local hardware drivers, TLS, disk, and auto-repair temp state")
+    docp.add_argument("--state-dir", help="Offline SQLite WAL / model cache directory")
 
     # audit
     aud = sub.add_parser("audit", parents=[parent_parser], help="Export immutable audit logs")
@@ -729,6 +763,7 @@ Discord: https://discord.gg/Tb47N9NaPk
         dispatch = {
             "status":   cmd_status,
             "health":   cmd_health,
+            "doctor":   cmd_doctor,
             "generate-cicd": cmd_generate_cicd,
             "audit": cmd_audit,
             "login": cmd_login,

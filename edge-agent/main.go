@@ -169,6 +169,7 @@ func minInt(a, b int) int {
 func main() {
 	showVer := flag.Bool("version", false, "Print version and exit")
 	runProbe := flag.Bool("probe", false, "Run multi-silicon hardware auto-probe and exit")
+	doDoctor := flag.Bool("doctor", false, "Diagnose hardware accelerators, permissions, TLS, and clean stale state")
 	flag.Parse()
 
 	if *showVer {
@@ -186,6 +187,12 @@ func main() {
 	cfg := loadConfig()
 	if cfg.PreferredRuntime != "" {
 		profile.PreferredFormat = cfg.PreferredRuntime
+	}
+	if *doDoctor {
+		out := RunHardwareDoctor(cfg, profile)
+		b, _ := json.MarshalIndent(out, "", "  ")
+		fmt.Println(string(b))
+		return
 	}
 	log.Printf("Starting mlopsde.me Edge Agent v%s hw=%s arch=%s format=%s gguf=%v lora=%v",
 		AgentVersion, profile.HWClass, profile.Arch, profile.PreferredFormat, profile.SupportsGGUF, profile.SupportsLoRASwap)
@@ -450,26 +457,97 @@ func fetchPublicSigningKey(cfg AgentConfig) (string, error) {
 	return res.PublicKey, nil
 }
 
+// RunHardwareDoctor verifies accelerator device-node permissions, runtime tooling,
+// control-plane connectivity, Ed25519 key readiness, and cleans stale staging temp files.
+func RunHardwareDoctor(cfg AgentConfig, profile SiliconProfile) map[string]interface{} {
+	issues := []string{}
+	repaired := []string{}
+
+	for _, devNode := range []string{"/dev/nvhost-ctrl", "/dev/hailo0", "/dev/rknpu", "/dev/apex_0", "/dev/dri/renderD128", "/dev/accel/accel0", "/dev/kfd"} {
+		if _, err := os.Stat(devNode); err == nil {
+			f, oerr := os.OpenFile(devNode, os.O_RDONLY, 0)
+			if oerr != nil {
+				issues = append(issues, fmt.Sprintf("Permission denied on %s (%v). Fix: sudo usermod -aG video,render $USER && sudo chmod 660 %s", devNode, oerr, devNode))
+			} else {
+				_ = f.Close()
+			}
+		}
+	}
+
+	cleanedTmp := 0
+	if entries, err := filepath.Glob(filepath.Join(cfg.StateDir, "models", "*.patched.tmp")); err == nil {
+		for _, p := range entries {
+			if os.Remove(p) == nil {
+				cleanedTmp++
+			}
+		}
+	}
+	if cleanedTmp > 0 {
+		repaired = append(repaired, fmt.Sprintf("Removed %d stale temporary OTA patch files in %s", cleanedTmp, cfg.StateDir))
+	}
+
+	apiReachable := false
+	healthURL := strings.TrimSuffix(cfg.APIURL, "/v1") + "/v1/health"
+	client := newControlPlaneClient(cfg, 6*time.Second)
+	if resp, err := client.Get(healthURL); err == nil {
+		apiReachable = resp.StatusCode == 200
+		resp.Body.Close()
+	} else {
+		issues = append(issues, fmt.Sprintf("Control plane %s unreachable: %v", healthURL, err))
+	}
+
+	if strings.TrimSpace(cfg.APIKey) == "" || cfg.APIKey == "demo" {
+		issues = append(issues, "Using unauthenticated or sandbox API key. Export MLOPS_API_KEY from https://mlopsde.me/dashboard -> Settings.")
+	}
+
+	return map[string]interface{}{
+		"status":               "ok",
+		"agent_version":        AgentVersion,
+		"hw_class":             profile.HWClass,
+		"arch":                 profile.Arch,
+		"os":                   profile.OS,
+		"preferred_format":     profile.PreferredFormat,
+		"accelerators":         profile.Accelerators,
+		"available_runtimes":   profile.AvailableRuntimes,
+		"peripherals":          profile.Peripherals,
+		"hardware_fingerprint": profile.HardwareFingerprint,
+		"api_reachable":        apiReachable,
+		"mtls_configured":      cfg.MTLSCert != "" && cfg.MTLSKey != "",
+		"ed25519_pinned":       strings.TrimSpace(cfg.PubKey) != "",
+		"cleaned_tmp_files":    cleanedTmp,
+		"repaired":             repaired,
+		"issues":               issues,
+	}
+}
+
 func registerDevice(cfg AgentConfig, profile SiliconProfile) {
 	body, _ := json.Marshal(map[string]interface{}{
-		"device_id":        cfg.DeviceID,
-		"name":             cfg.DeviceID,
-		"hw_class":         profile.HWClass,
-		"arch":             profile.Arch,
-		"os":               profile.OS,
-		"preferred_format": profile.PreferredFormat,
-		"agent_version":    AgentVersion,
+		"device_id":            cfg.DeviceID,
+		"name":                 cfg.DeviceID,
+		"hw_class":             profile.HWClass,
+		"arch":                 profile.Arch,
+		"os":                   profile.OS,
+		"preferred_format":     profile.PreferredFormat,
+		"hardware_fingerprint": profile.HardwareFingerprint,
+		"agent_version":        AgentVersion,
 		"metadata": map[string]interface{}{
-			"board":            profile.BoardModel,
-			"accelerators":     profile.Accelerators,
-			"preferred_format": profile.PreferredFormat,
-			"gguf":             profile.SupportsGGUF,
-			"lora_swap":        profile.SupportsLoRASwap,
+			"board":                profile.BoardModel,
+			"accelerators":         profile.Accelerators,
+			"available_runtimes":   profile.AvailableRuntimes,
+			"peripherals":          profile.Peripherals,
+			"hardware_fingerprint": profile.HardwareFingerprint,
+			"preferred_format":     profile.PreferredFormat,
+			"gguf":                 profile.SupportsGGUF,
+			"lora_swap":            profile.SupportsLoRASwap,
+			"mtls":                 cfg.MTLSCert != "" && cfg.MTLSKey != "",
 		},
 	})
 	req, _ := http.NewRequest("POST", fmt.Sprintf("%s/agent/register", cfg.APIURL), bytes.NewBuffer(body))
 	req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
 	req.Header.Set("Content-Type", "application/json")
+	if profile.HardwareFingerprint != "" {
+		req.Header.Set("X-Device-Fingerprint", profile.HardwareFingerprint)
+	}
 	client := newControlPlaneClient(cfg, 8*time.Second)
 	resp, err := client.Do(req)
 	if err == nil {

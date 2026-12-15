@@ -2198,6 +2198,10 @@ def agent_register():
     if not device_id:
         device_id = f"dev_{uuid.uuid4().hex[:12]}"
 
+    incoming_meta = data.get("metadata") if isinstance(data.get("metadata"), dict) else {}
+    hw_fingerprint = str(data.get("hardware_fingerprint") or request.headers.get("X-Device-Fingerprint") or incoming_meta.get("hardware_fingerprint") or "").strip()[:64]
+    agent_version = str(data.get("agent_version") or incoming_meta.get("agent_version") or "").strip()[:32]
+
     owner = g.tenant_id
     db = get_db()
     existing = db_query(db, "SELECT id, owner_id, metadata FROM devices WHERE id=?", (device_id,), fetchone=True)
@@ -2205,8 +2209,15 @@ def agent_register():
         if not g.is_admin and existing.get("owner_id") != owner:
             return jsonify({"error": "Device ID belongs to another organization"}), 403
         meta = safe_json(existing.get("metadata"))
+        for mk in ("board", "accelerators", "available_runtimes", "peripherals", "gguf", "lora_swap", "mtls"):
+            if mk in incoming_meta:
+                meta[mk] = incoming_meta[mk]
         if preferred_format:
             meta["preferred_format"] = preferred_format
+        if hw_fingerprint:
+            meta["hardware_fingerprint"] = hw_fingerprint
+        if agent_version:
+            meta["agent_version"] = agent_version
         meta["arch"] = arch
         db_query(
             db,
@@ -2219,8 +2230,15 @@ def agent_register():
         if quota_err is not None:
             return quota_err
         meta = {"arch": arch}
+        for mk in ("board", "accelerators", "available_runtimes", "peripherals", "gguf", "lora_swap", "mtls"):
+            if mk in incoming_meta:
+                meta[mk] = incoming_meta[mk]
         if preferred_format:
             meta["preferred_format"] = preferred_format
+        if hw_fingerprint:
+            meta["hardware_fingerprint"] = hw_fingerprint
+        if agent_version:
+            meta["agent_version"] = agent_version
         db_query(
             db,
             "INSERT INTO devices (id, owner_id, name, status, hw_class, os_info, metadata, last_seen, drift_score, latency_ms) VALUES (?, ?, ?, 'online', ?, ?, ?, CURRENT_TIMESTAMP, 0.0, 0.0)",
@@ -2229,7 +2247,7 @@ def agent_register():
         )
         _append_audit_entry(db, owner, "AGENT_REGISTER", device_id, status="success", msg=f"Agent registered {name} ({hw_class})")
 
-    return jsonify({"success": True, "device_id": device_id, "name": name, "hw_class": hw_class, "status": "online"}), 200
+    return jsonify({"success": True, "device_id": device_id, "name": name, "hw_class": hw_class, "status": "online", "hardware_fingerprint": hw_fingerprint}), 200
 
 def _parse_event_ts(raw_val) -> float:
     if raw_val is None or raw_val == "":

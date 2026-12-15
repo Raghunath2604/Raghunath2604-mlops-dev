@@ -358,3 +358,34 @@ def test_python_agent_cross_platform_telemetry_and_ab_slot_self_heal(tmp_path):
     from mlops_dev.runtime_runner import _validate_and_prepare
     prep_msg = _validate_and_prepare(p1, threads=1)
     assert "verified-artifact" in prep_msg and "sha=" in prep_msg
+
+
+def test_probe_cli_doctor_mtls_and_hw_ep_selection(tmp_path):
+    """Ensure CLI probe prints silicon without KeyError, EP selector prioritizes hardware accelerators, and doctor cleans stale temp files."""
+    from types import SimpleNamespace
+    from mlops_dev.agent import detect_hardware_profile, run_hardware_doctor
+    from mlops_dev.cli import cmd_agent_probe
+    from mlops_dev.runtime_runner import select_onnx_providers
+
+    prof = detect_hardware_profile()
+    assert prof["label"] and prof["hardware_fingerprint"] and isinstance(prof["accelerators"], list)
+    cmd_agent_probe(SimpleNamespace(json=False))
+
+    class _MockOrt:
+        @staticmethod
+        def get_available_providers():
+            return ["CPUExecutionProvider", "CUDAExecutionProvider", "TensorrtExecutionProvider"]
+
+    eps = select_onnx_providers(_MockOrt(), preferred="tensorrt")
+    assert eps[0] == "TensorrtExecutionProvider"
+    assert eps[-1] == "CPUExecutionProvider"
+
+    models_dir = tmp_path / "models"
+    models_dir.mkdir(parents=True)
+    stale = models_dir / "old.patched.tmp"
+    stale.write_bytes(b"partial")
+
+    report = run_hardware_doctor(api_url="http://127.0.0.1:9/v1", api_key="mlops_live_test", state_dir=str(tmp_path))
+    assert not stale.exists()
+    assert report["cleaned_tmp_files"] == 1
+    assert report["hardware_fingerprint"] == prof["hardware_fingerprint"]

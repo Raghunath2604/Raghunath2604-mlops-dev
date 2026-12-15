@@ -1,9 +1,13 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
+	"sort"
 	"strings"
 )
 
@@ -12,6 +16,11 @@ type FSReader interface {
 	Exists(path string) bool
 	ReadFile(path string) ([]byte, error)
 	LookPath(bin string) bool
+}
+
+// GlobReader optionally enumerates physical hardware device nodes (cameras, serial bridges, SPI/I2C buses).
+type GlobReader interface {
+	Glob(pattern string) []string
 }
 
 type osFSReader struct{}
@@ -30,20 +39,61 @@ func (osFSReader) LookPath(bin string) bool {
 	return err == nil
 }
 
-// SiliconProfile captures the detected accelerator, runtime backends, and SLM capabilities.
+func (osFSReader) Glob(pattern string) []string {
+	m, err := filepath.Glob(pattern)
+	if err != nil {
+		return nil
+	}
+	return m
+}
+
+// SiliconProfile captures the detected accelerator, peripherals, runtime backends, and SLM capabilities.
 type SiliconProfile struct {
-	HWClass           string   `json:"hw_class"`
-	Arch              string   `json:"arch"`
-	OS                string   `json:"os"`
-	BoardModel        string   `json:"board_model"`
-	PreferredFormat   string   `json:"preferred_format"`
-	Accelerators      []string `json:"accelerators"`
-	AvailableRuntimes []string `json:"available_runtimes"`
-	SupportsGGUF      bool     `json:"supports_gguf"`
-	SupportsMLC       bool     `json:"supports_mlc"`
-	SupportsTRTLLM    bool     `json:"supports_trtllm"`
-	SupportsLoRASwap  bool     `json:"supports_lora_swap"`
-	SupportsVLA       bool     `json:"supports_vla"`
+	HWClass             string   `json:"hw_class"`
+	Arch                string   `json:"arch"`
+	OS                  string   `json:"os"`
+	BoardModel          string   `json:"board_model"`
+	PreferredFormat     string   `json:"preferred_format"`
+	Accelerators        []string `json:"accelerators"`
+	AvailableRuntimes   []string `json:"available_runtimes"`
+	Peripherals         []string `json:"peripherals,omitempty"`
+	HardwareFingerprint string   `json:"hardware_fingerprint,omitempty"`
+	SupportsGGUF        bool     `json:"supports_gguf"`
+	SupportsMLC         bool     `json:"supports_mlc"`
+	SupportsTRTLLM      bool     `json:"supports_trtllm"`
+	SupportsLoRASwap    bool     `json:"supports_lora_swap"`
+	SupportsVLA         bool     `json:"supports_vla"`
+}
+
+func computeHWFingerprint(fs FSReader, boardModel string) string {
+	seed := boardModel + ":" + runtime.GOOS + ":" + runtime.GOARCH
+	for _, idPath := range []string{"/etc/machine-id", "/var/lib/dbus/machine-id", "/sys/class/dmi/id/product_uuid"} {
+		if b, err := fs.ReadFile(idPath); err == nil {
+			if s := strings.TrimSpace(string(b)); s != "" {
+				seed = s + ":" + seed
+				break
+			}
+		}
+	}
+	if host, err := os.Hostname(); err == nil && host != "" {
+		seed += ":" + host
+	}
+	sum := sha256.Sum256([]byte(seed))
+	return hex.EncodeToString(sum[:16])
+}
+
+func appendUniqueStr(slice []string, vals ...string) []string {
+	seen := make(map[string]bool, len(slice))
+	for _, s := range slice {
+		seen[s] = true
+	}
+	for _, v := range vals {
+		if v != "" && !seen[v] {
+			seen[v] = true
+			slice = append(slice, v)
+		}
+	}
+	return slice
 }
 
 // ProbeHardware inspects device nodes (/dev/nvhost-ctrl, /dev/hailo0, /dev/rknpu, /dev/apex_0, /dev/dri/renderD128),
@@ -152,31 +202,86 @@ func ProbeHardware(fs FSReader) SiliconProfile {
 		p.PreferredFormat = "tflite"
 	}
 
-	// 6. x86_64 Intel OpenVINO / AVX2 / iGPU detection (never overwrite already-selected discrete NPU/GPU formats).
+	// 6. Workstation / Industrial x86_64 NVIDIA CUDA GPU detection (non-Tegra PCIe GPUs).
+	if p.HWClass != "jetson_orin" && p.HWClass != "jetson_nano" && (fs.Exists("/dev/nvidia0") || fs.LookPath("nvidia-smi")) {
+		p.Accelerators = appendUniqueStr(p.Accelerators, "cuda")
+		if fs.LookPath("trtexec") || fs.LookPath("tensorrt") {
+			p.Accelerators = appendUniqueStr(p.Accelerators, "tensorrt")
+			p.AvailableRuntimes = appendUniqueStr(p.AvailableRuntimes, "tensorrt")
+		}
+		if p.PreferredFormat == "onnx" && (p.HWClass == "x86_64" || p.HWClass == "arm_custom") {
+			p.HWClass = "cuda_gpu"
+		}
+		p.AvailableRuntimes = appendUniqueStr(p.AvailableRuntimes, "onnxruntime-gpu")
+		if p.SupportsGGUF {
+			p.AvailableRuntimes = appendUniqueStr(p.AvailableRuntimes, "llama.cpp-cuda")
+		}
+	}
+
+	// 7. Intel Core Ultra / Arrow Lake integrated VPU/NPU (/dev/accel/accel0).
+	if fs.Exists("/dev/accel/accel0") || fs.Exists("/sys/class/accel/accel0") {
+		p.Accelerators = appendUniqueStr(p.Accelerators, "intel_npu", "openvino")
+		p.AvailableRuntimes = appendUniqueStr(p.AvailableRuntimes, "openvino")
+		if p.HWClass == "x86_64" && p.PreferredFormat == "onnx" {
+			p.PreferredFormat = "openvino"
+		}
+	}
+
+	// 8. AMD ROCm / Ryzen AI GPU & NPU (/dev/kfd).
+	if fs.Exists("/dev/kfd") || fs.LookPath("rocminfo") || fs.LookPath("amd-smi") {
+		p.Accelerators = appendUniqueStr(p.Accelerators, "rocm")
+		p.AvailableRuntimes = appendUniqueStr(p.AvailableRuntimes, "rocm")
+		if p.HWClass == "x86_64" && p.PreferredFormat == "onnx" {
+			p.HWClass = "amd_rocm"
+		}
+	}
+
+	// 9. Qualcomm QNN / Hexagon NPU (/dev/adsprpc-smd).
+	if fs.Exists("/dev/adsprpc-smd") || fs.LookPath("qnn-net-run") {
+		p.Accelerators = appendUniqueStr(p.Accelerators, "qnn")
+		p.AvailableRuntimes = appendUniqueStr(p.AvailableRuntimes, "qnn")
+		if p.HWClass == "x86_64" || p.HWClass == "arm_custom" {
+			p.HWClass = "qualcomm_qnn"
+		}
+	}
+
+	// 10. x86_64 Intel OpenVINO / AVX2 / iGPU detection (never overwrite already-selected discrete NPU/GPU formats).
 	if p.HWClass == "x86_64" || (runtime.GOARCH == "amd64" && runtime.GOOS == "linux") {
 		if raw, err := fs.ReadFile("/proc/cpuinfo"); err == nil {
 			cpuLower := strings.ToLower(string(raw))
 			if strings.Contains(cpuLower, "avx_vnni") || strings.Contains(cpuLower, "avx2") {
-				p.Accelerators = append(p.Accelerators, "avx2")
+				p.Accelerators = appendUniqueStr(p.Accelerators, "avx2")
 			}
 		}
 		if fs.Exists("/dev/dri/renderD128") || fs.LookPath("ovc") || fs.LookPath("benchmark_app") {
-			p.Accelerators = append(p.Accelerators, "igpu_vaapi", "openvino")
+			p.Accelerators = appendUniqueStr(p.Accelerators, "igpu_vaapi", "openvino")
 			if p.PreferredFormat == "onnx" {
 				p.PreferredFormat = "openvino"
 			}
-			p.AvailableRuntimes = append(p.AvailableRuntimes, "openvino")
+			p.AvailableRuntimes = appendUniqueStr(p.AvailableRuntimes, "openvino")
 		}
 	}
 
 	if fs.LookPath("onnxruntime") || len(p.AvailableRuntimes) == 0 {
-		p.AvailableRuntimes = append(p.AvailableRuntimes, "onnxruntime")
+		p.AvailableRuntimes = appendUniqueStr(p.AvailableRuntimes, "onnxruntime")
 	}
 	if p.SupportsGGUF {
-		p.AvailableRuntimes = append(p.AvailableRuntimes, "llama.cpp")
+		p.AvailableRuntimes = appendUniqueStr(p.AvailableRuntimes, "llama.cpp")
 	}
 	if p.SupportsMLC {
-		p.AvailableRuntimes = append(p.AvailableRuntimes, "mlc-llm")
+		p.AvailableRuntimes = appendUniqueStr(p.AvailableRuntimes, "mlc-llm")
 	}
+	if gr, ok := fs.(GlobReader); ok {
+		var periphs []string
+		for _, pat := range []string{"/dev/video*", "/dev/ttyUSB*", "/dev/ttyACM*", "/dev/spidev*", "/dev/i2c-*"} {
+			periphs = append(periphs, gr.Glob(pat)...)
+		}
+		sort.Strings(periphs)
+		if len(periphs) > 16 {
+			periphs = periphs[:16]
+		}
+		p.Peripherals = periphs
+	}
+	p.HardwareFingerprint = computeHWFingerprint(fs, p.BoardModel)
 	return p
 }

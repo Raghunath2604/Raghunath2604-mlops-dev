@@ -238,7 +238,10 @@ func discoverAutoRunner(modelPath string) (string, []string) {
 			return p, nil
 		}
 	}
-	if strings.HasSuffix(lower, ".onnx") || strings.HasSuffix(lower, ".tflite") {
+	if strings.HasSuffix(lower, ".onnx") || strings.HasSuffix(lower, ".tflite") ||
+		strings.HasSuffix(lower, ".rknn") || strings.HasSuffix(lower, ".xml") ||
+		strings.HasSuffix(lower, ".mlmodel") || strings.HasSuffix(lower, ".mlmodelc") ||
+		strings.HasSuffix(lower, ".mlpackage") {
 		for _, py := range []string{"python3", "python"} {
 			if p, err := exec.LookPath(py); err == nil {
 				return p, []string{"-m", "mlops_dev.runtime_runner"}
