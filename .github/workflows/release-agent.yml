@@ -20,8 +20,12 @@ jobs:
         with:
           go-version: '1.25'
 
-      - name: Install UPX compression toolchain
-        run: sudo apt-get update && sudo apt-get install -y upx-ucl
+      - name: Install UPX 5.3.1 compression toolchain
+        run: |
+          curl --retry 3 -fsSL https://github.com/upx/upx/releases/download/v5.3.1/upx-5.3.1-amd64_linux.tar.xz -o /tmp/upx.tar.xz
+          tar -xf /tmp/upx.tar.xz -C /tmp
+          sudo install -m 755 /tmp/upx-5.3.1-amd64_linux/upx /usr/local/bin/upx
+          upx --version
 
       - name: Build & verify static ARM64/AMD64 binaries (<8 MB)
         working-directory: edge-agent
