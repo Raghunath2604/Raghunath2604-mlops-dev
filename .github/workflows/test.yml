@@ -32,11 +32,21 @@ jobs:
 
     - name: Run Go Edge Agent Unit & Hardware Tests
       working-directory: edge-agent
-      run: go test -v ./...
+      run: |
+        set -o pipefail
+        if ! go test -v ./... | tee /tmp/go_unit.log; then
+          echo "::error title=Go Unit Test Failure::$(grep -E -A 2 -B 1 '(FAIL|Error|panic|fatal)' /tmp/go_unit.log | tail -n 30 | tr '\n' ' ')"
+          exit 1
+        fi
 
     - name: Run Go Edge Agent Race Detector
       working-directory: edge-agent
-      run: go test -v -race ./...
+      run: |
+        set -o pipefail
+        if ! go test -v -race ./... | tee /tmp/go_race.log; then
+          echo "::error title=Go Race Test Failure::$(grep -E -A 2 -B 1 '(FAIL|DATA RACE|checkptr|panic|fatal)' /tmp/go_race.log | tail -n 30 | tr '\n' ' ')"
+          exit 1
+        fi
 
     - name: Build Static Linux ARM64 & AMD64 Binaries
       working-directory: edge-agent
