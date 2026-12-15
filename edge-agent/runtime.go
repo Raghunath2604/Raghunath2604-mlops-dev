@@ -336,7 +336,8 @@ func (rm *RuntimeManager) TriggerDeterministicRollback(modelName, reason string,
 		return
 	}
 
-	m := rm.slots.LoadManifest(modelName)
+	msnap := rm.slots.ManifestSnapshot(modelName)
+	m := &msnap
 	restoredPath := rm.slots.ActiveBinaryPath(modelName)
 
 	rm.mu.Lock()

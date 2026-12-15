@@ -142,6 +142,14 @@ func (sm *SlotManager) ScanBootState() []*SlotManifest {
 	return loaded
 }
 
+// ManifestSnapshot returns a mutex-safe shallow copy of the current manifest for modelName.
+func (sm *SlotManager) ManifestSnapshot(modelName string) SlotManifest {
+	sm.mu.Lock()
+	defer sm.mu.Unlock()
+	m := sm.LoadManifest(modelName)
+	return *m
+}
+
 // ActiveBinaryPath returns the file path inside the active symlinked slot or ACTIVE_SLOT fallback.
 func (sm *SlotManager) ActiveBinaryPath(modelName string) string {
 	sm.mu.Lock()
@@ -376,6 +384,9 @@ func (sm *SlotManager) Rollback(modelName string) (fromTag, toTag string, elapse
 	if m.LastGoodSlot == "" {
 		return m.ActiveTag, "", time.Since(start), errors.New("no known-good rollback slot available")
 	}
+	if m.ActiveSlot == m.LastGoodSlot && (m.ActiveLoraTag == "" || m.ActiveLoraTag == m.LastGoodLoraTag || m.LastGoodLoraPath == "") {
+		return m.ActiveTag, "", time.Since(start), errors.New("already running known-good baseline slot")
+	}
 	fromTag = m.ActiveTag
 	targetSlot := m.LastGoodSlot
 	if err := sm.atomicSwapCurrentLink(modelName, targetSlot); err != nil {
@@ -390,6 +401,7 @@ func (sm *SlotManager) Rollback(modelName string) (fromTag, toTag string, elapse
 			m.ActiveLoraPath = loraFinal
 			fromTag = m.ActiveLoraTag
 			m.ActiveLoraTag = m.LastGoodLoraTag
+			m.LastGoodLoraPath = ""
 		}
 	}
 
