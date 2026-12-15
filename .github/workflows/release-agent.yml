@@ -31,7 +31,7 @@ jobs:
         working-directory: edge-agent
         run: |
           VER="${GITHUB_REF_NAME#v}"
-          [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && VER="0.7.0"
+          [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && VER="0.8.0"
           mkdir -p dist
           go vet ./...
           go test -v -race ./...
@@ -47,6 +47,7 @@ jobs:
           done
 
       - name: Publish GitHub Release Assets & SHA-256 Digests
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true

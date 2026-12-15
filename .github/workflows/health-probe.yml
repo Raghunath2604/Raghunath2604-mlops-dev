@@ -36,21 +36,28 @@ jobs:
           if curl -fsSL --connect-timeout 5 https://mlopsde.me/v1/health 2>/dev/null | grep -q '"status":"ok"'; then
             echo "Live production health endpoint passed."
           else
-            echo "Remote endpoint pending DNS. Booting API server for local health probe..."
-            python app.py &
+            echo "Remote endpoint unreachable. Booting local API server for health probe..."
+            TESTING=true python frontend/api/index.py &
+            READY=0
             for i in {1..30}; do
               if curl -s http://127.0.0.1:8000/v1/health | grep -q '"status":"ok"'; then
                 echo "API health check passed."
+                READY=1
                 break
               fi
               sleep 1
             done
+            test "$READY" -eq 1
           fi
 
       - name: 2. Core 6-Pillar Architecture Verification
+        env:
+          TESTING: "true"
         run: |
           python verify_6_pillars.py
 
       - name: 3. Python SDK Test Suite
+        env:
+          TESTING: "true"
         run: |
           pytest sdk/tests/ -v
