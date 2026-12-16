@@ -471,3 +471,22 @@ def test_real_onnx_inference_after_ota_and_variant_header(tmp_path):
         res = agent.infer({"x": np.array([[1.0, 2.0, 3.0, 4.0]], dtype=np.float32)})
         assert res["outputs"][0] == [[1.0, 2.0, 3.0, 4.0]]
         assert res["latency_ms"] >= 0.0
+
+
+def test_http_client_retries_transient_idempotent_get(monkeypatch):
+    """Idempotent GET calls automatically recover from a transient timeout/network blip."""
+    from mlops_dev.http import HTTPClient, _StdlibHTTPResp, NetworkError
+
+    hc = HTTPClient(api_key="mlops_live_test", base_url="http://127.0.0.1:9/v1")
+    calls = {"n": 0}
+
+    def fake_send(method, url, req_headers, json, params, timeout):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise NetworkError("transient read timeout")
+        return _StdlibHTTPResp(200, b'{"status":"ok"}', {})
+
+    monkeypatch.setattr(hc, "_send_once", fake_send)
+    res = hc.request("GET", "/health")
+    assert res == {"status": "ok"}
+    assert calls["n"] == 2

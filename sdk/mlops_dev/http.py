@@ -1,6 +1,7 @@
 """HTTP layer — all API calls go through here."""
 import json as _json_mod
 import os
+import time as _time_mod
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -85,17 +86,39 @@ class HTTPClient:
         self.api_key  = api_key
         self.base_url = base_url.rstrip("/")
         self.timeout  = timeout
+        self._req_session = None
 
     def _headers(self, extra: Optional[Dict] = None) -> Dict[str, str]:
         h = {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type":  "application/json",
-            "User-Agent":    "mlops-dev-python/0.7.0",
+            "User-Agent":    "mlops-dev-python/0.8.0",
             "Accept":        "application/json",
         }
         if extra:
             h.update(extra)
         return h
+
+    def _send_once(self, method: str, url: str, req_headers: Dict[str, str], json: Optional[Dict], params: Optional[Dict], timeout: int):
+        try:
+            import requests as _r
+        except ImportError:
+            body_bytes = _json_mod.dumps(json).encode("utf-8") if json is not None else None
+            return _stdlib_http(method, url, req_headers, body=body_bytes, params=params, timeout=timeout)
+        if self._req_session is None:
+            self._req_session = _r.Session()
+        try:
+            return self._req_session.request(
+                method.upper(), url,
+                headers=req_headers,
+                json=json,
+                params=params,
+                timeout=timeout,
+            )
+        except _r.exceptions.ConnectionError as e:
+            raise NetworkError(f"Cannot reach {url}: {e}") from e
+        except _r.exceptions.Timeout:
+            raise NetworkError(f"Request timed out: {url}")
 
     def request(
         self,
@@ -109,24 +132,22 @@ class HTTPClient:
     ) -> Dict[str, Any]:
         url = f"{self.base_url}{path}"
         req_headers = self._headers(headers)
-        try:
-            import requests as _r
-        except ImportError:
-            body_bytes = _json_mod.dumps(json).encode("utf-8") if json is not None else None
-            resp = _stdlib_http(method, url, req_headers, body=body_bytes, params=params, timeout=timeout or self.timeout)
-        else:
+        eff_timeout = timeout or self.timeout
+        idempotent = method.upper() in ("GET", "HEAD")
+        max_attempts = 3 if idempotent else 1
+        resp = None
+        for attempt in range(max_attempts):
             try:
-                resp = _r.request(
-                    method.upper(), url,
-                    headers=req_headers,
-                    json=json,
-                    params=params,
-                    timeout=timeout or self.timeout,
-                )
-            except _r.exceptions.ConnectionError as e:
-                raise NetworkError(f"Cannot reach {url}: {e}") from e
-            except _r.exceptions.Timeout:
-                raise NetworkError(f"Request timed out: {url}")
+                resp = self._send_once(method, url, req_headers, json, params, eff_timeout)
+                if idempotent and resp.status_code in (502, 503, 504) and attempt + 1 < max_attempts:
+                    _time_mod.sleep(0.5 * (attempt + 1))
+                    continue
+                break
+            except NetworkError:
+                if attempt + 1 < max_attempts:
+                    _time_mod.sleep(0.5 * (attempt + 1))
+                    continue
+                raise
 
         # ── Error handling ─────────────────────────────────────────
         if resp.status_code == 401:
@@ -189,7 +210,7 @@ class HTTPClient:
         """Multipart upload — used for model push."""
         headers = {
             "Authorization": f"Bearer {self.api_key}",
-            "User-Agent":    "mlops-dev-python/0.7.0",
+            "User-Agent":    "mlops-dev-python/0.8.0",
             "Accept":        "application/json",
         }
         url = f"{self.base_url}{path}"
