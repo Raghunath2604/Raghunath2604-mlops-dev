@@ -581,7 +581,7 @@ var TAG_COLORS={'Engineering':'#FF5A1F','Research':'#FF5A1F','DevOps':'#FF5A1F'}
 function openArt(i){
   var a=ARTS[i]; if(!a)return;
   var c=TAG_COLORS[a.tag]||'#FF5A1F';
-  document.getElementById('ar-tag').innerHTML='<span style="color:'+c+';font-family:'Chivo Mono','IBM Plex Mono',monospace;font-size:.7rem;letter-spacing:.06em">'+a.tag+'</span>';
+  document.getElementById('ar-tag').innerHTML='<span style="color:'+c+';font-family:var(--fm);font-size:.7rem;letter-spacing:.06em">'+a.tag+'</span>';
   document.getElementById('ar-h1').textContent=a.title;
   document.getElementById('ar-sub').textContent=a.subtitle;
   document.getElementById('ar-date').textContent=a.date+' · '+a.read+' read';
