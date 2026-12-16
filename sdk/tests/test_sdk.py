@@ -401,3 +401,73 @@ def test_probe_cli_doctor_mtls_and_hw_ep_selection(tmp_path, monkeypatch):
     monkeypatch.delenv("MLOPS_API_KEY", raising=False)
     aenv = cli_mod._load_agent_env()
     assert aenv.get("MLOPS_API_KEY") == "mlops_live_localappdata"
+
+
+def _minimal_identity_onnx_bytes() -> bytes:
+    """Build a valid 79-byte IRv7/opset-13 ONNX Identity graph using pure stdlib protobuf encoding."""
+    def _vi(n: int) -> bytes:
+        out = bytearray()
+        while n >= 0x80:
+            out.append((n & 0x7F) | 0x80)
+            n >>= 7
+        out.append(n)
+        return bytes(out)
+
+    def _ld(f: int, b: bytes) -> bytes:
+        return _vi((f << 3) | 2) + _vi(len(b)) + b
+
+    def _va(f: int, v: int) -> bytes:
+        return _vi((f << 3) | 0) + _vi(v)
+
+    def _io(name: str) -> bytes:
+        shape = b"".join(_ld(1, _va(1, d)) for d in (1, 4))
+        return _ld(1, name.encode()) + _ld(2, _ld(1, _va(1, 1) + _ld(2, shape)))
+
+    node = _ld(1, b"x") + _ld(2, b"y") + _ld(4, b"Identity")
+    graph = _ld(1, node) + _ld(2, b"edge_identity") + _ld(11, _io("x")) + _ld(12, _io("y"))
+    return _va(1, 7) + _ld(8, _va(2, 13)) + _ld(7, graph)
+
+
+def test_real_onnx_inference_after_ota_and_variant_header(tmp_path):
+    """Real ONNX graph stages with typed extension, verifies Ed25519 under X-MLOps-Variant fallback, and runs tensor inference."""
+    import base64, hashlib
+    from cryptography.hazmat.primitives.asymmetric import ed25519
+    from cryptography.hazmat.primitives import serialization
+    from mlops_dev.agent import MLOpsAgent
+    from mlops_dev.runtime_runner import _prepare_runtime
+
+    onnx_bytes = _minimal_identity_onnx_bytes()
+    sha_hex = hashlib.sha256(onnx_bytes).hexdigest()
+    priv = ed25519.Ed25519PrivateKey.generate()
+    pub_raw = priv.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    pub_b64 = base64.b64encode(pub_raw).decode("ascii")
+    msg = f"mlops-artifact-v1:edge-id:v1.0:all:{sha_hex}:{len(onnx_bytes)}".encode("utf-8")
+    sig_b64 = base64.b64encode(priv.sign(msg)).decode("ascii")
+
+    agent = MLOpsAgent(api_key="mlops_live_test", device_name="real-onnx-node", hw_class="x86_64", api_url="http://127.0.0.1:9/v1", state_dir=str(tmp_path))
+    agent.pubkey_ed25519 = pub_b64
+
+    class _Resp:
+        status_code = 200
+        content = onnx_bytes
+        headers = {
+            "X-MLOps-SHA256": sha_hex,
+            "X-MLOps-Signature-Ed25519": sig_b64,
+            "X-MLOps-Variant": "all",
+            "X-MLOps-Is-Delta": "false",
+        }
+
+    agent._session.get = lambda *a, **kw: _Resp()  # type: ignore[method-assign]
+    ok = agent._download_model("edge-id", "v1.0", variant="jetson_orin", fmt="onnx")
+    assert ok is True
+    assert agent.active_runtime_path and agent.active_runtime_path.endswith("model.onnx")
+
+    desc, _ = _prepare_runtime(tmp_path / "models" / "edge-id" / "v1.0" / "model.bin", fmt="onnx")
+    assert "onnxruntime(" in desc or "onnx-VerifiedFallback(" in desc
+
+    import importlib.util
+    if importlib.util.find_spec("onnxruntime") and importlib.util.find_spec("numpy"):
+        import numpy as np
+        res = agent.infer({"x": np.array([[1.0, 2.0, 3.0, 4.0]], dtype=np.float32)})
+        assert res["outputs"][0] == [[1.0, 2.0, 3.0, 4.0]]
+        assert res["latency_ms"] >= 0.0

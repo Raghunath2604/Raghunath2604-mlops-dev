@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -395,5 +396,60 @@ func TestLoadAgentEnvFileAndDeviceName(t *testing.T) {
 	cfg := loadConfig()
 	if cfg.APIKey != "mlops_live_env_test" || cfg.DeviceName != "factory-jetson-09" {
 		t.Fatalf("expected env file credentials and name, got key=%q name=%q", cfg.APIKey, cfg.DeviceName)
+	}
+	if !cfg.AutoRunner {
+		t.Fatal("expected AutoRunner to default true when MLOPS_ENABLE_AUTO_RUNNER is unset")
+	}
+}
+
+func TestTypedSlotAliasAndAutoRunnerDiscovery(t *testing.T) {
+	tmp := t.TempDir()
+	sm, err := NewSlotManager(tmp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sm.StageAndActivate(ArtifactManifest{
+		ModelName: "detector",
+		Tag:       "v1.0",
+		Format:    "onnx",
+		Variant:   "all",
+	}, []byte("ONNX_BYTES_V1"), ""); err != nil {
+		t.Fatal(err)
+	}
+	rtPath := sm.ActiveRuntimePath("detector")
+	if !strings.HasSuffix(rtPath, ".onnx") {
+		t.Fatalf("expected typed .onnx ActiveRuntimePath, got %s", rtPath)
+	}
+	binPath := sm.ActiveBinaryPath("detector")
+	if !strings.HasSuffix(binPath, "model.bin") {
+		t.Fatalf("expected ActiveBinaryPath to remain model.bin, got %s", binPath)
+	}
+
+	// Switching format cleans previous typed alias and exposes the new extension cleanly.
+	if _, err := sm.StageAndActivate(ArtifactManifest{
+		ModelName: "detector",
+		Tag:       "v2.0",
+		Format:    "tflite",
+		Variant:   "all",
+	}, []byte("TFLITE_BYTES_V2"), ""); err != nil {
+		t.Fatal(err)
+	}
+	rtPath2 := sm.ActiveRuntimePath("detector")
+	if !strings.HasSuffix(rtPath2, ".tflite") {
+		t.Fatalf("expected typed .tflite ActiveRuntimePath after update, got %s", rtPath2)
+	}
+
+	// Format hint works even on model.bin paths and passes --port when requested.
+	bin, args := discoverAutoRunnerForFormat(filepath.Join(tmp, "model.bin"), "onnx", 9110)
+	if bin != "" {
+		joined := strings.Join(args, " ")
+		if !strings.Contains(joined, "mlops_dev.runtime_runner") || !strings.Contains(joined, "--format onnx") || !strings.Contains(joined, "--port 9110") {
+			t.Fatalf("unexpected auto-runner args: %v", args)
+		}
+	}
+
+	t.Setenv("MLOPS_ENABLE_AUTO_RUNNER", "0")
+	if loadConfig().AutoRunner {
+		t.Fatal("expected MLOPS_ENABLE_AUTO_RUNNER=0 to disable auto-runner")
 	}
 }

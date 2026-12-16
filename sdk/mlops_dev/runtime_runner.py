@@ -129,11 +129,31 @@ def _report_to_agent(agent_url: str, latency_ms: float, confidence: float = 0.95
         pass
 
 
+def canonical_ext_for_format(fmt: str) -> str:
+    clean = (fmt or "").strip().lstrip(".").lower()
+    mapping = {
+        "onnx": ".onnx",
+        "tflite": ".tflite",
+        "gguf": ".gguf",
+        "hef": ".hef",
+        "tensorrt": ".engine",
+        "trt": ".engine",
+        "plan": ".engine",
+        "rknn": ".rknn",
+        "openvino": ".xml",
+        "xml": ".xml",
+        "coreml": ".mlmodel",
+        "mlmodel": ".mlmodel",
+    }
+    return mapping.get(clean, "")
+
+
 def _prepare_runtime(
     model_path: Path,
     lora_path: str = "",
     threads: int = 2,
     preferred: str = "",
+    fmt: str = "",
 ) -> Tuple[str, Optional[Any]]:
     if not model_path.exists() or model_path.stat().st_size == 0:
         raise RuntimeError(f"Model binary missing or empty: {model_path}")
@@ -141,6 +161,8 @@ def _prepare_runtime(
     raw = model_path.read_bytes()
     sha = hashlib.sha256(raw).hexdigest()[:12]
     suffix = model_path.suffix.lower()
+    if fmt and (not suffix or suffix == ".bin"):
+        suffix = canonical_ext_for_format(fmt) or suffix
 
     if suffix == ".onnx":
         try:
@@ -219,9 +241,10 @@ def _validate_and_prepare(
     lora_path: str = "",
     threads: int = 2,
     preferred: str = "",
+    fmt: str = "",
 ) -> str:
     """Validate, warm up, and describe the loaded hardware inference runtime cleanly."""
-    desc, _ = _prepare_runtime(model_path, lora_path=lora_path, threads=threads, preferred=preferred)
+    desc, _ = _prepare_runtime(model_path, lora_path=lora_path, threads=threads, preferred=preferred, fmt=fmt)
     return desc
 
 
@@ -229,6 +252,7 @@ def main():
     parser = argparse.ArgumentParser(description="mlopsde.me Managed Hardware Model Runner")
     parser.add_argument("--model", required=True, help="Path to active staged model binary")
     parser.add_argument("--lora", default="", help="Optional LoRA adapter path")
+    parser.add_argument("--format", default="", help="Optional format hint (onnx, tflite, openvino, rknn, coreml)")
     parser.add_argument("--batch-size", type=int, default=int(os.environ.get("MLOPS_BATCH_SIZE", "4")))
     parser.add_argument("--threads", type=int, default=int(os.environ.get("MLOPS_MAX_THREADS", "2")))
     parser.add_argument("--preferred", default=os.environ.get("MLOPS_PREFERRED_RUNTIME", ""), help="Preferred EP hint")
@@ -237,7 +261,7 @@ def main():
     parser.add_argument("--warmup-only", action="store_true", help="Validate model load cleanly and exit 0")
     args = parser.parse_args()
 
-    runtime_desc, engine = _prepare_runtime(Path(args.model), args.lora, args.threads, args.preferred)
+    runtime_desc, engine = _prepare_runtime(Path(args.model), args.lora, args.threads, args.preferred, fmt=args.format)
     print(f"[RUNNER] Loaded {runtime_desc} batch={args.batch_size}", flush=True)
     if args.warmup_only:
         return

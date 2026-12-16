@@ -90,14 +90,15 @@ if (-not $PythonAgent) {
 
 $PyCmd = Get-Command python -ErrorAction SilentlyContinue
 if (-not $PyCmd) { $PyCmd = Get-Command python3 -ErrorAction SilentlyContinue }
+$ActiveSdkDir = if ($ProbeOnly) { Join-Path $env:TEMP ("mlops-probesdk-" + [System.Guid]::NewGuid().ToString("N")) } else { $SdkDir }
 if ($PyCmd -and -not $ProbeOnly) {
     try {
         $TmpSdk = Join-Path $env:TEMP ("mlops-sdk-" + [System.Guid]::NewGuid().ToString("N") + ".tar.gz")
         Invoke-WebRequest -Uri "$SiteOrigin/dl/mlops-sdk.tar.gz" -OutFile $TmpSdk -Headers $Headers -UseBasicParsing
-        & $PyCmd.Source -c "import sys, tarfile; tarfile.open(sys.argv[1], 'r:gz').extractall(sys.argv[2])" $TmpSdk $SdkDir
+        & $PyCmd.Source -c "import sys, tarfile; tarfile.open(sys.argv[1], 'r:gz').extractall(sys.argv[2])" $TmpSdk $ActiveSdkDir
         Remove-Item -Force -ErrorAction SilentlyContinue $TmpSdk
         $CliCmd = Join-Path $BinDir "mlops.cmd"
-        "@echo off`r`nset PYTHONPATH=$SdkDir;%PYTHONPATH%`r`n`"$($PyCmd.Source)`" -m mlops_dev.cli %*`r`n" | Set-Content -Path $CliCmd -Encoding ASCII
+        "@echo off`r`nset MLOPS_AGENT_ENV=$CfgDir\agent.env`r`nset PYTHONPATH=$ActiveSdkDir;%PYTHONPATH%`r`n`"$($PyCmd.Source)`" -m mlops_dev.cli %*`r`n" | Set-Content -Path $CliCmd -Encoding ASCII
         Write-Host "Installed mlops CLI & Python SDK at $CliCmd"
     } catch {
         Write-Warning "Python SDK bundle optional step skipped: $($_.Exception.Message)"
@@ -118,37 +119,25 @@ if (-not $Downloaded) {
     if (-not $PyCmd) {
         throw "Native binary blocked or unavailable and python not found. Install Python 3.8+ and re-run."
     }
+    if (-not (Test-Path (Join-Path $ActiveSdkDir "mlops_dev"))) {
+        New-Item -ItemType Directory -Force -Path $ActiveSdkDir | Out-Null
+        $TmpSdkFb = Join-Path $env:TEMP ("mlops-sdk-fb-" + [System.Guid]::NewGuid().ToString("N") + ".tar.gz")
+        Invoke-WebRequest -Uri "$SiteOrigin/dl/mlops-sdk.tar.gz" -OutFile $TmpSdkFb -Headers $Headers -UseBasicParsing
+        & $PyCmd.Source -c "import sys, tarfile; tarfile.open(sys.argv[1], 'r:gz').extractall(sys.argv[2])" $TmpSdkFb $ActiveSdkDir
+        Remove-Item -Force -ErrorAction SilentlyContinue $TmpSdkFb
+    }
     $AgentCmd = if ($ProbeOnly) { Join-Path $env:TEMP "mlops-agent-probe.cmd" } else { Join-Path $BinDir "mlops-agent.cmd" }
-    "@echo off`r`nset PYTHONPATH=$SdkDir;%PYTHONPATH%`r`nif `"%1`"==`"--probe`" (`"$($PyCmd.Source)`" -m mlops_dev.cli agent probe) else (`"$($PyCmd.Source)`" -m mlops_dev.cli agent start %*)`r`n" | Set-Content -Path $AgentCmd -Encoding ASCII
+    "@echo off`r`nset MLOPS_AGENT_ENV=$CfgDir\agent.env`r`nset PYTHONPATH=$ActiveSdkDir;%PYTHONPATH%`r`nif `"%1`"==`"--probe`" (`"$($PyCmd.Source)`" -m mlops_dev.cli agent probe) else (`"$($PyCmd.Source)`" -m mlops_dev.cli agent start %*)`r`n" | Set-Content -Path $AgentCmd -Encoding ASCII
     $BinPath = $AgentCmd
     $Downloaded = $true
 }
 
 if ($ProbeOnly) {
-    $ProbeRan = $false
     if ($Downloaded -and (Test-Path $BinPath)) {
-        try {
-            & $BinPath --probe
-            if ($LASTEXITCODE -eq 0) { $ProbeRan = $true }
-        } catch {
-            Write-Warning "Native binary blocked by host OS policy; falling back to pure-Python stdlib probe."
-        }
+        & $BinPath --probe
         Remove-Item -Force -ErrorAction SilentlyContinue $BinPath
     }
-    if (-not $ProbeRan -and $PyCmd) {
-        $ProbeSdk = Join-Path $env:TEMP ("mlops-probesdk-" + [System.Guid]::NewGuid().ToString("N"))
-        $ProbeTar = Join-Path $env:TEMP ("mlops-sdk-probe-" + [System.Guid]::NewGuid().ToString("N") + ".tar.gz")
-        try {
-            New-Item -ItemType Directory -Force -Path $ProbeSdk | Out-Null
-            Invoke-WebRequest -Uri "$SiteOrigin/dl/mlops-sdk.tar.gz" -OutFile $ProbeTar -Headers $Headers -UseBasicParsing
-            & $PyCmd.Source -c "import sys, tarfile; tarfile.open(sys.argv[1], 'r:gz').extractall(sys.argv[2])" $ProbeTar $ProbeSdk
-            $env:PYTHONPATH = "$ProbeSdk;$env:PYTHONPATH"
-            & $PyCmd.Source -m mlops_dev.cli agent probe
-        } finally {
-            Remove-Item -Force -ErrorAction SilentlyContinue $ProbeTar
-            Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $ProbeSdk
-        }
-    }
+    if (Test-Path $ActiveSdkDir) { Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $ActiveSdkDir }
     return
 }
 

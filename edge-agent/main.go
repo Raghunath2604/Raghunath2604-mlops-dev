@@ -35,6 +35,8 @@ type AgentConfig struct {
 	PubKey           string
 	RunnerBin        string
 	PreferredRuntime string
+	AutoRunner       bool
+	RunnerPort       int
 	SyncInterval     time.Duration
 	MTLSCert         string
 	MTLSKey          string
@@ -99,6 +101,17 @@ func loadConfig() AgentConfig {
 	if devName == "" {
 		devName = devID
 	}
+	autoRunner := true
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("MLOPS_ENABLE_AUTO_RUNNER"))) {
+	case "0", "false", "no", "off":
+		autoRunner = false
+	}
+	runnerPort := 0
+	if rpRaw := strings.TrimSpace(os.Getenv("MLOPS_RUNNER_PORT")); rpRaw != "" {
+		if rp, err := strconv.Atoi(rpRaw); err == nil && rp > 0 {
+			runnerPort = rp
+		}
+	}
 	return AgentConfig{
 		APIKey:           strings.TrimSpace(os.Getenv("MLOPS_API_KEY")),
 		APIURL:           apiURL,
@@ -109,6 +122,8 @@ func loadConfig() AgentConfig {
 		PubKey:           strings.TrimSpace(os.Getenv("MLOPS_ED25519_PUBKEY")),
 		RunnerBin:        strings.TrimSpace(os.Getenv("MLOPS_RUNNER_BIN")),
 		PreferredRuntime: strings.TrimSpace(os.Getenv("MLOPS_PREFERRED_RUNTIME")),
+		AutoRunner:       autoRunner,
+		RunnerPort:       runnerPort,
 		SyncInterval:     time.Duration(syncSec) * time.Second,
 		MTLSCert:         strings.TrimSpace(os.Getenv("MLOPS_MTLS_CERT")),
 		MTLSKey:          strings.TrimSpace(os.Getenv("MLOPS_MTLS_KEY")),
@@ -284,14 +299,16 @@ func main() {
 	wd := NewAutoCalibratingWatchdog(DefaultDriftConfig(), 20)
 	rm := NewRuntimeManager(cfg.DeviceID, cgCfg, slots, wd, st)
 	rm.SetRunnerBin(cfg.RunnerBin)
+	rm.SetAutoRunner(cfg.AutoRunner, cfg.RunnerPort)
+	defer rm.Stop()
 	if qm, qerr := st.GetState("quarantined_model"); qerr == nil && qm != "" {
 		qt, _ := st.GetState("quarantined_tag")
 		rm.SetQuarantine(qm, qt)
 		log.Printf("[BOOT] Restored quarantine gate for rolled-back release %s:%s", qm, qt)
 	}
-	var bootBin, bootModel, bootTag, bootSlot, bootLora string
+	var bootBin, bootModel, bootTag, bootSlot, bootFmt, bootLora string
 	for _, bm := range slots.ScanBootState() {
-		binPath := slots.ActiveBinaryPath(bm.ModelName)
+		binPath := slots.ActiveRuntimePath(bm.ModelName)
 		if binPath == "" {
 			continue
 		}
@@ -299,6 +316,7 @@ func main() {
 		bootModel = bm.ModelName
 		bootTag = bm.ActiveTag
 		bootSlot = bm.ActiveSlot
+		bootFmt = bm.ActiveFormat
 		bootLora = bm.ActiveLoraPath
 	}
 	if bootModel != "" && bootBin != "" {
@@ -306,6 +324,7 @@ func main() {
 		rm.activeModel = bootModel
 		rm.activeTag = bootTag
 		rm.activeSlot = bootSlot
+		rm.activeFormat = bootFmt
 		rm.loraPath = bootLora
 		rm.mu.Unlock()
 		log.Printf("[BOOT] Restoring persisted model %s:%s from Slot %s (%s)", bootModel, bootTag, bootSlot, bootBin)
@@ -606,7 +625,45 @@ func registerDevice(cfg AgentConfig, profile SiliconProfile) {
 	}
 	client := newControlPlaneClient(cfg, 8*time.Second)
 	resp, err := client.Do(req)
-	if err == nil {
+	if err != nil {
+		log.Printf("Device registration deferred (offline boot OK): %v", err)
+		return
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 300 {
+		b, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
+		log.Printf("Device registration warning HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(b)))
+	}
+}
+
+func postHeartbeatJSON(cfg *AgentConfig, payload map[string]interface{}) (*http.Response, error) {
+	data, _ := json.Marshal(payload)
+	req, _ := http.NewRequest("POST", fmt.Sprintf("%s/devices/%s/heartbeat", cfg.APIURL, cfg.DeviceID), bytes.NewBuffer(data))
+	req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
+	req.Header.Set("Content-Type", "application/json")
+	client := newControlPlaneClient(*cfg, 10*time.Second)
+	return client.Do(req)
+}
+
+func confirmDeploymentHeartbeat(cfg *AgentConfig, profile SiliconProfile, rm *RuntimeManager) {
+	aModel, aTag, aSlot, _, _, _ := rm.Snapshot()
+	if aModel == "" || aTag == "" {
+		return
+	}
+	now := time.Now().UTC()
+	ack := map[string]interface{}{
+		"device_id":     cfg.DeviceID,
+		"name":          cfg.DeviceName,
+		"hw_class":      profile.HWClass,
+		"arch":          profile.Arch,
+		"model_name":    aModel,
+		"model_tag":     aTag,
+		"active_slot":   aSlot,
+		"agent_version": AgentVersion,
+		"event_ts":      float64(now.UnixNano()) / 1e9,
+		"event_iso":     now.Format(time.RFC3339),
+	}
+	if resp, err := postHeartbeatJSON(cfg, ack); err == nil {
 		resp.Body.Close()
 	}
 }
@@ -665,17 +722,15 @@ func pullSyncManifest(cfg *AgentConfig, profile SiliconProfile, slots *SlotManag
 		rm.ClearQuarantine()
 	}
 	log.Printf("[SYNC] Pulling deployment %s:%s via /v1/sync...", dep.ModelName, dep.Tag)
-	return reconcileDeployment(cfg, *dep, profile, slots, rm)
+	if err := reconcileDeployment(cfg, *dep, profile, slots, rm); err != nil {
+		return err
+	}
+	confirmDeploymentHeartbeat(cfg, profile, rm)
+	return nil
 }
 
 func pushHeartbeat(cfg *AgentConfig, payload map[string]interface{}, profile SiliconProfile, slots *SlotManager, rm *RuntimeManager) error {
-	data, _ := json.Marshal(payload)
-	req, _ := http.NewRequest("POST", fmt.Sprintf("%s/devices/%s/heartbeat", cfg.APIURL, cfg.DeviceID), bytes.NewBuffer(data))
-	req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
-	req.Header.Set("Content-Type", "application/json")
-
-	client := newControlPlaneClient(*cfg, 10*time.Second)
-	resp, err := client.Do(req)
+	resp, err := postHeartbeatJSON(cfg, payload)
 	if err != nil {
 		return err
 	}
@@ -709,7 +764,9 @@ func pushHeartbeat(cfg *AgentConfig, payload map[string]interface{}, profile Sil
 	log.Printf("[OTA] Reconciling deployment %s:%s (format=%s)...", dep.ModelName, dep.Tag, dep.Format)
 	if err := reconcileDeployment(cfg, *dep, profile, slots, rm); err != nil {
 		log.Printf("[OTA] Artifact rollout rejected: %v", err)
+		return nil
 	}
+	confirmDeploymentHeartbeat(cfg, profile, rm)
 	return nil
 }
 
@@ -743,6 +800,9 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 	// Read cryptographic headers supplied by control plane, NEVER blindly trust unpinned public key from download headers.
 	if hSig := resp.Header.Get("X-MLOps-Signature-Ed25519"); hSig != "" {
 		manifest.Signature = hSig
+	}
+	if hVar := resp.Header.Get("X-MLOps-Variant"); hVar != "" {
+		manifest.Variant = hVar
 	}
 	if hSHA := resp.Header.Get("X-MLOps-SHA256"); hSHA != "" {
 		manifest.SHA256 = hSHA
@@ -779,7 +839,7 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 			return err
 		}
 		rm.SetActive(aModel, manifest.Tag, aSlot, loraPath)
-		basePath := slots.ActiveBinaryPath(manifest.ModelName)
+		basePath := slots.ActiveRuntimePath(manifest.ModelName)
 		_ = rm.LaunchRunner(cfg.RunnerBin, basePath, loraPath)
 		log.Printf("[SLM] Hot-swapped LoRA adapter %s:%s -> %s", manifest.ModelName, manifest.Tag, loraPath)
 		return nil
@@ -789,8 +849,11 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 	if err != nil {
 		return err
 	}
+	rm.mu.Lock()
+	rm.activeFormat = m.ActiveFormat
+	rm.mu.Unlock()
 	rm.SetActive(m.ModelName, m.ActiveTag, m.ActiveSlot, m.ActiveLoraPath)
-	if lerr := rm.LaunchRunner(cfg.RunnerBin, slots.ActiveBinaryPath(m.ModelName), m.ActiveLoraPath); lerr != nil {
+	if lerr := rm.LaunchRunner(cfg.RunnerBin, slots.ActiveRuntimePath(m.ModelName), m.ActiveLoraPath); lerr != nil {
 		log.Printf("[RUNTIME] Runner launch failed for %s:%s: %v", m.ModelName, m.ActiveTag, lerr)
 	}
 	log.Printf("[OTA] Activated %s:%s cleanly in Slot %s (verified Ed25519 + SHA-256)", m.ModelName, m.ActiveTag, m.ActiveSlot)

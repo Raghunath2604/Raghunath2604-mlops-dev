@@ -2756,11 +2756,17 @@ def agent_heartbeat(device_id=None):
         quota_err = _check_device_quota(db, owner)
         if quota_err is not None:
             return quota_err
-        hw_class = data.get("hw_class", "edge_custom")
+        hw_class = str(data.get("hw_class") or "edge_custom")[:64]
+        dev_name = str(data.get("name") or dev_id)[:120]
+        os_info = str(data.get("os") or "unknown")[:64]
+        init_meta = {"is_live_agent": True}
+        for mk in ("arch", "preferred_format", "agent_version"):
+            if data.get(mk) is not None:
+                init_meta[mk] = data.get(mk)
         db_query(
             db,
-            "INSERT INTO devices (id, owner_id, name, status, hw_class, last_seen, drift_score, latency_ms) VALUES (?, ?, ?, 'online', ?, CURRENT_TIMESTAMP, 0.0, 0.0)",
-            (dev_id, owner, dev_id, hw_class),
+            "INSERT INTO devices (id, owner_id, name, status, hw_class, os_info, metadata, last_seen, drift_score, latency_ms) VALUES (?, ?, ?, 'online', ?, ?, ?, CURRENT_TIMESTAMP, 0.0, 0.0)",
+            (dev_id, owner, dev_name, hw_class, os_info, json.dumps(init_meta)),
             commit=True,
         )
         dev = db_query(db, "SELECT * FROM devices WHERE id=?", (dev_id,), fetchone=True)
@@ -2797,7 +2803,7 @@ def agent_heartbeat(device_id=None):
         for fld in (
             "ram_mb", "cpu_pct", "gpu_pct", "temp_c", "active_slot", "agent_version",
             "arch", "preferred_format", "p50_latency_ms", "p95_latency_ms", "p99_latency_ms",
-            "fps", "quarantined_model", "quarantined_tag"
+            "fps", "degraded_batch", "quarantined_model", "quarantined_tag"
         ):
             if data.get(fld) is not None:
                 meta[fld] = data.get(fld)
@@ -3323,6 +3329,7 @@ def models_download(name, tag):
     if sha256_val:
         resp.headers["X-MLOps-SHA256"] = sha256_val
     resp.headers["X-MLOps-Size-Bytes"] = str(size_bytes)
+    resp.headers["X-MLOps-Variant"] = str(variant or "all")
     resp.headers["X-MLOps-Is-Delta"] = "true" if is_delta else "false"
     return resp
 

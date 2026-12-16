@@ -66,6 +66,107 @@ jobs:
           test "$SIZE" -lt 8388608
         done
 
+    - name: Live Compiled Go Binary + Control Plane + Runner E2E
+      env:
+        TESTING: "true"
+      run: |
+        python3 -m pip install -q -r requirements.txt
+        python3 -m pip install -q -e ./sdk
+        python3 frontend/api/index.py &
+        API_PID=$!
+        trap "kill $API_PID || true" EXIT
+        for i in $(seq 1 25); do
+          if curl -fsS http://127.0.0.1:8000/v1/health >/dev/null 2>&1; then break; fi
+          sleep 1
+        done
+        python3 - <<'PY'
+        import json, os, shutil, signal, subprocess, tempfile, time, urllib.request
+        from pathlib import Path
+
+        def api(path, method="GET", body=None, hdrs=None):
+            h = {"Content-Type": "application/json"}
+            if hdrs: h.update(hdrs)
+            data = json.dumps(body).encode() if body is not None else None
+            req = urllib.request.Request("http://127.0.0.1:8000/v1" + path, data=data, headers=h, method=method)
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return json.loads(r.read().decode())
+
+        import http.cookiejar
+        cj = http.cookiejar.CookieJar()
+        op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+        def web(path, body):
+            req = urllib.request.Request("http://127.0.0.1:8000/v1" + path, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"}, method="POST")
+            with op.open(req, timeout=10) as r:
+                return json.loads(r.read().decode())
+
+        web("/auth/register", {"name": "CI Go Tester", "email": "ci_go_e2e@mlopsde.me", "password": "TestPassword123!"})
+        key_res = web("/keys", {"name": "ci-go-key", "scope": "full"})
+        api_key = key_res["key"]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env = os.environ.copy()
+            env.update({
+                "MLOPS_API_KEY": api_key,
+                "MLOPS_API_URL": "http://127.0.0.1:8000/v1",
+                "MLOPS_STATE_DIR": tmp,
+                "MLOPS_DEVICE_ID": "ci-go-node-01",
+                "MLOPS_DEVICE_NAME": "CI-Linux-Gateway",
+                "MLOPS_SYNC_INTERVAL": "5",
+                "MLOPS_RUNNER_PORT": "9110",
+                "PYTHONPATH": str(Path.cwd() / "sdk"),
+            })
+            agent_proc = subprocess.Popen(["./edge-agent/dist/mlops-agent-linux-amd64"], env=env)
+            try:
+                for _ in range(25):
+                    try:
+                        with urllib.request.urlopen("http://127.0.0.1:9109/health", timeout=2) as r:
+                            if r.status == 200: break
+                    except Exception:
+                        pass
+                    time.sleep(0.5)
+
+                model_path = Path(tmp) / "dummy.onnx"
+                model_path.write_bytes(b"ONNX_CI_E2E_BINARY_" + b"x" * 256)
+                from mlops_dev import Client
+                cl = Client(api_key=api_key, base_url="http://127.0.0.1:8000/v1")
+                cl.models.push(str(model_path), name="ci-go-net", tag="v1.0", format="onnx", variant="all")
+                dep = cl.deploy("ci-go-net:v1.0", target="ci-go-node-01")
+
+                converged = False
+                for _ in range(30):
+                    time.sleep(0.5)
+                    if dep.refresh().status == "completed":
+                        converged = True
+                        break
+                assert converged, f"Go binary deployment did not converge: {dep.status}"
+
+                runner_health = None
+                for _ in range(25):
+                    try:
+                        with urllib.request.urlopen("http://127.0.0.1:9110/health", timeout=2) as r:
+                            if r.status == 200:
+                                runner_health = json.loads(r.read().decode())
+                                break
+                    except Exception:
+                        pass
+                    time.sleep(0.4)
+                assert runner_health and runner_health["status"] == "ok", runner_health
+
+                infer_req = urllib.request.Request("http://127.0.0.1:9110/infer", data=b"{}", headers={"Content-Type": "application/json"}, method="POST")
+                with urllib.request.urlopen(infer_req, timeout=5) as ir:
+                    assert ir.status == 200
+                agent_infer_req = urllib.request.Request("http://127.0.0.1:9109/infer", data=b'{"feature_bucket":42,"confidence":0.95,"latency_ms":4.2}', headers={"Content-Type": "application/json"}, method="POST")
+                with urllib.request.urlopen(agent_infer_req, timeout=5) as ar:
+                    assert ar.status == 200
+
+                typed_file = Path(tmp) / "models" / "ci-go-net" / "current" / "model.onnx"
+                assert typed_file.exists(), f"Missing typed runtime alias {typed_file}"
+                print("CI_GO_BINARY_RUNNER_OTA_E2E_OK", runner_health)
+            finally:
+                agent_proc.send_signal(signal.SIGTERM)
+                agent_proc.wait(timeout=5)
+        PY
+
   test:
     runs-on: ubuntu-latest
 

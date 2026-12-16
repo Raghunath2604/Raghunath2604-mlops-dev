@@ -365,5 +365,9 @@ else
     echo "  mlopsde.me Edge Agent Ready at: $BIN_PATH"
     echo "  Start streaming hardware telemetry now:"
     echo "    $BIN_PATH"
+    case ":$PATH:" in
+        *":$BIN_DIR:"*) ;;
+        *) echo "  Add to shell PATH: export PATH=\"$BIN_DIR:\$PATH\"" ;;
+    esac
     echo "=================================================="
 fi

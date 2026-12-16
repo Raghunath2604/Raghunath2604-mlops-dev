@@ -559,7 +559,11 @@ def cmd_doctor(args):
 
 def _load_agent_env() -> dict:
     env_map: Dict[str, str] = {}
-    candidates = [Path.home() / ".mlops" / "agent.env"]
+    candidates = []
+    custom = os.environ.get("MLOPS_AGENT_ENV", "").strip()
+    if custom:
+        candidates.append(Path(custom))
+    candidates.append(Path.home() / ".mlops" / "agent.env")
     local_app = os.environ.get("LOCALAPPDATA", "").strip()
     if local_app:
         candidates.append(Path(local_app) / "mlops" / "agent.env")
@@ -577,12 +581,22 @@ def _load_agent_env() -> dict:
     return env_map
 
 
+def _inject_agent_env():
+    for k, v in _load_agent_env().items():
+        if k and v:
+            os.environ.setdefault(k, v)
+
+
 def cmd_agent_start(args):
     import socket, signal, time
     from mlops_dev.agent import MLOpsAgent, detect_hardware_profile
     from mlops_dev.http import DEFAULT_BASE
+    _inject_agent_env()
     creds = _load_saved_credentials()
     aenv = _load_agent_env()
+    runner_port = getattr(args, "port", 0) or 0
+    if runner_port > 0:
+        os.environ["MLOPS_RUNNER_PORT"] = str(runner_port)
     token = (getattr(args, "token", None) or getattr(args, "api_key", None) or os.environ.get("MLOPS_API_KEY") or aenv.get("MLOPS_API_KEY") or creds.get("api_key") or "").strip()
     if not token:
         err("Missing API token. Pass --token KEY, set MLOPS_API_KEY, or run: mlops login")
@@ -617,6 +631,7 @@ def cmd_agent_start(args):
 # ── MAIN ──────────────────────────────────────────────────────────
 
 def main():
+    _inject_agent_env()
     parent_parser = argparse.ArgumentParser(add_help=False)
     parent_parser.add_argument("--api-key", metavar="KEY", help="API key (or set MLOPS_API_KEY)")
     parent_parser.add_argument("--url", metavar="URL", help="API base URL (or set MLOPS_API_URL)")
@@ -683,6 +698,7 @@ Discord: https://discord.gg/Tb47N9NaPk
     ags.add_argument("--name", "-n", help="Device display name (defaults to hostname)")
     ags.add_argument("--hw-class", default="auto", help="Override detected hardware class")
     ags.add_argument("--state-dir", help="Offline SQLite WAL buffer directory")
+    ags.add_argument("--port", type=int, default=0, help="Optional localhost HTTP inference runner port (e.g. 9110)")
 
     # devices
     dev = sub.add_parser("devices", parents=[parent_parser], help="Manage edge devices")

@@ -418,6 +418,29 @@ def test_serverless_model_blob_fallback_and_variant_resolution(client):
     dl = client.get("/v1/models/blob-net/v1.0/download?variant=jetson_orin", headers=hdr)
     assert dl.status_code == 200
     assert dl.data == payload
+    assert dl.headers.get("X-MLOps-Variant") == "all"
+
+    # Offline-first auto-registration via /v1/agent/heartbeat preserves device name and degraded_batch metadata
+    hb_new = client.post(
+        "/v1/agent/heartbeat",
+        headers=hdr,
+        json={
+            "device_id": "offline-field-09",
+            "name": "Field-Cam-09",
+            "hw_class": "rpi5",
+            "arch": "arm64",
+            "os": "Linux 6.6",
+            "preferred_format": "hef",
+            "degraded_batch": True,
+            "drift_score": 0.12,
+        },
+    )
+    assert hb_new.status_code == 200
+    dev_rec = client.get("/v1/devices/offline-field-09", headers=hdr)
+    assert dev_rec.status_code == 200
+    dev_json = json.loads(dev_rec.data)["data"]
+    assert dev_json["name"] == "Field-Cam-09"
+    assert dev_json["hw_class"] == "rpi5"
     assert dl.headers.get("X-MLOps-SHA256") == expected_sha
 
 

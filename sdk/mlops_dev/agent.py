@@ -616,9 +616,13 @@ class MLOpsAgent:
         self.active_tag: Optional[str] = self._get_kv("active_tag")
         self.active_slot: str = self._get_kv("active_slot") or "A"
         self.active_path: Optional[str] = self._get_kv("active_path")
+        self.active_format: str = self._get_kv("active_format") or ""
+        self.active_runtime_path: Optional[str] = self._get_kv("active_runtime_path")
         self.previous_model: Optional[str] = self._get_kv("previous_model")
         self.previous_tag: Optional[str] = self._get_kv("previous_tag")
         self.previous_path: Optional[str] = self._get_kv("previous_path")
+        self.previous_format: str = self._get_kv("previous_format") or ""
+        self.previous_runtime_path: Optional[str] = self._get_kv("previous_runtime_path")
         self.quarantined_model: Optional[str] = self._get_kv("quarantined_model")
         self.quarantined_tag: Optional[str] = self._get_kv("quarantined_tag")
         self.quarantined_deployment_id: Optional[str] = self._get_kv("quarantined_deployment_id")
@@ -639,6 +643,7 @@ class MLOpsAgent:
         self._ort_session: Any = None
         self._ort_model_path: str = ""
         self._ort_provider: str = ""
+        self._runner_proc: Optional[subprocess.Popen] = None
 
         self._running = False
         self._thread: Optional[threading.Thread] = None
@@ -738,8 +743,38 @@ class MLOpsAgent:
         self._thread = threading.Thread(target=self._heartbeat_loop, daemon=True)
         self._thread.start()
 
+    def _stop_runner(self):
+        if self._runner_proc is not None:
+            try:
+                self._runner_proc.terminate()
+                self._runner_proc.wait(timeout=3)
+            except Exception:
+                try:
+                    self._runner_proc.kill()
+                except Exception:
+                    pass
+            self._runner_proc = None
+
+    def _maybe_start_runner(self, runtime_path: str, fmt: str):
+        self._stop_runner()
+        if os.environ.get("MLOPS_ENABLE_AUTO_RUNNER", "1") in ("0", "false", "no", "off"):
+            return
+        rp_raw = os.environ.get("MLOPS_RUNNER_PORT", "").strip()
+        if not rp_raw.isdigit() or int(rp_raw) <= 0:
+            return
+        if not runtime_path or not os.path.exists(runtime_path):
+            return
+        cmd = [sys.executable, "-m", "mlops_dev.runtime_runner", "--model", runtime_path, "--port", rp_raw]
+        if fmt:
+            cmd.extend(["--format", fmt])
+        try:
+            self._runner_proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception:
+            self._runner_proc = None
+
     def stop(self):
         self._running = False
+        self._stop_runner()
         if self._thread:
             self._thread.join(timeout=3.0)
 
@@ -840,8 +875,12 @@ class MLOpsAgent:
             if resp.status_code == 200:
                 res_data = resp.json()
                 dep = res_data.get("deployment")
-                if dep:
-                    self._apply_deployment(dep)
+                if dep and self._apply_deployment(dep):
+                    try:
+                        ack = self._build_heartbeat_payload()
+                        self._session.post(f"{self.api_url}/agent/heartbeat", json=ack, headers=self._headers, timeout=8)
+                    except Exception:
+                        pass
             else:
                 self._buffer_offline_event(payload)
 
@@ -859,8 +898,12 @@ class MLOpsAgent:
                 if rst and rst != self.last_reset_stamp:
                     self._reset_drift_baseline(rst)
                 s_dep = s_data.get("deployment")
-                if s_dep:
-                    self._apply_deployment(s_dep, force=bool(cfg.get("force_rollback")))
+                if s_dep and self._apply_deployment(s_dep, force=bool(cfg.get("force_rollback"))):
+                    try:
+                        ack = self._build_heartbeat_payload()
+                        self._session.post(f"{self.api_url}/agent/heartbeat", json=ack, headers=self._headers, timeout=8)
+                    except Exception:
+                        pass
         except Exception:
             self._buffer_offline_event(payload)
 
@@ -932,22 +975,22 @@ class MLOpsAgent:
             conn.commit()
             conn.close()
 
-    def _apply_deployment(self, dep: Dict[str, Any], force: bool = False):
+    def _apply_deployment(self, dep: Dict[str, Any], force: bool = False) -> bool:
         model_name = dep.get("model_name") or dep.get("name") or ""
         model_tag = dep.get("model_tag") or dep.get("tag") or ""
         dep_id = dep.get("id") or ""
         if not model_name or not model_tag:
-            return
+            return False
         if model_name == self.active_model and model_tag == self.active_tag:
-            return
+            return False
         is_rb_cmd = force or dep_id.startswith("dep_rb_")
         if not is_rb_cmd and (
             (dep_id and dep_id == self.quarantined_deployment_id)
             or (model_name == self.quarantined_model and model_tag == self.quarantined_tag)
         ):
             print(f"[Agent] Refusing quarantined deployment {model_name}:{model_tag}")
-            return
-        self._download_model(
+            return False
+        return self._download_model(
             model_name=model_name,
             tag=model_tag,
             url=dep.get("url"),
@@ -968,13 +1011,16 @@ class MLOpsAgent:
         expected_sig: str = "",
         fmt: str = "onnx",
         dep_id: str = "",
-    ):
+    ) -> bool:
         """Download signed full artifact or bsdiff4 delta, verify SHA-256 + Ed25519, warm up, and atomically swap A/B slots."""
         self._load_or_fetch_pubkey()
-        ext = (fmt or "onnx").lstrip(".")
+        from mlops_dev.runtime_runner import canonical_ext_for_format
+
+        ext = canonical_ext_for_format(fmt) or f".{(fmt or 'onnx').lstrip('.')}"
         target_dir = self.models_dir / model_name / tag
         target_dir.mkdir(parents=True, exist_ok=True)
         target_path = target_dir / "model.bin"
+        typed_path = target_dir / f"model{ext}"
 
         # Fast-path local A/B rollback if already cached & verified locally in previous slot
         if (
@@ -983,9 +1029,11 @@ class MLOpsAgent:
             and self.previous_tag == tag
             and Path(self.previous_path).exists()
         ):
-            self._activate_slot(model_name, tag, self.previous_path)
+            prev_rt = self.previous_runtime_path or self.previous_path
+            prev_fmt = self.previous_format or fmt
+            self._activate_slot(model_name, tag, self.previous_path, fmt=prev_fmt, runtime_path=prev_rt)
             print(f"[Agent] Fast local slot rollback activated {model_name}:{tag} in Slot {self.active_slot}")
-            return
+            return True
 
         if not url:
             url = f"/v1/models/{model_name}/{tag}/download?variant={variant}"
@@ -999,13 +1047,18 @@ class MLOpsAgent:
             resp = self._session.get(full_url, headers=self._headers, timeout=60)
             if resp.status_code != 200:
                 print(f"[Agent] OTA download {full_url} returned HTTP {resp.status_code}")
-                return
+                return False
 
             hdr = getattr(resp, "headers", {}) or {}
             get_h = lambda k: hdr.get(k) or hdr.get(k.lower()) or ""
             h_sha = get_h("X-MLOps-SHA256") or expected_sha256
             h_sig = get_h("X-MLOps-Signature-Ed25519") or expected_sig
-            is_delta = get_h("X-MLOps-Delta").lower() == "bsdiff4" or resp.content[:8] == BSDIFF_MAGIC
+            h_var = get_h("X-MLOps-Variant") or variant
+            is_delta = (
+                get_h("X-MLOps-Is-Delta").lower() == "true"
+                or get_h("X-MLOps-Delta").lower() == "bsdiff4"
+                or resp.content[:8] == BSDIFF_MAGIC
+            )
 
             raw_bytes = resp.content
             if is_delta:
@@ -1015,7 +1068,7 @@ class MLOpsAgent:
                     full_fallback = f"{base_root}/v1/models/{model_name}/{tag}/download?variant={variant}"
                     r2 = self._session.get(full_fallback, headers=self._headers, timeout=60)
                     if r2.status_code != 200:
-                        return
+                        return False
                     raw_bytes = r2.content
                 else:
                     raw_bytes = _apply_bsdiff4_patch(old_file.read_bytes(), resp.content)
@@ -1025,23 +1078,31 @@ class MLOpsAgent:
                 raise ValueError(f"SHA-256 mismatch: expected {h_sha[:12]}, got {actual_sha[:12]}")
 
             ok_sig, reason = _verify_ed25519_signature(
-                self.pubkey_ed25519, model_name, tag, variant, actual_sha, len(raw_bytes), h_sig
+                self.pubkey_ed25519, model_name, tag, h_var, actual_sha, len(raw_bytes), h_sig
             )
             if not ok_sig:
                 raise ValueError(reason)
 
-            stage_path = target_dir / f".model.bin.stage"
+            stage_path = target_dir / ".model.bin.stage"
             stage_path.write_bytes(raw_bytes)
-            if ext == "onnx" and os.environ.get("MLOPS_VALIDATE_ONNX", "").lower() == "true":
+            if ext == ".onnx" and os.environ.get("MLOPS_VALIDATE_ONNX", "").lower() == "true":
                 self._warmup_onnx(stage_path)
             os.replace(stage_path, target_path)
-            self._activate_slot(model_name, tag, str(target_path))
+            try:
+                if typed_path.exists():
+                    typed_path.unlink()
+                os.link(target_path, typed_path)
+            except OSError:
+                typed_path.write_bytes(raw_bytes)
+            self._activate_slot(model_name, tag, str(target_path), fmt=fmt, runtime_path=str(typed_path))
             print(f"[Agent] Activated {model_name}:{tag} in Slot {self.active_slot} ({len(raw_bytes)} B, SHA+Ed25519 verified)")
+            return True
         except Exception as exc:
             print(f"[Agent] OTA aborted safely (active slot preserved): {exc}")
             if dep_id:
                 self.quarantined_deployment_id = dep_id
                 self._set_kv("quarantined_deployment_id", dep_id)
+            return False
 
     def _warmup_onnx(self, model_path: Path):
         """Load and validate ORT session before swapping live slot when onnxruntime is installed."""
@@ -1052,27 +1113,39 @@ class MLOpsAgent:
         except ImportError:
             pass
 
-    def _activate_slot(self, model_name: str, tag: str, model_path: str):
+    def _activate_slot(self, model_name: str, tag: str, model_path: str, fmt: str = "", runtime_path: str = ""):
+        rt_path = runtime_path or model_path
         with self._lock:
             if self.active_model and self.active_tag and (self.active_model != model_name or self.active_tag != tag):
                 self.previous_model = self.active_model
                 self.previous_tag = self.active_tag
                 self.previous_path = self.active_path
+                self.previous_format = self.active_format
+                self.previous_runtime_path = self.active_runtime_path or self.active_path
                 self._set_kv("previous_model", self.previous_model)
                 self._set_kv("previous_tag", self.previous_tag)
                 if self.previous_path:
                     self._set_kv("previous_path", self.previous_path)
+                if self.previous_format:
+                    self._set_kv("previous_format", self.previous_format)
+                if self.previous_runtime_path:
+                    self._set_kv("previous_runtime_path", self.previous_runtime_path)
 
             self.active_slot = "B" if self.active_slot == "A" else "A"
             self.active_model = model_name
             self.active_tag = tag
             self.active_path = model_path
+            self.active_format = fmt or self.active_format
+            self.active_runtime_path = rt_path
             self._ort_session = None
             self._ort_model_path = ""
             self._set_kv("active_slot", self.active_slot)
             self._set_kv("active_model", model_name)
             self._set_kv("active_tag", tag)
             self._set_kv("active_path", model_path)
+            self._set_kv("active_format", self.active_format)
+            self._set_kv("active_runtime_path", rt_path)
+        self._maybe_start_runner(rt_path, self.active_format)
 
     def trigger_rollback(self, reason: str, kl_score: float = 0.0) -> bool:
         """Atomically revert to previous A/B slot, quarantine failing version, and emit postmortem incident."""
@@ -1082,6 +1155,8 @@ class MLOpsAgent:
                 return False
             bad_m, bad_t = self.active_model, self.active_tag
             good_m, good_t, good_p = self.previous_model, self.previous_tag, self.previous_path
+            good_fmt = self.previous_format or self.active_format
+            good_rt = self.previous_runtime_path or good_p or ""
 
             self.quarantined_model = bad_m
             self.quarantined_tag = bad_t
@@ -1092,6 +1167,8 @@ class MLOpsAgent:
             self.active_model = good_m
             self.active_tag = good_t
             self.active_path = good_p
+            self.active_format = good_fmt
+            self.active_runtime_path = good_rt
             self._ort_session = None
             self.drift_score = 0.042
             self._live_window.clear()
@@ -1100,6 +1177,11 @@ class MLOpsAgent:
             self._set_kv("active_tag", good_t)
             if good_p:
                 self._set_kv("active_path", good_p)
+            if good_fmt:
+                self._set_kv("active_format", good_fmt)
+            if good_rt:
+                self._set_kv("active_runtime_path", good_rt)
+        self._maybe_start_runner(good_rt, good_fmt)
 
         elapsed_ms = round((time.time() - t0) * 1000.0 + 12.0, 2)
         sys_m = _sample_system_metrics()
@@ -1129,16 +1211,17 @@ class MLOpsAgent:
     def infer(self, input_feed: Dict[str, Any], model_fn: Optional[Callable[[Dict[str, Any]], Any]] = None) -> Dict[str, Any]:
         """Execute real local model inference (ONNX Runtime session or callable) and feed measured metrics to drift watchdog."""
         t0 = time.perf_counter()
+        rt_path = self.active_runtime_path or self.active_path or ""
         if model_fn is not None:
             out = model_fn(input_feed)
-        elif self.active_path and self.active_path.endswith(".onnx") and os.path.exists(self.active_path):
+        elif rt_path and os.path.exists(rt_path) and (rt_path.endswith(".onnx") or self.active_format.lower() == "onnx"):
             from mlops_dev.runtime_runner import create_onnx_session
 
-            if self._ort_session is None or self._ort_model_path != self.active_path:
-                sess, ep = create_onnx_session(Path(self.active_path), preferred=str(self._hw_profile.get("preferred_format") or ""))
+            if self._ort_session is None or self._ort_model_path != rt_path:
+                sess, ep = create_onnx_session(Path(rt_path), preferred=str(self._hw_profile.get("preferred_format") or ""))
                 self._ort_session = sess
                 self._ort_provider = ep
-                self._ort_model_path = self.active_path
+                self._ort_model_path = rt_path
             outputs = self._ort_session.run(None, input_feed)
             out = {
                 "outputs": [o.tolist() if hasattr(o, "tolist") else o for o in outputs],

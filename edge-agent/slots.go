@@ -150,20 +150,64 @@ func (sm *SlotManager) ManifestSnapshot(modelName string) SlotManifest {
 	return *m
 }
 
-// ActiveBinaryPath returns the file path inside the active symlinked slot or ACTIVE_SLOT fallback.
-func (sm *SlotManager) ActiveBinaryPath(modelName string) string {
+func canonicalModelExt(format string) string {
+	switch strings.ToLower(strings.TrimSpace(strings.TrimPrefix(format, "."))) {
+	case "onnx":
+		return ".onnx"
+	case "tflite":
+		return ".tflite"
+	case "gguf":
+		return ".gguf"
+	case "hef":
+		return ".hef"
+	case "tensorrt", "trt", "plan":
+		return ".engine"
+	case "rknn":
+		return ".rknn"
+	case "openvino", "xml":
+		return ".xml"
+	case "coreml", "mlmodel":
+		return ".mlmodel"
+	default:
+		return ""
+	}
+}
+
+func syncTypedAlias(dir, binPath, format string) {
+	if entries, err := os.ReadDir(dir); err == nil {
+		for _, e := range entries {
+			name := e.Name()
+			if strings.HasPrefix(name, "model.") && name != "model.bin" && name != "model.bin.staging" {
+				_ = os.Remove(filepath.Join(dir, name))
+			}
+		}
+	}
+	ext := canonicalModelExt(format)
+	if ext == "" {
+		return
+	}
+	aliasPath := filepath.Join(dir, "model"+ext)
+	if err := os.Link(binPath, aliasPath); err == nil {
+		return
+	}
+	if data, err := os.ReadFile(binPath); err == nil {
+		_ = os.WriteFile(aliasPath, data, 0o644)
+	}
+}
+
+func (sm *SlotManager) resolveSlotFile(modelName, filename string) string {
 	sm.mu.Lock()
 	defer sm.mu.Unlock()
 	m := sm.LoadManifest(modelName)
 	dir := sm.modelDir(modelName)
-	cur := filepath.Join(dir, "current", "model.bin")
+	cur := filepath.Join(dir, "current", filename)
 	if _, err := os.Stat(cur); err == nil {
 		return cur
 	}
 	if ptrRaw, err := os.ReadFile(filepath.Join(dir, "ACTIVE_SLOT")); err == nil {
 		ptrSlot := strings.TrimSpace(string(ptrRaw))
 		if ptrSlot == "A" || ptrSlot == "B" {
-			ptrBin := filepath.Join(dir, "slots", ptrSlot, "model.bin")
+			ptrBin := filepath.Join(dir, "slots", ptrSlot, filename)
 			if _, serr := os.Stat(ptrBin); serr == nil {
 				return ptrBin
 			}
@@ -172,7 +216,28 @@ func (sm *SlotManager) ActiveBinaryPath(modelName string) string {
 	if m.ActiveSlot == "" {
 		return ""
 	}
-	return filepath.Join(dir, "slots", m.ActiveSlot, "model.bin")
+	cand := filepath.Join(dir, "slots", m.ActiveSlot, filename)
+	if _, err := os.Stat(cand); err == nil || filename == "model.bin" {
+		return cand
+	}
+	return ""
+}
+
+// ActiveBinaryPath returns the file path inside the active symlinked slot or ACTIVE_SLOT fallback.
+func (sm *SlotManager) ActiveBinaryPath(modelName string) string {
+	return sm.resolveSlotFile(modelName, "model.bin")
+}
+
+// ActiveRuntimePath returns the typed model alias (e.g. model.onnx, model.tflite, model.gguf) when
+// available so external runtimes recognize the format cleanly, falling back to ActiveBinaryPath.
+func (sm *SlotManager) ActiveRuntimePath(modelName string) string {
+	m := sm.ManifestSnapshot(modelName)
+	if ext := canonicalModelExt(m.ActiveFormat); ext != "" {
+		if p := sm.resolveSlotFile(modelName, "model"+ext); p != "" {
+			return p
+		}
+	}
+	return sm.ActiveBinaryPath(modelName)
 }
 
 // SlotBinaryPath returns the exact file path inside slot A or B without following current.
@@ -261,6 +326,7 @@ func (sm *SlotManager) StageAndActivate(manifest ArtifactManifest, binary []byte
 	if err := os.Rename(tmpFile, finalFile); err != nil {
 		return nil, err
 	}
+	syncTypedAlias(slotDir, finalFile, manifest.Format)
 
 	// Step 6 (atomic update): run warm-up inference check in inactive slot before flipping current symlink.
 	if sm.WarmupCheck != nil {

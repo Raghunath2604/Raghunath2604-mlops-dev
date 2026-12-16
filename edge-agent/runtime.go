@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -31,7 +32,10 @@ type RuntimeManager struct {
 	activeModel      string
 	activeTag        string
 	activeSlot       string
+	activeFormat     string
 	loraPath         string
+	autoRunner       bool
+	runnerPort       int
 	quarantinedModel string
 	quarantinedTag   string
 	cgConfig         CgroupConfig
@@ -64,6 +68,36 @@ func (rm *RuntimeManager) SetRunnerBin(bin string) {
 	rm.mu.Lock()
 	defer rm.mu.Unlock()
 	rm.runnerBin = bin
+}
+
+// SetAutoRunner enables automatic inference runtime supervision and optional localhost HTTP runner port.
+func (rm *RuntimeManager) SetAutoRunner(enabled bool, port int) {
+	rm.mu.Lock()
+	defer rm.mu.Unlock()
+	rm.autoRunner = enabled
+	rm.runnerPort = port
+}
+
+// Stop terminates any supervised inference runner child process cleanly during shutdown.
+func (rm *RuntimeManager) Stop() {
+	rm.mu.Lock()
+	defer rm.mu.Unlock()
+	if rm.cmd != nil && rm.cmd.Process != nil {
+		_ = rm.cmd.Process.Kill()
+		_, _ = rm.cmd.Process.Wait()
+		rm.cmd = nil
+	}
+}
+
+func (rm *RuntimeManager) shouldAutoRunLocked(runnerBin string) bool {
+	return strings.TrimSpace(runnerBin) != "" || rm.autoRunner || os.Getenv("MLOPS_ENABLE_AUTO_RUNNER") == "1"
+}
+
+func (rm *RuntimeManager) activePathForLaunch(modelName string) string {
+	if rm.slots == nil || modelName == "" {
+		return ""
+	}
+	return rm.slots.ActiveRuntimePath(modelName)
 }
 
 // Snapshot returns an immutable mutex-safe copy of runtime active and quarantine state.
@@ -164,14 +198,15 @@ func (rm *RuntimeManager) RemediateHardwarePressure(hw HardwareHealthSnapshot) {
 	aModel := rm.activeModel
 	runnerBin := rm.runnerBin
 	loraPath := rm.loraPath
+	shouldRestart := prevBatch > 1 && rm.shouldAutoRunLocked(runnerBin) && aModel != "" && rm.slots != nil
 	rm.mu.Unlock()
 
 	if rm.cgConfig.SlicePath != "" {
 		_ = os.WriteFile(filepath.Join(rm.cgConfig.SlicePath, "memory.reclaim"), []byte("33554432"), 0o644)
 	}
 
-	if prevBatch > 1 && (strings.TrimSpace(runnerBin) != "" || os.Getenv("MLOPS_ENABLE_AUTO_RUNNER") == "1") && aModel != "" && rm.slots != nil {
-		if activeBin := rm.slots.ActiveBinaryPath(aModel); activeBin != "" {
+	if shouldRestart {
+		if activeBin := rm.activePathForLaunch(aModel); activeBin != "" {
 			log.Printf("[REMEDIATE] Hardware pressure (%s): clamping batch=1 threads=1 cleanly", hw.Reason)
 			_ = rm.LaunchRunner(runnerBin, activeBin, loraPath)
 		}
@@ -220,7 +255,16 @@ func buildRunnerArgs(modelPath, loraPath string) []string {
 }
 
 func discoverAutoRunner(modelPath string) (string, []string) {
+	return discoverAutoRunnerForFormat(modelPath, "", 0)
+}
+
+func discoverAutoRunnerForFormat(modelPath, format string, port int) (string, []string) {
 	lower := strings.ToLower(modelPath)
+	if !strings.Contains(filepath.Base(lower), ".") || strings.HasSuffix(lower, ".bin") {
+		if ext := canonicalModelExt(format); ext != "" {
+			lower = strings.TrimSuffix(lower, ".bin") + ext
+		}
+	}
 	if strings.HasSuffix(lower, ".gguf") {
 		for _, b := range []string{"llama-server", "llama-cli"} {
 			if p, err := exec.LookPath(b); err == nil {
@@ -244,7 +288,14 @@ func discoverAutoRunner(modelPath string) (string, []string) {
 		strings.HasSuffix(lower, ".mlpackage") {
 		for _, py := range []string{"python3", "python"} {
 			if p, err := exec.LookPath(py); err == nil {
-				return p, []string{"-m", "mlops_dev.runtime_runner"}
+				prefix := []string{"-m", "mlops_dev.runtime_runner"}
+				if fmtClean := strings.TrimSpace(format); fmtClean != "" {
+					prefix = append(prefix, "--format", fmtClean)
+				}
+				if port > 0 {
+					prefix = append(prefix, "--port", strconv.Itoa(port))
+				}
+				return p, prefix
 			}
 		}
 	}
@@ -269,8 +320,12 @@ func (rm *RuntimeManager) LaunchRunner(runnerBin string, modelPath string, loraP
 	args := buildRunnerArgs(modelPath, loraPath)
 	execBin := strings.TrimSpace(runnerBin)
 	if execBin == "" {
-		if strings.TrimSpace(modelPath) != "" && os.Getenv("MLOPS_ENABLE_AUTO_RUNNER") == "1" {
-			autoBin, autoPrefix := discoverAutoRunner(modelPath)
+		if strings.TrimSpace(modelPath) != "" && rm.shouldAutoRunLocked(runnerBin) {
+			activeFmt := rm.activeFormat
+			if activeFmt == "" && rm.slots != nil && rm.activeModel != "" {
+				activeFmt = rm.slots.ManifestSnapshot(rm.activeModel).ActiveFormat
+			}
+			autoBin, autoPrefix := discoverAutoRunnerForFormat(modelPath, activeFmt, rm.runnerPort)
 			if autoBin != "" {
 				execBin = autoBin
 				args = append(autoPrefix, args...)
@@ -341,13 +396,14 @@ func (rm *RuntimeManager) TriggerDeterministicRollback(modelName, reason string,
 
 	msnap := rm.slots.ManifestSnapshot(modelName)
 	m := &msnap
-	restoredPath := rm.slots.ActiveBinaryPath(modelName)
+	restoredPath := rm.activePathForLaunch(modelName)
 
 	rm.mu.Lock()
 	rm.activeModel = modelName
 	rm.activeTag = toTag
 	if m != nil {
 		rm.activeSlot = m.ActiveSlot
+		rm.activeFormat = m.ActiveFormat
 		rm.loraPath = m.ActiveLoraPath
 	}
 	if fromTag != "" && fromTag != toTag {
@@ -356,6 +412,7 @@ func (rm *RuntimeManager) TriggerDeterministicRollback(modelName, reason string,
 	}
 	runnerBin := rm.runnerBin
 	loraPath := rm.loraPath
+	shouldRestart := rm.shouldAutoRunLocked(runnerBin) && restoredPath != ""
 	st := rm.store
 	rm.mu.Unlock()
 	if fromTag != "" && fromTag != toTag && st != nil {
@@ -363,7 +420,7 @@ func (rm *RuntimeManager) TriggerDeterministicRollback(modelName, reason string,
 		_ = st.SetState("quarantined_tag", fromTag)
 	}
 
-	if (strings.TrimSpace(runnerBin) != "" || os.Getenv("MLOPS_ENABLE_AUTO_RUNNER") == "1") && restoredPath != "" {
+	if shouldRestart {
 		if lerr := rm.LaunchRunner(runnerBin, restoredPath, loraPath); lerr != nil {
 			log.Printf("[CIRCUIT-BREAKER] Runner restart after rollback failed: %v", lerr)
 		}
