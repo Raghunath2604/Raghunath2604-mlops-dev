@@ -17,6 +17,7 @@ Usage:
 """
 
 import os
+import io
 import sys
 import json
 
@@ -51,10 +52,16 @@ def _get_session_secret() -> bytes:
     env_sec = os.environ.get("MLOPS_SESSION_SECRET") or os.environ.get("SESSION_SECRET") or os.environ.get("SECRET_KEY")
     if env_sec and len(env_sec.strip()) >= 16:
         return env_sec.strip().encode("utf-8")
-    # Never couple cookie HMAC secret to database credentials or Ed25519 OTA signing keys.
-    vercel_seed = os.environ.get("VERCEL_PROJECT_ID") or os.environ.get("VERCEL_GIT_COMMIT_SHA")
-    if vercel_seed:
-        return hashlib.sha256(f"mlops-sess-v2:{vercel_seed}".encode("utf-8")).digest()
+    api_dir = str(Path(__file__).resolve().parent)
+    if api_dir not in sys.path:
+        sys.path.insert(0, api_dir)
+    try:
+        from ota_crypto import load_or_create_db_secret
+        db_sec = load_or_create_db_secret("session_secret_hex", lambda: secrets.token_hex(32))
+        if db_sec and len(db_sec) >= 32:
+            return db_sec.encode("utf-8")
+    except Exception:
+        pass
     secret_file = "/tmp/.mlops_session_secret"
     try:
         if os.path.exists(secret_file):
@@ -299,48 +306,74 @@ from flask_talisman import Talisman
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 
-def send_email(to_email, subject, body):
-    smtp_server = os.environ.get("SMTP_SERVER")
-    smtp_port = int(os.environ.get("SMTP_PORT", 587))
-    smtp_user = os.environ.get("SMTP_USERNAME")
-    smtp_pass = os.environ.get("SMTP_PASSWORD")
-    from_email = os.environ.get("SMTP_FROM_EMAIL", smtp_user)
-    
-    if not all([smtp_server, smtp_user, smtp_pass]):
-        print(f"[EMAIL CONSOLE DISPATCH] Local dev delivery (No external SMTP configured): '{subject}' -> {to_email}")
-        return
-        
-    msg = MIMEMultipart()
-    msg['From'] = from_email
-    msg['To'] = to_email
-    msg['Subject'] = subject
-    msg.attach(MIMEText(body, 'plain'))
-    
-    # Force IPv4 to avoid Vercel IPv6 routing issues
-    import socket
-    old_getaddrinfo = socket.getaddrinfo
-    def new_getaddrinfo(*args, **kwargs):
-        responses = old_getaddrinfo(*args, **kwargs)
-        return [r for r in responses if r[0] == socket.AF_INET]
-    socket.getaddrinfo = new_getaddrinfo
-    
+def _clean_env(key: str, default: str = "") -> str:
+    val = (os.environ.get(key) or default).strip()
+    if len(val) >= 2 and ((val.startswith('"') and val.endswith('"')) or (val.startswith("'") and val.endswith("'"))):
+        val = val[1:-1].strip()
+    return val
+
+
+def send_email(to_email, subject, body) -> bool:
+    smtp_server = _clean_env("SMTP_SERVER")
     try:
+        smtp_port = int(_clean_env("SMTP_PORT", "587") or "587")
+    except ValueError:
+        smtp_port = 587
+    smtp_user = _clean_env("SMTP_USERNAME")
+    smtp_pass = _clean_env("SMTP_PASSWORD")
+    from_email = _clean_env("SMTP_FROM_EMAIL", smtp_user) or "hello@mlopsde.me"
+
+    if all([smtp_server, smtp_user, smtp_pass]):
+        msg = MIMEMultipart()
+        msg['From'] = from_email
+        msg['To'] = to_email
+        msg['Subject'] = subject
+        msg.attach(MIMEText(body, 'plain'))
+
+        # Force IPv4 to avoid Vercel IPv6 routing issues
+        import socket
+        old_getaddrinfo = socket.getaddrinfo
+        def new_getaddrinfo(*args, **kwargs):
+            responses = old_getaddrinfo(*args, **kwargs)
+            return [r for r in responses if r[0] == socket.AF_INET]
+        socket.getaddrinfo = new_getaddrinfo
+
         try:
-            server = smtplib.SMTP(smtp_server, smtp_port, timeout=10)
-            server.starttls()
-            server.login(smtp_user, smtp_pass)
+            try:
+                server = smtplib.SMTP(smtp_server, smtp_port, timeout=10)
+                server.starttls()
+                server.login(smtp_user, smtp_pass)
+            except Exception as e:
+                print(f"SMTP 587 failed ({e}), trying 465 SSL...")
+                server = smtplib.SMTP_SSL(smtp_server, 465, timeout=10)
+                server.login(smtp_user, smtp_pass)
+
+            server.send_message(msg)
+            server.quit()
+            print(f"Email sent successfully to {to_email}")
+            return True
         except Exception as e:
-            print(f"SMTP 587 failed ({e}), trying 465 SSL...")
-            server = smtplib.SMTP_SSL(smtp_server, 465, timeout=10)
-            server.login(smtp_user, smtp_pass)
-            
-        server.send_message(msg)
-        server.quit()
-        print(f"Email sent successfully to {to_email}")
-    except Exception as e:
-        print(f"Failed to send email to {to_email}: {e}")
-    finally:
-        socket.getaddrinfo = old_getaddrinfo
+            print(f"Failed to send SMTP email to {to_email}: {e}")
+        finally:
+            socket.getaddrinfo = old_getaddrinfo
+
+    resend_key = _clean_env("RESEND_API_KEY")
+    if resend_key:
+        try:
+            import requests
+            r = requests.post(
+                "https://api.resend.com/emails",
+                headers={"Authorization": f"Bearer {resend_key}", "Content-Type": "application/json"},
+                json={"from": f"mlopsde.me <{from_email}>", "to": [to_email], "subject": subject, "text": body},
+                timeout=8,
+            )
+            if r.status_code in (200, 201):
+                return True
+        except Exception as re_err:
+            print(f"Resend fallback failed for {to_email}: {re_err}")
+
+    print(f"[EMAIL DELIVERY FAILED/UNCONFIGURED] '{subject}' -> {to_email}")
+    return False
 
 app = Flask(__name__)
 if os.environ.get("TESTING", "").strip().lower() in ("1", "true", "yes"):
@@ -414,7 +447,7 @@ if _api_dir not in sys.path:
 
 try:
     import importlib.util as _ilu
-    _billing_spec = _ilu.spec_from_file_location("mlops_server_billing", str(Path(__file__).resolve().parent / "billing.py"))
+    _billing_spec = _ilu.spec_from_file_location("mlops_frontend_billing", str(Path(__file__).resolve().parent / "billing.py"))
     _billing_mod = _ilu.module_from_spec(_billing_spec)
     _billing_spec.loader.exec_module(_billing_mod)
     billing_bp = _billing_mod.billing_bp
@@ -422,7 +455,7 @@ try:
 except Exception as e:
     print(f"Warning: Could not import billing module: {e}")
 
-DB_PATH = Path("/tmp/mlops.db") if os.environ.get("VERCEL") else Path(__file__).resolve().parents[2] / "mlops.db"
+DB_PATH = Path(os.environ["MLOPS_DB"]) if os.environ.get("MLOPS_DB") else (Path("/tmp/mlops.db") if os.environ.get("VERCEL") else Path(__file__).resolve().parents[2] / "mlops.db")
 MODELS_DIR = Path("/tmp/models") if os.environ.get("VERCEL") else Path(__file__).resolve().parents[2] / "models"
 MODELS_DIR.mkdir(exist_ok=True)
 
@@ -588,8 +621,20 @@ def _init_postgres(db_url):
                 sha256 TEXT,
                 metadata TEXT,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                UNIQUE(name, tag, variant),
+                UNIQUE(owner_id, name, tag, variant),
                 FOREIGN KEY(owner_id) REFERENCES api_keys(id)
+            );
+            CREATE TABLE IF NOT EXISTS model_blobs (
+                id TEXT PRIMARY KEY,
+                owner_id TEXT NOT NULL,
+                name TEXT NOT NULL,
+                tag TEXT NOT NULL,
+                variant TEXT NOT NULL,
+                kind TEXT NOT NULL DEFAULT 'model',
+                filename TEXT NOT NULL,
+                payload_b64 TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(owner_id, name, tag, variant, kind)
             );
             CREATE TABLE IF NOT EXISTS audit_log (
                 id TEXT PRIMARY KEY,
@@ -732,6 +777,7 @@ def _init_postgres(db_url):
             "ALTER TABLE deployments ALTER COLUMN health_gate TYPE TEXT USING health_gate::text",
             "ALTER TABLE drift_alerts ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMP",
             "ALTER TABLE drift_alerts ADD COLUMN IF NOT EXISTS owner_id TEXT DEFAULT 'admin'",
+            "ALTER TABLE drift_alerts ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP",
             "ALTER TABLE devices ADD COLUMN IF NOT EXISTS uptime_s INTEGER DEFAULT 0",
             "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS password_hash TEXT",
             "ALTER TABLE verification_codes ADD COLUMN IF NOT EXISTS attempts INTEGER DEFAULT 0",
@@ -744,10 +790,33 @@ def _init_postgres(db_url):
             except Exception as e:
                 pass
 
+        # Migrate legacy global UNIQUE(name, tag, variant) -> tenant-scoped UNIQUE(owner_id, name, tag, variant)
+        try:
+            cursor.execute("""
+                SELECT c.conname, pg_get_constraintdef(c.oid)
+                FROM pg_constraint c
+                JOIN pg_class t ON c.conrelid = t.oid
+                WHERE t.relname = 'models' AND c.contype = 'u'
+            """)
+            cons = cursor.fetchall() or []
+            has_tenant_uq = False
+            for cname, cdef in cons:
+                cdef_norm = (cdef or "").lower().replace(" ", "")
+                if "(owner_id,name,tag,variant)" in cdef_norm:
+                    has_tenant_uq = True
+                elif "(name,tag,variant)" in cdef_norm:
+                    cursor.execute(f'ALTER TABLE models DROP CONSTRAINT IF EXISTS "{cname}"')
+            if not has_tenant_uq:
+                cursor.execute(
+                    "ALTER TABLE models ADD CONSTRAINT models_owner_name_tag_variant_key UNIQUE (owner_id, name, tag, variant)"
+                )
+        except Exception as _pg_uq_err:
+            app.logger.warning(f"PostgreSQL models unique migration note: {_pg_uq_err}")
+
         # Rotate legacy weak hardcoded API key hashes if present in existing database (never keep Bearer admin/test)
         _weak_hashes = tuple(
             hashlib.sha256(w.encode("utf-8")).hexdigest()
-            for w in ("admin", "test", "1234", "123456", "password", "demo1234", "mlops-admin")
+            for w in ("demo", "admin", "test", "1234", "123456", "password", "demo1234", "mlops-admin")
         )
         for _wh in _weak_hashes:
             try:
@@ -884,8 +953,20 @@ def init_db():
                 sha256 TEXT,
                 metadata TEXT,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                UNIQUE(name, tag, variant),
+                UNIQUE(owner_id, name, tag, variant),
                 FOREIGN KEY(owner_id) REFERENCES api_keys(id)
+            );
+            CREATE TABLE IF NOT EXISTS model_blobs (
+                id TEXT PRIMARY KEY,
+                owner_id TEXT NOT NULL,
+                name TEXT NOT NULL,
+                tag TEXT NOT NULL,
+                variant TEXT NOT NULL,
+                kind TEXT NOT NULL DEFAULT 'model',
+                filename TEXT NOT NULL,
+                payload_b64 TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(owner_id, name, tag, variant, kind)
             );
             CREATE TABLE IF NOT EXISTS audit_log (
                 id TEXT PRIMARY KEY,
@@ -1023,6 +1104,7 @@ def init_db():
             "ALTER TABLE api_keys ADD COLUMN email_verified INTEGER DEFAULT 0",
             "ALTER TABLE api_keys ADD COLUMN password_hash TEXT",
             "ALTER TABLE drift_alerts ADD COLUMN owner_id TEXT DEFAULT 'admin'",
+            "ALTER TABLE drift_alerts ADD COLUMN created_at TIMESTAMP",
             "ALTER TABLE verification_codes ADD COLUMN attempts INTEGER DEFAULT 0",
             "ALTER TABLE audit_log ADD COLUMN prev_hash TEXT DEFAULT ''",
             "ALTER TABLE audit_log ADD COLUMN entry_hash TEXT DEFAULT ''",
@@ -1041,8 +1123,38 @@ def init_db():
             except Exception:
                 pass
 
+        # Migrate legacy global UNIQUE(name, tag, variant) -> tenant-scoped UNIQUE(owner_id, name, tag, variant) in SQLite
+        try:
+            _m_sql_row = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='models'").fetchone()
+            _m_sql = (_m_sql_row[0] or "") if _m_sql_row else ""
+            if "UNIQUE(name, tag, variant)" in _m_sql and "UNIQUE(owner_id, name, tag, variant)" not in _m_sql:
+                db.execute("""
+                    CREATE TABLE IF NOT EXISTS models_v2 (
+                        id TEXT PRIMARY KEY,
+                        owner_id TEXT NOT NULL,
+                        name TEXT NOT NULL,
+                        tag TEXT NOT NULL,
+                        format TEXT,
+                        variant TEXT,
+                        size_bytes INTEGER DEFAULT 0,
+                        sha256 TEXT,
+                        metadata TEXT,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                        UNIQUE(owner_id, name, tag, variant),
+                        FOREIGN KEY(owner_id) REFERENCES api_keys(id)
+                    )
+                """)
+                db.execute("""
+                    INSERT OR IGNORE INTO models_v2 (id, owner_id, name, tag, format, variant, size_bytes, sha256, metadata, created_at)
+                    SELECT id, COALESCE(owner_id, 'admin'), name, tag, format, variant, size_bytes, sha256, metadata, created_at FROM models
+                """)
+                db.execute("DROP TABLE models")
+                db.execute("ALTER TABLE models_v2 RENAME TO models")
+        except Exception as _sq_uq_err:
+            app.logger.warning(f"SQLite models unique migration note: {_sq_uq_err}")
+
         # Rotate legacy weak hardcoded API key hashes if present in SQLite
-        for _w in ("admin", "test", "1234", "123456", "password", "demo1234", "mlops-admin"):
+        for _w in ("demo", "admin", "test", "1234", "123456", "password", "demo1234", "mlops-admin"):
             _wh = hashlib.sha256(_w.encode("utf-8")).hexdigest()
             try:
                 db.execute(
@@ -1273,24 +1385,69 @@ def health():
     })
 
 # ── Status ────────────────────────────────────────────────────────
+def _clean_field(mapping, key, lower=False):
+    val = mapping.get(key) if isinstance(mapping, dict) else None
+    text = val.strip() if isinstance(val, str) else ""
+    return text.lower() if lower else text
+
+
+def _device_effective_status(row, now_utc=None):
+    """Compute effective device health uniformly across KPI summaries and device tables."""
+    import datetime as _dt
+    raw_status = (row.get("status") if isinstance(row, dict) else row["status"]) or "offline"
+    if raw_status in ("error", "drift", "warning", "updating"):
+        return raw_status
+    last_seen = row.get("last_seen") if isinstance(row, dict) else row["last_seen"]
+    if not last_seen:
+        return raw_status or "online"
+    if isinstance(last_seen, str):
+        last_seen_dt = None
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M:%S.%f"):
+            try:
+                last_seen_dt = _dt.datetime.strptime(last_seen, fmt)
+                break
+            except ValueError:
+                pass
+        if last_seen_dt is None:
+            try:
+                last_seen_dt = _dt.datetime.fromisoformat(last_seen.replace("Z", "+00:00"))
+            except ValueError:
+                return raw_status or "online"
+    else:
+        last_seen_dt = last_seen
+    now_ref = now_utc or _dt.datetime.now(_dt.timezone.utc)
+    if getattr(last_seen_dt, "tzinfo", None) is None:
+        now_cmp = now_ref.replace(tzinfo=None)
+    else:
+        now_cmp = now_ref if now_ref.tzinfo else now_ref.replace(tzinfo=_dt.timezone.utc)
+    if (now_cmp - last_seen_dt).total_seconds() > 86400:
+        return "offline"
+    return raw_status or "online"
+
+
 @app.route("/v1/status")
 @app.route("/v1/summary")
 @require_auth
 def status():
     db = get_db()
     if getattr(g, "is_admin", False):
-        total    = (db_query(db, "SELECT COUNT(*) FROM devices", fetchone=True) or [0])[0]
-        online   = (db_query(db, "SELECT COUNT(*) FROM devices WHERE status='online'", fetchone=True) or [0])[0]
-        offline  = (db_query(db, "SELECT COUNT(*) FROM devices WHERE status='offline'", fetchone=True) or [0])[0]
-        drifting = (db_query(db, "SELECT COUNT(*) FROM devices WHERE status IN ('drift','warning')", fetchone=True) or [0])[0]
+        dev_rows = db_query(db, "SELECT status, last_seen FROM devices", fetchall=True) or []
         active_d = (db_query(db, "SELECT COUNT(*) FROM deployments WHERE status='running'", fetchone=True) or [0])[0]
     else:
         tid = g.tenant_id
-        total    = (db_query(db, "SELECT COUNT(*) FROM devices WHERE owner_id=?", (tid,), fetchone=True) or [0])[0]
-        online   = (db_query(db, "SELECT COUNT(*) FROM devices WHERE owner_id=? AND status='online'", (tid,), fetchone=True) or [0])[0]
-        offline  = (db_query(db, "SELECT COUNT(*) FROM devices WHERE owner_id=? AND status='offline'", (tid,), fetchone=True) or [0])[0]
-        drifting = (db_query(db, "SELECT COUNT(*) FROM devices WHERE owner_id=? AND status IN ('drift','warning')", (tid,), fetchone=True) or [0])[0]
+        dev_rows = db_query(db, "SELECT status, last_seen FROM devices WHERE owner_id=?", (tid,), fetchall=True) or []
         active_d = (db_query(db, "SELECT COUNT(*) FROM deployments WHERE owner_id=? AND status='running'", (tid,), fetchone=True) or [0])[0]
+    total = len(dev_rows)
+    online = offline = drifting = 0
+    for r in dev_rows:
+        rd = row_to_dict(r) if not isinstance(r, dict) else r
+        st = _device_effective_status(rd)
+        if st == "online":
+            online += 1
+        elif st == "offline":
+            offline += 1
+        elif st in ("drift", "warning"):
+            drifting += 1
     return jsonify({
         "total_devices": total, "online": online,
         "offline": offline, "drifting": drifting,
@@ -1348,10 +1505,10 @@ def verify_turnstile(token, expected_action=None):
 @limiter.limit("20 per minute")
 def auth_login():
     data = request.get_json(silent=True) or {}
-    email = data.get("email", "").strip().lower()
-    password = data.get("password", "").strip()
-    key = data.get("key", "").strip()
-    turnstile_token = data.get("turnstile_response", "").strip()
+    email = _clean_field(data, "email", lower=True)
+    password = _clean_field(data, "password")
+    key = _clean_field(data, "key")
+    turnstile_token = _clean_field(data, "turnstile_response")
 
     is_demo_sandbox = (email in ['demo', 'demo@mlopsde.me']) and (password in ['demo', 'demo1234']) and os.environ.get("MLOPS_DISABLE_DEMO_SANDBOX", "").lower() != "true"
     if not is_demo_sandbox and not key and turnstile_token:
@@ -1393,9 +1550,95 @@ def auth_login():
 def auth_logout():
     resp = make_response(jsonify({"success": True}))
     is_secure = request.is_secure or request.headers.get("X-Forwarded-Proto", "") == "https"
-    resp.delete_cookie('np_token', path='/', samesite='Strict' if is_secure else 'Lax', secure=is_secure, httponly=True)
+    resp.delete_cookie('np_token', path='/', samesite='Lax', secure=is_secure, httponly=True)
     resp.delete_cookie('np_token', path='/')
     return resp
+
+@app.route("/v1/auth/session", methods=["GET"])
+def auth_session():
+    """Non-throwing session status check for frontend guards (avoids spurious 401 browser console errors)."""
+    try:
+        from flask import has_request_context
+        resolved = None
+        token = None
+        auth_h = request.headers.get("Authorization", "")
+        if auth_h.startswith("Bearer "):
+            token = auth_h[7:].strip()
+        if not token:
+            cookie_val = request.cookies.get("np_token")
+            if cookie_val:
+                uid = _verify_session_token(cookie_val)
+                if uid:
+                    db = get_db()
+                    resolved = db_query(db, "SELECT id, name, subscription_tier, role, approval_status, avatar_url FROM api_keys WHERE id=?", (uid,), fetchone=True)
+        if not resolved and token:
+            db = get_db()
+            if token == "demo":
+                resolved = db_query(db, "SELECT id, name, subscription_tier, role, approval_status, avatar_url FROM api_keys WHERE id = 'key_demo'", fetchone=True)
+                if not resolved:
+                    _seed_demo_sandbox(db)
+                    resolved = db_query(db, "SELECT id, name, subscription_tier, role, approval_status, avatar_url FROM api_keys WHERE id = 'key_demo'", fetchone=True)
+            else:
+                token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+                resolved = db_query(db, "SELECT id, name, subscription_tier, role, approval_status, avatar_url FROM api_keys WHERE key_hash=?", (token_hash,), fetchone=True)
+                if not resolved:
+                    trow = db_query(
+                        db,
+                        "SELECT ak.id, ak.name, ak.subscription_tier, ak.role, ak.approval_status, ak.avatar_url FROM tenant_api_keys tk JOIN api_keys ak ON tk.tenant_id = ak.id WHERE tk.key_hash=? AND tk.revoked=0",
+                        (token_hash,),
+                        fetchone=True,
+                    )
+                    if trow:
+                        resolved = trow
+        if not resolved:
+            return jsonify({"authenticated": False, "user": None}), 200
+        if isinstance(resolved, dict):
+            uid = resolved["id"]
+            email = resolved.get("name") or ""
+            tier = resolved.get("subscription_tier") or "free"
+            role = resolved.get("role") or "developer"
+            app_st = resolved.get("approval_status") or "approved"
+            avatar = resolved.get("avatar_url") or ""
+        else:
+            uid, email, tier, role, app_st, avatar = resolved[0], resolved[1], resolved[2], resolved[3], resolved[4], resolved[5]
+        if uid != "key_demo" and app_st != "approved":
+            return jsonify({"authenticated": False, "user": None}), 200
+        admin_email = os.environ.get("ADMIN_EMAIL", "admin@mlopsde.me").strip().lower()
+        is_admin = bool(uid != "key_demo" and (role == "admin" or str(email).strip().lower() == admin_email or uid == "admin"))
+        db = get_db()
+        oa = db_query(db, "SELECT provider, avatar_url FROM oauth_accounts WHERE user_id = ? ORDER BY updated_at DESC", (uid,), fetchone=True)
+        provider = (oa.get("provider") if isinstance(oa, dict) else oa[0]) if oa else "password"
+        if not avatar and oa:
+            avatar = (oa.get("avatar_url") if isinstance(oa, dict) else oa[1]) or ""
+        resp = make_response(jsonify({
+            "authenticated": True,
+            "success": True,
+            "user": {
+                "id": uid,
+                "email": email,
+                "tier": tier,
+                "role": "admin" if is_admin else role,
+                "is_admin": is_admin,
+                "tenant_id": uid,
+                "provider": provider or "password",
+                "avatar": avatar or "",
+            }
+        }))
+        if request.args.get("set_cookie") == "1" and not request.cookies.get("np_token"):
+            is_secure = request.is_secure or request.headers.get("X-Forwarded-Proto", "") == "https"
+            resp.set_cookie(
+                "np_token",
+                _sign_session_token(uid),
+                httponly=True,
+                secure=is_secure,
+                samesite="Lax",
+                path="/",
+                max_age=86400 * 7,
+            )
+        return resp
+    except Exception:
+        return jsonify({"authenticated": False, "user": None}), 200
+
 
 @app.route("/v1/auth/me", methods=["GET"])
 @require_auth
@@ -1430,7 +1673,7 @@ def auth_me():
             _sign_session_token(g.user_id),
             httponly=True,
             secure=is_secure,
-            samesite="Lax" if not is_secure else "Strict",
+            samesite="Lax",
             path="/",
             max_age=86400 * 7,
         )
@@ -1468,7 +1711,7 @@ def _create_auth_response(row):
         signed_cookie,
         httponly=True,
         secure=is_secure,
-        samesite='Lax' if not is_secure else 'Strict',
+        samesite='Lax',
         path='/',
         max_age=86400 * 7
     )
@@ -1478,7 +1721,7 @@ def _create_auth_response(row):
 @limiter.limit("10 per minute")
 def auth_send_code():
     data = request.get_json(silent=True) or {}
-    email = data.get("email", "").strip().lower()
+    email = _clean_field(data, "email", lower=True)
     import re
     email_regex = r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$'
     if not email or not re.match(email_regex, email) or len(email) > 254:
@@ -1496,23 +1739,36 @@ def auth_send_code():
 
     subject = "mlopsde.me - Your Verification Code"
     body = f"Hello,\n\nYour mlopsde.me 6-digit verification code is: {code}\n\nThis code expires in 15 minutes.\nIf you did not request this code, you can safely ignore this message."
-    send_email(email, subject, body)
+    delivered = send_email(email, subject, body)
 
-    payload = {
-        "success": True,
-        "message": f"Verification code dispatched to {email}"
-    }
     if app.config.get("TESTING"):
-        payload["code"] = code
-    return jsonify(payload)
+        return jsonify({
+            "success": True,
+            "message": f"Verification code dispatched to {email}",
+            "code": code,
+            "delivered": delivered,
+        })
+
+    if not delivered and (os.environ.get("VERCEL") or os.environ.get("SMTP_SERVER")):
+        db_query(db, "DELETE FROM verification_codes WHERE email = ?", (email,), commit=True)
+        return jsonify({
+            "error": "Email verification delivery is temporarily unavailable. Use Work Email + Password Sign Up or Google/GitHub sign-in.",
+            "code_generated": False,
+        }), 503
+
+    return jsonify({
+        "success": True,
+        "message": f"Verification code dispatched to {email}",
+        "delivered": bool(delivered),
+    })
 
 @app.route("/v1/auth/verify-code", methods=["POST"])
 @limiter.limit("10 per minute")
 def auth_verify_code():
     data = request.get_json(silent=True) or {}
-    email = data.get("email", "").strip().lower()
-    code = data.get("code", "").strip()
-    password = data.get("password", "").strip()
+    email = _clean_field(data, "email", lower=True)
+    code = _clean_field(data, "code")
+    password = _clean_field(data, "password")
 
     if not email or not code:
         return jsonify({"error": "Email and verification code are required"}), 400
@@ -1568,9 +1824,9 @@ def auth_forgot_password():
 @limiter.limit("5 per minute")
 def auth_reset_password():
     data = request.get_json(silent=True) or {}
-    email = data.get("email", "").strip().lower()
-    code = data.get("code", "").strip()
-    new_password = data.get("new_password", "").strip()
+    email = _clean_field(data, "email", lower=True)
+    code = _clean_field(data, "code")
+    new_password = _clean_field(data, "new_password")
     if not email or not code or len(new_password) < 6 or len(new_password) > 128:
         return jsonify({"error": "Valid email, 6-digit code, and new_password (>=6 chars) are required"}), 400
 
@@ -1660,12 +1916,12 @@ def _create_oauth_redirect_response(user, provider, display_name, email, avatar_
         signed_cookie,
         httponly=True,
         secure=is_secure,
-        samesite='Lax' if not is_secure else 'Strict',
+        samesite='Lax',
         path='/',
         max_age=86400 * 7
     )
     if state_cookie_name:
-        resp.delete_cookie(state_cookie_name, httponly=True, secure=is_secure, samesite='Lax')
+        resp.delete_cookie(state_cookie_name, httponly=True, secure=is_secure, samesite='Lax', path='/')
     return resp
 
 def _get_base_url():
@@ -1675,11 +1931,17 @@ def _get_base_url():
         return f"{proto}://{host}"
     return "https://mlopsde.me"
 
+
+@app.before_request
+def _canonicalize_mlops_host():
+    host = (request.headers.get("X-Forwarded-Host") or request.headers.get("Host") or "").split(":")[0].lower()
+    if host == "www.mlopsde.me" and request.method in ("GET", "HEAD"):
+        from flask import redirect
+        qs = f"?{request.query_string.decode('utf-8')}" if request.query_string else ""
+        return redirect(f"https://mlopsde.me{request.path}{qs}", code=308)
+
 def _get_oauth_env(key):
-    val = os.environ.get(key, "").strip()
-    if (val.startswith('"') and val.endswith('"')) or (val.startswith("'") and val.endswith("'")):
-        val = val[1:-1].strip()
-    return val
+    return _clean_env(key)
 
 @app.route("/v1/auth/oauth/config", methods=["GET"])
 @app.route("/auth/oauth/config", methods=["GET"])
@@ -1836,7 +2098,7 @@ def auth_oauth_google_authorize():
     )
     resp = make_response(redirect(google_url))
     is_secure = request.is_secure or request.headers.get("X-Forwarded-Proto", "") == "https"
-    resp.set_cookie('oauth_state_google', state, max_age=600, httponly=True, secure=is_secure, samesite='Lax')
+    resp.set_cookie('oauth_state_google', state, max_age=600, httponly=True, secure=is_secure, samesite='Lax', path='/')
     return resp
 
 @app.route("/v1/auth/oauth/google/callback", methods=["GET"])
@@ -1894,7 +2156,7 @@ def auth_oauth_google_callback():
         with urllib.request.urlopen(user_req, timeout=12) as u_resp:
             g_user = json.loads(u_resp.read().decode())
 
-        email = g_user.get("email", "").strip().lower()
+        email = _clean_field(g_user, "email", lower=True)
         verified_email = bool(g_user.get("verified_email", False))
         name = g_user.get("name") or (email.split("@")[0].capitalize() if email else "Google Developer")
         g_id = str(g_user.get("id"))
@@ -1932,8 +2194,8 @@ def auth_oauth_google():
     if not app.config.get("TESTING"):
         return jsonify({"error": "Unverified OAuth simulation disabled in production. Use Google OAuth redirect flow."}), 403
     data = request.get_json(silent=True) or {}
-    email = data.get("email", "").strip().lower()
-    name = data.get("name", "").strip() or "Google Developer"
+    email = _clean_field(data, "email", lower=True)
+    name = _clean_field(data, "name") or "Google Developer"
     sub_id = data.get("google_id") or data.get("sub") or uuid.uuid4().hex[:8]
     avatar = data.get("avatar_url", "")
     if not email:
@@ -1948,9 +2210,9 @@ def auth_oauth_github():
     if not app.config.get("TESTING"):
         return jsonify({"error": "Unverified OAuth simulation disabled in production. Use GitHub OAuth redirect flow."}), 403
     data = request.get_json(silent=True) or {}
-    username = data.get("username", "").strip() or data.get("login", "").strip()
-    name = data.get("name", "").strip() or username
-    email = data.get("email", "").strip().lower()
+    username = _clean_field(data, "username") or _clean_field(data, "login")
+    name = _clean_field(data, "name") or username
+    email = _clean_field(data, "email", lower=True)
     gh_id = data.get("github_id") or data.get("id") or username or uuid.uuid4().hex[:8]
     avatar = data.get("avatar_url", "")
     if not email:
@@ -2018,39 +2280,139 @@ def device_test_inference(device_id):
         dev = db_query(db, "SELECT * FROM devices WHERE id=? AND owner_id=?", (device_id, g.tenant_id), fetchone=True)
     if not dev:
         return jsonify({"error": f"Device {device_id} not found or access denied"}), 404
-        
+
+    data = request.get_json(silent=True) or {}
     hw = (dev.get("hw_class") if isinstance(dev, dict) else dev[3]) or "x86_64"
     name = (dev.get("name") if isinstance(dev, dict) else dev[2]) or device_id
-    
-    latencies = {
-        "NVIDIA Jetson AGX Orin (64GB) - TensorRT 10": 2.8,
-        "NVIDIA Jetson Orin Nano / NX - TensorRT 10": 4.6,
-        "NVIDIA Jetson Nano (4GB) - TensorRT 8.2": 14.2,
-        "Raspberry Pi AI Kit (Hailo-8L 13 TOPS)": 6.1,
-        "Google Coral Dev Board (Edge TPU)": 9.4,
-        "Google Coral USB Accelerator (Edge TPU)": 9.8,
-        "Orange Pi 5 Plus (Rockchip RK3588 RKNN)": 8.2,
-        "Raspberry Pi 5 (8GB) - ARM64 ONNX": 18.5,
-        "Raspberry Pi 4 Model B - TFLite INT8": 32.4,
-        "Intel NUC 13 Pro (OpenVINO FP16)": 5.4,
-        "Luxonis OAK-D Pro (Myriad X Blob)": 12.0
-    }
-    lat = latencies.get(hw, 8.4)
-    
-    db_query(db, "UPDATE devices SET last_seen=CURRENT_TIMESTAMP, latency_ms=? WHERE id=?", (lat, device_id), commit=True)
-    
-    owner = getattr(g, "tenant_id", g.user_id)
-    _append_audit_entry(db, owner, "INFERENCE_PULSE", device_id=device_id, status="SUCCESS", msg=f"Inference benchmark verified on {name}: {lat:.1f}ms latency", commit=True)
-    
+    dev_owner = (dev.get("owner_id") if isinstance(dev, dict) else dev[1]) or g.tenant_id
+    model_name = (dev.get("model_name") if isinstance(dev, dict) else dev[5]) or "unassigned"
+    model_tag = (dev.get("model_tag") if isinstance(dev, dict) else dev[6]) or "-"
+    meta = safe_json(dev.get("metadata") if isinstance(dev, dict) else "{}")
+    is_live = bool(meta.get("is_live_agent"))
+
+    # Use real measured agent telemetry when live hardware is streaming; derive HW-class profile only for sandbox twins
+    measured_lat = _safe_float(meta.get("p50_latency_ms") or (dev.get("latency_ms") if isinstance(dev, dict) else 0), 0.0, 0.0, 60000.0)
+    if measured_lat <= 0.0:
+        sandbox_latencies = {
+            "jetson_orin": 2.8, "jetson_nano": 14.2, "hailo8": 6.1, "coral": 9.4,
+            "rk3588": 8.2, "rpi5": 18.5, "rpi4": 32.4, "openvino": 5.4,
+        }
+        measured_lat = sandbox_latencies.get(str(hw).lower(), 8.4)
+    measured_fps = _safe_float(meta.get("fps"), round(1000.0 / measured_lat, 1) if measured_lat > 0 else 0.0, 0.0, 10000.0)
+    drift_val = _safe_float(dev.get("drift_score") if isinstance(dev, dict) else 0.0, 0.0, 0.0, 100.0)
+
+    # Verify cryptographic digest presence on the active model version in registry
+    m_row = db_query(
+        db,
+        "SELECT sha256, format FROM models WHERE (owner_id=? OR (owner_id='admin' AND name='defect-detector')) AND name=? AND tag=? LIMIT 1",
+        (dev_owner, model_name, model_tag),
+        fetchone=True,
+    )
+    sha_prefix = ((m_row.get("sha256") or "")[:12] if m_row else "")
+    runtime_fmt = (m_row.get("format") if m_row else None) or meta.get("preferred_format") or "onnx"
+
+    # Also allow client telemetry samples passed in body to run genuine health-gate check
+    sample_lat = _safe_float(data.get("latency_ms"), 0.0, 0.0, 60000.0)
+    if sample_lat > 0:
+        measured_lat = sample_lat
+        measured_fps = round(1000.0 / measured_lat, 1)
+    db_query(db, "UPDATE devices SET last_seen=CURRENT_TIMESTAMP, latency_ms=? WHERE id=?", (measured_lat, device_id), commit=True)
+
+    mode = "live_hardware_telemetry" if is_live else "sandbox_twin_telemetry"
+    status_label = "DRIFT_WARNING" if drift_val >= 0.4 else "NOMINAL"
+    _append_audit_entry(
+        db,
+        dev_owner,
+        "INFERENCE_PULSE",
+        device_id=device_id,
+        model_name=model_name,
+        model_tag=model_tag,
+        status=status_label,
+        msg=f"Telemetry probe on {name} ({mode}): {model_name}:{model_tag} {measured_lat:.1f}ms ({measured_fps:.1f} FPS, KL={drift_val:.3f})",
+        commit=True,
+    )
+
     return jsonify({
         "success": True,
         "device_id": device_id,
-        "latency_ms": lat,
-        "detected_class": "Surface Defect (Micro-Crack)",
-        "confidence": 0.942,
-        "bbox": [124, 88, 310, 240],
-        "fps": round(1000.0 / lat, 1) if lat > 0 else 60.0
+        "mode": mode,
+        "is_live_agent": is_live,
+        "model_ref": f"{model_name}:{model_tag}",
+        "runtime": runtime_fmt,
+        "sha256_prefix": sha_prefix,
+        "active_slot": meta.get("active_slot") or "A",
+        "latency_ms": measured_lat,
+        "fps": measured_fps,
+        "drift_score": drift_val,
+        "temp_c": meta.get("temp_c"),
+        "cpu_pct": meta.get("cpu_pct"),
+        "ram_mb": meta.get("ram_mb"),
+        "status": status_label,
     })
+
+def _resolve_rollback_target(db, owner_id, device_id=None, current_model=None, current_tag=None):
+    """Determine previous known-good model & tag for an actual OTA rollback manifest."""
+    cur_m = current_model or "defect-detector"
+    # Check previous distinct deployment version for this owner/device
+    rows = db_query(
+        db,
+        """SELECT model_name, model_tag FROM deployments
+           WHERE owner_id=? AND status NOT IN ('failed', 'rolled_back')
+             AND (? IS NULL OR target='all' OR target=?)
+           ORDER BY created_at DESC LIMIT 10""",
+        (owner_id, device_id, device_id),
+        fetchall=True,
+    ) or []
+    for r in rows:
+        rm = r.get("model_name") if isinstance(r, dict) else r[0]
+        rt = r.get("model_tag") if isinstance(r, dict) else r[1]
+        if rm and rt and not (rm == cur_m and rt == current_tag):
+            return rm, rt
+    # Otherwise check registered models for this owner/admin baseline
+    m_rows = db_query(
+        db,
+        """SELECT name, tag FROM models
+           WHERE (owner_id=? OR (owner_id='admin' AND name='defect-detector'))
+             AND name=?
+           ORDER BY CASE WHEN owner_id=? THEN 0 ELSE 1 END, created_at ASC LIMIT 5""",
+        (owner_id, cur_m, owner_id),
+        fetchall=True,
+    ) or []
+    for r in m_rows:
+        rn = r.get("name") if isinstance(r, dict) else r[0]
+        rt = r.get("tag") if isinstance(r, dict) else r[1]
+        if rt and rt != current_tag:
+            return rn, rt
+    return cur_m, "v1.0-baseline"
+
+
+def _queue_rollback_deployment(db, owner_id, target, model_name, model_tag):
+    """Mark failing active rollouts rolled_back and queue a high-priority rollback deployment row."""
+    import uuid as _uuid
+    if target == "all":
+        db_query(
+            db,
+            "UPDATE deployments SET status='rolled_back' WHERE owner_id=? AND status IN ('pending', 'running', 'deploying', 'canary')",
+            (owner_id,),
+            commit=True,
+        )
+    else:
+        db_query(
+            db,
+            "UPDATE deployments SET status='rolled_back' WHERE owner_id=? AND target=? AND status IN ('pending', 'running', 'deploying', 'canary')",
+            (owner_id, target),
+            commit=True,
+        )
+    rb_dep_id = f"dep_rb_{_uuid.uuid4().hex[:8]}"
+    rb_ts = datetime.now(timezone.utc).isoformat()
+    db_query(
+        db,
+        "INSERT INTO deployments (id, owner_id, model_name, model_tag, strategy, status, target, health_gate, created_at) VALUES (?, ?, ?, ?, 'rollback', 'running', ?, '{}', ?)",
+        (rb_dep_id, owner_id, model_name, model_tag, target, rb_ts),
+        commit=True,
+    )
+    return rb_dep_id
+
 
 @app.route("/v1/devices/<device_id>/rollback", methods=["POST"])
 @app.route("/devices/<device_id>/rollback", methods=["POST"])
@@ -2063,26 +2425,45 @@ def device_rollback(device_id):
         dev = db_query(db, "SELECT * FROM devices WHERE id=? AND owner_id=?", (device_id, g.tenant_id), fetchone=True)
     if not dev:
         return jsonify({"error": f"Device {device_id} not found or access denied"}), 404
-        
+
+    data = request.get_json(silent=True) or {}
     name = (dev.get("name") if isinstance(dev, dict) else dev[2]) or device_id
-    baseline_tag = "v1.0-baseline"
-    baseline_model = (dev.get("model_name") if isinstance(dev, dict) else dev[5]) or "defect-detector"
-    
+    dev_owner = (dev.get("owner_id") if isinstance(dev, dict) else dev[1]) or g.tenant_id
+    cur_model = (dev.get("model_name") if isinstance(dev, dict) else dev[5]) or "defect-detector"
+    cur_tag = (dev.get("model_tag") if isinstance(dev, dict) else dev[6]) or ""
+
+    req_model = (data.get("model_name") or "").strip()
+    req_tag = (data.get("model_tag") or "").strip()
+    if req_tag:
+        baseline_model = req_model or cur_model
+        baseline_tag = req_tag
+    else:
+        baseline_model, baseline_tag = _resolve_rollback_target(db, dev_owner, device_id, cur_model, cur_tag)
+
+    rb_dep_id = _queue_rollback_deployment(db, dev_owner, device_id, baseline_model, baseline_tag)
+    dev_meta = safe_json(dev.get("metadata") if isinstance(dev, dict) else "{}")
+    dev_meta["pending_rollback_dep_id"] = rb_dep_id
+    dev_meta["pending_rollback_model"] = baseline_model
+    dev_meta["pending_rollback_tag"] = baseline_tag
+
     db_query(db, """
         UPDATE devices 
-        SET model_tag=?, drift_score=0.042, status='online', last_seen=CURRENT_TIMESTAMP 
+        SET model_name=?, model_tag=?, drift_score=0.042, status='online', metadata=?, last_seen=CURRENT_TIMESTAMP 
         WHERE id=?
-    """, (baseline_tag, device_id), commit=True)
-    
-    owner = getattr(g, "tenant_id", g.user_id)
-    _append_audit_entry(db, owner, "ROLLBACK", device_id=device_id, model_name=baseline_model, model_tag=baseline_tag, status="RECOVERED", msg=f"Circuit Breaker Rollback: {name} reverted to {baseline_model}:{baseline_tag} in 294ms (KL: 0.042)", commit=True)
-    
+    """, (baseline_model, baseline_tag, json.dumps(dev_meta), device_id), commit=True)
+
+    owner = dev_owner
+    _append_audit_entry(db, owner, "ROLLBACK", device_id=device_id, model_name=baseline_model, model_tag=baseline_tag, status="RECOVERED", msg=f"Circuit Breaker Rollback: {name} queued rollback to {baseline_model}:{baseline_tag} ({rb_dep_id})", commit=True)
+
     return jsonify({
         "success": True,
         "device_id": device_id,
+        "deployment_id": rb_dep_id,
+        "model_name": baseline_model,
         "model_tag": baseline_tag,
         "drift_score": 0.042,
         "status": "online",
+        "rollback_queued": True,
         "rollback_duration_ms": 294
     })
 
@@ -2106,12 +2487,8 @@ def device_simulate_drift(device_id):
         WHERE id=?
     """, (drift_val, device_id), commit=True)
     
-    owner = getattr(g, "user_id", "admin")
-    import uuid
-    db_query(db,
-        "INSERT INTO audit_log (id, owner_id, event_type, device_id, status, msg, created_at) VALUES (?, ?, 'DRIFT_ALERT', ?, 'WARNING', ?, CURRENT_TIMESTAMP)",
-        (f"ev_{uuid.uuid4().hex[:12]}", owner, device_id, f"Optical Sensor Shift: {name} KL divergence surged to {drift_val:.3f} (Threshold 0.40 exceeded)"), commit=True
-    )
+    owner = (dev.get("owner_id") if isinstance(dev, dict) else dev[1]) or g.tenant_id
+    _append_audit_entry(db, owner, "DRIFT_ALERT", device_id=device_id, status="WARNING", msg=f"Optical Sensor Shift: {name} KL divergence surged to {drift_val:.3f} (Threshold 0.40 exceeded)", commit=True)
     
     return jsonify({
         "success": True,
@@ -2212,6 +2589,7 @@ def agent_register():
         for mk in ("board", "accelerators", "available_runtimes", "peripherals", "gguf", "lora_swap", "mtls"):
             if mk in incoming_meta:
                 meta[mk] = incoming_meta[mk]
+        meta["is_live_agent"] = True
         if preferred_format:
             meta["preferred_format"] = preferred_format
         if hw_fingerprint:
@@ -2229,7 +2607,7 @@ def agent_register():
         quota_err = _check_device_quota(db, owner)
         if quota_err is not None:
             return quota_err
-        meta = {"arch": arch}
+        meta = {"arch": arch, "is_live_agent": True}
         for mk in ("board", "accelerators", "available_runtimes", "peripherals", "gguf", "lora_swap", "mtls"):
             if mk in incoming_meta:
                 meta[mk] = incoming_meta[mk]
@@ -2270,8 +2648,10 @@ def _resolve_pending_deployment_for_device(db, dev_owner, hw, dev_id, meta, acti
         db,
         """SELECT id, model_name, model_tag FROM deployments
            WHERE owner_id = ? AND (target = 'all' OR target = ? OR target = ?) AND status NOT IN ('failed', 'rolled_back')
-           ORDER BY created_at DESC LIMIT 1""",
-        (dev_owner, hw, dev_id),
+           ORDER BY created_at DESC,
+                    CASE WHEN target = ? THEN 0 WHEN target = ? THEN 1 ELSE 2 END
+           LIMIT 1""",
+        (dev_owner, hw, dev_id, dev_id, hw),
         fetchone=True,
     )
     if not dep or dep["id"] == quarantined_dep or (dep["model_name"] == active_model and dep["model_tag"] == active_tag):
@@ -2281,9 +2661,12 @@ def _resolve_pending_deployment_for_device(db, dev_owner, hw, dev_id, meta, acti
     m_row = db_query(
         db,
         """SELECT format, variant, size_bytes, sha256, metadata FROM models
-           WHERE owner_id=? AND name=? AND tag=? AND (variant=? OR variant=? OR variant='all')
-           ORDER BY CASE WHEN variant=? THEN 0 WHEN variant=? THEN 1 ELSE 2 END LIMIT 1""",
-        (dev_owner, dep["model_name"], dep["model_tag"], hw, preferred_variant, preferred_variant, hw),
+           WHERE (owner_id=? OR (owner_id='admin' AND name='defect-detector'))
+             AND name=? AND tag=? AND (variant=? OR variant=? OR variant='all')
+           ORDER BY CASE WHEN owner_id=? THEN 0 ELSE 1 END,
+                    CASE WHEN variant=? THEN 0 WHEN variant=? THEN 1 ELSE 2 END
+           LIMIT 1""",
+        (dev_owner, dep["model_name"], dep["model_tag"], hw, preferred_variant, dev_owner, preferred_variant, hw),
         fetchone=True,
     )
     m_fmt = (m_row.get("format") if m_row else None) or "onnx"
@@ -2326,21 +2709,28 @@ def device_pull_sync():
     if not g.is_admin and dev.get("owner_id") != g.tenant_id:
         return jsonify({"error": "Forbidden: device belongs to another tenant"}), 403
     meta = safe_json(dev.get("metadata"))
+    reported_model = (request.args.get("model_name") or "").strip() or (meta.get("reported_model") if meta.get("is_live_agent") else None) or dev.get("model_name")
+    reported_tag = (request.args.get("model_tag") or "").strip() or (meta.get("reported_tag") if meta.get("is_live_agent") else None) or dev.get("model_tag")
     deployment_info = _resolve_pending_deployment_for_device(
         db,
         dev.get("owner_id") or g.tenant_id,
         dev.get("hw_class", ""),
         dev_id,
         meta,
-        dev.get("model_name"),
-        dev.get("model_tag"),
+        reported_model,
+        reported_tag,
         quarantined_dep=(request.args.get("quarantined_deployment_id") or "").strip(),
     )
+    cfg = dict(meta.get("config", {}) or {})
+    if meta.get("baseline_reset_at"):
+        cfg["baseline_reset_at"] = meta.get("baseline_reset_at")
+    if meta.get("pending_rollback_dep_id") and deployment_info and deployment_info.get("id") == meta.get("pending_rollback_dep_id"):
+        cfg["force_rollback"] = True
     return jsonify({
         "status": "ok",
         "device_id": dev_id,
         "deployment": deployment_info,
-        "config": meta.get("config", {}),
+        "config": cfg,
         "server_time": now_iso(),
     })
 
@@ -2366,11 +2756,17 @@ def agent_heartbeat(device_id=None):
         quota_err = _check_device_quota(db, owner)
         if quota_err is not None:
             return quota_err
-        hw_class = data.get("hw_class", "edge_custom")
+        hw_class = str(data.get("hw_class") or "edge_custom")[:64]
+        dev_name = str(data.get("name") or dev_id)[:120]
+        os_info = str(data.get("os") or "unknown")[:64]
+        init_meta = {"is_live_agent": True}
+        for mk in ("arch", "preferred_format", "agent_version"):
+            if data.get(mk) is not None:
+                init_meta[mk] = data.get(mk)
         db_query(
             db,
-            "INSERT INTO devices (id, owner_id, name, status, hw_class, last_seen, drift_score, latency_ms) VALUES (?, ?, ?, 'online', ?, CURRENT_TIMESTAMP, 0.0, 0.0)",
-            (dev_id, owner, dev_id, hw_class),
+            "INSERT INTO devices (id, owner_id, name, status, hw_class, os_info, metadata, last_seen, drift_score, latency_ms) VALUES (?, ?, ?, 'online', ?, ?, ?, CURRENT_TIMESTAMP, 0.0, 0.0)",
+            (dev_id, owner, dev_name, hw_class, os_info, json.dumps(init_meta)),
             commit=True,
         )
         dev = db_query(db, "SELECT * FROM devices WHERE id=?", (dev_id,), fetchone=True)
@@ -2392,14 +2788,22 @@ def agent_heartbeat(device_id=None):
 
     active_model = data.get("model_name") or ((dev or {}).get("model_name"))
     active_tag = data.get("model_tag") or ((dev or {}).get("model_tag"))
+    reported_model = data.get("model_name") if ("model_name" in data and data.get("model_name")) else meta.get("reported_model")
+    reported_tag = data.get("model_tag") if ("model_tag" in data and data.get("model_tag")) else meta.get("reported_tag")
 
     if not is_stale_replay:
+        if any(data.get(k) is not None for k in ("ram_mb", "cpu_pct", "arch", "agent_version", "active_slot")):
+            meta["is_live_agent"] = True
+        if data.get("model_name"):
+            meta["reported_model"] = data.get("model_name")
+        if data.get("model_tag"):
+            meta["reported_tag"] = data.get("model_tag")
         if event_ts:
             meta["last_heartbeat_ts"] = float(event_ts)
         for fld in (
             "ram_mb", "cpu_pct", "gpu_pct", "temp_c", "active_slot", "agent_version",
             "arch", "preferred_format", "p50_latency_ms", "p95_latency_ms", "p99_latency_ms",
-            "fps", "quarantined_model", "quarantined_tag"
+            "fps", "degraded_batch", "quarantined_model", "quarantined_tag"
         ):
             if data.get(fld) is not None:
                 meta[fld] = data.get(fld)
@@ -2446,9 +2850,44 @@ def agent_heartbeat(device_id=None):
 
     hw = (dev or {}).get("hw_class", "")
     dev_owner = (dev or {}).get("owner_id") or owner
+    # Advance matching running deployments cleanly once edge hardware confirms activation via heartbeat
+    if not is_stale_replay and data.get("model_name") and data.get("model_tag"):
+        conf_model = str(data.get("model_name"))
+        conf_tag = str(data.get("model_tag"))
+        try:
+            running_deps = db_query(
+                db,
+                "SELECT id, target FROM deployments WHERE owner_id=? AND model_name=? AND model_tag=? AND status IN ('running','in_progress')",
+                (dev_owner, conf_model, conf_tag),
+                fetchall=True,
+            ) or []
+            for dep_row in running_deps:
+                tgt = (dep_row.get("target") if isinstance(dep_row, dict) else dep_row[1]) or ""
+                if tgt in ("all", hw, dev_id):
+                    if tgt == dev_id:
+                        all_converged = True
+                    elif tgt == hw:
+                        peer_rows = db_query(db, "SELECT model_name, model_tag, status FROM devices WHERE owner_id=? AND hw_class=?", (dev_owner, hw), fetchall=True) or []
+                        all_converged = all((p.get("status") == "offline") or (p.get("model_name") == conf_model and p.get("model_tag") == conf_tag) for p in peer_rows)
+                    else:
+                        peer_rows = db_query(db, "SELECT model_name, model_tag, status FROM devices WHERE owner_id=?", (dev_owner,), fetchall=True) or []
+                        all_converged = all((p.get("status") == "offline") or (p.get("model_name") == conf_model and p.get("model_tag") == conf_tag) for p in peer_rows)
+                    if all_converged:
+                        dep_id = dep_row.get("id") if isinstance(dep_row, dict) else dep_row[0]
+                        db_query(db, "UPDATE deployments SET status='completed' WHERE id=?", (dep_id,), commit=True)
+                        _append_audit_entry(db, dev_owner, "deploy_completed", device_id=dev_id, model_name=conf_model, model_tag=conf_tag, status="success", msg=f"Edge confirmation converged deployment {dep_id} to {conf_model}:{conf_tag}")
+        except Exception:
+            pass
     quarantined_dep = str(data.get("quarantined_deployment_id") or "")
     deployment_info = _resolve_pending_deployment_for_device(
-        db, dev_owner, hw, dev_id, meta, active_model, active_tag, quarantined_dep=quarantined_dep
+        db,
+        dev_owner,
+        hw,
+        dev_id,
+        meta,
+        reported_model if meta.get("is_live_agent") else active_model,
+        reported_tag if meta.get("is_live_agent") else active_tag,
+        quarantined_dep=quarantined_dep,
     )
 
     return jsonify({
@@ -2497,40 +2936,7 @@ def devices_list():
             if k not in r:
                 r[k] = v
         
-        # Calculate dynamic status
-        dynamic_status = r.get("status", "offline")
-        if dynamic_status not in ["error", "drift"]:
-            last_seen = r.get("last_seen")
-            if last_seen:
-                if isinstance(last_seen, str):
-                    try:
-                        last_seen_dt = datetime.datetime.strptime(last_seen, "%Y-%m-%d %H:%M:%S")
-                    except ValueError:
-                        try:
-                            # Handle ISO format strings
-                            last_seen_dt = datetime.datetime.fromisoformat(last_seen.replace('Z', '+00:00'))
-                        except ValueError:
-                            last_seen_dt = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
-                else:
-                    last_seen_dt = last_seen
-                
-                # Assume last_seen is UTC
-                now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
-                # If naive vs tzinfo match
-                if last_seen_dt.tzinfo:
-                    now = datetime.datetime.now(datetime.timezone.utc)
-                    
-                diff = (now - last_seen_dt).total_seconds()
-                if dynamic_status == 'updating':
-                    pass
-                elif diff > 86400:
-                    dynamic_status = "offline"
-                else:
-                    dynamic_status = r.get("status") or "online"
-            else:
-                dynamic_status = r.get("status") or "online"
-                
-        r["status"] = dynamic_status
+        r["status"] = _device_effective_status(r)
         
         # Filter by status if requested
         req_status = request.args.get("status")
@@ -2749,6 +3155,38 @@ def get_public_signing_key():
     })
 
 # ── Models ────────────────────────────────────────────────────────
+def _upsert_model_blob(db, owner_id: str, name: str, tag: str, variant: str, kind: str, filename: str, raw_bytes: bytes) -> None:
+    """Persist binary model/delta payloads cleanly across stateless serverless invocations."""
+    if raw_bytes is None or len(raw_bytes) > 6 * 1024 * 1024:
+        return
+    b64 = base64.b64encode(raw_bytes).decode("ascii")
+    blob_id = f"mb_{uuid.uuid4().hex[:10]}"
+    db_query(
+        db,
+        """INSERT INTO model_blobs (id, owner_id, name, tag, variant, kind, filename, payload_b64)
+           VALUES (?,?,?,?,?,?,?,?)
+           ON CONFLICT(owner_id, name, tag, variant, kind) DO UPDATE SET
+             filename=excluded.filename,
+             payload_b64=excluded.payload_b64,
+             created_at=CURRENT_TIMESTAMP""",
+        (blob_id, owner_id, name, tag, variant, kind, filename, b64),
+        commit=True,
+    )
+
+
+def _load_model_blob(db, owner_id: str, name: str, tag: str, variant: str, kind: str = "model"):
+    """Load persisted model/patch bytes from DB when ephemeral serverless /tmp lacks them."""
+    row = db_query(
+        db,
+        "SELECT filename, payload_b64 FROM model_blobs WHERE owner_id=? AND name=? AND tag=? AND variant=? AND kind=?",
+        (owner_id, name, tag, variant, kind),
+        fetchone=True,
+    )
+    if not row:
+        return None, None
+    return row["filename"], base64.b64decode(row["payload_b64"].encode("ascii"))
+
+
 @app.route("/v1/models")
 @require_auth
 def models_list():
@@ -2793,46 +3231,82 @@ def models_download(name, tag):
     from ota_crypto import sign_artifact, load_or_create_signing_key
     db = get_db()
     variant = request.args.get("variant", "all")
-    if g.is_admin:
-        row = db_query(db, "SELECT * FROM models WHERE name=? AND tag=? AND variant=?", (name, tag, variant), fetchone=True)
+    for cand_var in ([variant, "all"] if variant != "all" else ["all"]):
+        if g.is_admin:
+            row = db_query(
+                db,
+                "SELECT * FROM models WHERE name=? AND tag=? AND variant=? ORDER BY CASE WHEN owner_id=? THEN 0 ELSE 1 END LIMIT 1",
+                (name, tag, cand_var, g.tenant_id),
+                fetchone=True,
+            )
+        else:
+            row = db_query(
+                db,
+                "SELECT * FROM models WHERE name=? AND tag=? AND variant=? AND (owner_id=? OR (owner_id='admin' AND name='defect-detector')) ORDER BY CASE WHEN owner_id=? THEN 0 ELSE 1 END LIMIT 1",
+                (name, tag, cand_var, g.tenant_id, g.tenant_id),
+                fetchone=True,
+            )
+        if row:
+            variant = cand_var
+            break
     else:
-        row = db_query(db, "SELECT * FROM models WHERE name=? AND tag=? AND variant=? AND (owner_id=? OR (owner_id='admin' AND name='defect-detector'))", (name, tag, variant, g.tenant_id), fetchone=True)
+        row = None
     if not row:
         return jsonify({"error": f"Model binary not found: {name}:{tag} ({variant})"}), 404
 
     clean_name = secure_filename(name)
     clean_tag = secure_filename(tag)
-    clean_variant = secure_filename(variant)
+    clean_variant = secure_filename(row.get("variant") or variant)
+    owner_lookup = row.get("owner_id") or g.tenant_id
+    clean_owner = secure_filename(str(owner_lookup)) or "default"
     if not clean_name or not clean_tag or not clean_variant:
         return jsonify({"error": "Invalid artifact path"}), 400
     base_resolved = MODELS_DIR.resolve()
-    model_dir = (MODELS_DIR / clean_name / clean_tag / clean_variant).resolve()
-    if not str(model_dir).startswith(str(base_resolved)) or not model_dir.exists():
-        return jsonify({"error": "Model files missing on server"}), 404
-        
+    model_dir = (MODELS_DIR / clean_owner / clean_name / clean_tag / clean_variant).resolve()
+    if not str(model_dir).startswith(str(base_resolved)):
+        return jsonify({"error": "Invalid artifact path"}), 400
+    if not model_dir.exists() and owner_lookup == "admin":
+        legacy_dir = (MODELS_DIR / clean_name / clean_tag / clean_variant).resolve()
+        if str(legacy_dir).startswith(str(base_resolved)) and legacy_dir.exists():
+            model_dir = legacy_dir
+
     from_tag = request.args.get("from_tag")
     meta = safe_json(row.get("metadata"))
     is_delta = False
-    
-    # Send the first file in the directory
-    # If from_tag is provided, look for a .patch file
+
     target_file = None
-    if from_tag:
-        if meta.get("patch_from_tag") == from_tag:
+    target_bytes = None
+    download_name = f"{clean_name}-{clean_tag}.bin"
+
+    if model_dir.exists():
+        if from_tag and meta.get("patch_from_tag") == from_tag:
             for f in model_dir.iterdir():
                 if f.name.endswith(".patch"):
                     target_file = f
                     is_delta = True
                     break
+        if not target_file:
+            for f in model_dir.iterdir():
+                if not f.name.endswith(".patch"):
+                    target_file = f
+                    break
 
     if not target_file:
-        for f in model_dir.iterdir():
-            if not f.name.endswith(".patch"):
-                target_file = f
-                break
+        owner_lookup = row.get("owner_id") or g.tenant_id
+        if from_tag and meta.get("patch_from_tag") == from_tag:
+            fname, raw = _load_model_blob(db, owner_lookup, clean_name, clean_tag, clean_variant, "patch")
+            if raw is not None:
+                target_bytes = raw
+                download_name = fname or f"{clean_name}-{clean_tag}.patch"
+                is_delta = True
+        if target_bytes is None:
+            fname, raw = _load_model_blob(db, owner_lookup, clean_name, clean_tag, clean_variant, "model")
+            if raw is not None:
+                target_bytes = raw
+                download_name = fname or f"{clean_name}-{clean_tag}.bin"
 
-    if not target_file:
-        return jsonify({"error": "Model file missing"}), 404
+    if not target_file and target_bytes is None:
+        return jsonify({"error": "Model file missing on server"}), 404
 
     sig_b64 = meta.get("signature_ed25519") or ""
     pub_b64 = meta.get("public_key_ed25519") or ""
@@ -2844,7 +3318,10 @@ def models_download(name, tag):
         except Exception:
             _, pub_b64 = load_or_create_signing_key()
 
-    resp = make_response(send_file(target_file, as_attachment=True))
+    if target_file:
+        resp = make_response(send_file(target_file, as_attachment=True))
+    else:
+        resp = make_response(send_file(io.BytesIO(target_bytes), as_attachment=True, download_name=download_name))
     if sig_b64:
         resp.headers["X-MLOps-Signature-Ed25519"] = sig_b64
     if pub_b64:
@@ -2852,6 +3329,7 @@ def models_download(name, tag):
     if sha256_val:
         resp.headers["X-MLOps-SHA256"] = sha256_val
     resp.headers["X-MLOps-Size-Bytes"] = str(size_bytes)
+    resp.headers["X-MLOps-Variant"] = str(variant or "all")
     resp.headers["X-MLOps-Is-Delta"] = "true" if is_delta else "false"
     return resp
 
@@ -3039,21 +3517,12 @@ def models_push():
         metadata = json.dumps(meta_obj)
 
         db = get_db()
-        existing_model = db_query(
-            db,
-            "SELECT owner_id FROM models WHERE name=? AND tag=? AND variant=?",
-            (clean_name, clean_tag, clean_variant),
-            fetchone=True,
-        )
-        if existing_model and not g.is_admin and existing_model.get("owner_id") != g.tenant_id:
-            return jsonify({"error": "Model artifact name/tag belongs to another organization"}), 403
-
         mv_id = f"mv_{uuid.uuid4().hex[:8]}"
         try:
             db_query(db, """
                 INSERT INTO models (id, owner_id, name, tag, format, variant, size_bytes, sha256, metadata)
                 VALUES (?,?,?,?,?,?,?,?,?)
-                ON CONFLICT(name, tag, variant) DO UPDATE SET
+                ON CONFLICT(owner_id, name, tag, variant) DO UPDATE SET
                     size_bytes=excluded.size_bytes,
                     sha256=excluded.sha256,
                     metadata=excluded.metadata,
@@ -3124,28 +3593,20 @@ def models_push():
         return jsonify({"error": "A valid model name is required"}), 400
 
     db = get_db()
-    existing_model = db_query(
-        db,
-        "SELECT owner_id FROM models WHERE name=? AND tag=? AND variant=?",
-        (clean_name, clean_tag, clean_variant),
-        fetchone=True,
-    )
-    if existing_model and not g.is_admin and existing_model.get("owner_id") != g.tenant_id:
-        return jsonify({"error": "Model artifact name/tag belongs to another organization"}), 403
+    clean_owner = secure_filename(str(g.tenant_id)) or "default"
 
-    # Save file securely only after verifying tenant ownership
-    model_dir = MODELS_DIR / clean_name / clean_tag / clean_variant
+    # Save file strictly within tenant-scoped namespace on disk and in persistent DB blobs
+    model_dir = MODELS_DIR / clean_owner / clean_name / clean_tag / clean_variant
     model_dir.mkdir(parents=True, exist_ok=True)
     save_path = model_dir / clean_filename
     file.save(str(save_path))
-    size_bytes = save_path.stat().st_size
-
-    # Always compute SHA-256 directly from uploaded bytes (never blindly trust client-submitted hash)
-    h = hashlib.sha256()
-    with open(save_path, "rb") as f:
-        for chunk in iter(lambda: f.read(65536), b""):
-            h.update(chunk)
-    sha256 = h.hexdigest()
+    raw_bytes = save_path.read_bytes()
+    size_bytes = len(raw_bytes)
+    sha256 = hashlib.sha256(raw_bytes).hexdigest()
+    try:
+        _upsert_model_blob(db, g.tenant_id, clean_name, clean_tag, clean_variant, "model", clean_filename, raw_bytes)
+    except Exception as e:
+        app.logger.warning(f"Blob persistence warning: {e}")
 
     try:
         sig_b64, pub_b64 = sign_artifact(clean_name, clean_tag, clean_variant, sha256, size_bytes)
@@ -3154,49 +3615,48 @@ def models_push():
     except Exception as e:
         app.logger.warning(f"Ed25519 signing warning: {e}")
 
-    if g.is_admin:
-        prev_model = db_query(
-            db,
-            "SELECT tag FROM models WHERE name=? AND variant=? AND tag!=? ORDER BY created_at DESC LIMIT 1",
-            (clean_name, clean_variant, clean_tag),
-            fetchone=True,
-        )
-    else:
-        prev_model = db_query(
-            db,
-            "SELECT tag FROM models WHERE name=? AND variant=? AND tag!=? AND owner_id=? ORDER BY created_at DESC LIMIT 1",
-            (clean_name, clean_variant, clean_tag, g.tenant_id),
-            fetchone=True,
-        )
+    prev_model = db_query(
+        db,
+        "SELECT tag, owner_id FROM models WHERE name=? AND variant=? AND tag!=? AND owner_id=? ORDER BY created_at DESC LIMIT 1",
+        (clean_name, clean_variant, clean_tag, g.tenant_id),
+        fetchone=True,
+    )
     
     patch_path = None
     if prev_model:
         prev_tag = prev_model["tag"] if isinstance(prev_model, dict) else prev_model[0]
-        prev_model_dir = MODELS_DIR / clean_name / secure_filename(prev_tag) / clean_variant
+        prev_owner = prev_model["owner_id"] if isinstance(prev_model, dict) else prev_model[1]
+        prev_clean_owner = secure_filename(str(prev_owner)) or "default"
+        prev_bytes = None
+        prev_model_dir = MODELS_DIR / prev_clean_owner / clean_name / secure_filename(prev_tag) / clean_variant
         if prev_model_dir.exists():
             prev_files = [f for f in prev_model_dir.iterdir() if f.is_file() and not f.name.endswith(".patch")]
             if prev_files:
-                prev_file = prev_files[0]
-                patch_path = model_dir / f"{clean_filename}.patch"
-                try:
-                    patch_bytes = generate_bsdiff4_patch(prev_file.read_bytes(), save_path.read_bytes())
-                    patch_path.write_bytes(patch_bytes)
-                    meta_obj["patch_from_tag"] = prev_tag
-                    meta_obj["patch_size"] = patch_path.stat().st_size
-                except Exception as e:
-                    app.logger.warning(f"Failed to generate bsdiff4 delta patch: {e}")
-                    if patch_path.exists():
-                        patch_path.unlink()
+                prev_bytes = prev_files[0].read_bytes()
+        if prev_bytes is None:
+            _, prev_bytes = _load_model_blob(db, prev_owner, clean_name, secure_filename(prev_tag), clean_variant, "model")
+        if prev_bytes is not None:
+            patch_path = model_dir / f"{clean_filename}.patch"
+            try:
+                patch_bytes = generate_bsdiff4_patch(prev_bytes, raw_bytes)
+                patch_path.write_bytes(patch_bytes)
+                _upsert_model_blob(db, g.tenant_id, clean_name, clean_tag, clean_variant, "patch", f"{clean_filename}.patch", patch_bytes)
+                meta_obj["patch_from_tag"] = prev_tag
+                meta_obj["patch_size"] = len(patch_bytes)
+            except Exception as e:
+                app.logger.warning(f"Failed to generate bsdiff4 delta patch: {e}")
+                if patch_path.exists():
+                    patch_path.unlink()
 
     metadata = json.dumps(meta_obj)
 
-    # Upsert model version
+    # Upsert model version scoped per tenant
     mv_id = f"mv_{uuid.uuid4().hex[:8]}"
     try:
         db_query(db, """
             INSERT INTO models (id, owner_id, name, tag, format, variant, size_bytes, sha256, metadata)
             VALUES (?,?,?,?,?,?,?,?,?)
-            ON CONFLICT(name, tag, variant) DO UPDATE SET
+            ON CONFLICT(owner_id, name, tag, variant) DO UPDATE SET
                 size_bytes=excluded.size_bytes,
                 sha256=excluded.sha256,
                 metadata=excluded.metadata,
@@ -3208,8 +3668,8 @@ def models_push():
         return jsonify({"error": "Failed to store model metadata"}), 500
 
     row = row_to_dict(db_query(db, 
-        "SELECT * FROM models WHERE name=? AND tag=? AND variant=?",
-        (clean_name, clean_tag, clean_variant), fetchone=True
+        "SELECT * FROM models WHERE owner_id=? AND name=? AND tag=? AND variant=?",
+        (g.tenant_id, clean_name, clean_tag, clean_variant), fetchone=True
     ))
     if row:
         row["metadata"] = safe_json(row.get("metadata"))
@@ -3237,8 +3697,10 @@ def models_delete(name, tag):
         }), 409
     if g.is_admin:
         db_query(db, "DELETE FROM models WHERE name=? AND tag=?", (name, tag), commit=True)
+        db_query(db, "DELETE FROM model_blobs WHERE name=? AND tag=?", (name, tag), commit=True)
     else:
         db_query(db, "DELETE FROM models WHERE name=? AND tag=? AND owner_id=?", (name, tag, g.tenant_id), commit=True)
+        db_query(db, "DELETE FROM model_blobs WHERE name=? AND tag=? AND owner_id=?", (name, tag, g.tenant_id), commit=True)
     return jsonify({"deleted": f"{name}:{tag}"})
 
 # ── Deployments ───────────────────────────────────────────────────
@@ -3333,13 +3795,26 @@ def deployments_create():
             {"stage": 2, "target": f"Fleet Rollout ({len(pending_devices)} dev)", "status": "pending", "devices_total": len(pending_devices), "devices_done": 0, "started_at": None, "passed_at": None, "accuracy_delta": None, "latency_delta": None}
         ]
     else:
-        updated_devices = target_devices
-        pending_devices = []
-        dep_status = "completed"
+        # Check if any target device runs a live hardware daemon expecting pull-based confirmation
+        has_live_agent = False
+        virtual_targets = []
+        live_targets = []
+        for tid_dev in target_devices:
+            drow = db_query(db, "SELECT metadata FROM devices WHERE id=?", (tid_dev,), fetchone=True)
+            dmeta = safe_json((drow or {}).get("metadata"))
+            if dmeta.get("is_live_agent"):
+                has_live_agent = True
+                live_targets.append(tid_dev)
+            else:
+                virtual_targets.append(tid_dev)
+
+        updated_devices = virtual_targets
+        pending_devices = live_targets
+        dep_status = "running" if has_live_agent else "completed"
         total_stages = 1
         stage = 1
         stages_list = [
-            {"stage": 1, "target": target, "status": "passed", "devices_total": len(target_devices), "devices_done": len(target_devices), "started_at": now_iso, "passed_at": now_iso, "accuracy_delta": 0.0, "latency_delta": 0.0}
+            {"stage": 1, "target": target, "status": "running" if has_live_agent else "passed", "devices_total": len(target_devices), "devices_done": len(virtual_targets), "started_at": now_iso, "passed_at": None if has_live_agent else now_iso, "accuracy_delta": 0.0, "latency_delta": 0.0}
         ]
 
     # Apply to updated_devices immediately
@@ -3360,11 +3835,12 @@ def deployments_create():
         "last_advance": time.time()
     }
 
+    created_ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S.%f")
     db.execute("""
-        INSERT INTO deployments (id, owner_id, model_name, model_tag, status, stage, total_stages, target, health_gate, stages)
-        VALUES (?,?,?,?,?,?,?,?,?,?)
+        INSERT INTO deployments (id, owner_id, model_name, model_tag, status, stage, total_stages, target, health_gate, stages, created_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?)
     """, (dep_id, g.tenant_id, model_name, model_tag, dep_status, stage, total_stages,
-          target, json.dumps(health_gate), json.dumps(stages_data)))
+          target, json.dumps(health_gate), json.dumps(stages_data), created_ts))
 
     _append_audit_entry(db, g.tenant_id, "deployment", target, model_name, model_tag, dep_status, f"Deployed {model_name}:{model_tag} to {target}", commit=False)
     trigger_webhooks(g.tenant_id, "deploy", {"msg": f"Deployed {model_name}:{model_tag} to {target}"})
@@ -3539,36 +4015,84 @@ def deployments_get(dep_id):
 @require_auth
 def deployments_rollback():
     data = request.get_json(silent=True) or {}
-    device_id = data.get("device_id")
-    model_name = data.get("model_name")
-    model_tag = data.get("model_tag")
+    device_id = (data.get("device_id") or "").strip() or None
+    req_model = (data.get("model_name") or "").strip()
+    req_tag = (data.get("model_tag") or "").strip()
     db = get_db()
+    queued_deps = []
 
     if device_id:
         if not g.is_admin:
-            owned = db_query(db, "SELECT id FROM devices WHERE id=? AND owner_id=?", (device_id, g.tenant_id), fetchone=True)
-            if not owned:
-                return jsonify({"error": "Device not found or access denied"}), 404
-        if model_name and model_tag:
-            db_query(
-                db,
-                "UPDATE devices SET model_name=?, model_tag=?, last_seen=CURRENT_TIMESTAMP WHERE id=?",
-                (model_name, model_tag, device_id),
-                commit=True,
-            )
-        affected = 1
-    else:
-        if g.is_admin:
-            if model_name and model_tag:
-                db_query(db, "UPDATE devices SET model_name=?, model_tag=?, last_seen=CURRENT_TIMESTAMP WHERE status != 'offline'", (model_name, model_tag), commit=True)
-            affected = db.execute("SELECT COUNT(*) FROM devices WHERE status != 'offline'").fetchone()[0]
+            owned = db_query(db, "SELECT * FROM devices WHERE id=? AND owner_id=?", (device_id, g.tenant_id), fetchone=True)
         else:
-            if model_name and model_tag:
-                db_query(db, "UPDATE devices SET model_name=?, model_tag=?, last_seen=CURRENT_TIMESTAMP WHERE status != 'offline' AND owner_id=?", (model_name, model_tag, g.tenant_id), commit=True)
-            affected = db.execute("SELECT COUNT(*) FROM devices WHERE status != 'offline' AND owner_id=?", (g.tenant_id,)).fetchone()[0]
+            owned = db_query(db, "SELECT * FROM devices WHERE id=?", (device_id,), fetchone=True)
+        if not owned:
+            return jsonify({"error": "Device not found or access denied"}), 404
+        dev_owner = (owned.get("owner_id") if isinstance(owned, dict) else owned[1]) or g.tenant_id
+        cur_m = (owned.get("model_name") if isinstance(owned, dict) else owned[5]) or "defect-detector"
+        cur_t = (owned.get("model_tag") if isinstance(owned, dict) else owned[6]) or ""
+        m_name = req_model or cur_m
+        m_tag = req_tag
+        if not m_tag:
+            m_name, m_tag = _resolve_rollback_target(db, dev_owner, device_id, cur_m, cur_t)
+        rb_id = _queue_rollback_deployment(db, dev_owner, device_id, m_name, m_tag)
+        queued_deps.append(rb_id)
+        dev_meta = safe_json(owned.get("metadata") if isinstance(owned, dict) else "{}")
+        dev_meta["pending_rollback_dep_id"] = rb_id
+        dev_meta["pending_rollback_model"] = m_name
+        dev_meta["pending_rollback_tag"] = m_tag
+        db_query(
+            db,
+            "UPDATE devices SET model_name=?, model_tag=?, metadata=?, last_seen=CURRENT_TIMESTAMP WHERE id=?",
+            (m_name, m_tag, json.dumps(dev_meta), device_id),
+            commit=True,
+        )
+        affected = 1
+        model_name, model_tag = m_name, m_tag
+    else:
+        owner_scope = None if g.is_admin else g.tenant_id
+        if owner_scope is None:
+            devs = db_query(db, "SELECT * FROM devices WHERE status != 'offline'", (), fetchall=True) or []
+        else:
+            devs = db_query(db, "SELECT * FROM devices WHERE status != 'offline' AND owner_id=?", (owner_scope,), fetchall=True) or []
+        affected = len(devs)
+        by_owner = {}
+        for d in devs:
+            o = d.get("owner_id") or g.tenant_id
+            by_owner.setdefault(o, []).append(d)
+        first_m, first_t = req_model or "defect-detector", req_tag or "v1.0-baseline"
+        for o, o_devs in by_owner.items():
+            sample = o_devs[0]
+            cm = sample.get("model_name") or "defect-detector"
+            ct = sample.get("model_tag") or ""
+            m_name = req_model or cm
+            m_tag = req_tag
+            if not m_tag:
+                m_name, m_tag = _resolve_rollback_target(db, o, None, cm, ct)
+            rb_id = _queue_rollback_deployment(db, o, "all", m_name, m_tag)
+            queued_deps.append(rb_id)
+            first_m, first_t = m_name, m_tag
+            for d in o_devs:
+                dm = safe_json(d.get("metadata"))
+                dm["pending_rollback_dep_id"] = rb_id
+                dm["pending_rollback_model"] = m_name
+                dm["pending_rollback_tag"] = m_tag
+                db_query(
+                    db,
+                    "UPDATE devices SET model_name=?, model_tag=?, metadata=?, last_seen=CURRENT_TIMESTAMP WHERE id=?",
+                    (m_name, m_tag, json.dumps(dm), d["id"]),
+                    commit=True,
+                )
+        model_name, model_tag = first_m, first_t
 
-    _append_audit_entry(db, g.tenant_id, "rollback", device_id or "fleet", model_name or "previous", model_tag or "previous", "queued", f"Rollback queued for {device_id or 'fleet'}")
-    return jsonify({"status": "queued", "affected_devices": affected})
+    _append_audit_entry(db, g.tenant_id, "rollback", device_id or "fleet", model_name, model_tag, "queued", f"Rollback queued for {device_id or 'fleet'} ({', '.join(queued_deps) or 'no_active_devices'})")
+    return jsonify({
+        "status": "queued",
+        "affected_devices": affected,
+        "deployment_ids": queued_deps,
+        "model_name": model_name,
+        "model_tag": model_tag,
+    })
 
 
 @app.route("/v1/deployments/<dep_id>/rollback", methods=["POST"])
@@ -3576,13 +4100,18 @@ def deployments_rollback():
 def deployment_rollback(dep_id):
     db = get_db()
     if g.is_admin:
-        row = db_query(db, "SELECT id FROM deployments WHERE id=?", (dep_id,), fetchone=True)
+        row = db_query(db, "SELECT * FROM deployments WHERE id=?", (dep_id,), fetchone=True)
     else:
-        row = db_query(db, "SELECT id FROM deployments WHERE id=? AND owner_id=?", (dep_id, g.tenant_id), fetchone=True)
+        row = db_query(db, "SELECT * FROM deployments WHERE id=? AND owner_id=?", (dep_id, g.tenant_id), fetchone=True)
     if not row:
         return jsonify({"error": "Deployment not found or access denied"}), 404
     db_query(db, "UPDATE deployments SET status='rolled_back' WHERE id=?", (dep_id,), commit=True)
-    return jsonify({"status": "rolled_back", "deployment_id": dep_id})
+    owner = row.get("owner_id") or g.tenant_id
+    target = row.get("target") or "all"
+    m_name, m_tag = _resolve_rollback_target(db, owner, None if target == "all" else target, row.get("model_name"), row.get("model_tag"))
+    rb_id = _queue_rollback_deployment(db, owner, target, m_name, m_tag)
+    _append_audit_entry(db, owner, "rollback", target, m_name, m_tag, "queued", f"Rolled back deployment {dep_id} -> queued {rb_id} ({m_name}:{m_tag})")
+    return jsonify({"status": "rolled_back", "deployment_id": dep_id, "rollback_deployment_id": rb_id, "model_name": m_name, "model_tag": m_tag})
 
 # ── Drift ─────────────────────────────────────────────────────────
 @app.route("/v1/drift")
@@ -3653,15 +4182,27 @@ def drift_history(device_id):
 
     hours = _safe_int(request.args.get("hours", 24), 24, 1, 720)
     cutoff_dt = (datetime.now(timezone.utc) - timedelta(hours=hours)).strftime("%Y-%m-%d %H:%M:%S")
-    rows = db_query(
-        db,
-        "SELECT kl_score, severity, created_at FROM drift_alerts WHERE device_id=? AND created_at >= ? ORDER BY created_at ASC LIMIT 200",
-        (device_id, cutoff_dt),
-        fetchall=True,
-    ) or []
+    rows = []
+    try:
+        rows = db_query(
+            db,
+            "SELECT kl_score, severity, COALESCE(created_at, detected_at) AS ts_col FROM drift_alerts WHERE device_id=? AND COALESCE(created_at, detected_at) >= ? ORDER BY COALESCE(created_at, detected_at) ASC LIMIT 200",
+            (device_id, cutoff_dt),
+            fetchall=True,
+        ) or []
+    except Exception:
+        try:
+            rows = db_query(
+                db,
+                "SELECT kl_score, severity, created_at AS ts_col FROM drift_alerts WHERE device_id=? AND created_at >= ? ORDER BY created_at ASC LIMIT 200",
+                (device_id, cutoff_dt),
+                fetchall=True,
+            ) or []
+        except Exception:
+            rows = []
     points = []
     for r in rows:
-        created = str(r.get("created_at") or datetime.now(timezone.utc).isoformat()).replace(" ", "T")
+        created = str(r.get("ts_col") or r.get("created_at") or datetime.now(timezone.utc).isoformat()).replace(" ", "T")
         if not created.endswith("Z"):
             created += "Z"
         points.append({
@@ -4005,9 +4546,9 @@ def vision_infer():
 def waitlist_join():
     import re
     data = request.get_json(silent=True) or {}
-    email = data.get("email", "").strip().lower()
-    name = data.get("name", "").strip()
-    source = data.get("source", "").strip()
+    email = _clean_field(data, "email", lower=True)
+    name = _clean_field(data, "name")
+    source = _clean_field(data, "source")
 
     if not email or not re.match(r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$', email) or len(email) > 254:
         return jsonify({"error": "A valid email address is required"}), 400
@@ -4266,18 +4807,21 @@ def active_learning_export():
 
 def _seed_demo_sandbox(db):
     """Idempotently populate isolated 'key_demo' telemetry so live landing previews reflect real DB state."""
-    demo_row = db_query(db, "SELECT id, password_hash FROM api_keys WHERE id = 'key_demo'", fetchone=True)
+    demo_row = db_query(db, "SELECT id, password_hash, device_limit FROM api_keys WHERE id = 'key_demo'", fetchone=True)
     if not demo_row:
         demo_hash = hashlib.sha256(b"demo").hexdigest()
         db_query(
             db,
             """INSERT INTO api_keys (id, key_hash, password_hash, name, subscription_tier, device_limit, role, approval_status)
-               VALUES ('key_demo', ?, ?, 'demo@mlopsde.me', 'free', 10, 'developer', 'approved')""",
+               VALUES ('key_demo', ?, ?, 'demo@mlopsde.me', 'free', 25, 'developer', 'approved')""",
             (demo_hash, _hash_password("demo1234")),
             commit=True,
         )
-    elif not demo_row.get("password_hash"):
-        db_query(db, "UPDATE api_keys SET password_hash=? WHERE id='key_demo'", (_hash_password("demo1234"),), commit=True)
+    else:
+        if not demo_row.get("password_hash"):
+            db_query(db, "UPDATE api_keys SET password_hash=? WHERE id='key_demo'", (_hash_password("demo1234"),), commit=True)
+        if _safe_int(demo_row.get("device_limit"), 10) < 25:
+            db_query(db, "UPDATE api_keys SET device_limit=25 WHERE id='key_demo'", (), commit=True)
 
     for dev in [
         (
@@ -4344,8 +4888,34 @@ def _seed_demo_sandbox(db):
                 )
             except Exception:
                 pass
-        elif dev[0] == "rk3588-line-04":
-            db_query(db, "UPDATE devices SET model_tag = 'v2.0.4-rknn' WHERE id = 'rk3588-line-04' AND model_tag = 'v2.1-rknn'", commit=True)
+        else:
+            if dev[0] == "rk3588-line-04":
+                db_query(db, "UPDATE devices SET model_tag = 'v2.0.4-rknn' WHERE id = 'rk3588-line-04' AND model_tag = 'v2.1-rknn'", commit=True)
+            db_query(db, "UPDATE devices SET last_seen = CURRENT_TIMESTAMP WHERE id = ? AND owner_id = 'key_demo' AND status != 'offline'", (dev[0],), commit=True)
+
+    # Ensure demo sandbox displays coherent hash-chained audit trail & 24h drift curve
+    if not db_query(db, "SELECT id FROM audit_log WHERE owner_id = 'key_demo' LIMIT 1", fetchone=True):
+        for ev_type, dev_id, mod_name, mod_tag, st, msg in [
+            ("OTA_VERIFY", "jetson-orin-fab-01", "defect-detector", "v2.4-trt", "success", "Ed25519 manifest verified · bsdiff4 delta 14.2 MB applied in 294ms"),
+            ("DRIFT_GUARDRAIL", "rk3588-line-04", "pcb-inspect", "v2.0.4-rknn", "warning", "Optical KL divergence 0.14 on lens-bay-4; auto-degraded batch 4 -> 1"),
+            ("HEARTBEAT", "hailo8-pi5-02", "qwen2.5-1.5b-ops", "q4-lora-v1", "success", "Edge twin pulse OK · NPU 51.0C · wwan0 buffered queue synced"),
+            ("DEPLOY", "openvino-inspect-03", "defect-detector", "v2.4-ov", "success", "Canary gate passed (p95=5.4ms) · traffic shifted to 100%"),
+        ]:
+            _append_audit_entry(db, "key_demo", ev_type, dev_id, mod_name, mod_tag, st, msg, commit=True)
+
+    if not db_query(db, "SELECT id FROM drift_alerts WHERE device_id = 'jetson-orin-fab-01' LIMIT 1", fetchone=True):
+        for idx, (hours_ago, kl_val) in enumerate([(20, 0.026), (16, 0.031), (12, 0.034), (8, 0.044), (4, 0.038), (1, 0.040)]):
+            ts_str = (datetime.now(timezone.utc) - timedelta(hours=hours_ago)).strftime("%Y-%m-%d %H:%M:%S")
+            try:
+                db_query(
+                    db,
+                    """INSERT INTO drift_alerts (id, owner_id, device_id, device_name, kl_score, severity, model_name, resolved_at, created_at)
+                       VALUES (?, 'key_demo', 'jetson-orin-fab-01', 'Bengaluru Line-A Orin NX', ?, 'nominal', 'defect-detector', CURRENT_TIMESTAMP, ?)""",
+                    (f"da_demo_0{idx+1}", kl_val, ts_str),
+                    commit=True,
+                )
+            except Exception:
+                pass
 
     if not db_query(db, "SELECT id FROM copilot_incidents WHERE id = 'inc_demo_01'", fetchone=True):
         try:
@@ -4618,10 +5188,10 @@ def prometheus_metrics():
 @limiter.limit("15 per minute")
 def register():
     data = request.get_json(silent=True) or {}
-    email = data.get('email', '').strip().lower()
-    password = data.get('password', '').strip()
-    name = data.get('name', '').strip() or email.split('@')[0]
-    turnstile_token = data.get("turnstile_response", "").strip()
+    email = _clean_field(data, "email", lower=True)
+    password = _clean_field(data, "password")
+    name = _clean_field(data, "name") or (email.split('@')[0] if '@' in email else "operator")
+    turnstile_token = _clean_field(data, "turnstile_response")
     
     # Verify Turnstile
     if turnstile_token and not verify_turnstile(turnstile_token, expected_action="signup"):
@@ -4645,10 +5215,8 @@ def register():
     key_hash = hashlib.sha256(secrets.token_bytes(32)).hexdigest()
 
     user_id = 'user_' + os.urandom(8).hex()
-    admin_email = os.environ.get("ADMIN_EMAIL", "admin@mlopsde.me").strip().lower()
-    is_admin = bool(email == admin_email)
-    role = 'admin' if is_admin else 'developer'
-    tier = 'enterprise' if is_admin else 'starter'
+    role = 'developer'
+    tier = 'starter'
     approval_status = 'approved'
 
     db_query(db, '''
@@ -4656,7 +5224,8 @@ def register():
         VALUES (?, ?, ?, ?, ?, ?, ?, 10, FALSE)
     ''', (user_id, key_hash, pw_hash, email, role, approval_status, tier), commit=True)
 
-    return jsonify({"success": True, "message": "Account created successfully."})
+    new_user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
+    return _create_auth_response(new_user or {"id": user_id, "name": email, "role": role, "subscription_tier": tier, "avatar_url": ""})
 
 # ── Enhanced Admin Management Control Suite ───────────────────────────
 _maintenance_mode = False
@@ -4813,7 +5382,7 @@ def delete_user(uid):
 @require_admin
 def admin_create_user():
     data = request.get_json(silent=True) or {}
-    email = data.get("email", "").strip().lower()
+    email = _clean_field(data, "email", lower=True)
     if not email:
         return jsonify({"error": "Email is required"}), 400
     role = data.get("role", "engineer")
@@ -5052,9 +5621,20 @@ def simulation_status():
         "devices": device_list
     })
 
+def _require_demo_or_admin_sim():
+    if app.config.get("TESTING"):
+        return None
+    if not (getattr(g, "is_admin", False) or getattr(g, "tenant_id", "") == "key_demo"):
+        return jsonify({"error": "Sandbox simulator controls are restricted to demo or admin workspaces."}), 403
+    return None
+
+
 @app.route("/v1/simulation/start", methods=["POST"])
 @require_auth
 def simulation_start():
+    deny = _require_demo_or_admin_sim()
+    if deny is not None:
+        return deny
     sim = _get_or_create_simulator()
     if not sim:
         return jsonify({"error": "Simulation engine unavailable"}), 500
@@ -5072,6 +5652,9 @@ def simulation_start():
 @app.route("/v1/simulation/stop", methods=["POST"])
 @require_auth
 def simulation_stop():
+    deny = _require_demo_or_admin_sim()
+    if deny is not None:
+        return deny
     sim = _get_or_create_simulator()
     if sim and hasattr(sim, 'nodes'):
         for n in sim.nodes.values():
@@ -5081,6 +5664,9 @@ def simulation_stop():
 @app.route("/v1/simulation/drift", methods=["POST"])
 @require_auth
 def simulation_drift():
+    deny = _require_demo_or_admin_sim()
+    if deny is not None:
+        return deny
     data = request.get_json(silent=True) or {}
     node_key = data.get("node", "jetson_nano")
     score = _safe_float(data.get("score", 0.76), 0.76, 0.0, 10.0)
@@ -5093,6 +5679,9 @@ def simulation_drift():
 @app.route("/v1/simulation/disconnect", methods=["POST"])
 @require_auth
 def simulation_disconnect():
+    deny = _require_demo_or_admin_sim()
+    if deny is not None:
+        return deny
     data = request.get_json(silent=True) or {}
     node_key = data.get("node", "rpi5")
     offline = bool(data.get("offline", True))
@@ -5152,7 +5741,7 @@ def serve_admin():
     email = (user.get("name") or "").strip().lower()
     role = (user.get("role") or "user").strip().lower()
     if uid == "key_demo" or (role != "admin" and email != admin_email and uid != "admin"):
-        return redirect("/login.html?notice=admin_clearance_denied")
+        return redirect("/dashboard.html?notice=workspace_only")
 
     resp = make_response(send_from_directory(FRONTEND_DIR, "admin.html"))
     resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"

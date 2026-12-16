@@ -80,7 +80,7 @@ login_js_new = """async function doLogin() {
 
 html = re.sub(r'async function doLogin\(\) \{[\s\S]*?catch\(e\)\{[\s\S]*?\}\n  \}', login_js_new, html)
 
-reg_js_new = """async function doRegister() {
+reg_js_new = r"""async function doRegister() {
     clearErr('reg-err');
     const name=document.getElementById('ri-name').value.trim();
     const email=document.getElementById('ri-email').value.trim();

@@ -11,6 +11,10 @@ on:
       - 'requirements.txt'
       - 'render.yaml'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   deploy:
     name: Trigger Render Deploy Hook

@@ -5,7 +5,7 @@ README = (Path(__file__).parent / "README.md").read_text(encoding="utf-8")
 
 setup(
     name="mlops-dev",
-    version="0.7.0",
+    version="0.8.0",
     description="Deploy, monitor, and manage ML models on edge devices at scale",
     long_description=README,
     long_description_content_type="text/markdown",

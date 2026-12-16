@@ -3,12 +3,24 @@ import stripe
 from flask import Blueprint, request, jsonify, redirect
 # from api import get_db, require_auth (Imported inside functions to avoid circular import)
 
+def _clean_env(key: str, default: str = "") -> str:
+    val = (os.environ.get(key) or default).strip()
+    if len(val) >= 2 and ((val.startswith('"') and val.endswith('"')) or (val.startswith("'") and val.endswith("'"))):
+        val = val[1:-1].strip()
+    return val
+
+
 billing_bp = Blueprint('billing', __name__)
 
-stripe.api_key = os.environ.get("STRIPE_SECRET_KEY", "sk_test_mock")
-FRONTEND_URL = os.environ.get("FRONTEND_URL", "https://mlopsde.me")
+stripe.api_key = _clean_env("STRIPE_SECRET_KEY", "sk_test_mock") or "sk_test_mock"
+FRONTEND_URL = _clean_env("FRONTEND_URL", "https://mlopsde.me") or "https://mlopsde.me"
 
 def _get_api_helpers():
+    import sys
+    for mod_name in ("index", "api", "sdk.server.api", "__main__"):
+        mod = sys.modules.get(mod_name)
+        if mod is not None and all(hasattr(mod, k) for k in ("get_db", "require_auth", "db_query")):
+            return mod.get_db, mod.require_auth, mod.db_query
     try:
         from index import get_db, require_auth, db_query
     except ImportError:
@@ -35,17 +47,33 @@ def create_checkout_session():
         plan = str(data.get("plan", "starter_pro")).strip().lower()
 
         if stripe.api_key == "sk_test_mock":
-            return jsonify({"error": "Stripe billing portal is not enabled in this environment."}), 503
+            # Record non-blocking workspace upgrade request when Stripe keys are not attached
+            try:
+                import uuid
+                db_query(
+                    db,
+                    "INSERT INTO audit_log (id, owner_id, event_type, device_id, status, msg) VALUES (?, ?, 'billing_upgrade_request', 'workspace', 'pending', ?)",
+                    (f"ev_{uuid.uuid4().hex[:12]}", tenant_id, f"Plan upgrade requested: {plan} by {user.get('name')}"),
+                    commit=True,
+                )
+            except Exception:
+                pass
+            return jsonify({
+                "status": "request_logged",
+                "plan": plan,
+                "stripe_configured": False,
+                "message": f"Upgrade request for '{plan.upper()}' logged for {user.get('name')}. Contact hello@mlopsde.me or configure STRIPE_SECRET_KEY to enable automated card checkout.",
+            }), 200
 
         try:
             prices = {
-                "pro": os.environ.get("STRIPE_PRICE_STARTER_PRO", "price_starter_pro_monthly"),
-                "starter_pro": os.environ.get("STRIPE_PRICE_STARTER_PRO", "price_starter_pro_monthly"),
-                "growth": os.environ.get("STRIPE_PRICE_GROWTH", "price_growth_monthly"),
-                "team": os.environ.get("STRIPE_PRICE_TEAM", "price_team_monthly"),
-                "enterprise": os.environ.get("STRIPE_PRICE_ENTERPRISE", "price_enterprise_monthly"),
-                "delta_cdn": os.environ.get("STRIPE_PRICE_DELTA_CDN", "price_delta_cdn_gb"),
-                "audit_retention": os.environ.get("STRIPE_PRICE_AUDIT_RETENTION", "price_audit_retention_1yr"),
+                "pro": _clean_env("STRIPE_PRICE_STARTER_PRO", "price_starter_pro_monthly"),
+                "starter_pro": _clean_env("STRIPE_PRICE_STARTER_PRO", "price_starter_pro_monthly"),
+                "growth": _clean_env("STRIPE_PRICE_GROWTH", "price_growth_monthly"),
+                "team": _clean_env("STRIPE_PRICE_TEAM", "price_team_monthly"),
+                "enterprise": _clean_env("STRIPE_PRICE_ENTERPRISE", "price_enterprise_monthly"),
+                "delta_cdn": _clean_env("STRIPE_PRICE_DELTA_CDN", "price_delta_cdn_gb"),
+                "audit_retention": _clean_env("STRIPE_PRICE_AUDIT_RETENTION", "price_audit_retention_1yr"),
             }
             price_id = prices.get(plan)
             if not price_id:
@@ -106,7 +134,7 @@ def create_portal_session():
 def webhook():
     payload = request.data
     sig_header = request.headers.get("Stripe-Signature", "")
-    endpoint_secret = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
+    endpoint_secret = _clean_env("STRIPE_WEBHOOK_SECRET", "")
     
     if not endpoint_secret:
         return jsonify({"status": "ignored - no webhook secret"}), 200

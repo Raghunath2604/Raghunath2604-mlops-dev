@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [ "main", "master" ]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   go-agent:
     runs-on: ubuntu-latest
@@ -16,6 +20,7 @@ jobs:
       uses: actions/setup-go@v5
       with:
         go-version: '1.25'
+        cache-dependency-path: edge-agent/go.sum
 
     - name: Install UPX 5.3.1 compression toolchain
       run: |
@@ -52,8 +57,8 @@ jobs:
       working-directory: edge-agent
       run: |
         mkdir -p dist
-        CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w -X main.AgentVersion=0.7.0" -o dist/mlops-agent-linux-arm64 .
-        CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w -X main.AgentVersion=0.7.0" -o dist/mlops-agent-linux-amd64 .
+        CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w -X main.AgentVersion=0.8.0" -o dist/mlops-agent-linux-arm64 .
+        CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w -X main.AgentVersion=0.8.0" -o dist/mlops-agent-linux-amd64 .
         ls -lh dist/
 
     - name: Compress with UPX & Verify Binary Size (<8MB)
@@ -195,6 +200,26 @@ jobs:
       run: |
         # stop the build if there are Python syntax errors or undefined names
         flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+
+    - name: Verify Backend Monorepo Parity & Server Imports
+      run: |
+        python - <<'PY'
+        import hashlib, pathlib
+        pairs = [
+            ("frontend/api/index.py", "sdk/server/api.py"),
+            ("frontend/api/billing.py", "sdk/server/billing.py"),
+            ("frontend/api/ota_crypto.py", "sdk/server/ota_crypto.py"),
+            ("frontend/api/copilot.py", "sdk/server/copilot.py"),
+            ("frontend/api/email_service.py", "sdk/server/email_service.py"),
+        ]
+        for a, b in pairs:
+            ha = hashlib.sha256(pathlib.Path(a).read_bytes()).hexdigest()
+            hb = hashlib.sha256(pathlib.Path(b).read_bytes()).hexdigest()
+            assert ha == hb, f"Backend parity drift detected between {a} and {b}"
+        import app
+        assert hasattr(app, "app"), "Root app.py missing Flask app"
+        print("BACKEND_PARITY_AND_IMPORTS_OK")
+        PY
 
     - name: Start API Server for E2E Tests
       env:

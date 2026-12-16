@@ -16,6 +16,11 @@ stripe.api_key = _clean_env("STRIPE_SECRET_KEY", "sk_test_mock") or "sk_test_moc
 FRONTEND_URL = _clean_env("FRONTEND_URL", "https://mlopsde.me") or "https://mlopsde.me"
 
 def _get_api_helpers():
+    import sys
+    for mod_name in ("index", "api", "sdk.server.api", "__main__"):
+        mod = sys.modules.get(mod_name)
+        if mod is not None and all(hasattr(mod, k) for k in ("get_db", "require_auth", "db_query")):
+            return mod.get_db, mod.require_auth, mod.db_query
     try:
         from index import get_db, require_auth, db_query
     except ImportError:

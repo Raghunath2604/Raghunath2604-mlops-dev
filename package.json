@@ -1,7 +1,7 @@
 {
   "name": "mlops-dev",
   "version": "1.0.0",
-  "description": "<div align=\"center\">   <img src=\"https://raw.githubusercontent.com/Raghunath2604/Raghunath2604-mlops-dev/main/brand/logo-128-dark.svg\" width=\"128\" alt=\"MLOps.dev Logo\">   <h1>MLOps.dev</h1>   <p><strong>Deploy ML models to edge devices without SSH scripts. Offline-first, drift-aware.</strong></p>",
+  "description": "mlopsde.me — Offline-first Edge AI control plane, static Go agent, and OTA deployment runtime.",
   "main": "test.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"

@@ -10,7 +10,7 @@ end_idx = html.find(reg_end, start_idx)
 
 if start_idx != -1 and end_idx != -1:
     old_reg_actual = html[start_idx:end_idx]
-    new_reg = """async function doRegister() {
+    new_reg = r"""async function doRegister() {
     clearErr('reg-err');
     const name=document.getElementById('ri-name').value.trim();
     const email=document.getElementById('ri-email').value.trim();
