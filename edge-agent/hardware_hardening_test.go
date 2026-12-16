@@ -369,3 +369,31 @@ func TestExtendedMultiSiliconProbesAndDoctor(t *testing.T) {
 		t.Fatalf("unexpected RunHardwareDoctor output: %+v", diag)
 	}
 }
+
+func TestLoadAgentEnvFileAndDeviceName(t *testing.T) {
+	tmp := t.TempDir()
+	envPath := filepath.Join(tmp, "agent.env")
+	_ = os.WriteFile(envPath, []byte("# comment\nMLOPS_API_KEY=mlops_live_env_test\nMLOPS_DEVICE_NAME=\"factory-jetson-09\"\n"), 0o600)
+	t.Setenv("MLOPS_AGENT_ENV", envPath)
+	prevKey, hadKey := os.LookupEnv("MLOPS_API_KEY")
+	prevName, hadName := os.LookupEnv("MLOPS_DEVICE_NAME")
+	_ = os.Unsetenv("MLOPS_API_KEY")
+	_ = os.Unsetenv("MLOPS_DEVICE_NAME")
+	defer func() {
+		if hadKey {
+			_ = os.Setenv("MLOPS_API_KEY", prevKey)
+		} else {
+			_ = os.Unsetenv("MLOPS_API_KEY")
+		}
+		if hadName {
+			_ = os.Setenv("MLOPS_DEVICE_NAME", prevName)
+		} else {
+			_ = os.Unsetenv("MLOPS_DEVICE_NAME")
+		}
+	}()
+
+	cfg := loadConfig()
+	if cfg.APIKey != "mlops_live_env_test" || cfg.DeviceName != "factory-jetson-09" {
+		t.Fatalf("expected env file credentials and name, got key=%q name=%q", cfg.APIKey, cfg.DeviceName)
+	}
+}

@@ -52,12 +52,13 @@ def _load_saved_credentials():
 
 
 def get_client(api_key: Optional[str] = None, base_url: Optional[str] = None):
-    """Build a Client from CLI args, environment variables, or ~/.mlops/credentials.json."""
+    """Build a Client from CLI args, environment variables, agent.env, or ~/.mlops/credentials.json."""
     from mlops_dev import Client
     from mlops_dev.http import DEFAULT_BASE
     creds = _load_saved_credentials()
-    resolved_key = api_key or os.environ.get("MLOPS_API_KEY") or creds.get("api_key", "")
-    resolved_url = base_url or os.environ.get("MLOPS_API_URL") or creds.get("api_url") or DEFAULT_BASE
+    aenv = _load_agent_env()
+    resolved_key = api_key or os.environ.get("MLOPS_API_KEY") or aenv.get("MLOPS_API_KEY") or creds.get("api_key", "")
+    resolved_url = base_url or os.environ.get("MLOPS_API_URL") or aenv.get("MLOPS_API_URL") or creds.get("api_url") or DEFAULT_BASE
     return Client(api_key=resolved_key, base_url=resolved_url)
 
 
@@ -558,14 +559,19 @@ def cmd_doctor(args):
 
 def _load_agent_env() -> dict:
     env_map: Dict[str, str] = {}
-    for p in (Path.home() / ".mlops" / "agent.env", Path("/etc/mlops/agent.env")):
+    candidates = [Path.home() / ".mlops" / "agent.env"]
+    local_app = os.environ.get("LOCALAPPDATA", "").strip()
+    if local_app:
+        candidates.append(Path(local_app) / "mlops" / "agent.env")
+    candidates.append(Path("/etc/mlops/agent.env"))
+    for p in candidates:
         if p.exists():
             try:
                 for line in p.read_text(encoding="utf-8", errors="ignore").splitlines():
                     s = line.strip()
                     if s and not s.startswith("#") and "=" in s:
                         k, v = s.split("=", 1)
-                        env_map.setdefault(k.strip(), v.strip())
+                        env_map.setdefault(k.strip(), v.strip().strip('"').strip("'"))
             except Exception:
                 pass
     return env_map

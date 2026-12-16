@@ -170,7 +170,7 @@ func (rm *RuntimeManager) RemediateHardwarePressure(hw HardwareHealthSnapshot) {
 		_ = os.WriteFile(filepath.Join(rm.cgConfig.SlicePath, "memory.reclaim"), []byte("33554432"), 0o644)
 	}
 
-	if prevBatch > 1 && strings.TrimSpace(runnerBin) != "" && aModel != "" && rm.slots != nil {
+	if prevBatch > 1 && (strings.TrimSpace(runnerBin) != "" || os.Getenv("MLOPS_ENABLE_AUTO_RUNNER") == "1") && aModel != "" && rm.slots != nil {
 		if activeBin := rm.slots.ActiveBinaryPath(aModel); activeBin != "" {
 			log.Printf("[REMEDIATE] Hardware pressure (%s): clamping batch=1 threads=1 cleanly", hw.Reason)
 			_ = rm.LaunchRunner(runnerBin, activeBin, loraPath)
@@ -363,7 +363,7 @@ func (rm *RuntimeManager) TriggerDeterministicRollback(modelName, reason string,
 		_ = st.SetState("quarantined_tag", fromTag)
 	}
 
-	if strings.TrimSpace(runnerBin) != "" && restoredPath != "" {
+	if (strings.TrimSpace(runnerBin) != "" || os.Getenv("MLOPS_ENABLE_AUTO_RUNNER") == "1") && restoredPath != "" {
 		if lerr := rm.LaunchRunner(runnerBin, restoredPath, loraPath); lerr != nil {
 			log.Printf("[CIRCUIT-BREAKER] Runner restart after rollback failed: %v", lerr)
 		}

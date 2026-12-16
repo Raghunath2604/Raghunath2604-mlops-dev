@@ -21,7 +21,7 @@ import (
 )
 
 // AgentVersion is stamped at build time via -ldflags "-X main.AgentVersion=...".
-var AgentVersion = "0.7.0"
+var AgentVersion = "0.8.0"
 
 var startTime = time.Now()
 
@@ -29,6 +29,7 @@ type AgentConfig struct {
 	APIKey           string
 	APIURL           string
 	DeviceID         string
+	DeviceName       string
 	StateDir         string
 	LocalAddr        string
 	PubKey           string
@@ -40,7 +41,51 @@ type AgentConfig struct {
 	MTLSCA           string
 }
 
+func agentEnvCandidates() []string {
+	var paths []string
+	if custom := strings.TrimSpace(os.Getenv("MLOPS_AGENT_ENV")); custom != "" {
+		paths = append(paths, custom)
+	}
+	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		paths = append(paths, filepath.Join(home, ".mlops", "agent.env"))
+	}
+	if localApp := strings.TrimSpace(os.Getenv("LOCALAPPDATA")); localApp != "" {
+		paths = append(paths, filepath.Join(localApp, "mlops", "agent.env"))
+	}
+	paths = append(paths, "/etc/mlops/agent.env")
+	return paths
+}
+
+// loadAgentEnvFile loads unset configuration variables from agent.env (written by install.sh / install.ps1)
+// so manual launches in non-systemd environments work seamlessly without manual env exports.
+func loadAgentEnvFile() {
+	for _, p := range agentEnvCandidates() {
+		raw, err := os.ReadFile(p)
+		if err != nil {
+			continue
+		}
+		for _, line := range strings.Split(string(raw), "\n") {
+			s := strings.TrimSpace(line)
+			if s == "" || strings.HasPrefix(s, "#") || !strings.Contains(s, "=") {
+				continue
+			}
+			idx := strings.Index(s, "=")
+			k := strings.TrimSpace(s[:idx])
+			v := strings.TrimSpace(s[idx+1:])
+			v = strings.Trim(v, `"'`)
+			if k == "" || v == "" {
+				continue
+			}
+			if _, exists := os.LookupEnv(k); !exists {
+				_ = os.Setenv(k, v)
+			}
+		}
+		return
+	}
+}
+
 func loadConfig() AgentConfig {
+	loadAgentEnvFile()
 	apiURL := strings.TrimRight(getEnvOr("MLOPS_API_URL", "https://mlopsde.me/v1"), "/")
 	stateDir := getEnvOr("MLOPS_STATE_DIR", defaultStateDir())
 	syncSec := 30
@@ -49,14 +94,20 @@ func loadConfig() AgentConfig {
 			syncSec = parsed
 		}
 	}
+	devID := resolveDeviceID(stateDir)
+	devName := strings.TrimSpace(os.Getenv("MLOPS_DEVICE_NAME"))
+	if devName == "" {
+		devName = devID
+	}
 	return AgentConfig{
-		APIKey:           os.Getenv("MLOPS_API_KEY"),
+		APIKey:           strings.TrimSpace(os.Getenv("MLOPS_API_KEY")),
 		APIURL:           apiURL,
-		DeviceID:         resolveDeviceID(stateDir),
+		DeviceID:         devID,
+		DeviceName:       devName,
 		StateDir:         stateDir,
 		LocalAddr:        getEnvOr("MLOPS_LOCAL_ADDR", "127.0.0.1:9109"),
-		PubKey:           os.Getenv("MLOPS_ED25519_PUBKEY"),
-		RunnerBin:        os.Getenv("MLOPS_RUNNER_BIN"),
+		PubKey:           strings.TrimSpace(os.Getenv("MLOPS_ED25519_PUBKEY")),
+		RunnerBin:        strings.TrimSpace(os.Getenv("MLOPS_RUNNER_BIN")),
 		PreferredRuntime: strings.TrimSpace(os.Getenv("MLOPS_PREFERRED_RUNTIME")),
 		SyncInterval:     time.Duration(syncSec) * time.Second,
 		MTLSCert:         strings.TrimSpace(os.Getenv("MLOPS_MTLS_CERT")),
@@ -353,6 +404,7 @@ func runSyncCycle(cfg *AgentConfig, profile SiliconProfile, cgCfg CgroupConfig, 
 	now := time.Now().UTC()
 	payload := map[string]interface{}{
 		"device_id":         cfg.DeviceID,
+		"name":              cfg.DeviceName,
 		"hw_class":          profile.HWClass,
 		"arch":              profile.Arch,
 		"preferred_format":  profile.PreferredFormat,
@@ -521,9 +573,13 @@ func RunHardwareDoctor(cfg AgentConfig, profile SiliconProfile) map[string]inter
 }
 
 func registerDevice(cfg AgentConfig, profile SiliconProfile) {
+	devName := cfg.DeviceName
+	if devName == "" {
+		devName = cfg.DeviceID
+	}
 	body, _ := json.Marshal(map[string]interface{}{
 		"device_id":            cfg.DeviceID,
-		"name":                 cfg.DeviceID,
+		"name":                 devName,
 		"hw_class":             profile.HWClass,
 		"arch":                 profile.Arch,
 		"os":                   profile.OS,

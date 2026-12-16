@@ -360,7 +360,7 @@ def test_python_agent_cross_platform_telemetry_and_ab_slot_self_heal(tmp_path):
     assert "verified-artifact" in prep_msg and "sha=" in prep_msg
 
 
-def test_probe_cli_doctor_mtls_and_hw_ep_selection(tmp_path):
+def test_probe_cli_doctor_mtls_and_hw_ep_selection(tmp_path, monkeypatch):
     """Ensure CLI probe prints silicon without KeyError, EP selector prioritizes hardware accelerators, and doctor cleans stale temp files."""
     from types import SimpleNamespace
     from mlops_dev.agent import detect_hardware_profile, run_hardware_doctor
@@ -389,3 +389,15 @@ def test_probe_cli_doctor_mtls_and_hw_ep_selection(tmp_path):
     assert not stale.exists()
     assert report["cleaned_tmp_files"] == 1
     assert report["hardware_fingerprint"] == prof["hardware_fingerprint"]
+
+    # Ensure CLI resolves API key from Windows %LOCALAPPDATA%/mlops/agent.env when env var is unset
+    from pathlib import Path
+    import mlops_dev.cli as cli_mod
+    win_cfg = tmp_path / "mlops"
+    win_cfg.mkdir(parents=True)
+    (win_cfg / "agent.env").write_text("MLOPS_API_KEY=mlops_live_localappdata\nMLOPS_API_URL=http://127.0.0.1:9/v1\n", encoding="utf-8")
+    monkeypatch.setattr(Path, "home", staticmethod(lambda: tmp_path / "empty_home"))
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    monkeypatch.delenv("MLOPS_API_KEY", raising=False)
+    aenv = cli_mod._load_agent_env()
+    assert aenv.get("MLOPS_API_KEY") == "mlops_live_localappdata"
