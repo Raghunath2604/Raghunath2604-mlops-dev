@@ -1,2 +1,5 @@
 *.sh text eol=lf
 frontend/install.sh text eol=lf
+*.html linguist-detectable=false
+frontend/**/*.html linguist-documentation
+notebooks/** linguist-documentation
