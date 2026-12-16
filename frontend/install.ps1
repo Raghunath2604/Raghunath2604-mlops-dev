@@ -19,6 +19,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$ProgressPreference = "SilentlyContinue"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 Write-Host "==================================================" -ForegroundColor DarkGray
@@ -65,8 +66,9 @@ if (-not $PythonAgent) {
         Write-Host "Pulling verified static Go daemon (windows/amd64)..."
         Invoke-WebRequest -Uri $PkgUrl -OutFile $TmpPkg -Headers $Headers -UseBasicParsing
         if ([string]::IsNullOrWhiteSpace($Sha256)) {
-            $SumTxt = (Invoke-WebRequest -Uri $SumUrl -Headers $Headers -UseBasicParsing).Content
-            $Sha256 = ($SumTxt -split '\s+')[0].ToLowerInvariant()
+            $SumRaw = (Invoke-WebRequest -Uri $SumUrl -Headers $Headers -UseBasicParsing).Content
+            $SumTxt = if ($SumRaw -is [byte[]]) { [System.Text.Encoding]::UTF8.GetString($SumRaw) } else { [string]$SumRaw }
+            $Sha256 = ($SumTxt.Trim() -split '\s+')[0].ToLowerInvariant()
         }
         $Actual = (Get-FileHash -Path $TmpPkg -Algorithm SHA256).Hash.ToLowerInvariant()
         if ($Actual -ne $Sha256.ToLowerInvariant()) {

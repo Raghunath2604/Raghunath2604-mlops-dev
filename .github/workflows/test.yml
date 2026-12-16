@@ -66,32 +66,30 @@ jobs:
           test "$SIZE" -lt 8388608
         done
 
+    - name: Set up Python 3.11 for Live Go Daemon E2E
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+
     - name: Live Compiled Go Binary + Control Plane + Runner E2E
       env:
         TESTING: "true"
       run: |
-        python3 -m pip install -q -r requirements.txt
-        python3 -m pip install -q -e ./sdk
-        python3 frontend/api/index.py &
+        if [ -f requirements.txt ]; then pip install -q -r requirements.txt; fi
+        if [ -f frontend/requirements.txt ]; then pip install -q -r frontend/requirements.txt; fi
+        pip install -q requests
+        pip install -q -e ./sdk
+        python frontend/api/index.py >/tmp/ci_api.log 2>&1 &
         API_PID=$!
-        trap "kill $API_PID || true" EXIT
+        trap "kill $API_PID >/dev/null 2>&1 || true" EXIT
         for i in $(seq 1 25); do
           if curl -fsS http://127.0.0.1:8000/v1/health >/dev/null 2>&1; then break; fi
           sleep 1
         done
-        python3 - <<'PY'
-        import json, os, shutil, signal, subprocess, tempfile, time, urllib.request
+        python - <<'PY'
+        import http.cookiejar, json, os, signal, subprocess, tempfile, time, urllib.request
         from pathlib import Path
 
-        def api(path, method="GET", body=None, hdrs=None):
-            h = {"Content-Type": "application/json"}
-            if hdrs: h.update(hdrs)
-            data = json.dumps(body).encode() if body is not None else None
-            req = urllib.request.Request("http://127.0.0.1:8000/v1" + path, data=data, headers=h, method=method)
-            with urllib.request.urlopen(req, timeout=10) as r:
-                return json.loads(r.read().decode())
-
-        import http.cookiejar
         cj = http.cookiejar.CookieJar()
         op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
         def web(path, body):
@@ -115,9 +113,10 @@ jobs:
                 "MLOPS_RUNNER_PORT": "9110",
                 "PYTHONPATH": str(Path.cwd() / "sdk"),
             })
-            agent_proc = subprocess.Popen(["./edge-agent/dist/mlops-agent-linux-amd64"], env=env)
+            agent_log = open("/tmp/ci_go_agent.log", "w")
+            agent_proc = subprocess.Popen(["./edge-agent/dist/mlops-agent-linux-amd64"], env=env, stdout=agent_log, stderr=agent_log)
             try:
-                for _ in range(25):
+                for _ in range(30):
                     try:
                         with urllib.request.urlopen("http://127.0.0.1:9109/health", timeout=2) as r:
                             if r.status == 200: break
@@ -162,9 +161,15 @@ jobs:
                 typed_file = Path(tmp) / "models" / "ci-go-net" / "current" / "model.onnx"
                 assert typed_file.exists(), f"Missing typed runtime alias {typed_file}"
                 print("CI_GO_BINARY_RUNNER_OTA_E2E_OK", runner_health)
+            except Exception:
+                agent_log.flush()
+                print("--- API LOG ---\n" + Path("/tmp/ci_api.log").read_text(errors="ignore"))
+                print("--- GO AGENT LOG ---\n" + Path("/tmp/ci_go_agent.log").read_text(errors="ignore"))
+                raise
             finally:
                 agent_proc.send_signal(signal.SIGTERM)
                 agent_proc.wait(timeout=5)
+                agent_log.close()
         PY
 
   test:
