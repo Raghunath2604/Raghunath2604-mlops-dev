@@ -257,18 +257,6 @@ export function HeroSection({ preview, sessionUser = null }) {
                 />
               </motion.div>
 
-              {muted && (
-                <button
-                  type="button"
-                  onClick={toggleAudio}
-                  aria-label="Enable brand voiceover audio"
-                  className="absolute top-3.5 right-3.5 z-20 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#111214]/82 hover:bg-[#FF5A1F] text-white border border-white/15 font-mono-tech text-[10px] font-semibold backdrop-blur-sm transition-colors cursor-pointer shadow-lg"
-                >
-                  <VolumeX size={11} />
-                  <span>Unmute Voiceover</span>
-                </button>
-              )}
-
             </div>
 
             {/* Interactive 3D Chapter Scrubber & Controls Strip */}
@@ -302,14 +290,14 @@ export function HeroSection({ preview, sessionUser = null }) {
                   type="button"
                   onClick={toggleAudio}
                   aria-label={muted ? 'Unmute brand voiceover' : 'Mute brand voiceover'}
-                  className={`h-7 px-2 rounded-md border font-mono-tech text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                  className={`h-7 px-2.5 rounded-md border font-mono-tech text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
                     muted
-                      ? 'bg-white hover:bg-[#EAE8E3] border-black/10 text-[#111214]'
+                      ? 'bg-[#FFF4EE] hover:bg-[#FF5A1F] border-[#FF5A1F]/45 text-[#C2410C] hover:text-white'
                       : 'bg-[#FF5A1F] border-[#FF5A1F] text-white'
                   }`}
                 >
                   {muted ? <VolumeX size={11} /> : <Volume2 size={11} />}
-                  <span className="hidden sm:inline">{muted ? 'Voiceover' : 'Audio On'}</span>
+                  <span className="hidden sm:inline">{muted ? 'Voiceover Off' : 'Audio On'}</span>
                 </button>
                 <button
                   type="button"
