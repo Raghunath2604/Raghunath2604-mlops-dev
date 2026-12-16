@@ -345,12 +345,13 @@ body{animation:pgInD .45s ease both}
         <span class="dpb-title">mlopsde.me — product walkthrough</span>
         <div class="dpb-status" id="video-status-tag"><span class="dpb-dot2"></span>Product Demo</div>
       </div>
-      <div class="demo-screen">
-        <video id="demo-video" class="demo-video-el" src="demo.mp4" playsinline preload="auto" poster="hero-hardware.jpg" onclick="togglePlay()"></video>
-        <div id="video-play-overlay" onclick="togglePlay()" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(11, 11, 12, 0.35);cursor:pointer;transition:opacity 0.25s ease;">
-          <div style="width:68px;height:68px;border-radius:50%;background:rgba(255, 90, 31, 0.92);box-shadow:0 0 35px rgba(255, 90, 31, 0.6);display:flex;align-items:center;justify-content:center;transition:transform 0.2s;cursor:pointer;">
+      <div class="demo-screen" style="background:#090B0E;">
+        <video id="demo-video" class="demo-video-el" src="demo.mp4" playsinline preload="auto" poster="hero-hardware.jpg" onclick="togglePlay()" style="background:#090B0E;"></video>
+        <div id="video-play-overlay" onclick="togglePlay()" style="position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;background:rgba(9, 11, 14, 0.42);cursor:pointer;transition:opacity 0.25s ease;">
+          <div style="width:68px;height:68px;border-radius:50%;background:rgba(255, 90, 31, 0.94);box-shadow:0 0 35px rgba(255, 90, 31, 0.55);display:flex;align-items:center;justify-content:center;transition:transform 0.2s;cursor:pointer;">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="#FFFFFF" style="margin-left:4px;"><path d="M5 3l14 9-14 9V3z"/></svg>
           </div>
+          <span style="font-family:var(--fm);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:#F5F4F0;background:rgba(17,19,24,0.84);padding:5px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.14);">40s 3D Hardware Walkthrough · Sound On</span>
         </div>
       </div>
       <div class="demo-controls">

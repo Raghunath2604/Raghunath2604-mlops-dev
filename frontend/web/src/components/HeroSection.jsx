@@ -4,10 +4,10 @@ import { ArrowRight, Check, Copy, Maximize2, Pause, Play, Terminal, Volume2, Vol
 import { HeroThreeCanvas } from './HeroThreeCanvas';
 
 const VIDEO_CHAPTERS = [
-  { id: 'compile', label: '01 Silicon Probe', time: 0.5, end: 8.9 },
-  { id: 'delta', label: '02 Delta OTA', time: 9.2, end: 17.9 },
-  { id: 'guard', label: '03 294ms Guard', time: 18.2, end: 26.9 },
-  { id: 'copilot', label: '04 Fleet Sync', time: 27.2, end: 36.0 },
+  { id: 'compile', label: '01 Silicon Probe', time: 0.0, end: 9.95 },
+  { id: 'delta', label: '02 Delta OTA', time: 10.0, end: 19.95 },
+  { id: 'guard', label: '03 294ms Guard', time: 20.0, end: 29.95 },
+  { id: 'copilot', label: '04 Fleet Sync', time: 30.0, end: 40.0 },
 ];
 
 export function HeroSection({ preview, sessionUser = null }) {
@@ -103,7 +103,7 @@ export function HeroSection({ preview, sessionUser = null }) {
     const v = videoRef.current;
     if (!v) return;
     const t = v.currentTime;
-    const matched = VIDEO_CHAPTERS.find((c) => t >= c.time - 0.5 && t < c.end);
+    const matched = VIDEO_CHAPTERS.find((c) => t >= c.time && t < c.end);
     if (matched && matched.id !== activeBeat) {
       setActiveBeat(matched.id);
     }
@@ -231,8 +231,8 @@ export function HeroSection({ preview, sessionUser = null }) {
 
         {/* Right Architectural 3D Product Film Showcase (Zero AI Watermarks) */}
         <div className="lg:col-span-6 relative">
-          <div className="rounded-[22px] overflow-hidden bg-[#EAE8E3] border border-black/12 shadow-[0_32px_78px_-34px_rgba(17,18,20,0.22)]">
-            <div className="relative aspect-[16/11] bg-[#EAE8E3] overflow-hidden flex items-center justify-center">
+          <div className="rounded-[22px] overflow-hidden bg-[#090B0E] border border-black/14 shadow-[0_32px_78px_-34px_rgba(17,18,20,0.32)]">
+            <div className="relative aspect-[16/11] bg-[#090B0E] overflow-hidden flex items-center justify-center">
               <HeroThreeCanvas />
 
               <motion.div
@@ -256,6 +256,18 @@ export function HeroSection({ preview, sessionUser = null }) {
                   className="w-full h-full object-cover block"
                 />
               </motion.div>
+
+              {muted && (
+                <button
+                  type="button"
+                  onClick={toggleAudio}
+                  aria-label="Enable brand voiceover audio"
+                  className="absolute top-3.5 right-3.5 z-20 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#111214]/82 hover:bg-[#FF5A1F] text-white border border-white/15 font-mono-tech text-[10px] font-semibold backdrop-blur-sm transition-colors cursor-pointer shadow-lg"
+                >
+                  <VolumeX size={11} />
+                  <span>Unmute Voiceover</span>
+                </button>
+              )}
 
             </div>
 
@@ -331,11 +343,11 @@ export function HeroSection({ preview, sessionUser = null }) {
           onClick={() => setModalOpen(false)}
         >
           <div
-            className="w-full max-w-[1040px] rounded-2xl overflow-hidden bg-[#EAE8E3] border border-white/15 shadow-2xl"
+            className="w-full max-w-[1040px] rounded-2xl overflow-hidden bg-[#090B0E] border border-white/15 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-4 py-3 bg-[#FAF9F6] border-b border-black/10 font-mono-tech text-xs text-[#111214]">
-              <span className="font-semibold">mlopsde.me — Full Brand Product Film (Audio Enabled)</span>
+              <span className="font-semibold">mlopsde.me — 40s 3D Brand Product Film (Audio Enabled)</span>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
@@ -351,7 +363,7 @@ export function HeroSection({ preview, sessionUser = null }) {
               autoPlay
               loop
               playsInline
-              className="w-full aspect-video bg-[#EAE8E3] block"
+              className="w-full aspect-video bg-[#090B0E] block"
             />
           </div>
         </div>
