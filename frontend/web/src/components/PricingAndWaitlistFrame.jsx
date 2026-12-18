@@ -152,83 +152,89 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
             </p>
           </motion.div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-            {PRICING_TIERS.map((tier) => {
-              const activeTierNorm = String(sessionUser?.tier || '').toLowerCase();
-              const isCurrent =
-                Boolean(sessionUser) &&
-                (activeTierNorm === tier.key ||
-                  (tier.key === 'starter' && (activeTierNorm === 'free' || activeTierNorm === '')));
-              return (
-              <div
-                key={tier.name}
-                className={`rounded-xl p-6 flex flex-col justify-between transition-colors ${
-                  isCurrent
-                    ? 'bg-white border-2 border-[#135D33] shadow-[0_18px_40px_-24px_rgba(19,93,51,0.22)]'
-                    : tier.highlight
-                    ? 'bg-white border border-black/15 border-t-2 border-t-[#FF5A1F] shadow-[0_18px_40px_-24px_rgba(17,18,20,0.18)]'
-                    : 'bg-[#FAF9F6] border border-black/10'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-display font-bold text-base text-[#111214]">
-                      {tier.name}
-                    </span>
-                    {isCurrent ? (
-                      <span className="px-2 py-0.5 rounded bg-[#EAF6EE] border border-[#135D33]/25 text-[#135D33] font-mono-tech text-[10px] font-bold">
-                        Current Plan
-                      </span>
-                    ) : tier.badge ? (
-                      <span className="px-2 py-0.5 rounded bg-[#FDF2EE] border border-[#FF5A1F]/25 text-[#FF5A1F] font-mono-tech text-[10px] font-semibold">
-                        Most Popular
-                      </span>
-                    ) : null}
-                  </div>
-
-                  <div className="mt-4 flex items-baseline gap-1">
-                    <span className="font-display font-bold text-4xl tracking-tight text-[#111214]">
-                      {tier.price}
-                    </span>
-                    <span className="font-mono-tech text-xs text-[#7C808B]">
-                      {tier.period}
-                    </span>
-                  </div>
-
-                  <div className="mt-1.5 font-mono-tech text-xs font-semibold text-[#FF5A1F]">
-                    {tier.devices}
-                  </div>
-
-                  <ul className="mt-5 space-y-2.5 text-xs leading-relaxed">
-                    {tier.features.map((f) => (
-                      <li key={f} className="flex items-start gap-2">
-                        <Check
-                          size={14}
-                          className="text-[#135D33] shrink-0 mt-0.5"
-                        />
-                        <span className="text-[#4D515A]">
-                          {f}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <a
-                  href={isCurrent ? '/dashboard?tab=settings' : tier.href}
-                  className={`mt-7 w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-[10px] font-display font-semibold text-xs transition-colors ${
+          <div className="refero-frame">
+            <div className="refero-grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
+              {PRICING_TIERS.map((tier, tierIdx) => {
+                const activeTierNorm = String(sessionUser?.tier || '').toLowerCase();
+                const isCurrent =
+                  Boolean(sessionUser) &&
+                  (activeTierNorm === tier.key ||
+                    (tier.key === 'starter' && (activeTierNorm === 'free' || activeTierNorm === '')));
+                return (
+                <div
+                  key={tier.name}
+                  className={`p-6 flex flex-col justify-between transition-colors ${
                     isCurrent
-                      ? 'bg-[#135D33] hover:bg-[#0F4928] text-white'
+                      ? 'bg-white border-t-2 border-t-[#135D33]'
                       : tier.highlight
-                      ? 'bg-[#111214] hover:bg-[#FF5A1F] text-white'
-                      : 'bg-white border border-black/12 text-[#111214] hover:bg-[#EAE8E3]'
+                      ? 'bg-white border-t-2 border-t-[#FF5A1F]'
+                      : 'refero-cell-bone'
                   }`}
                 >
-                  {isCurrent ? 'Open Plan & Usage' : tier.cta} <ArrowRight size={13} />
-                </a>
-              </div>
-              );
-            })}
+                  <div>
+                    <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-black/8 min-h-[34px]">
+                      <span className="refero-index text-[#FF5A1F]">[0{tierIdx + 1}]</span>
+                      {isCurrent ? (
+                        <span className="px-2 py-0.5 bg-[#EAF6EE] border border-[#135D33]/25 text-[#135D33] font-mono-tech text-[10px] font-bold">
+                          Current Plan
+                        </span>
+                      ) : tier.badge ? (
+                        <span className="px-2 py-0.5 bg-[#FDF2EE] border border-[#FF5A1F]/25 text-[#FF5A1F] font-mono-tech text-[10px] font-semibold">
+                          Most Popular
+                        </span>
+                      ) : (
+                        <span className="refero-index">{tier.key.toUpperCase()}</span>
+                      )}
+                    </div>
+
+                    <div className="font-display font-bold text-base text-[#111214]">
+                      {tier.name}
+                    </div>
+
+                    <div className="mt-4 flex items-baseline gap-1">
+                      <span className="font-display font-bold text-4xl tracking-tight text-[#111214]">
+                        {tier.price}
+                      </span>
+                      <span className="font-mono-tech text-xs text-[#7C808B]">
+                        {tier.period}
+                      </span>
+                    </div>
+
+                    <div className="mt-1.5 font-mono-tech text-xs font-semibold text-[#FF5A1F]">
+                      {tier.devices}
+                    </div>
+
+                    <ul className="mt-5 space-y-2.5 text-xs leading-relaxed">
+                      {tier.features.map((f) => (
+                        <li key={f} className="flex items-start gap-2">
+                          <Check
+                            size={14}
+                            className="text-[#135D33] shrink-0 mt-0.5"
+                          />
+                          <span className="text-[#4D515A]">
+                            {f}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <a
+                    href={isCurrent ? '/dashboard?tab=settings' : tier.href}
+                    className={`mt-7 w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 font-display font-semibold text-xs transition-colors ${
+                      isCurrent
+                        ? 'bg-[#135D33] hover:bg-[#0F4928] text-white'
+                        : tier.highlight
+                        ? 'bg-[#111214] hover:bg-[#FF5A1F] text-white'
+                        : 'bg-white border border-black/14 text-[#111214] hover:bg-[#EAE8E3]'
+                    }`}
+                  >
+                    {isCurrent ? 'Open Plan & Usage' : tier.cta} <ArrowRight size={13} />
+                  </a>
+                </div>
+                );
+              })}
+            </div>
           </div>
 
           <div className="rounded-2xl bg-[#FAF9F6] border border-black/10 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">

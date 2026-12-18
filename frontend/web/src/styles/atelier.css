@@ -18,8 +18,11 @@
   --kpi-amber-bg: #FEF1D8;
   --kpi-amber-ink: #8C4706;
 
-  --hairline: rgba(17, 18, 20, 0.09);
-  --hairline-strong: rgba(17, 18, 20, 0.16);
+  --hairline: rgba(17, 18, 20, 0.11);
+  --hairline-strong: rgba(17, 18, 20, 0.22);
+  --scroll-p: 0;
+  --scroll-v: 0;
+  --scroll-speed: 0;
 }
 
 @layer base {
@@ -71,17 +74,99 @@
   display: inline-block;
 }
 
-/* Edge-to-edge full-bleed surface rhythm (Zero boxes-inside-boxes) */
+/* Edge-to-edge full-bleed surface rhythm (translucent stone lets ambient GLSL scroll shader breathe subtly) */
 .band-stone {
-  background-color: var(--stone-canvas);
+  background-color: rgba(234, 232, 227, 0.88);
 }
 
 .band-white {
-  background-color: var(--paper-white);
+  background-color: rgba(255, 255, 255, 0.94);
 }
 
 .band-bone {
-  background-color: var(--bone-surface);
+  background-color: rgba(244, 243, 238, 0.91);
+}
+
+/* Refero Architectural Hairline Grid & Registration Marks */
+.refero-frame {
+  position: relative;
+  border: 1px solid var(--hairline);
+}
+
+.refero-frame::before,
+.refero-frame::after {
+  content: '+';
+  position: absolute;
+  font-family: 'Chivo Mono', 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  line-height: 1;
+  color: rgba(17, 18, 20, 0.36);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.refero-frame::before {
+  top: -6px;
+  left: -4px;
+}
+
+.refero-frame::after {
+  top: -6px;
+  right: -4px;
+}
+
+.refero-grid {
+  display: grid;
+  gap: 1px;
+  background-color: var(--hairline);
+  border: 1px solid var(--hairline);
+}
+
+.refero-cell {
+  background-color: var(--paper-white);
+  transition: background-color 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.refero-cell:hover {
+  background-color: #FCFBF9;
+}
+
+.refero-cell-bone {
+  background-color: #FAF9F6;
+  transition: background-color 0.2s ease;
+}
+
+.refero-cell-bone:hover {
+  background-color: #FFFFFF;
+}
+
+.refero-index {
+  font-family: 'Chivo Mono', 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: #6E727C;
+}
+
+/* Scrollite kinetic velocity tilt & hairline rule */
+.scrollite-rule {
+  transform-origin: left center;
+  transform: scaleX(var(--scroll-p));
+  transition: transform 0.08s linear;
+}
+
+.scrollite-kinetic {
+  transform: translate3d(0, calc(var(--scroll-v) * -8px), 0);
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrollite-kinetic,
+  .scrollite-rule {
+    transform: none !important;
+  }
 }
 
 /* Primary action styling matched cleanly across Playwright & Pixelcore specs */

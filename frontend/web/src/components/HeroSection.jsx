@@ -229,38 +229,52 @@ export function HeroSection({ preview, sessionUser = null }) {
           </div>
         </motion.div>
 
-        {/* Right Architectural 3D Product Film Showcase (Zero AI Watermarks) */}
-        <div className="lg:col-span-6 relative">
-          <div className="rounded-[22px] overflow-hidden bg-[#090B0E] border border-black/14 shadow-[0_32px_78px_-34px_rgba(17,18,20,0.32)]">
-            <div className="relative aspect-[16/11] bg-[#090B0E] overflow-hidden flex items-center justify-center">
+        {/* Right Architectural 3D Product Film Showcase framed by GLSL Scroll Shader */}
+        <div className="lg:col-span-6 relative overflow-visible">
+          <div className="relative p-1.5 md:p-2.5 refero-frame bg-[#EAE8E3]/55">
+            {/* Ambient WebGL Scroll Shader perimeter visibly orbiting the film stage */}
+            <div className="hidden sm:block absolute -inset-3 md:-inset-5 pointer-events-none z-0">
               <HeroThreeCanvas />
-
-              <motion.div
-                style={{ y: hardwareY }}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.45 }}
-                className="relative z-10 w-full h-full"
-              >
-                <video
-                  ref={videoRef}
-                  src="/hero-reel.mp4"
-                  poster="/hero-hardware.jpg"
-                  autoPlay
-                  muted={muted}
-                  loop
-                  playsInline
-                  preload="auto"
-                  onTimeUpdate={handleTimeUpdate}
-                  aria-label="Real-world hardware workflow film demonstrating multi-silicon compilation, bsdiff4 delta OTA, and 294ms rollback"
-                  className="w-full h-full object-cover block"
-                />
-              </motion.div>
-
+            </div>
+            <div className="sm:hidden absolute inset-0 pointer-events-none z-0">
+              <HeroThreeCanvas />
             </div>
 
-            {/* Interactive 3D Chapter Scrubber & Controls Strip */}
-            <div className="bg-[#FAF9F6] border-t border-black/8 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="relative z-10 overflow-hidden bg-[#090B0E] border border-black/20 shadow-[0_30px_70px_-34px_rgba(17,18,20,0.42)]">
+              <div className="px-3.5 py-1.5 bg-[#0F1116] border-b border-white/10 flex items-center justify-between font-mono-tech text-[10px] tracking-[0.08em] uppercase text-white/65">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#FF5A1F]" />
+                  <span>REEL 01 · PBR 3D FILM (40s)</span>
+                </span>
+                <span className="text-white/45">{edAlgo} · 24FPS</span>
+              </div>
+
+              <div className="relative aspect-[16/11] bg-[#090B0E] overflow-hidden flex items-center justify-center">
+                <motion.div
+                  style={{ y: hardwareY }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.45 }}
+                  className="relative z-10 w-full h-full"
+                >
+                  <video
+                    ref={videoRef}
+                    src="/hero-reel.mp4"
+                    poster="/hero-hardware.jpg"
+                    autoPlay
+                    muted={muted}
+                    loop
+                    playsInline
+                    preload="auto"
+                    onTimeUpdate={handleTimeUpdate}
+                    aria-label="Real-world hardware workflow film demonstrating multi-silicon compilation, bsdiff4 delta OTA, and 294ms rollback"
+                    className="w-full h-full object-cover block"
+                  />
+                </motion.div>
+              </div>
+
+              {/* Interactive 3D Chapter Scrubber & Controls Strip */}
+              <div className="bg-[#FAF9F6] border-t border-black/10 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1">
                 {VIDEO_CHAPTERS.map((ch) => {
                   const isActive = activeBeat === ch.id;
@@ -316,6 +330,7 @@ export function HeroSection({ preview, sessionUser = null }) {
                   <Maximize2 size={11} /> Full Film
                 </button>
               </div>
+            </div>
             </div>
           </div>
         </div>

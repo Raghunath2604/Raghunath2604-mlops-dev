@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useScrolliteState } from '../lib/useScrollite';
 
 const CHAPTERS = [
   { id: 'overview', num: '01', label: 'Overview' },
@@ -12,6 +13,7 @@ const CHAPTERS = [
 
 export function ScrollChapterRail() {
   const [active, setActive] = useState('overview');
+  const { progress, smoothVelocity } = useScrolliteState();
 
   useEffect(() => {
     const els = CHAPTERS.map((c) => document.getElementById(c.id)).filter(Boolean);
@@ -41,8 +43,19 @@ export function ScrollChapterRail() {
   return (
     <aside
       aria-label="Section index"
-      className="hidden 2xl:flex fixed right-6 top-1/2 -translate-y-1/2 z-30 flex-col items-end gap-2.5 select-none"
+      className="hidden 2xl:flex fixed right-3.5 top-1/2 -translate-y-1/2 z-30 flex-col items-end gap-2 select-none"
     >
+      <div className="mb-1 pb-2 border-b border-black/12 text-right font-mono-tech text-[9px] tracking-[0.1em] uppercase text-[#5E626C] space-y-1">
+        <div>
+          <span className="text-[#111214] font-bold">{String(Math.round(progress * 100)).padStart(2, '0')}%</span> INDEX
+        </div>
+        <div className="w-12 h-[2px] bg-black/10 overflow-hidden ml-auto">
+          <div
+            className="h-full bg-[#FF5A1F]"
+            style={{ width: `${Math.min(100, Math.round(Math.max(4, Math.abs(smoothVelocity) * 100)))}%` }}
+          />
+        </div>
+      </div>
       {CHAPTERS.map((ch) => {
         const isCurrent = active === ch.id;
         return (
@@ -50,14 +63,14 @@ export function ScrollChapterRail() {
             key={ch.id}
             type="button"
             onClick={() => jump(ch.id)}
-            className="group flex items-center gap-2.5 cursor-pointer py-0.5"
+            className="group flex items-center gap-2 cursor-pointer py-0.5"
             aria-label={`Jump to ${ch.label}`}
           >
             <span
-              className={`font-mono-tech text-[10px] tracking-wider uppercase transition-all ${
+              className={`font-mono-tech text-[9px] tracking-wider uppercase transition-all whitespace-nowrap px-1.5 py-0.5 rounded-sm ${
                 isCurrent
-                  ? 'opacity-100 text-[#111214] font-bold translate-x-0'
-                  : 'opacity-0 group-hover:opacity-100 text-[#6E727C] translate-x-1 group-hover:translate-x-0'
+                  ? 'opacity-100 text-[#111214] font-bold bg-[#EAE8E3]/90 translate-x-0'
+                  : 'opacity-0 group-hover:opacity-100 text-[#6E727C] bg-[#EAE8E3]/85 translate-x-1 group-hover:translate-x-0'
               }`}
             >
               {ch.num} &middot; {ch.label}

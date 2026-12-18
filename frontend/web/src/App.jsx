@@ -10,6 +10,9 @@ import { CopilotActiveLearningFrame } from './components/CopilotActiveLearningFr
 import { VerticalsAndBattlecard } from './components/VerticalsAndBattlecard';
 import { PricingAndWaitlistFrame } from './components/PricingAndWaitlistFrame';
 import { ScrollChapterRail } from './components/ScrollChapterRail';
+import { ScrollShaderStage } from './components/ScrollShaderStage';
+import { ScrollShaderInterlude } from './components/ScrollShaderInterlude';
+import { initScrollite } from './lib/useScrollite';
 import { BenchmarksPage } from './pages/BenchmarksPage';
 import { IncidentsPage } from './pages/IncidentsPage';
 
@@ -18,6 +21,7 @@ export function App({ initialPage = 'landing' }) {
   const [sessionUser, setSessionUser] = useState(null);
 
   useEffect(() => {
+    initScrollite();
     let active = true;
     fetchPublicPreview()
       .then((data) => {
@@ -44,7 +48,8 @@ export function App({ initialPage = 'landing' }) {
   const healthStatus = preview?.health?.status || 'ok';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#EAE8E3] text-[#111214]">
+    <div className="min-h-screen flex flex-col bg-[#EAE8E3] text-[#111214] relative">
+      <ScrollShaderStage />
       <Navbar
         activePage={initialPage}
         healthStatus={healthStatus}
@@ -52,7 +57,7 @@ export function App({ initialPage = 'landing' }) {
         onLogout={handleLogout}
       />
 
-      <div className="flex-1">
+      <div className="flex-1 relative z-10">
         {initialPage === 'compiler' && <MultiSiliconPreview standalone />}
         {initialPage === 'pricing' && (
           <PricingAndWaitlistFrame preview={preview} sessionUser={sessionUser} standalone />
@@ -64,6 +69,7 @@ export function App({ initialPage = 'landing' }) {
             <ScrollChapterRail />
             <HeroSection preview={preview} sessionUser={sessionUser} />
             <RealHardwareFleet />
+            <ScrollShaderInterlude />
             <MultiSiliconPreview />
             <WatchdogFrame preview={preview} />
             <CopilotActiveLearningFrame preview={preview} />
@@ -73,7 +79,9 @@ export function App({ initialPage = 'landing' }) {
         )}
       </div>
 
-      <Footer />
+      <div className="relative z-10">
+        <Footer />
+      </div>
     </div>
   );
 }

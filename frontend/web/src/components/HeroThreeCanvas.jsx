@@ -1,8 +1,44 @@
 import React, { useEffect, useRef } from 'react';
+import { subscribeScrollite } from '../lib/useScrollite';
+
+const SHADER_VERT = `
+  varying vec2 vUv;
+  uniform float uScroll;
+  uniform float uVelocity;
+  uniform float uTime;
+
+  void main() {
+    vUv = uv;
+    vec3 p = position;
+    float wave = sin(uv.x * 12.0 + uScroll * 10.0 + uTime * 0.45) * 0.04;
+    p.z += wave + abs(uVelocity) * 0.06 * cos(uv.y * 8.0);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  }
+`;
+
+const SHADER_FRAG = `
+  varying vec2 vUv;
+  uniform float uScroll;
+  uniform float uVelocity;
+  uniform float uTime;
+
+  void main() {
+    vec2 c = vUv - 0.5;
+    float r = length(c);
+    float ringA = 1.0 - smoothstep(0.0, 0.008, abs(r - (0.36 + 0.03 * sin(uScroll * 6.0))));
+    float ringB = 1.0 - smoothstep(0.0, 0.006, abs(r - (0.45 - 0.02 * cos(uTime * 0.5))));
+    float scan = 1.0 - smoothstep(0.0, 0.015, abs(vUv.y - fract(uTime * 0.14 + uScroll * 1.8)));
+
+    vec3 col = vec3(0.067, 0.071, 0.078);
+    vec3 acc = vec3(1.0, 0.353, 0.122);
+    float a = ringA * 0.32 + ringB * 0.22 + scan * (0.14 + min(0.25, abs(uVelocity)));
+    gl_FragColor = vec4(mix(col, acc, scan * 0.8 + ringA * 0.5), clamp(a, 0.0, 0.55));
+  }
+`;
 
 /**
- * Ultra-restrained spatial WebGL field behind the industrial hardware hero photography:
- * dynamically code-splits Three.js so initial first paint stays <260 KB JS.
+ * Scroll-shader & gimbal framing layer behind and perimeter-framing the Hero 3D video bezel:
+ * passes scroll & velocity uniforms directly into custom GLSL ShaderMaterial.
  */
 export function HeroThreeCanvas({ scrollProgress = 0 }) {
   const hostRef = useRef(null);
@@ -20,8 +56,15 @@ export function HeroThreeCanvas({ scrollProgress = 0 }) {
     let scene;
     let ro;
     let onMove;
+    let unsub;
     let rafId;
     let disposed = false;
+
+    const uniforms = {
+      uScroll: { value: scrollProgress },
+      uVelocity: { value: 0 },
+      uTime: { value: 0 },
+    };
 
     (async () => {
       let THREE;
@@ -46,13 +89,25 @@ export function HeroThreeCanvas({ scrollProgress = 0 }) {
       host.appendChild(renderer.domElement);
 
       scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(35, w / h, 0.1, 50);
-      camera.position.set(0, 0.6, 5.2);
+      const camera = new THREE.PerspectiveCamera(36, w / h, 0.1, 50);
+      camera.position.set(0, 0.4, 4.9);
 
       const group = new THREE.Group();
       scene.add(group);
 
-      // Delicate hairline optical gimbal arcs
+      const shaderPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(5.6, 4.2, 24, 18),
+        new THREE.ShaderMaterial({
+          vertexShader: SHADER_VERT,
+          fragmentShader: SHADER_FRAG,
+          uniforms,
+          transparent: true,
+          depthWrite: false,
+        })
+      );
+      shaderPlane.position.z = -0.6;
+      scene.add(shaderPlane);
+
       const makeArc = (radius, rx, rz, opacity) => {
         const pts = [];
         const count = 128;
@@ -61,56 +116,31 @@ export function HeroThreeCanvas({ scrollProgress = 0 }) {
           pts.push(new THREE.Vector3(Math.cos(a) * radius, 0, Math.sin(a) * radius));
         }
         const geo = new THREE.BufferGeometry().setFromPoints(pts);
-        const mat = new THREE.LineBasicMaterial({ color: 0x5d616b, transparent: true, opacity });
+        const mat = new THREE.LineBasicMaterial({ color: 0xff5a1f, transparent: true, opacity });
         const ring = new THREE.Line(geo, mat);
         ring.rotation.x = rx;
         ring.rotation.z = rz;
         return ring;
       };
 
-      const arc1 = makeArc(2.35, 0.38, -0.14, 0.22);
-      const arc2 = makeArc(1.85, -0.25, 0.18, 0.14);
+      const arc1 = makeArc(2.38, 0.42, -0.14, 0.28);
+      const arc2 = makeArc(1.92, -0.28, 0.18, 0.18);
       group.add(arc1);
       group.add(arc2);
 
-      // Subtle spatial calibration particles (matte ink)
-      const dotCount = 36;
-      const positions = new Float32Array(dotCount * 3);
-      for (let i = 0; i < dotCount; i += 1) {
-        const a = (i / dotCount) * Math.PI * 2;
-        const r = 1.9 + (i % 3) * 0.32;
-        positions[i * 3] = Math.cos(a) * r;
-        positions[i * 3 + 1] = Math.sin(i * 0.7) * 0.45;
-        positions[i * 3 + 2] = Math.sin(a) * r;
-      }
-      const ptsGeo = new THREE.BufferGeometry();
-      ptsGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      const ptsMat = new THREE.PointsMaterial({
-        color: 0x111214,
-        size: 0.032,
-        transparent: true,
-        opacity: 0.32,
+      unsub = subscribeScrollite((s) => {
+        uniforms.uScroll.value = s.progress;
+        uniforms.uVelocity.value = s.smoothVelocity;
+        scrollRef.current = s.progress;
       });
-      const pointCloud = new THREE.Points(ptsGeo, ptsMat);
-      group.add(pointCloud);
-
-      const renderStaticOrStep = () => {
-        if (disposed) return;
-        const s = scrollRef.current;
-        group.rotation.y = s * 0.4;
-        group.rotation.x = s * 0.12;
-        renderer.render(scene, camera);
-      };
-      renderStaticOrStep();
 
       ro = new ResizeObserver(() => {
-        if (!host || disposed) return;
+        if (!host || disposed || !renderer) return;
         const nw = host.clientWidth || 720;
         const nh = host.clientHeight || 480;
         camera.aspect = nw / nh;
         camera.updateProjectionMatrix();
         renderer.setSize(nw, nh);
-        renderStaticOrStep();
       });
       ro.observe(host);
 
@@ -120,16 +150,25 @@ export function HeroThreeCanvas({ scrollProgress = 0 }) {
         if (!r.width || !r.height || disposed) return;
         pointer.x = ((e.clientX - r.left) / r.width - 0.5) * 2;
         pointer.y = ((e.clientY - r.top) / r.height - 0.5) * 2;
-        group.rotation.y = pointer.x * 0.14 + scrollRef.current * 0.4;
-        group.rotation.x = pointer.y * 0.08 + scrollRef.current * 0.12;
-        renderer.render(scene, camera);
       };
       window.addEventListener('pointermove', onMove, { passive: true });
+
+      const t0 = performance.now();
+      const renderStep = (now) => {
+        if (disposed) return;
+        uniforms.uTime.value = (now - t0) * 0.001;
+        group.rotation.y = pointer.x * 0.16 + scrollRef.current * 0.85;
+        group.rotation.x = pointer.y * 0.09 + scrollRef.current * 0.22;
+        renderer.render(scene, camera);
+        rafId = window.requestAnimationFrame(renderStep);
+      };
+      renderStep(t0);
     })();
 
     return () => {
       disposed = true;
-      if (rafId) cancelAnimationFrame(rafId);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      if (unsub) unsub();
       if (ro) ro.disconnect();
       if (onMove) window.removeEventListener('pointermove', onMove);
       if (scene) {

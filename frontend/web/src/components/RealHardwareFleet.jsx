@@ -110,69 +110,75 @@ export function RealHardwareFleet({ onSelectBoard }) {
           </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
-          {EDGE_DEVICES.map((dev, idx) => (
-            <motion.article
-              key={dev.id}
-              style={{ y: idx % 2 === 0 ? oddColumnY : evenColumnY }}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
-              transition={{ duration: 0.45, delay: idx * 0.06 }}
-              className="group rounded-2xl bg-white border border-black/10 overflow-hidden flex flex-col justify-between transition-colors hover:border-black/25 shadow-[0_14px_38px_-26px_rgba(17,18,20,0.16)]"
-            >
-              <div>
-                <div className="relative aspect-[4/3] bg-[#EAE8E3] overflow-hidden border-b border-black/8">
-                  <img
-                    src={dev.image}
-                    alt={dev.alt}
-                    decoding="async"
-                    className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                  />
-                </div>
+        <div className="refero-frame">
+          <div className="refero-grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 items-stretch">
+            {EDGE_DEVICES.map((dev, idx) => (
+              <motion.article
+                key={dev.id}
+                style={{ y: idx % 2 === 0 ? oddColumnY : evenColumnY }}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.45, delay: idx * 0.06 }}
+                className="group refero-cell flex flex-col justify-between"
+              >
+                <div>
+                  <div className="px-4 py-2 border-b border-black/8 flex items-center justify-between bg-[#FAF9F6]">
+                    <span className="refero-index text-[#FF5A1F]">[0{idx + 1}]</span>
+                    <span className="refero-index">{dev.shortTag}</span>
+                  </div>
+                  <div className="relative aspect-[4/3] bg-[#EAE8E3] overflow-hidden border-b border-black/8">
+                    <img
+                      src={dev.image}
+                      alt={dev.alt}
+                      decoding="async"
+                      className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                    />
+                  </div>
 
-                <div className="p-5 space-y-2.5">
-                  <div className="font-mono-tech text-[10.5px] font-semibold tracking-[0.06em] uppercase text-[#FF5A1F]">
-                    {dev.tag}
-                  </div>
-                  <h3 className="font-display font-bold text-[17.5px] leading-snug tracking-[-0.02em] text-[#111214]">
-                    {dev.name}
-                  </h3>
-                  <p className="text-[12.5px] text-[#4D515A] leading-relaxed">{dev.specs}</p>
-                </div>
-              </div>
-
-              <div className="px-5 pb-5 space-y-3">
-                <div className="border-t border-black/10 pt-3 space-y-1.5 font-mono-tech text-[11px]">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#6E727C] inline-flex items-center gap-1">
-                      <Cpu size={11} className="text-[#FF5A1F]" /> Peak
-                    </span>
-                    <span className="font-semibold text-[#111214]">{dev.tops}</span>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#6E727C]">Runtime</span>
-                    <span className="text-[#111214] truncate">{dev.runtime}</span>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#6E727C] inline-flex items-center gap-1">
-                      <Thermometer size={11} className="text-[#135D33]" /> Guard
-                    </span>
-                    <span className="text-[#135D33] font-medium truncate">{dev.guard}</span>
+                  <div className="p-5 space-y-2.5">
+                    <div className="font-mono-tech text-[10.5px] font-semibold tracking-[0.06em] uppercase text-[#FF5A1F]">
+                      {dev.tag}
+                    </div>
+                    <h3 className="font-display font-bold text-[17.5px] leading-snug tracking-[-0.02em] text-[#111214]">
+                      {dev.name}
+                    </h3>
+                    <p className="text-[12.5px] text-[#4D515A] leading-relaxed">{dev.specs}</p>
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleInspect(dev)}
-                  className="w-full pt-3 mt-1 border-t border-black/8 text-[#111214] hover:text-[#FF5A1F] font-mono-tech text-[11px] font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer whitespace-nowrap bg-transparent"
-                >
-                  <span className="truncate">Compile for {dev.shortTag}</span>
-                  <ArrowDownRight size={13} className="shrink-0" />
-                </button>
-              </div>
-            </motion.article>
-          ))}
+                <div className="px-5 pb-5 space-y-3">
+                  <div className="border-t border-black/10 pt-3 space-y-1.5 font-mono-tech text-[11px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[#6E727C] inline-flex items-center gap-1">
+                        <Cpu size={11} className="text-[#FF5A1F]" /> Peak
+                      </span>
+                      <span className="font-semibold text-[#111214]">{dev.tops}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[#6E727C]">Runtime</span>
+                      <span className="text-[#111214] truncate">{dev.runtime}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[#6E727C] inline-flex items-center gap-1">
+                        <Thermometer size={11} className="text-[#135D33]" /> Guard
+                      </span>
+                      <span className="text-[#135D33] font-medium truncate">{dev.guard}</span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleInspect(dev)}
+                    className="w-full pt-3 mt-1 border-t border-black/8 text-[#111214] hover:text-[#FF5A1F] font-mono-tech text-[11px] font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer whitespace-nowrap bg-transparent"
+                  >
+                    <span className="truncate">Compile for {dev.shortTag}</span>
+                    <ArrowDownRight size={13} className="shrink-0" />
+                  </button>
+                </div>
+              </motion.article>
+            ))}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 font-mono-tech text-[11px] text-[#7C808B]">
