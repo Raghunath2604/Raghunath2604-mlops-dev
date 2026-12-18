@@ -131,7 +131,7 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
                       <span className="font-display font-bold text-4xl tracking-tight text-[#111214]">
                         {tier.price}
                       </span>
-                      <span className="font-mono-tech text-xs text-[#7C808B]">
+                      <span className="font-mono-tech text-xs text-[#565A63]">
                         {tier.period}
                       </span>
                     </div>
@@ -187,7 +187,7 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
                 <div key={addon.title} className="rounded-xl bg-white border border-black/8 px-4 py-3">
                   <div className="font-mono-tech text-xs font-bold text-[#111214]">{addon.rate}</div>
                   <div className="text-xs font-medium text-[#111214]">{addon.title}</div>
-                  <div className="text-[11px] text-[#7C808B]">{addon.note}</div>
+                  <div className="text-[11px] text-[#565A63]">{addon.note}</div>
                 </div>
               ))}
             </div>
@@ -220,7 +220,7 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
               >
                 <GitBranch size={15} className="text-[#FF5A1F] mb-2" />
                 <div className="font-display font-bold text-xs text-[#111214]">GitHub Repo</div>
-                <div className="font-mono-tech text-[11px] text-[#7C808B]">Apache 2.0 Go</div>
+                <div className="font-mono-tech text-[11px] text-[#565A63]">Apache 2.0 Go</div>
               </a>
               <a
                 href="/install.sh"
@@ -228,7 +228,7 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
               >
                 <FileCode2 size={15} className="text-[#FF5A1F] mb-2" />
                 <div className="font-display font-bold text-xs text-[#111214]">install.sh</div>
-                <div className="font-mono-tech text-[11px] text-[#7C808B]">--dry-run flag</div>
+                <div className="font-mono-tech text-[11px] text-[#565A63]">--dry-run flag</div>
               </a>
               <a
                 href="/incidents.html"
@@ -236,7 +236,7 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
               >
                 <Lock size={15} className="text-[#FF5A1F] mb-2" />
                 <div className="font-display font-bold text-xs text-[#111214]">Post-Mortems</div>
-                <div className="font-mono-tech text-[11px] text-[#7C808B]">Ed25519 Logs</div>
+                <div className="font-mono-tech text-[11px] text-[#565A63]">Ed25519 Logs</div>
               </a>
             </div>
           </div>

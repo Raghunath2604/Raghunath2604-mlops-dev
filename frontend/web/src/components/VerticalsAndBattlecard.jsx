@@ -100,7 +100,7 @@ export function VerticalsAndBattlecard() {
                     </p>
                   </div>
                   <div className="flex items-center justify-between pt-4 border-t border-black/8">
-                    <span className="font-mono-tech text-xs text-[#6E727C]">
+                    <span className="font-mono-tech text-xs text-[#52565F]">
                       Air-Gapped SQLite WAL
                     </span>
                     <a
@@ -136,7 +136,7 @@ export function VerticalsAndBattlecard() {
                     </p>
                   </div>
                   <div className="flex items-center justify-between pt-4 border-t border-black/8">
-                    <span className="font-mono-tech text-xs text-[#6E727C]">
+                    <span className="font-mono-tech text-xs text-[#52565F]">
                       97.1% Smaller Delta OTA
                     </span>
                     <a
@@ -231,7 +231,7 @@ export function VerticalsAndBattlecard() {
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[760px]">
               <thead>
-                <tr className="border-b border-black/15 font-mono-tech text-[11px] uppercase tracking-wider text-[#6E727C]">
+                <tr className="border-b border-black/15 font-mono-tech text-[11px] uppercase tracking-wider text-[#52565F]">
                   <th className="py-4 pr-4 font-medium">Capability</th>
                   <th className="py-4 px-5 bg-white text-[#111214] border-t-2 border-t-[#FF5A1F] border-x border-black/8 font-bold">mlopsde.me</th>
                   <th className="py-4 px-4 font-medium">AWS SAGEMAKER EDGE</th>

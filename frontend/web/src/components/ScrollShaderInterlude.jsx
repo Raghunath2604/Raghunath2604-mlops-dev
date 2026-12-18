@@ -63,6 +63,9 @@ export function ScrollShaderInterlude() {
     const host = hostRef.current;
     if (!host) return undefined;
 
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) return undefined;
+
     let renderer;
     let scene;
     let material;

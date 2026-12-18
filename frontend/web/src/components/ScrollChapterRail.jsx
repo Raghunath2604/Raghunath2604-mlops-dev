@@ -70,7 +70,7 @@ export function ScrollChapterRail() {
               className={`font-mono-tech text-[9px] tracking-wider uppercase transition-all whitespace-nowrap px-1.5 py-0.5 rounded-sm ${
                 isCurrent
                   ? 'opacity-100 text-[#111214] font-bold bg-[#EAE8E3]/90 translate-x-0'
-                  : 'opacity-0 group-hover:opacity-100 text-[#6E727C] bg-[#EAE8E3]/85 translate-x-1 group-hover:translate-x-0'
+                  : 'opacity-0 group-hover:opacity-100 text-[#52565F] bg-[#EAE8E3]/85 translate-x-1 group-hover:translate-x-0'
               }`}
             >
               {ch.num} &middot; {ch.label}

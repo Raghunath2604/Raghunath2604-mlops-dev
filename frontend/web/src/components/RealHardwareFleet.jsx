@@ -150,17 +150,17 @@ export function RealHardwareFleet({ onSelectBoard }) {
                 <div className="px-5 pb-5 space-y-3">
                   <div className="border-t border-black/10 pt-3 space-y-1.5 font-mono-tech text-[11px]">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[#6E727C] inline-flex items-center gap-1">
+                      <span className="text-[#52565F] inline-flex items-center gap-1">
                         <Cpu size={11} className="text-[#FF5A1F]" /> Peak
                       </span>
                       <span className="font-semibold text-[#111214]">{dev.tops}</span>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[#6E727C]">Runtime</span>
+                      <span className="text-[#52565F]">Runtime</span>
                       <span className="text-[#111214] truncate">{dev.runtime}</span>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[#6E727C] inline-flex items-center gap-1">
+                      <span className="text-[#52565F] inline-flex items-center gap-1">
                         <Thermometer size={11} className="text-[#135D33]" /> Guard
                       </span>
                       <span className="text-[#135D33] font-medium truncate">{dev.guard}</span>
@@ -181,7 +181,7 @@ export function RealHardwareFleet({ onSelectBoard }) {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 font-mono-tech text-[11px] text-[#7C808B]">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 font-mono-tech text-[11px] text-[#565A63]">
           <span>Verified physical hardware photography &middot; Wikimedia Commons CC BY / CC BY-SA</span>
           <span>Zero synthetic device renders &middot; Apache 2.0 arm64 &amp; x86_64 binaries</span>
         </div>

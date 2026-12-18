@@ -1368,7 +1368,7 @@ body.sandbox-mode .client-workspace-ribbon {
 <!-- DEVICE DETAIL & LIVE VISION INSPECTOR MODAL -->
 <div id="device-modal" class="modal-overlay" onclick="if(event.target===this)closeModal()">
   <div class="modal-card" style="max-width:760px; max-height:92vh; overflow-y:auto;">
-    <button class="modal-close" onclick="closeModal()">✕</button>
+    <button class="modal-close" aria-label="Close device inspector modal" onclick="closeModal()">✕</button>
     <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid var(--border); padding-bottom:1rem; margin-bottom:1.2rem;">
       <div>
         <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
@@ -1448,7 +1448,7 @@ body.sandbox-mode .client-workspace-ribbon {
 <!-- REGISTER DEVICE & PHYSICAL HARDWARE ONBOARDING MODAL -->
 <div class="modal-overlay" id="add-dev-modal" onclick="if(event.target===this)closeAddDev()">
   <div class="modal-card" style="max-width:640px; max-height:92vh; overflow-y:auto;">
-    <button class="modal-close" onclick="closeAddDev()">✕</button>
+    <button class="modal-close" aria-label="Close register device modal" onclick="closeAddDev()">✕</button>
     <div style="margin-bottom:0.3rem;">
       <h3 style="margin:0; font-size:1.2rem; font-weight:700; color:var(--text-main);">Register Edge Node</h3>
     </div>
@@ -1568,7 +1568,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
 <!-- PUSH / UPLOAD MODEL ARTIFACT MODAL -->
 <div class="modal-overlay" id="push-model-modal" onclick="if(event.target===this)closePushModelModal()">
   <div class="modal-card" style="max-width:560px; max-height:92vh; overflow-y:auto;">
-    <button class="modal-close" onclick="closePushModelModal()">✕</button>
+    <button class="modal-close" aria-label="Close push model modal" onclick="closePushModelModal()">✕</button>
     <div style="margin-bottom:0.35rem;">
       <h3 style="margin:0; font-size:1.18rem; font-weight:700; color:#111214;">Push Model Artifact</h3>
     </div>
@@ -1640,7 +1640,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
       <button class="cli-btn" onclick="execCliCommand('mlops status')">status</button>
       <button class="cli-btn" onclick="execCliCommand('mlops devices list')">devices</button>
       <button class="cli-btn" onclick="execCliCommand('mlops drift')">drift</button>
-      <button class="cli-btn" onclick="toggleTerminal()">✕</button>
+      <button class="cli-btn" aria-label="Close CLI terminal" onclick="toggleTerminal()">✕</button>
     </div>
   </div>
   <div id="cli-output" class="cli-output">
@@ -3714,7 +3714,7 @@ function renderOvTable() {
     const safeId = escapeHTML(d.id);
     const safeStatus = escapeHTML(d.status || 'offline');
     return `<tr>
-      <td class="td-primary" style="cursor:pointer;" data-open-dev="${safeId}">${escapeHTML(d.name)}</td>
+      <td class="td-primary" style="cursor:pointer;" tabindex="0" role="button" aria-label="Inspect device ${escapeHTML(d.name)}" data-open-dev="${safeId}">${escapeHTML(d.name)}</td>
       <td><span class="status-badge ${safeStatus}"><span class="status-dot"></span>${safeStatus}</span></td>
       <td class="td-mono">${escapeHTML(d.model_tag || d.model_name || 'defect-detector:v1.0')}</td>
       <td>
@@ -3731,6 +3731,11 @@ function renderOvTable() {
     tb.addEventListener('click', (e) => {
       const cell = e.target.closest('[data-open-dev]');
       if (cell) openModal(cell.getAttribute('data-open-dev'));
+    });
+    tb.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const cell = e.target.closest('[data-open-dev]');
+      if (cell) { e.preventDefault(); openModal(cell.getAttribute('data-open-dev')); }
     });
   }
 }
@@ -3758,7 +3763,7 @@ function renderDevTable() {
     const safeName = escapeHTML(d.name);
     const safeStatus = escapeHTML(d.status || 'offline');
     return `<tr>
-      <td class="td-primary" style="cursor:pointer;" data-open-dev="${safeId}">${safeName}<br><span class="td-mono" style="color:var(--text-dim); font-size:0.68rem;">${safeId}</span></td>
+      <td class="td-primary" style="cursor:pointer;" tabindex="0" role="button" aria-label="Inspect device ${safeName}" data-open-dev="${safeId}">${safeName}<br><span class="td-mono" style="color:var(--text-dim); font-size:0.68rem;">${safeId}</span></td>
       <td><span class="silicon-chip">${escapeHTML(d.hw_class || 'x86_64')}</span></td>
       <td><span class="status-badge ${safeStatus}"><span class="status-dot"></span>${safeStatus}</span></td>
       <td class="td-mono">${escapeHTML(d.model_tag || 'latest')}</td>
@@ -3780,6 +3785,11 @@ function renderDevTable() {
       if (openEl) { openModal(openEl.getAttribute('data-open-dev')); return; }
       const delEl = e.target.closest('[data-del-id]');
       if (delEl) deleteDev(delEl.getAttribute('data-del-id'), delEl.getAttribute('data-del-name'));
+    });
+    tb.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const openEl = e.target.closest('[data-open-dev]');
+      if (openEl) { e.preventDefault(); openModal(openEl.getAttribute('data-open-dev')); }
     });
   }
 }
@@ -5344,7 +5354,7 @@ window.addEventListener('DOMContentLoaded', checkAuth);
     </div>
     <div style="display:flex; align-items:center; gap:10px;">
       <span style="color:#A1A6B0; font-size:0.68rem;">hw-jetson-agx-orin-01</span>
-      <button onclick="toggleRemoteTerminal()" style="background:none; border:none; color:#F4F3EE; cursor:pointer; font-size:1rem;">✕</button>
+      <button aria-label="Close remote edge terminal" onclick="toggleRemoteTerminal()" style="background:none; border:none; color:#F4F3EE; cursor:pointer; font-size:1rem;">✕</button>
     </div>
   </div>
   <div id="term-log" style="flex:1; padding:12px 14px; overflow-y:auto; font-family:var(--font-mono); font-size:0.75rem; line-height:1.6; color:#F4F3EE;">

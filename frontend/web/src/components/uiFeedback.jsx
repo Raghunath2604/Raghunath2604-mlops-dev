@@ -182,7 +182,7 @@ export function ToastProvider({ children }) {
                 type="button"
                 aria-label="Dismiss notification"
                 onClick={() => dismiss(t.id)}
-                className="text-[#767A84] hover:text-[#111214] cursor-pointer"
+                className="text-[#565A63] hover:text-[#111214] cursor-pointer"
               >
                 <X size={13} />
               </button>

@@ -12,7 +12,7 @@
   --bg3: #EAE8E1 !important;
   --snow: #111214 !important;
   --muted: #4D515A !important;
-  --dim: #767A84 !important;
+  --dim: #565A63 !important;
   --blue: #FF5A1F !important;
   --blue2: #EB4C12 !important;
   --green: #135D33 !important;
@@ -40,12 +40,12 @@
   --text-primary: #111214 !important;
   --text-secondary: #4D515A !important;
   --text-muted: #52565F !important;
-  --text-dim: #767A84 !important;
+  --text-dim: #565A63 !important;
   --text-inverse: #FFFFFF !important;
   --input-bg: #FAF9F6 !important;
   --input-bg-focus: #FFFFFF !important;
   --input-text: #111214 !important;
-  --input-placeholder: #828690 !important;
+  --input-placeholder: #595D66 !important;
 
   --brand-yellow: #FF5A1F !important;
   --brand-yellow-hover: #EB4C12 !important;
@@ -71,8 +71,8 @@
   --stitch-surface-high: #EAE8E1 !important;
   --stitch-text-primary: #111214 !important;
   --stitch-text-secondary: #4D515A !important;
-  --stitch-text-dim: #767A84 !important;
-  --stitch-text-muted: #828690 !important;
+  --stitch-text-dim: #565A63 !important;
+  --stitch-text-muted: #565A63 !important;
   --stitch-text-accent: #FF5A1F !important;
   --stitch-accent: #FF5A1F !important;
   --stitch-border-glass: rgba(17, 18, 20, 0.09) !important;
@@ -988,3 +988,124 @@ footer {
   font-family: var(--font-sans);
 }
 .mlops-field-err.show { display: block; }
+
+/* ── Domain 3: Responsive Tables, Sticky First Col, 100dvh Modals, 44px Touch, Contrast & Print ── */
+:focus-visible {
+  outline: 2px solid #FF5A1F !important;
+  outline-offset: 2px !important;
+}
+html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+pre {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.table-wrap,
+.param-table-wrap,
+.data-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.table-wrap table th:first-child,
+.table-wrap table td:first-child,
+.data-table-wrap table th:first-child,
+.data-table-wrap table td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--surface-paper, #FFFFFF);
+}
+.modal-card {
+  max-height: calc(100dvh - 24px) !important;
+  overflow-y: auto !important;
+}
+@media (max-width: 768px) {
+  button,
+  .action-btn,
+  .btn,
+  .btn-primary,
+  .modal-close,
+  .app-close,
+  .drawer-close,
+  .search-clear,
+  .channel-btn,
+  .code-copy,
+  .cli-btn,
+  select {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .modal-overlay {
+    align-items: flex-start !important;
+    padding: 12px !important;
+    overflow-y: auto !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .skeleton,
+  .mlops-skeleton {
+    animation: none !important;
+  }
+}
+@media print {
+  @page { margin: 14mm; }
+  html, body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    font-size: 11pt !important;
+  }
+  header, nav, .sidebar, .topbar, .footer-cta, #cookie-banner,
+  #mlops-offline-banner, #mlops-toast-stack, .mlops-toast-stack,
+  .canvas-ambient, canvas, video, .ambient-bg, .no-print,
+  .search-wrap, .doc-nav, .mobile-menu-btn, button.code-copy {
+    display: none !important;
+  }
+  main, .doc-content, .docs-main, .content, .inv-wrap, section, article {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+  pre, code, table, tr, blockquote, .card, .panel, .metric-card {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  pre {
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+    background: #F4F3EE !important;
+    color: #111214 !important;
+    border: 1px solid #CCCCCC !important;
+  }
+  table {
+    border-collapse: collapse !important;
+    width: 100% !important;
+  }
+  th, td {
+    border: 1px solid #D0D0D0 !important;
+    padding: 6px 8px !important;
+    position: static !important;
+  }
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 9pt;
+    color: #444444;
+  }
+}

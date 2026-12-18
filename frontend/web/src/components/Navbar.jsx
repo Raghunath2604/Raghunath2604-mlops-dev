@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, useScroll, useSpring } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import { BrandMark } from './BrandMark';
@@ -6,6 +6,8 @@ import { BrandMark } from './BrandMark';
 export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUser = null, onLogout }) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const menuBtnRef = useRef(null);
+  const drawerRef = useRef(null);
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 180, damping: 28, restDelta: 0.001 });
   const isAdmin = Boolean(sessionUser && sessionUser.is_admin === true);
@@ -21,12 +23,65 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // Mobile drawer keyboard focus trap + Esc close + return focus
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const drawer = drawerRef.current;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const getFocusable = () =>
+      drawer
+        ? Array.from(drawer.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+        : [];
+
+    const firstList = getFocusable();
+    if (firstList[0]) firstList[0].focus();
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setMobileOpen(false);
+        setTimeout(() => menuBtnRef.current?.focus(), 0);
+        return;
+      }
+      if (e.key === 'Tab') {
+        const els = getFocusable();
+        if (!els.length) return;
+        const first = els[0];
+        const last = els[els.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileOpen]);
+
   const navItems = [
     { label: 'Compiler', href: '/compiler', key: 'compiler' },
     { label: 'Benchmarks', href: '/benchmarks', key: 'benchmarks' },
     { label: 'Incidents', href: '/incidents', key: 'incidents' },
     { label: 'Pricing', href: '/pricing', key: 'pricing' },
     { label: 'Docs', href: '/docs', key: 'docs' },
+  ];
+
+  const mobileNavItems = [
+    { label: 'Docs', href: '/docs' },
+    { label: 'Benchmarks', href: '/benchmarks' },
+    { label: 'Pricing', href: '/pricing' },
+    { label: 'Demo', href: '/demo' },
+    { label: 'Status', href: '/status' },
+    { label: 'Console', href: '/console' },
   ];
 
   return (
@@ -114,52 +169,62 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
         </div>
 
         <button
+          ref={menuBtnRef}
           type="button"
           onClick={() => setMobileOpen((v) => !v)}
-          className="lg:hidden p-2 rounded-lg text-[#111214] hover:bg-black/5"
+          className="lg:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-[#111214] hover:bg-black/5 cursor-pointer"
           aria-label="Toggle navigation menu"
+          aria-expanded={mobileOpen}
+          aria-controls="mobile-nav-drawer"
         >
           {mobileOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
       </div>
 
       {mobileOpen && (
-        <div className="lg:hidden bg-[#EAE8E3] border-b border-[rgba(17,18,20,0.1)] px-5 py-4 space-y-2 shadow-lg">
-          {navItems.map((item) => (
+        <div
+          id="mobile-nav-drawer"
+          ref={drawerRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation"
+          className="lg:hidden bg-[#EAE8E3] border-b border-[rgba(17,18,20,0.12)] px-5 py-4 space-y-1 shadow-lg max-h-[calc(100dvh-64px)] overflow-y-auto"
+        >
+          {mobileNavItems.map((item) => (
             <a
               key={item.label}
               href={item.href}
               onClick={() => setMobileOpen(false)}
-              className="block py-2 font-mono-tech text-xs tracking-wider text-[#111214]"
+              className="flex items-center min-h-[44px] px-2 rounded-lg font-mono-tech text-xs tracking-wider text-[#111214] hover:bg-black/5"
             >
               {item.label}
             </a>
           ))}
           {sessionUser ? (
-            <div className="pt-2 space-y-2">
+            <div className="pt-2 space-y-2 border-t border-black/10">
               <div className="text-xs font-mono-tech text-[#4D515A]">
                 Signed in: <strong className="text-[#111214]">{sessionUser.email || userLabel}</strong> ({userTier})
               </div>
               <div className="flex gap-2">
-                <a href="/dashboard" className="cta-ink flex-1 justify-center">
+                <a href="/console" className="cta-ink flex-1 justify-center min-h-[44px]">
                   My Workspace
                 </a>
                 {isAdmin && (
-                  <a href="/admin" className="cta-ash flex-1 justify-center">
+                  <a href="/admin" className="cta-ash flex-1 justify-center min-h-[44px]">
                     Admin
                   </a>
                 )}
-                <button type="button" onClick={onLogout} className="cta-ash px-3 justify-center">
+                <button type="button" onClick={onLogout} className="cta-ash px-3 justify-center min-h-[44px]">
                   Sign out
                 </button>
               </div>
             </div>
           ) : (
-            <div className="pt-2 flex gap-2">
-              <a href="/login" className="cta-ash flex-1 justify-center">
+            <div className="pt-2 flex gap-2 border-t border-black/10">
+              <a href="/login" className="cta-ash flex-1 justify-center min-h-[44px]">
                 Sign in
               </a>
-              <a href="/dashboard" className="cta-ink flex-1 justify-center">
+              <a href="/console" className="cta-ink flex-1 justify-center min-h-[44px]">
                 Console
               </a>
             </div>

@@ -356,7 +356,7 @@ body{animation:pgInD .45s ease both}
         </div>
       </div>
       <div class="demo-controls">
-        <button class="demo-play-btn" id="play-btn" title="Play / Pause" onclick="togglePlay()">
+        <button class="demo-play-btn" id="play-btn" title="Play / Pause" aria-label="Play or pause demo film" onclick="togglePlay()">
           <svg id="play-icon" viewBox="0 0 24 24"><path d="M5 3l14 9-14 9V3z"/></svg>
         </button>
         <div class="demo-progress-wrap" id="progress-wrap" onclick="seekDemo(event)">
@@ -370,10 +370,10 @@ body{animation:pgInD .45s ease both}
           <button class="demo-chapter-btn" id="ch-2" onclick="gotoChapter(2)">03 294ms Guard</button>
           <button class="demo-chapter-btn" id="ch-3" onclick="gotoChapter(3)">04 Fleet Sync</button>
         </div>
-        <button class="demo-chapter-btn" id="mute-btn" title="Mute / Unmute" onclick="toggleDemoMute()" style="display:inline-flex;align-items:center;padding:.2rem .45rem">
+        <button class="demo-chapter-btn" id="mute-btn" title="Mute / Unmute" aria-label="Mute or unmute demo narration" onclick="toggleDemoMute()" style="display:inline-flex;align-items:center;padding:.2rem .45rem">
           <svg id="mute-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
         </button>
-        <button class="demo-chapter-btn" id="fs-btn" title="Fullscreen" onclick="toggleDemoFullscreen()" style="display:inline-flex;align-items:center;padding:.2rem .45rem">
+        <button class="demo-chapter-btn" id="fs-btn" title="Fullscreen" aria-label="Toggle fullscreen video" onclick="toggleDemoFullscreen()" style="display:inline-flex;align-items:center;padding:.2rem .45rem">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
         </button>
       </div>
@@ -1196,7 +1196,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     ov.innerHTML = `
       <div style="background:#0B0B0C;border:1px solid rgba(255, 90, 31, .3);border-radius:12px;width:100%;max-width:440px;padding:2rem;position:relative;box-shadow:0 24px 60px rgba(11, 11, 12, .7)">
         <div style="position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,#FF5A1F,transparent);border-radius:12px 12px 0 0"></div>
-        <button onclick="document.getElementById('sf-modal').style.display='none';document.body.style.overflow=''"
+        <button aria-label="Close modal" onclick="document.getElementById('sf-modal').style.display='none';document.body.style.overflow=''"
           style="position:absolute;top:.9rem;right:.9rem;background:none;border:none;color:#FF5A1F;font-size:1.2rem;cursor:pointer;padding:.2rem .4rem;border-radius:4px;transition:color .2s;font-family:inherit"
           onmouseover="this.style.color='#FFFFFF'" onmouseout="this.style.color='#FF5A1F'">×</button>
         <div id="sf-modal-title" style="font-family:'IBM Plex Sans',sans-serif;font-size:1rem;font-weight:600;color:#FFFFFF;margin-bottom:.45rem"></div>
@@ -1205,7 +1205,7 @@ document.addEventListener('DOMContentLoaded',()=>{
           style="font-family:'IBM Plex Mono',monospace;font-size:.78rem;color:#FF5A1F;background:rgba(255, 90, 31, .07);border:1px solid rgba(255, 90, 31, .2);border-radius:5px;padding:.45rem .8rem;display:block;margin-bottom:1.1rem;word-break:break-all;text-decoration:none;transition:background .2s"
           onmouseover="this.style.background='rgba(255, 90, 31, .14)'" onmouseout="this.style.background='rgba(255, 90, 31, .07)'"></a>
         <div style="display:flex;gap:.7rem;flex-wrap:wrap">
-          <button onclick="document.getElementById('sf-modal').style.display='none';document.body.style.overflow=''"
+          <button aria-label="Close modal" onclick="document.getElementById('sf-modal').style.display='none';document.body.style.overflow=''"
             style="background:#FF5A1F;border:none;border-radius:6px;color:#08090C;font-family:'IBM Plex Sans',sans-serif;font-size:.84rem;font-weight:700;padding:.52rem 1.1rem;cursor:pointer;transition:all .2s"
             onmouseover="this.style.background='#FF5A1F'" onmouseout="this.style.background='#FF5A1F'">Close</button>
           <button id="sf-modal-wl-btn"

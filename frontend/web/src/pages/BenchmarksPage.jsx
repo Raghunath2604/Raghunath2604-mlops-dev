@@ -89,12 +89,12 @@ export function BenchmarksPage() {
 
             <div className="lg:col-span-5 grid grid-cols-2 gap-3">
               <div className="rounded-xl bg-[#FAF9F6] border border-black/10 p-5">
-                <div className="font-mono-tech text-[10px] uppercase text-[#7C808B]">Delta Egress / Mo</div>
+                <div className="font-mono-tech text-[10px] uppercase text-[#565A63]">Delta Egress / Mo</div>
                 <div className="font-display font-bold text-2xl text-[#111214] mt-1">{deltaGb} GB</div>
                 <div className="font-mono-tech text-[11px] text-[#52565F] mt-0.5">vs {naiveGb} GB naive</div>
               </div>
               <div className="rounded-xl bg-[#FAF9F6] border border-black/10 p-5">
-                <div className="font-mono-tech text-[10px] uppercase text-[#7C808B]">Est. Cellular Saved</div>
+                <div className="font-mono-tech text-[10px] uppercase text-[#565A63]">Est. Cellular Saved</div>
                 <div className="font-display font-bold text-2xl text-[#135D33] mt-1">
                   ${savedMonthly.toLocaleString()}
                 </div>
@@ -109,36 +109,41 @@ export function BenchmarksPage() {
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="max-w-[1340px] mx-auto px-5 md:px-10 overflow-x-auto"
+          className="max-w-[1340px] mx-auto px-5 md:px-10"
         >
-          <table className="w-full text-left border-collapse min-w-[700px]">
-            <thead>
-              <tr className="border-b border-black/12 font-mono-tech text-[11px] uppercase tracking-wider text-[#7C808B]">
-                <th className="py-3.5 pr-4">Target Hardware</th>
-                <th className="py-3.5 px-4">Execution Engine</th>
-                <th className="py-3.5 px-4">Latency</th>
-                <th className="py-3.5 px-4">Throughput</th>
-                <th className="py-3.5 px-4">TDP</th>
-                <th className="py-3.5 px-4">Delta Savings</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-black/8 text-sm">
-              {BENCHMARK_ROWS.map((row) => (
-                <tr key={row.hw}>
-                  <td className="py-4 pr-4 font-semibold text-[#111214] flex items-center gap-2">
-                    <Cpu size={14} className="text-[#FF5A1F]" /> {row.hw}
-                  </td>
-                  <td className="py-4 px-4 font-mono-tech text-xs text-[#4D515A]">{row.runtime}</td>
-                  <td className="py-4 px-4 font-mono-tech text-xs font-bold text-[#111214]">{row.latency}</td>
-                  <td className="py-4 px-4 font-mono-tech text-xs text-[#135D33]">{row.fps}</td>
-                  <td className="py-4 px-4 font-mono-tech text-xs text-[#52565F]">{row.power}</td>
-                  <td className="py-4 px-4 font-mono-tech text-xs font-semibold text-[#223B7C]">
-                    {row.deltaSave}
-                  </td>
+          <div className="overflow-x-auto rounded-xl border border-black/10 bg-white">
+            <table className="w-full text-left border-collapse min-w-[680px]">
+              <thead>
+                <tr className="border-b border-black/12 font-mono-tech text-[11px] uppercase tracking-wider text-[#52565F] bg-[#FAF9F6]">
+                  <th className="py-3.5 px-4 sticky left-0 z-10 bg-[#FAF9F6] border-r border-black/8">Target Hardware</th>
+                  <th className="py-3.5 px-4">Execution Engine</th>
+                  <th className="py-3.5 px-4">Latency</th>
+                  <th className="py-3.5 px-4">Throughput</th>
+                  <th className="py-3.5 px-4">TDP</th>
+                  <th className="py-3.5 px-4">Delta Savings</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-black/8 text-sm">
+                {BENCHMARK_ROWS.map((row) => (
+                  <tr key={row.hw}>
+                    <td className="py-4 px-4 font-semibold text-[#111214] sticky left-0 z-10 bg-white border-r border-black/8 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-2">
+                        <Cpu size={14} className="text-[#FF5A1F] shrink-0" />
+                        <span>{row.hw}</span>
+                      </span>
+                    </td>
+                    <td className="py-4 px-4 font-mono-tech text-xs text-[#4D515A] whitespace-nowrap">{row.runtime}</td>
+                    <td className="py-4 px-4 font-mono-tech text-xs font-bold text-[#111214] whitespace-nowrap">{row.latency}</td>
+                    <td className="py-4 px-4 font-mono-tech text-xs text-[#135D33] whitespace-nowrap">{row.fps}</td>
+                    <td className="py-4 px-4 font-mono-tech text-xs text-[#52565F] whitespace-nowrap">{row.power}</td>
+                    <td className="py-4 px-4 font-mono-tech text-xs font-semibold text-[#223B7C] whitespace-nowrap">
+                      {row.deltaSave}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </motion.div>
       </section>
     </main>

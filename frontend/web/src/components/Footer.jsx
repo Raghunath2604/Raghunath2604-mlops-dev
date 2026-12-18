@@ -30,7 +30,7 @@ export function Footer() {
           </div>
 
           <div>
-            <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#7C808B] mb-4">
+            <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#565A63] mb-4">
               Platform
             </div>
             <ul className="space-y-2.5 text-sm text-[#4D515A]">
@@ -43,7 +43,7 @@ export function Footer() {
           </div>
 
           <div>
-            <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#7C808B] mb-4">
+            <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#565A63] mb-4">
               Open Source &amp; Docs
             </div>
             <ul className="space-y-2.5 text-sm text-[#4D515A]">
@@ -65,7 +65,7 @@ export function Footer() {
           </div>
 
           <div>
-            <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#7C808B] mb-4">
+            <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#565A63] mb-4">
               Beachheads &amp; Trust
             </div>
             <ul className="space-y-2.5 text-sm text-[#4D515A]">
@@ -81,7 +81,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#7C808B] font-mono-tech">
+        <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#565A63] font-mono-tech">
           <div>&copy; {new Date().getFullYear()} mlopsde.me &middot; Apache 2.0 Edge Agent</div>
           <div>ONNX · TensorRT · Hailo HEF · RKNN · OpenVINO · CoreML · GGUF</div>
         </div>

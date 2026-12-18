@@ -166,7 +166,7 @@ export function MultiSiliconPreview({ standalone = false }) {
                       handleCompile(selectedPreset, p);
                     }}
                     className={`px-2.5 py-1 rounded-md uppercase cursor-pointer transition-colors ${
-                      precision === p ? 'bg-white text-[#111214] font-bold shadow-xs' : 'text-[#7C808B]'
+                      precision === p ? 'bg-white text-[#111214] font-bold shadow-xs' : 'text-[#565A63]'
                     }`}
                   >
                     {p}
@@ -199,7 +199,7 @@ export function MultiSiliconPreview({ standalone = false }) {
                   {result.execution_mode === 'target_manifest_profile' ? 'SPEC' : 'BUILD'}{' '}
                   <strong className="text-[#111214]">{result.compilation_id}</strong>
                   {result.execution_mode === 'target_manifest_profile' && (
-                    <span className="ml-1.5 text-[#7C808B]">· runner builds weights</span>
+                    <span className="ml-1.5 text-[#565A63]">· runner builds weights</span>
                   )}
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-[#135D33] font-semibold">
@@ -239,7 +239,7 @@ export function MultiSiliconPreview({ standalone = false }) {
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <span className="inline-flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-wider text-[#6E727C]">
+                  <span className="inline-flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-wider text-[#52565F]">
                     {idx === 5 ? <Sparkles size={13} className="text-[#FF5A1F]" /> : <Cpu size={13} className="text-[#FF5A1F]" />}
                     {t.silicon}
                   </span>
@@ -253,13 +253,13 @@ export function MultiSiliconPreview({ standalone = false }) {
 
               <div className="mt-5 pt-4 border-t border-black/8 space-y-1.5 font-mono-tech text-xs">
                 <div className="flex justify-between">
-                  <span className="text-[#7C808B]">Latency</span>
+                  <span className="text-[#565A63]">Latency</span>
                   <span className="font-semibold text-[#111214]">
                     {t.latency_ms} ms &middot; {t.fps} FPS
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#7C808B]">
+                  <span className="text-[#565A63]">
                     {t.lora_delta_mb ? 'LoRA Delta' : 'Artifact'}
                   </span>
                   <span className="font-semibold text-[#FF5A1F]">

@@ -8,7 +8,7 @@
 
   --ink-primary: #111214;
   --ink-secondary: #4D515A;
-  --ink-muted: #7C808B;
+  --ink-muted: #565A63;
 
   --signal-orange: #FF5A1F;
   --kpi-sage-bg: #DFF3E4;
@@ -90,7 +90,7 @@
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #5E626C;
+  color: #4D515A;
 }
 .kicker-index::before {
   content: '';
@@ -173,7 +173,7 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
-  color: #6E727C;
+  color: #52565F;
 }
 
 /* Scrollite kinetic velocity tilt & hairline rule */
@@ -338,4 +338,44 @@ input[type='range'].studio-slider::-moz-range-thumb {
   background-size: 200% 100%;
   animation: mlops-shimmer 1.35s ease-in-out infinite;
   border-radius: 8px;
+}
+
+/* ── Domain 3: Global Focus Visible, Overflow Safety, 44px Mobile Targets & Reduced Motion ── */
+:focus-visible {
+  outline: 2px solid #FF5A1F;
+  outline-offset: 2px;
+}
+html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+pre, code {
+  overflow-wrap: anywhere;
+}
+pre {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 768px) {
+  button,
+  [role="button"],
+  .cta-primary,
+  .cta-ink,
+  .cta-ash,
+  select {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .mlops-skeleton {
+    animation: none !important;
+  }
 }

@@ -77,7 +77,7 @@ export function WatchdogFrame({ preview }) {
 
             {/* Clean Hairline Fleet List */}
             <div className="pt-2">
-              <div className="flex items-center justify-between font-mono-tech text-[10px] tracking-wider text-[#7C808B] pb-2 border-b border-black/10">
+              <div className="flex items-center justify-between font-mono-tech text-[10px] tracking-wider text-[#565A63] pb-2 border-b border-black/10">
                 <span>ACTIVE HARDWARE NODES</span>
                 <span>{devices.length} CONNECTED</span>
               </div>
@@ -233,25 +233,25 @@ export function WatchdogFrame({ preview }) {
             </div>
 
             <div className="rounded-xl bg-[#FAF9F6] border border-black/10 text-[#111214] p-5 font-mono-tech text-xs space-y-2.5">
-              <div className="flex justify-between text-[#7C808B] text-[10px]">
+              <div className="flex justify-between text-[#565A63] text-[10px]">
                 <span>WATCHDOG DECISION STATE</span>
                 <span>{evalResp.signature_verified}</span>
               </div>
               <div className="grid grid-cols-3 gap-3 pt-1 border-t border-black/8">
                 <div>
-                  <div className="text-[#7C808B] text-[10px]">BATCH SIZE</div>
+                  <div className="text-[#565A63] text-[10px]">BATCH SIZE</div>
                   <div className="text-lg font-bold text-[#FF5A1F] pt-0.5">
                     {evalResp.recommended_batch_size}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[#7C808B] text-[10px]">ACTION</div>
+                  <div className="text-[#565A63] text-[10px]">ACTION</div>
                   <div className="text-xs font-semibold text-[#111214] truncate pt-1.5">
                     {evalResp.degrade_action}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[#7C808B] text-[10px]">ROLLBACK</div>
+                  <div className="text-[#565A63] text-[10px]">ROLLBACK</div>
                   <div className="text-lg font-bold text-[#135D33] pt-0.5">
                     {evalResp.rollback_triggered ? `${evalResp.rollback_ms}ms` : 'Standby'}
                   </div>

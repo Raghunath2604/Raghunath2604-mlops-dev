@@ -227,12 +227,23 @@
         settled = true;
         document.removeEventListener('keydown', onKey);
         if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+        if (prevFocus && typeof prevFocus.focus === 'function') {
+          try { prevFocus.focus(); } catch (_) {}
+        }
         resolve(val);
       }
 
+      var prevFocus = document.activeElement;
       function onKey(e) {
-        if (e.key === 'Escape') finish(false);
-        if (e.key === 'Enter' && !okBtn.disabled) finish(true);
+        if (e.key === 'Escape') { e.preventDefault(); finish(false); return; }
+        if (e.key === 'Enter' && !okBtn.disabled) { e.preventDefault(); finish(true); return; }
+        if (e.key === 'Tab') {
+          var focusables = [inp, cancelBtn, okBtn].filter(function (el) { return !el.disabled; });
+          var first = focusables[0];
+          var last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
       }
 
       inp.addEventListener('input', function () {

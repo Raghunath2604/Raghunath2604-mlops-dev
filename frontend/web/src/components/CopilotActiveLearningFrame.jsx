@@ -57,11 +57,11 @@ export function CopilotActiveLearningFrame({ preview }) {
           <div className="flex items-center gap-8 font-mono-tech">
             <div className="border-l border-black/15 pl-4">
               <div className="font-display font-bold text-2xl text-[#111214] leading-none">97.1%</div>
-              <div className="text-[11px] text-[#6E727C] mt-1">Delta BW Saved</div>
+              <div className="text-[11px] text-[#52565F] mt-1">Delta BW Saved</div>
             </div>
             <div className="border-l border-black/15 pl-4">
               <div className="font-display font-bold text-2xl text-[#111214] leading-none">294ms</div>
-              <div className="text-[11px] text-[#6E727C] mt-1">Atomic Rollback</div>
+              <div className="text-[11px] text-[#52565F] mt-1">Atomic Rollback</div>
             </div>
           </div>
         </motion.div>
@@ -75,7 +75,7 @@ export function CopilotActiveLearningFrame({ preview }) {
                   <MessageSquareCode size={14} className="text-[#FF5A1F]" />
                   Fleet SQL Copilot
                 </span>
-                <span className="font-mono-tech text-[10px] text-[#6E727C]">
+                <span className="font-mono-tech text-[10px] text-[#52565F]">
                   Read-only diagnostics
                 </span>
               </div>
@@ -125,7 +125,7 @@ export function CopilotActiveLearningFrame({ preview }) {
               </form>
 
               <div className="rounded-xl bg-white border border-black/8 p-4 space-y-2 min-h-[156px]">
-                <div className="flex items-center justify-between font-mono-tech text-[10px] text-[#7C808B]">
+                <div className="flex items-center justify-between font-mono-tech text-[10px] text-[#565A63]">
                   <span>DIAGNOSTIC RESULT</span>
                   <span>
                     {(copilotResp?.tools_invoked || []).join(' · ') || 'execute_readonly_sql'}
@@ -175,7 +175,7 @@ export function CopilotActiveLearningFrame({ preview }) {
                       <div className="font-semibold text-[#111214]">
                         {ex.device_id} · pHash {ex.phash}
                       </div>
-                      <div className="text-[#7C808B]">
+                      <div className="text-[#565A63]">
                         {ex.model_name} ({ex.model_tag}) · KL {(ex.kl_score || 0).toFixed(2)}
                       </div>
                     </div>

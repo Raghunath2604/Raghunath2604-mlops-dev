@@ -46,7 +46,7 @@ export function IncidentsPage({ preview }) {
         >
           <div className="lg:col-span-5 space-y-3">
             {incidents.length === 0 ? (
-              <div className="rounded-2xl bg-[#F4F3EE] p-5 font-mono-tech text-xs text-[#7C808B]">
+              <div className="rounded-2xl bg-[#F4F3EE] p-5 font-mono-tech text-xs text-[#565A63]">
                 Loading sandbox incidents from /v1/public/preview...
               </div>
             ) : (
@@ -81,7 +81,7 @@ export function IncidentsPage({ preview }) {
 
           <div className="lg:col-span-7 space-y-6">
             <div className="rounded-3xl bg-[#F4F3EE] p-7 space-y-4">
-              <div className="flex items-center justify-between font-mono-tech text-xs text-[#7C808B]">
+              <div className="flex items-center justify-between font-mono-tech text-xs text-[#565A63]">
                 <span className="inline-flex items-center gap-1.5 text-[#111214] font-semibold">
                   <RotateCcw size={13} className="text-[#FF5A1F]" /> ROOT CAUSE REPORT
                 </span>
@@ -91,19 +91,19 @@ export function IncidentsPage({ preview }) {
                 <div className="bg-white rounded-2xl p-6 space-y-4 border border-black/6">
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div className="rounded-xl bg-[#FAF9F6] p-3 border border-black/6">
-                      <div className="font-mono-tech text-[10px] text-[#7C808B] uppercase">Rollback Speed</div>
+                      <div className="font-mono-tech text-[10px] text-[#565A63] uppercase">Rollback Speed</div>
                       <div className="font-display font-bold text-lg text-[#135D33]">{selected.rollback_ms} ms</div>
                     </div>
                     <div className="rounded-xl bg-[#FAF9F6] p-3 border border-black/6">
-                      <div className="font-mono-tech text-[10px] text-[#7C808B] uppercase">Version Shift</div>
+                      <div className="font-mono-tech text-[10px] text-[#565A63] uppercase">Version Shift</div>
                       <div className="font-mono-tech text-xs font-semibold text-[#111214] mt-1">{selected.from_tag} -&gt; {selected.to_tag}</div>
                     </div>
                     <div className="rounded-xl bg-[#FAF9F6] p-3 border border-black/6">
-                      <div className="font-mono-tech text-[10px] text-[#7C808B] uppercase">RAM Peak</div>
+                      <div className="font-mono-tech text-[10px] text-[#565A63] uppercase">RAM Peak</div>
                       <div className="font-display font-bold text-lg text-[#111214]">{selected.mem_used_pct}%</div>
                     </div>
                     <div className="rounded-xl bg-[#FAF9F6] p-3 border border-black/6">
-                      <div className="font-mono-tech text-[10px] text-[#7C808B] uppercase">Die Thermal</div>
+                      <div className="font-mono-tech text-[10px] text-[#565A63] uppercase">Die Thermal</div>
                       <div className="font-display font-bold text-lg text-[#FF5A1F]">{selected.temp_peak_c}&deg;C</div>
                     </div>
                   </div>
@@ -120,7 +120,7 @@ export function IncidentsPage({ preview }) {
                   </div>
                 </div>
               ) : (
-                <div className="bg-white rounded-2xl p-5 font-mono-tech text-xs text-[#7C808B]">
+                <div className="bg-white rounded-2xl p-5 font-mono-tech text-xs text-[#565A63]">
                   Select an incident record to view diagnostic post-mortem.
                 </div>
               )}
