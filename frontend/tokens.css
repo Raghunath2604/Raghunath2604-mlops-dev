@@ -98,6 +98,11 @@
   --stitch-rail-w: 240px;
 }
 
+html, body, em, i, cite, dfn, address, var, blockquote, q {
+  font-style: normal;
+  font-synthesis: none;
+}
+
 /* Global Industrial Utilities */
 .tactical-border-tr {
   position: relative;

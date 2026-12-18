@@ -67,6 +67,12 @@
     background-color: var(--stone-canvas);
     color: var(--ink-primary);
     overflow-x: hidden;
+    font-style: normal;
+    font-synthesis: none;
+  }
+
+  em, i, cite, dfn, address, var, blockquote, q {
+    font-style: normal;
   }
 }
 

@@ -113,7 +113,14 @@ html, body {
   font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
   font-size: 15.5px;
   line-height: 1.65;
+  font-style: normal !important;
+  font-synthesis: none !important;
   -webkit-font-smoothing: antialiased;
+}
+
+em, i, cite, dfn, address, var, blockquote, q,
+.italic, [style*="italic"] {
+  font-style: normal !important;
 }
 
 h1, h2, h3, h4, .hero-h, .sec-h, .cl-title, .status-title, .card-title {
