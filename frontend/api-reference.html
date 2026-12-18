@@ -175,7 +175,7 @@ footer a{color:#FF5A1F;text-decoration:none}
   <p class="doc-p">All API requests require an API key. Get yours from <strong>Dashboard → Settings → API Keys</strong>.</p>
   <div class="code-wrap">
     <div class="code-bar"><span class="code-lang">HTTP HEADER</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
-    <div class="code-body">Authorization: Bearer mlops_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</div>
+    <div class="code-body">Authorization: Bearer &lt;YOUR_MLOPS_API_KEY&gt;</div>
   </div>
   <div class="code-wrap">
     <div class="code-bar"><span class="code-lang">CURL EXAMPLE</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
@@ -188,7 +188,7 @@ footer a{color:#FF5A1F;text-decoration:none}
 <span class="cm"># From env variable MLOPS_API_KEY</span>
 client = mlops.Client(base_url=<span class="cs">"https://mlopsde.me/v1"</span>)
 <span class="cm"># Or explicit</span>
-client = mlops.Client(api_key=<span class="cs">"mlops_live_xxx"</span>, base_url=<span class="cs">"https://mlopsde.me/v1"</span>)</div>
+client = mlops.Client(api_key=<span class="cs">"&lt;YOUR_MLOPS_API_KEY&gt;"</span>, base_url=<span class="cs">"https://mlopsde.me/v1"</span>)</div>
   </div>
 </div>
 

@@ -315,3 +315,31 @@ def test_real_test_inference_and_billing_fallback_and_non_admin_register(sec_cli
     )
     assert r_reg.status_code == 200
     assert json.loads(r_reg.data)["user"]["is_admin"] is False
+
+
+def test_request_id_console_alias_and_html_vs_json_404(sec_client):
+    rh = sec_client.get("/v1/health")
+    assert rh.status_code == 200
+    rid = rh.headers.get("X-Request-Id", "")
+    assert rid.startswith("req_")
+
+    r_echo = sec_client.get("/v1/health", headers={"X-Request-Id": "trace_custom_42"})
+    assert r_echo.headers.get("X-Request-Id") == "trace_custom_42"
+
+    r_console = sec_client.get("/console")
+    assert r_console.status_code == 200
+    assert b"Fleet Dashboard" in r_console.data
+
+    r_404_api = sec_client.get("/v1/does-not-exist")
+    assert r_404_api.status_code == 404
+    body_api = json.loads(r_404_api.data)
+    assert body_api.get("code") == "NOT_FOUND"
+    assert body_api.get("request_id")
+
+    r_404_html = sec_client.get("/nonexistent-page-xyz", headers={"Accept": "text/html"})
+    assert r_404_html.status_code == 404
+    assert b"Route Not Registered" in r_404_html.data
+
+    r_500_page = sec_client.get("/500")
+    assert r_500_page.status_code == 200
+    assert b"Unexpected server error" in r_500_page.data

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Cpu, Layers, Play, Sparkles } from 'lucide-react';
 import { compileModel } from '../lib/api';
+import { ErrorBanner, LoadingSpinner, SkeletonRow, translateApiError, useToast } from './uiFeedback';
 
 const PRESET_MODELS = [
   {
@@ -51,14 +52,15 @@ export function MultiSiliconPreview({ standalone = false }) {
   const [precision, setPrecision] = useState('fp16');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(DEFAULT_COMPILE_RESULT);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);
   const [highlightedTarget, setHighlightedTarget] = useState('');
   const compileSeqRef = useRef(0);
+  const { pushToast } = useToast();
 
-  const handleCompile = async (preset = selectedPreset, prec = precision) => {
+  const handleCompile = async (preset = selectedPreset, prec = precision, userTriggered = false) => {
     const seq = ++compileSeqRef.current;
     setLoading(true);
-    setError('');
+    setError(null);
     try {
       const resp = await compileModel({
         model_name: preset.model_name,
@@ -68,9 +70,12 @@ export function MultiSiliconPreview({ standalone = false }) {
       });
       if (seq !== compileSeqRef.current) return;
       setResult(resp);
+      if (userTriggered) {
+        pushToast(`Compiled ${preset.model_name} (${prec.toUpperCase()}) across ${(resp?.data?.targets || []).length} targets`, 'ok');
+      }
     } catch (err) {
       if (seq !== compileSeqRef.current) return;
-      setError(err.message || 'Compiler invocation failed');
+      setError(translateApiError(err, 'Compiler invocation failed'));
     } finally {
       if (seq === compileSeqRef.current) {
         setLoading(false);
@@ -171,11 +176,11 @@ export function MultiSiliconPreview({ standalone = false }) {
 
               <button
                 type="button"
-                onClick={() => handleCompile()}
+                onClick={() => handleCompile(selectedPreset, precision, true)}
                 disabled={loading}
-                className="cta-primary !py-2 !px-4 !text-xs disabled:opacity-60"
+                className="cta-primary !py-2 !px-4 !text-xs disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                <Play size={12} />
+                {loading ? <LoadingSpinner /> : <Play size={12} />}
                 {loading ? 'Compiling...' : 'Compile Live'}
               </button>
             </div>
@@ -206,14 +211,22 @@ export function MultiSiliconPreview({ standalone = false }) {
         </motion.div>
 
         {error && (
-          <div className="mt-6 p-3.5 rounded-xl bg-red-50 text-red-700 text-xs font-mono-tech">
-            {error}
+          <div className="mt-6">
+            <ErrorBanner error={error} onDismiss={() => setError(null)} />
           </div>
         )}
 
         {/* Architectural 1px Hairline Target Matrix (Zero Stacked Bento Boxes) */}
         <div className="mt-10 rounded-2xl border border-black/10 overflow-hidden bg-black/8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[1px]">
-          {(data?.targets || []).map((t, idx) => {
+          {loading && !(data?.targets || []).length
+            ? [0, 1, 2, 3, 4, 5].map((n) => (
+                <div key={n} className="bg-white p-6 space-y-4">
+                  <SkeletonRow height="18px" />
+                  <SkeletonRow height="24px" />
+                  <SkeletonRow height="52px" />
+                </div>
+              ))
+            : (data?.targets || []).map((t, idx) => {
             const isHighlighted = highlightedTarget && t.target.includes(highlightedTarget);
             return (
             <div

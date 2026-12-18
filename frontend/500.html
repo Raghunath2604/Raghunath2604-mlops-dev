@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="description" content="Temporary server error — mlopsde.me." />
+  <title>500 — mlopsde.me</title>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Chivo+Mono:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/atelier-theme.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--surface-canvas, #EAE8E3);
+      color: var(--text-main, #111214);
+      font-family: var(--font-sans, 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2rem;
+      -webkit-font-smoothing: antialiased;
+    }
+    .err-card {
+      max-width: 540px;
+      width: 100%;
+      background: var(--surface-paper, #FFFFFF);
+      border: 1px solid rgba(17, 18, 20, 0.11);
+      border-radius: 16px;
+      padding: 2.5rem 2rem;
+      box-shadow: var(--elev-2, 0 24px 60px -30px rgba(17, 18, 20, 0.16));
+    }
+    .err-index {
+      display: inline-block;
+      font-family: var(--font-mono, 'Chivo Mono', 'IBM Plex Mono', monospace);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--status-offline, #A8200D);
+      background: var(--status-offline-bg, #FDE2DD);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      margin-bottom: 0.9rem;
+    }
+    .err-code {
+      font-size: 4rem;
+      font-weight: 700;
+      color: var(--status-offline, #A8200D);
+      margin-bottom: 0.35rem;
+      font-family: var(--font-display, 'Archivo', 'IBM Plex Sans', sans-serif);
+      letter-spacing: -0.025em;
+      line-height: 1;
+    }
+    h1 {
+      font-family: var(--font-display, 'Archivo', 'IBM Plex Sans', sans-serif);
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 0.55rem;
+    }
+    p {
+      color: var(--text-secondary, #4D515A);
+      margin-bottom: 1.25rem;
+      font-size: 0.92rem;
+      line-height: 1.55;
+    }
+    .req-box {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 0 auto 1.35rem;
+      padding: 0.45rem 0.75rem;
+      background: var(--surface-bone, #F4F3EE);
+      border: 1px solid rgba(17, 18, 20, 0.1);
+      border-radius: 8px;
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 0.74rem;
+      color: #4D515A;
+      max-width: 100%;
+    }
+    .req-box button {
+      border: 1px solid rgba(17, 18, 20, 0.16);
+      background: #FFFFFF;
+      color: #111214;
+      font-family: inherit;
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .btns { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; }
+    .btn {
+      padding: 0.58rem 1rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      font-family: inherit;
+    }
+    .bp { background: #111214; color: #FFFFFF; }
+    .bp:hover { background: #FF5A1F; }
+    .bo { background: #FAF9F6; color: #111214; border-color: rgba(17, 18, 20, 0.14); }
+    .bo:hover { background: #EAE8E3; }
+    .foot {
+      margin-top: 1.8rem;
+      font-size: 0.72rem;
+      color: #767A84;
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+    }
+    .foot a { color: #111214; text-decoration: underline; }
+  </style>
+</head>
+<body data-page-role="editorial">
+  <main class="err-card">
+    <div class="err-index">Control Plane Safeguard</div>
+    <div class="err-code">500</div>
+    <h1>Unexpected server error</h1>
+    <p>Edge devices keep serving local models uninterrupted while our control plane recovers. Retry this request or check live system health below.</p>
+    <div class="req-box" id="req-box">
+      <span>Request ID: <strong id="req-id-val"></strong></span>
+      <button type="button" id="copy-req-btn">Copy</button>
+    </div>
+    <div class="btns">
+      <button type="button" class="btn bp" onclick="window.location.reload()">Retry Request</button>
+      <a href="/" class="btn bo">Home</a>
+      <a href="/docs" class="btn bo">Docs</a>
+      <a href="/console" class="btn bo">Console</a>
+      <a href="/status" class="btn bo">Status</a>
+    </div>
+    <div class="foot">&copy; 2026 mlopsde.me &middot; <a href="/status">System Health</a> &middot; <a href="mailto:hello@mlopsde.me">Support</a></div>
+  </main>
+  <script>
+    (function () {
+      var rid = new URLSearchParams(window.location.search).get('request_id');
+      if (rid) {
+        var box = document.getElementById('req-box');
+        var val = document.getElementById('req-id-val');
+        var btn = document.getElementById('copy-req-btn');
+        if (val) val.textContent = rid;
+        if (box) box.style.display = 'inline-flex';
+        if (btn) btn.addEventListener('click', function () {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(rid).then(function () { btn.textContent = 'Copied'; });
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

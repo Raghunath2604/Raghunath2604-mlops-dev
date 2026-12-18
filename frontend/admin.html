@@ -6,6 +6,7 @@
 <title>Admin Control Center — mlopsde.me</title>
 <meta name="description" content="Master Administrative Control Plane & RBAC Management Suite for mlopsde.me"/>
 <link rel="icon" type="image/svg+xml" href="/logo.svg"/>
+<script src="/ui-core.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
@@ -1081,9 +1082,18 @@ async function approveUser(uid) {
 }
 
 async function rejectUser(uid) {
-  if (!confirm(`Revoke clearance for operator ${uid}?`)) return;
+  if (window.mlopsConfirmDestructive) {
+    const ok = await window.mlopsConfirmDestructive({
+      title: 'Revoke Operator Clearance',
+      description: `Revoking clearance immediately disconnects operator "${uid}" from the control plane.`,
+      confirmValue: uid,
+      confirmLabel: 'Revoke Clearance',
+      hintLabel: 'Type operator ID'
+    });
+    if (!ok) return;
+  }
   try {
-    const res = await authFetch(`${API}/admin/users/${uid}/reject`, { method: 'POST', credentials: 'include' });
+    const res = await authFetch(`${API}/admin/users/${encodeURIComponent(uid)}/reject`, { method: 'POST', credentials: 'include' });
     if (res.ok) {
       showToast(`User ${uid} access revoked`);
       loadUsers();
@@ -1093,9 +1103,18 @@ async function rejectUser(uid) {
 }
 
 async function deleteUser(uid) {
-  if (!confirm(`Permanently delete operator ${uid} and associated credentials?`)) return;
+  if (window.mlopsConfirmDestructive) {
+    const ok = await window.mlopsConfirmDestructive({
+      title: 'Permanently Delete Operator Account',
+      description: `Deletes operator "${uid}" and all associated credentials permanently.`,
+      confirmValue: uid,
+      confirmLabel: 'Delete Account',
+      hintLabel: 'Type operator ID'
+    });
+    if (!ok) return;
+  }
   try {
-    const res = await authFetch(`${API}/admin/users/${uid}`, { method: 'DELETE', credentials: 'include' });
+    const res = await authFetch(`${API}/admin/users/${encodeURIComponent(uid)}`, { method: 'DELETE', credentials: 'include' });
     if (res.ok) {
       showToast(`User ${uid} deleted`);
       loadUsers();
@@ -1286,7 +1305,16 @@ async function broadcastOtaUpdate() {
 }
 
 async function triggerEmergencyRollback() {
-  if (!confirm('EMERGENCY ROLLBACK: Revert all edge nodes to last golden baseline?')) return;
+  if (window.mlopsConfirmDestructive) {
+    const ok = await window.mlopsConfirmDestructive({
+      title: 'Emergency Fleet Rollback',
+      description: 'Reverts all active edge nodes to the last golden baseline version (v1.0.0-golden).',
+      confirmValue: 'ROLLBACK',
+      confirmLabel: 'Execute Rollback',
+      hintLabel: 'Type'
+    });
+    if (!ok) return;
+  }
   try {
     const res = await authFetch(`${API}/admin/deploy/rollback`, {
       method: 'POST',

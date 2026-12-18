@@ -36,6 +36,7 @@ window.addEventListener('load',function(){
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="tokens.css" />
+<script src="/ui-core.js"></script>
 
 <!-- Chart.js & Leaflet Map (deferred to keep first paint unblocked) -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
@@ -106,7 +107,7 @@ html, body {
 
 /* ── SKELETON LOADERS ── */
 .skeleton {
-  background: linear-gradient(90deg, #0B0B0C 25%, #0B0B0C 50%, #0B0B0C 75%);
+  background: linear-gradient(90deg, #EAE8E3 25%, #F6F5F1 50%, #EAE8E3 75%);
   background-size: 200% 100%;
   animation: sk-shimmer 1.5s infinite ease-in-out;
   border-radius: var(--radius-sm);
@@ -2589,7 +2590,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
             <div class="panel-body">
               <div class="form-group">
                 <label>Webhook URL (Slack / Discord / PagerDuty)</label>
-                <input class="form-control td-mono" id="inp-webhook-url" placeholder="https://hooks.slack.com/services/T00/B00/XXXX"/>
+                <input class="form-control td-mono" id="inp-webhook-url" placeholder="https://hooks.slack.com/services/..."/>
               </div>
               <div class="form-group">
                 <label>Alert Trigger Severity Level</label>
@@ -2645,10 +2646,19 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
                   <option value="auditor">Security Auditor (Read-Only Audit Logs)</option>
                 </select>
               </div>
-              <button class="btn-primary" onclick="generateTeamInvite()">
+              <button class="btn-primary" id="btn-team-invite" onclick="generateTeamInvite()">
                 Generate Cryptographic Invite Token
               </button>
               <div id="invite-token-output" style="display:none; margin-top:10px; background:#F4F3EE; padding:10px; border-radius:6px; border:1px solid rgba(19, 93, 51, 0.25); font-family:var(--font-mono); font-size:0.72rem; color:#111214; word-break:break-all;"></div>
+              <div id="team-members-list" style="margin-top:12px;">
+                <div class="mlops-empty-state" style="padding:1.25rem 1rem;">
+                  <div class="mlops-empty-title">No team members invited yet</div>
+                  <div class="mlops-empty-desc" style="margin-bottom:0.7rem;">Add ML engineers or read-only auditors to collaborate on this workspace.</div>
+                  <div class="mlops-empty-actions">
+                    <button type="button" class="action-btn primary" onclick="document.getElementById('inp-team-email')?.focus()">Invite Team Member</button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -2787,18 +2797,41 @@ async function apiFetch(path, opts={}) {
   const authHeader = token ? { 'Authorization': `Bearer ${token}` } : {};
   const baseHeaders = isFormData ? {} : {'Content-Type':'application/json'};
   const h = {...baseHeaders, ...authHeader, ...(opts.headers||{})};
-  const res = await fetch(API + path, {...opts, headers:h, credentials:'include'});
-  const d = await res.json().catch(()=>({}));
-  if (!res.ok) throw Object.assign(new Error(d.error || 'Request failed'), {status: res.status});
+  let res;
+  try {
+    res = await fetch(API + path, {...opts, headers:h, credentials:'include'});
+  } catch (netErr) {
+    if (window.mlopsUI) window.mlopsUI.reportNetworkResult(false);
+    const err = Object.assign(new Error('Network unavailable. Check connectivity and retry.'), {status: 0, code: 'UNAVAILABLE', requestId: ''});
+    throw err;
+  }
+  const reqId = res.headers.get('X-Request-Id') || '';
+  const text = await res.text().catch(()=>'');
+  let d = {};
+  if (text) {
+    try { d = JSON.parse(text); } catch(_) { d = { error: text.slice(0, 180) }; }
+  }
+  if (window.mlopsUI) window.mlopsUI.reportNetworkResult(res.status < 502);
+  if (!res.ok) {
+    const info = window.mlopsUI
+      ? window.mlopsUI.translateError(res.status, d, reqId)
+      : { status: res.status, code: d.code || `HTTP_${res.status}`, message: d.error || 'Request failed', requestId: reqId || d.request_id || '' };
+    const err = Object.assign(new Error(info.message), { status: res.status, code: info.code, requestId: info.requestId });
+    throw err;
+  }
   return d;
 }
 
-function showToast(msg, type='ok') {
+function showToast(msg, type='ok', opts={}) {
+  if (window.mlopsUI && typeof window.mlopsUI.toast === 'function') {
+    window.mlopsUI.toast(msg, type, opts);
+    return;
+  }
   const t = document.getElementById('toast');
   if (!t) return;
   const icon = document.getElementById('toast-icon');
   if (icon) {
-    icon.textContent = (type === 'ok' || type === 'success') ? '✓' : (type === 'warn' || type === 'warning') ? '!' : (type === 'info') ? 'i' : '✕';
+    icon.textContent = (type === 'ok' || type === 'success') ? 'OK' : (type === 'warn' || type === 'warning') ? '!' : (type === 'info') ? 'i' : 'X';
   }
   const txt = document.getElementById('toast-msg');
   if (txt) txt.textContent = msg;
@@ -3298,13 +3331,16 @@ async function loadBillingAndKeys() {
 async function loadScopedKeys() {
   const listEl = document.getElementById('scoped-keys-list');
   if (!listEl) return;
+  if (!(ST.keys && ST.keys.length)) {
+    listEl.innerHTML = '<div class="mlops-skeleton mlops-skeleton-row"></div><div class="mlops-skeleton mlops-skeleton-row"></div>';
+  }
   try {
     const res = await apiFetch('/keys');
     const keys = res.keys || [];
     ST.keys = keys;
     updateClientChecklist();
     if (!keys.length) {
-      listEl.innerHTML = '<div style="padding:0.5rem 0; color:#767A84;">No scoped API keys minted yet.</div>';
+      listEl.innerHTML = '<div class="mlops-empty-state" style="padding:1.25rem 1rem;"><div class="mlops-empty-title">No scoped API keys minted yet</div><div class="mlops-empty-desc" style="margin-bottom:0.6rem;">Generate a least-privilege key to connect physical edge boards.</div><button type="button" class="action-btn primary" onclick="quickMintOnboardingKey()">Mint First API Key</button></div>';
       return;
     }
     listEl.innerHTML = keys.map(k => `
@@ -3315,7 +3351,7 @@ async function loadScopedKeys() {
         </div>
         ${k.revoked
           ? '<span style="font-family:var(--font-mono); font-size:0.7rem; color:#A8200D;">REVOKED</span>'
-          : `<button type="button" class="action-btn" onclick="revokeScopedApiKey('${escapeHTML(k.id)}')" style="padding:2px 8px; font-size:0.7rem; color:#A8200D;">Revoke</button>`}
+          : `<button type="button" class="action-btn" onclick="revokeScopedApiKey('${escapeHTML(k.id)}', '${escapeHTML(k.name || k.id)}')" style="padding:2px 8px; font-size:0.7rem; color:#A8200D;">Revoke</button>`}
       </div>
     `).join('');
   } catch (e) {
@@ -3366,59 +3402,85 @@ async function quickMintOnboardingKey() {
 async function mintScopedApiKey() {
   const inp = document.getElementById('inp-new-key-name');
   const keyName = (inp ? inp.value.trim() : '') || 'edge-fleet-node';
-  try {
-    const res = await apiFetch('/keys', { method: 'POST', body: JSON.stringify({ name: keyName }) });
-    const rev = document.getElementById('new-key-reveal');
-    const raw = document.getElementById('new-key-raw');
-    if (rev && raw && res.key) {
-      raw.textContent = res.key;
-      rev.style.display = 'block';
-      applyMintedTokenUI(res.key);
+  const btn = document.querySelector('[onclick*="mintScopedApiKey"]');
+  const run = async () => {
+    try {
+      const res = await apiFetch('/keys', { method: 'POST', body: JSON.stringify({ name: keyName }) });
+      const rev = document.getElementById('new-key-reveal');
+      const raw = document.getElementById('new-key-raw');
+      if (rev && raw && res.key) {
+        raw.textContent = res.key;
+        rev.style.display = 'block';
+        applyMintedTokenUI(res.key);
+      }
+      if (inp) inp.value = '';
+      showToast(`Minted scoped API key "${keyName}" and updated install commands`, 'success');
+      await loadScopedKeys();
+    } catch (e) {
+      showToast(e.message || 'Unable to mint API key', 'warn', { requestId: e.requestId });
     }
-    if (inp) inp.value = '';
-    showToast(`Minted scoped API key "${keyName}" and updated install commands`, 'success');
-    await loadScopedKeys();
-  } catch (e) {
-    showToast(e.message || 'Unable to mint API key', 'warn');
-  }
+  };
+  if (window.mlopsUI && btn) return window.mlopsUI.withButtonLock(btn, run, 'Minting...');
+  return run();
 }
 
-async function revokeScopedApiKey(keyId) {
+async function revokeScopedApiKey(keyId, keyLabel) {
+  const label = keyLabel || keyId;
+  if (window.mlopsConfirmDestructive) {
+    const ok = await window.mlopsConfirmDestructive({
+      title: 'Revoke Signing / API Key',
+      description: `Any edge daemon using "${label}" will immediately fail control-plane sync until re-provisioned.`,
+      confirmValue: label,
+      confirmLabel: 'Revoke Key',
+      hintLabel: 'Type key name'
+    });
+    if (!ok) return;
+  }
   try {
     await apiFetch(`/keys/${encodeURIComponent(keyId)}`, { method: 'DELETE' });
-    showToast('API key revoked immediately', 'ok');
+    showToast(`API key "${label}" revoked immediately`, 'ok');
     await loadScopedKeys();
   } catch (e) {
-    showToast(e.message || 'Failed to revoke key', 'error');
+    showToast(e.message || 'Failed to revoke key', 'error', { requestId: e.requestId });
   }
 }
 
 async function startBillingCheckout(plan) {
-  try {
-    const res = await apiFetch('/billing/checkout', { method: 'POST', body: JSON.stringify({ plan }) });
-    const targetUrl = res && (res.url || res.checkout_url);
-    if (targetUrl) {
-      window.location.href = targetUrl;
-    } else if (res && res.status === 'request_logged') {
-      showToast(res.message || `Upgrade request for ${plan.toUpperCase()} recorded cleanly.`, 'ok');
-    } else {
-      showToast('Checkout session initialized', 'ok');
+  const btn = document.activeElement && document.activeElement.tagName === 'BUTTON' ? document.activeElement : null;
+  const run = async () => {
+    try {
+      const res = await apiFetch('/billing/checkout', { method: 'POST', body: JSON.stringify({ plan }) });
+      const targetUrl = res && (res.url || res.checkout_url);
+      if (targetUrl) {
+        window.location.href = targetUrl;
+      } else if (res && res.status === 'request_logged') {
+        showToast(res.message || `Upgrade request for ${plan.toUpperCase()} recorded cleanly.`, 'ok');
+      } else {
+        showToast('Checkout session initialized', 'ok');
+      }
+    } catch (e) {
+      showToast(e.message || 'Billing checkout unavailable', 'warn', { requestId: e.requestId });
     }
-  } catch (e) {
-    showToast(e.message || 'Billing checkout unavailable', 'warn');
-  }
+  };
+  if (window.mlopsUI && btn) return window.mlopsUI.withButtonLock(btn, run, 'Opening checkout...');
+  return run();
 }
 
 async function openBillingPortal() {
-  try {
-    const res = await apiFetch('/billing/portal', { method: 'POST', body: JSON.stringify({}) });
-    const targetUrl = res && (res.url || res.portal_url);
-    if (targetUrl) {
-      window.location.href = targetUrl;
+  const btn = document.activeElement && document.activeElement.tagName === 'BUTTON' ? document.activeElement : null;
+  const run = async () => {
+    try {
+      const res = await apiFetch('/billing/portal', { method: 'POST', body: JSON.stringify({}) });
+      const targetUrl = res && (res.url || res.portal_url);
+      if (targetUrl) {
+        window.location.href = targetUrl;
+      }
+    } catch (e) {
+      showToast(e.message || 'Billing portal unavailable until first checkout', 'warn', { requestId: e.requestId });
     }
-  } catch (e) {
-    showToast(e.message || 'Billing portal unavailable until first checkout', 'warn');
-  }
+  };
+  if (window.mlopsUI && btn) return window.mlopsUI.withButtonLock(btn, run, 'Opening portal...');
+  return run();
 }
 
 async function verifyAuditIntegrity(btn) {
@@ -3554,6 +3616,12 @@ async function loadSummary() {
 }
 
 async function loadDevices() {
+  const ovTb = document.getElementById('ov-tbody');
+  const devTb = document.getElementById('dev-tbody');
+  if (!ST.devices.length) {
+    if (ovTb) ovTb.innerHTML = '<tr><td colspan="5"><div class="mlops-skeleton mlops-skeleton-row"></div><div class="mlops-skeleton mlops-skeleton-row"></div></td></tr>';
+    if (devTb) devTb.innerHTML = '<tr><td colspan="8"><div class="mlops-skeleton mlops-skeleton-row"></div><div class="mlops-skeleton mlops-skeleton-row"></div></td></tr>';
+  }
   try {
     const r = await apiFetch('/devices');
     ST.devices = r.data || [];
@@ -3569,6 +3637,10 @@ async function loadDevices() {
 }
 
 async function loadDeployments() {
+  const depEl = document.getElementById('dep-list');
+  if (depEl && !ST.deployments.length) {
+    depEl.innerHTML = '<div class="mlops-skeleton mlops-skeleton-row"></div><div class="mlops-skeleton mlops-skeleton-row"></div>';
+  }
   try {
     const r = await apiFetch('/deployments');
     ST.deployments = r.data || [];
@@ -3614,6 +3686,10 @@ async function loadEvents() {
 }
 
 async function loadModels() {
+  const mTb = document.getElementById('models-tbody');
+  if (mTb && !ST.models.length) {
+    mTb.innerHTML = '<tr><td colspan="6"><div class="mlops-skeleton mlops-skeleton-row"></div><div class="mlops-skeleton mlops-skeleton-row"></div></td></tr>';
+  }
   try {
     const r = await apiFetch('/models');
     ST.models = r.data || [];
@@ -3629,7 +3705,7 @@ function renderOvTable() {
   const tb = document.getElementById('ov-tbody');
   if (!tb) return;
   if (!ST.devices.length) {
-    tb.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:2rem; color:var(--text-dim);">No edge devices connected yet. Mint a key above or click "+ Register Node".</td></tr>';
+    tb.innerHTML = '<tr><td colspan="5" style="padding:0.75rem 0;"><div class="mlops-empty-state"><div class="mlops-empty-title">No edge nodes connected yet</div><div class="mlops-empty-desc">Install the Go daemon on a Jetson, Raspberry Pi, RK3588, or laptop to stream live telemetry and KL drift.</div><div class="mlops-empty-actions"><button type="button" class="action-btn primary" onclick="openAddDev()">Register Edge Node</button><a href="/docs" class="action-btn">View Install Guide</a></div></div></td></tr>';
     return;
   }
   tb.innerHTML = ST.devices.slice(0, 10).map(d => {
@@ -3668,7 +3744,10 @@ function renderDevTable() {
   if (q) devs = devs.filter(d => (d.name||'').toLowerCase().includes(q) || (d.hw_class||'').toLowerCase().includes(q) || (d.id||'').toLowerCase().includes(q));
 
   if (!devs.length) {
-    tb.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:2rem; color:var(--text-dim);">No devices match the specified filter.</td></tr>';
+    const msg = ST.devices.length
+      ? 'No edge nodes match your active status filter or search query.'
+      : 'Connect your first edge board with the one-line installer or manual registration.';
+    tb.innerHTML = `<tr><td colspan="8" style="padding:0.75rem 0;"><div class="mlops-empty-state"><div class="mlops-empty-title">${ST.devices.length ? 'No matching edge nodes' : '0 Edge Nodes'}</div><div class="mlops-empty-desc">${msg}</div><div class="mlops-empty-actions"><button type="button" class="action-btn primary" onclick="openAddDev()">Register Edge Node</button>${ST.devices.length ? '<button type="button" class="action-btn" onclick="filterDev(\'all\')">Clear Filters</button>' : ''}</div></div></td></tr>`;
     return;
   }
 
@@ -3716,7 +3795,7 @@ function renderDepList() {
   const el = document.getElementById('dep-list');
   if (!el) return;
   if (!ST.deployments.length) {
-    el.innerHTML = '<p style="color:var(--text-dim); font-size:0.84rem;">No deployments triggered yet.</p>';
+    el.innerHTML = '<div class="mlops-empty-state"><div class="mlops-empty-title">0 Deployments</div><div class="mlops-empty-desc">Trigger a staged canary rollout with Ed25519 manifest verification and automatic &lt;300ms rollback gates.</div><div class="mlops-empty-actions"><button type="button" class="action-btn primary" onclick="document.getElementById(\'dn-name\')?.focus()">Create First Rollout</button></div></div>';
     return;
   }
   el.innerHTML = ST.deployments.map(d => `
@@ -3801,7 +3880,7 @@ function renderModelsTable(models) {
   const tb = document.getElementById('models-tbody');
   if (!tb) return;
   if (!models || !models.length) {
-    tb.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:2rem; color:var(--text-dim);">No models in your workspace registry yet. Click "+ Push Model Artifact" above to upload or sign your first model.</td></tr>';
+    tb.innerHTML = '<tr><td colspan="6" style="padding:0.75rem 0;"><div class="mlops-empty-state"><div class="mlops-empty-title">0 Compiled Artifacts</div><div class="mlops-empty-desc">Upload and sign an ONNX, TensorRT, Hailo HEF, RKNN, CoreML, or GGUF model artifact for delta OTA distribution.</div><div class="mlops-empty-actions"><button type="button" class="action-btn primary" onclick="openPushModelModal()">Push Model Artifact</button><a href="/compiler" class="action-btn">Open Compiler</a></div></div></td></tr>';
     return;
   }
   const flat = [];
@@ -3875,6 +3954,17 @@ async function handleModelFileSelect(input) {
     nameEl.value = file.name.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9._-]+/g, '-');
   }
   const sizeKb = Math.max(1, Math.round(file.size / 1024));
+  if (window.mlopsUI) {
+    const extErr = window.mlopsUI.validate.modelFilename(file.name);
+    if (extErr) {
+      const errBox = document.getElementById('pm-err');
+      if (errBox) { errBox.textContent = extErr; errBox.classList.add('show'); }
+      if (meta) meta.textContent = '';
+      _pendingModelFile = null;
+      input.value = '';
+      return;
+    }
+  }
   if (meta) meta.textContent = `Selected: ${file.name} (${sizeKb} KB) — computing SHA-256...`;
   try {
     if (window.crypto?.subtle) {
@@ -3899,7 +3989,15 @@ async function submitPushModel() {
     if (errBox) { errBox.textContent = 'Model name is required.'; errBox.classList.add('show'); }
     return;
   }
-  if (btn) { btn.disabled = true; btn.textContent = 'Signing & Pushing...'; }
+  if (_pendingModelFile && window.mlopsUI) {
+    const extErr = window.mlopsUI.validate.modelFilename(_pendingModelFile.name);
+    if (extErr) {
+      if (errBox) { errBox.textContent = extErr; errBox.classList.add('show'); }
+      return;
+    }
+  }
+  if (btn && btn.dataset.mlopsBusy === '1') return;
+  if (btn) { btn.dataset.mlopsBusy = '1'; btn.disabled = true; btn.innerHTML = '<span class="mlops-spinner"></span><span>Signing &amp; Pushing...</span>'; }
   try {
     if (_pendingModelFile) {
       const fd = new FormData();
@@ -3919,15 +4017,19 @@ async function submitPushModel() {
     showToast(`Model ${name}:${tag} signed & pushed to your registry`, 'ok');
     await refreshAll();
   } catch (e) {
-    if (errBox) { errBox.textContent = e.message || 'Model upload failed.'; errBox.classList.add('show'); }
+    if (errBox && window.mlopsUI) window.mlopsUI.renderErrorBanner(errBox, e);
+    else if (errBox) { errBox.textContent = e.message || 'Model upload failed.'; errBox.classList.add('show'); }
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = 'Upload & Sign Artifact →'; }
+    if (btn) { delete btn.dataset.mlopsBusy; btn.disabled = false; btn.textContent = 'Upload & Sign Artifact →'; }
   }
 }
 
 async function loadDriftAlerts() {
   const el = document.getElementById('drift-alerts-list');
   if (!el) return;
+  if (!ST.driftAlerts || !ST.driftAlerts.length) {
+    el.innerHTML = '<div class="mlops-skeleton mlops-skeleton-row"></div>';
+  }
   try {
     const res = await apiFetch('/drift/alerts?resolved=false');
     const list = (res && res.data) || [];
@@ -3938,7 +4040,7 @@ async function loadDriftAlerts() {
       ctEl.style.display = list.length ? 'inline-block' : 'none';
     }
     if (!list.length) {
-      el.innerHTML = '<div style="color:#135D33; font-weight:600;">All devices nominal — zero unresolved KL divergence alerts.</div>';
+      el.innerHTML = '<div class="mlops-empty-state" style="padding:1.4rem 1rem;"><div class="mlops-empty-title" style="color:var(--status-healthy);">0 Drift Alerts</div><div class="mlops-empty-desc" style="margin-bottom:0.75rem;">All connected devices are operating within baseline KL divergence thresholds.</div><div class="mlops-empty-actions"><a href="/alerts" class="action-btn">Configure Alert Thresholds</a></div></div>';
       return;
     }
     el.innerHTML = list.map(a => `
@@ -3983,8 +4085,10 @@ async function doDeploy() {
   }
 
   const btn = document.getElementById('dep-btn');
+  if (btn && btn.dataset.mlopsBusy === '1') return;
+  btn.dataset.mlopsBusy = '1';
   btn.disabled = true;
-  btn.textContent = 'Orchestrating Rollout...';
+  btn.innerHTML = '<span class="mlops-spinner"></span><span>Orchestrating Rollout...</span>';
   
   const prog = document.getElementById('dep-prog');
   const fill = document.getElementById('dep-fill');
@@ -4005,9 +4109,10 @@ async function doDeploy() {
     refreshAll();
   } catch(e) {
     prog.style.display = 'none';
-    errBox.textContent = e.message || 'Deployment failed.';
-    errBox.classList.add('show');
+    if (window.mlopsUI) window.mlopsUI.renderErrorBanner(errBox, e);
+    else { errBox.textContent = e.message || 'Deployment failed.'; errBox.classList.add('show'); }
   } finally {
+    delete btn.dataset.mlopsBusy;
     btn.disabled = false;
     btn.textContent = 'Deploy to Target Silicon';
   }
@@ -4101,10 +4206,20 @@ async function doAddDev() {
     errBox.classList.add('show');
     return;
   }
+  if (window.mlopsUI) {
+    const nameErr = window.mlopsUI.validate.deviceName(name);
+    if (nameErr) {
+      errBox.textContent = nameErr;
+      errBox.classList.add('show');
+      return;
+    }
+  }
 
   const btn = document.getElementById('ad-btn');
+  if (btn && btn.dataset.mlopsBusy === '1') return;
+  btn.dataset.mlopsBusy = '1';
   btn.disabled = true;
-  btn.textContent = 'Provisioning Hardware Node...';
+  btn.innerHTML = '<span class="mlops-spinner"></span><span>Provisioning Hardware Node...</span>';
 
   try {
     const res = await apiFetch('/devices/register', {method: 'POST', body: JSON.stringify({name, hardware: hw})});
@@ -4133,19 +4248,29 @@ async function doAddDev() {
     }
     errBox.classList.add('show');
   } finally {
+    delete btn.dataset.mlopsBusy;
     btn.disabled = false;
     btn.textContent = 'Provision Edge Node →';
   }
 }
 
 async function deleteDev(id, name) {
-  if (!confirm(`Permanently decommission edge node "${name}"?`)) return;
+  if (window.mlopsConfirmDestructive) {
+    const ok = await window.mlopsConfirmDestructive({
+      title: 'Decommission Production Edge Node',
+      description: `This removes "${name}" and stops future OTA manifest assignments for this node.`,
+      confirmValue: name,
+      confirmLabel: 'Decommission Node',
+      hintLabel: 'Type node name'
+    });
+    if (!ok) return;
+  }
   try {
-    await apiFetch(`/devices/${id}`, {method: 'DELETE'});
-    showToast(`Node ${name} decommissioned`);
+    await apiFetch(`/devices/${encodeURIComponent(id)}`, {method: 'DELETE'});
+    showToast(`Node ${name} decommissioned`, 'ok');
     refreshAll();
   } catch(e) {
-    showToast(e.message || 'Decommission failed', 'err');
+    showToast(e.message || 'Decommission failed', 'err', { requestId: e.requestId });
   }
 }
 
@@ -4293,13 +4418,22 @@ window.triggerInferencePulse = triggerInferenceTest;
 
 async function triggerEmergencyRollback() {
   if (!currentModalDevId) {
-    if (!confirm('Trigger emergency fleet rollback to the last known-good baseline deployment?')) return;
+    if (window.mlopsConfirmDestructive) {
+      const ok = await window.mlopsConfirmDestructive({
+        title: 'Emergency Fleet Rollback',
+        description: 'Reverts active edge nodes to their last known-good baseline deployment.',
+        confirmValue: 'ROLLBACK',
+        confirmLabel: 'Trigger Rollback',
+        hintLabel: 'Type'
+      });
+      if (!ok) return;
+    }
     try {
       const res = await apiFetch('/deployments/rollback', { method: 'POST', body: JSON.stringify({}) });
-      showToast(`↺ Fleet Rollback Queued across ${res.affected_devices || 0} active node(s)`, 'ok');
+      showToast(`Fleet Rollback Queued across ${res.affected_devices || 0} active node(s)`, 'ok');
       refreshAll();
     } catch (e) {
-      showToast(e.message || 'Fleet rollback failed', 'err');
+      showToast(e.message || 'Fleet rollback failed', 'err', { requestId: e.requestId });
     }
     return;
   }
@@ -4790,10 +4924,28 @@ function startSSE() {
         sseSource.close();
         sseSource = null;
       }
-      setTimeout(() => { if (!document.hidden && !sseSource) startSSE(); }, 5000);
+      setTimeout(() => {
+        if (!document.hidden && !sseSource && !(window.mlopsUI && window.mlopsUI.isOffline())) startSSE();
+      }, 5000);
     };
   } catch{}
-  setInterval(() => { if (!document.hidden) refreshAll(); }, 20000);
+  if (!window.__mlopsPollInit) {
+    window.__mlopsPollInit = true;
+    setInterval(() => {
+      if (!document.hidden && !(window.mlopsUI && window.mlopsUI.isOffline())) refreshAll();
+    }, 20000);
+    if (window.mlopsUI && typeof window.mlopsUI.onOfflineChange === 'function') {
+      window.mlopsUI.onOfflineChange((isOff) => {
+        if (!isOff) {
+          refreshAll();
+          if (!sseSource) startSSE();
+        } else if (sseSource) {
+          sseSource.close();
+          sseSource = null;
+        }
+      });
+    }
+  }
 }
 
 // Verification & Access Control
@@ -5045,7 +5197,13 @@ async function handleVisionImageUpload(input) {
 async function sendTestWebhookAlert() {
   const url = (document.getElementById('inp-webhook-url')?.value || '').trim();
   const sev = document.getElementById('sel-webhook-sev')?.value || 'drift';
-  if (!url) {
+  if (window.mlopsUI) {
+    const urlErr = window.mlopsUI.validate.webhookUrl(url);
+    if (urlErr) {
+      showToast(urlErr, 'error');
+      return;
+    }
+  } else if (!url) {
     showToast('Please enter your Slack or PagerDuty webhook URL.', 'error');
     return;
   }
@@ -5074,25 +5232,46 @@ async function generateTeamInvite() {
   const email = (document.getElementById('inp-team-email')?.value || '').trim().toLowerCase();
   const roleSel = document.getElementById('inp-team-role')?.value || 'engineer';
   const role = roleSel === 'auditor' ? 'viewer' : roleSel;
-  if (!email) {
+  if (window.mlopsUI) {
+    const emErr = window.mlopsUI.validate.email(email);
+    if (emErr) {
+      showToast(emErr, 'error');
+      return;
+    }
+  } else if (!email) {
     showToast('Please enter team member work email.', 'error');
     return;
   }
+  const btn = document.getElementById('btn-team-invite');
   const out = document.getElementById('invite-token-output');
-  try {
-    const res = await apiFetch('/team/invite', { method: 'POST', body: JSON.stringify({ email, role }) });
-    if (out) {
-      out.style.display = 'block';
-      out.textContent = `${res.message || 'Added to workspace'}: ${email} assigned role ${role.toUpperCase()}.`;
+  const run = async () => {
+    try {
+      const res = await apiFetch('/team/invite', { method: 'POST', body: JSON.stringify({ email, role }) });
+      if (out) {
+        out.style.display = 'block';
+        out.textContent = `${res.message || 'Added to workspace'}: ${email} assigned role ${role.toUpperCase()}.`;
+      }
+      const listEl = document.getElementById('team-members-list');
+      if (listEl) {
+        const emptyEl = listEl.querySelector('.mlops-empty-state');
+        if (emptyEl) listEl.innerHTML = '';
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid rgba(17,18,20,0.08);font-size:0.78rem;';
+        row.innerHTML = `<span><strong>${escapeHTML(email)}</strong></span><span class="silicon-chip">${escapeHTML(role.toUpperCase())}</span>`;
+        listEl.appendChild(row);
+      }
+      showToast(`Added ${email} (${role}) to workspace!`, 'ok');
+    } catch (e) {
+      if (out && window.mlopsUI) window.mlopsUI.renderErrorBanner(out, e);
+      else if (out) {
+        out.style.display = 'block';
+        out.textContent = e.message || 'Team invite failed. Ensure the user has registered an account first (/login?mode=register).';
+      }
+      showToast(e.message || 'Invite requires registered member email', 'warn', { requestId: e.requestId });
     }
-    showToast(`Added ${email} (${role}) to workspace!`, 'ok');
-  } catch (e) {
-    if (out) {
-      out.style.display = 'block';
-      out.textContent = e.message || 'Team invite failed. Ensure the user has registered an account first (/login?mode=register).';
-    }
-    showToast(e.message || 'Invite requires registered member email', 'warn');
-  }
+  };
+  if (window.mlopsUI && btn) return window.mlopsUI.withButtonLock(btn, run, 'Generating...');
+  return run();
 }
 
 /* ── FLEET STRESS SIMULATOR UPDATE ── */

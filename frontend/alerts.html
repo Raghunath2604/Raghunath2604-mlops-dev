@@ -6,6 +6,7 @@
 <title>Live Alert Hub &amp; Webhook Dispatcher | mlopsde.me</title>
 <link rel="icon" type="image/svg+xml" href="/logo.svg"/>
 <link rel="stylesheet" href="tokens.css"/>
+<script src="/ui-core.js"></script>
 <link rel="stylesheet" href="landing.css"/>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 
@@ -155,7 +156,7 @@ body {
 
       <div class="input-grp">
         <label class="input-lbl">Target Webhook Endpoint / API URL:</label>
-        <input type="text" class="input-ctrl" id="webhook-url" value="https://hooks.slack.com/services/T000/B000/XXXX"/>
+        <input type="text" class="input-ctrl" id="webhook-url" placeholder="https://hooks.slack.com/services/..."/>
       </div>
 
       <div class="input-grp">
@@ -234,10 +235,10 @@ function setChannel(channel, el) {
   el.classList.add('active');
 
   const urlInput = document.getElementById('webhook-url');
-  if (channel === 'slack') urlInput.value = 'https://hooks.slack.com/services/T000/B000/XXXX';
-  else if (channel === 'discord') urlInput.value = 'https://discord.com/api/webhooks/0000/XXXX';
-  else if (channel === 'pagerduty') urlInput.value = 'https://events.pagerduty.com/v2/enqueue';
-  else urlInput.value = '';
+  if (channel === 'slack') { urlInput.value = ''; urlInput.placeholder = 'https://hooks.slack.com/services/...'; }
+  else if (channel === 'discord') { urlInput.value = ''; urlInput.placeholder = 'https://discord.com/api/webhooks/...'; }
+  else if (channel === 'pagerduty') { urlInput.value = 'https://events.pagerduty.com/v2/enqueue'; }
+  else { urlInput.value = ''; urlInput.placeholder = 'https://your-service.company.com/webhooks/mlops'; }
 
   updatePayloadPreview();
 }
@@ -268,14 +269,27 @@ async function dispatchLiveTest() {
   const eventType = document.getElementById('event-type').value;
   const target = document.getElementById('fleet-target').value;
 
-  if (!webhookUrl) {
+  if (window.mlopsUI) {
+    const urlErr = window.mlopsUI.validate.webhookUrl(webhookUrl);
+    if (urlErr) {
+      statusEl.textContent = 'INVALID URL';
+      statusEl.style.color = '#A8200D';
+      respEl.textContent = '[VALIDATION] ' + urlErr;
+      window.mlopsToast(urlErr, 'err');
+      return;
+    }
+  } else if (!webhookUrl) {
     statusEl.textContent = 'MISSING URL';
     statusEl.style.color = '#A8200D';
     respEl.textContent = '[VALIDATION] Provide a valid public HTTPS webhook URL (localhost/private ranges are blocked by SSRF policy).';
     return;
   }
 
+  if (btn.dataset.mlopsBusy === '1') return;
+  btn.dataset.mlopsBusy = '1';
+  const origBtnHtml = btn.innerHTML;
   btn.disabled = true;
+  btn.innerHTML = '<span class="mlops-spinner"></span><span>Dispatching...</span>';
   statusEl.textContent = 'DISPATCHING...';
   statusEl.style.color = '#FF5A1F';
   respEl.textContent = `[POST /v1/webhooks/dispatch] Sending ${eventType} payload to ${webhookUrl}...`;
@@ -293,22 +307,29 @@ async function dispatchLiveTest() {
       })
     });
     const rttMs = Math.round(performance.now() - t0);
+    const reqId = res.headers.get('X-Request-Id') || '';
     const data = await res.json().catch(() => ({}));
     if (res.ok && data.delivered) {
       statusEl.textContent = `HTTP ${data.http_status || 200} (${rttMs}ms)`;
       statusEl.style.color = '#135D33';
       respEl.textContent = JSON.stringify(data, null, 2);
+      if (window.mlopsToast) window.mlopsToast(`Webhook delivered (HTTP ${data.http_status || 200})`, 'ok');
     } else {
+      const info = window.mlopsUI ? window.mlopsUI.translateError(res.status, data, reqId) : { message: data.error || 'Dispatch failed', requestId: reqId };
       statusEl.textContent = `HTTP ${res.status} (${rttMs}ms)`;
       statusEl.style.color = '#A8200D';
-      respEl.textContent = JSON.stringify(data, null, 2);
+      respEl.textContent = JSON.stringify({ ...data, request_id: info.requestId }, null, 2);
+      if (window.mlopsToast) window.mlopsToast(info.message, 'err', { requestId: info.requestId });
     }
   } catch (err) {
     statusEl.textContent = 'NETWORK ERROR';
     statusEl.style.color = '#A8200D';
     respEl.textContent = String(err && err.message ? err.message : err);
+    if (window.mlopsToast) window.mlopsToast('Network error dispatching webhook.', 'err');
   } finally {
+    delete btn.dataset.mlopsBusy;
     btn.disabled = false;
+    btn.innerHTML = origBtnHtml;
   }
 }
 

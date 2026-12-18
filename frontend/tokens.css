@@ -41,6 +41,25 @@
   --stitch-amber: #8C4706;
   --stitch-amber-glow: rgba(140, 71, 6, 0.2);
 
+  /* ── Explicit Status Tokens ── */
+  --status-healthy: #135D33;
+  --status-healthy-bg: #DFF3E4;
+  --status-degraded: #8C4706;
+  --status-degraded-bg: #FEF1D8;
+  --status-rolled-back: #223B7C;
+  --status-rolled-back-bg: #E3EAFC;
+  --status-offline: #A8200D;
+  --status-offline-bg: #FDE2DD;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-8: 48px;
+  --elev-1: 0 2px 10px -4px rgba(17, 18, 20, 0.08);
+  --elev-2: 0 20px 50px -24px rgba(17, 18, 20, 0.18);
+
   /* ── Calibrated High-Contrast Obsidian Ink Typography ── */
   --stitch-text-primary: #111214;
   --stitch-text-secondary: #4D515A;

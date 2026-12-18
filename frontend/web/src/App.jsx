@@ -15,6 +15,8 @@ import { ScrollShaderInterlude } from './components/ScrollShaderInterlude';
 import { initScrollite } from './lib/useScrollite';
 import { BenchmarksPage } from './pages/BenchmarksPage';
 import { IncidentsPage } from './pages/IncidentsPage';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { OfflineBanner, ToastProvider } from './components/uiFeedback';
 
 export function App({ initialPage = 'landing' }) {
   const [preview, setPreview] = useState(null);
@@ -48,40 +50,75 @@ export function App({ initialPage = 'landing' }) {
   const healthStatus = preview?.health?.status || 'ok';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#EAE8E3] text-[#111214] relative">
-      <ScrollShaderStage />
-      <Navbar
-        activePage={initialPage}
-        healthStatus={healthStatus}
-        sessionUser={sessionUser}
-        onLogout={handleLogout}
-      />
+    <ToastProvider>
+      <div className="min-h-screen flex flex-col bg-[#EAE8E3] text-[#111214] relative">
+        <OfflineBanner />
+        <ErrorBoundary name="Ambient shader stage" compact>
+          <ScrollShaderStage />
+        </ErrorBoundary>
+        <Navbar
+          activePage={initialPage}
+          healthStatus={healthStatus}
+          sessionUser={sessionUser}
+          onLogout={handleLogout}
+        />
 
-      <div className="flex-1 relative z-10">
-        {initialPage === 'compiler' && <MultiSiliconPreview standalone />}
-        {initialPage === 'pricing' && (
-          <PricingAndWaitlistFrame preview={preview} sessionUser={sessionUser} standalone />
-        )}
-        {initialPage === 'benchmarks' && <BenchmarksPage />}
-        {initialPage === 'incidents' && <IncidentsPage preview={preview} />}
-        {initialPage === 'landing' && (
-          <main className="relative">
-            <ScrollChapterRail />
-            <HeroSection preview={preview} sessionUser={sessionUser} />
-            <RealHardwareFleet />
-            <ScrollShaderInterlude />
-            <MultiSiliconPreview />
-            <WatchdogFrame preview={preview} />
-            <CopilotActiveLearningFrame preview={preview} />
-            <VerticalsAndBattlecard />
-            <PricingAndWaitlistFrame preview={preview} sessionUser={sessionUser} />
-          </main>
-        )}
-      </div>
+        <div className="flex-1 relative z-10">
+          {initialPage === 'compiler' && (
+            <ErrorBoundary name="Multi-Silicon Auto-Compiler">
+              <MultiSiliconPreview standalone />
+            </ErrorBoundary>
+          )}
+          {initialPage === 'pricing' && (
+            <ErrorBoundary name="Pricing & Pilot Request">
+              <PricingAndWaitlistFrame preview={preview} sessionUser={sessionUser} standalone />
+            </ErrorBoundary>
+          )}
+          {initialPage === 'benchmarks' && (
+            <ErrorBoundary name="Benchmarks & ROI Estimator">
+              <BenchmarksPage />
+            </ErrorBoundary>
+          )}
+          {initialPage === 'incidents' && (
+            <ErrorBoundary name="Incidents & Post-Mortems">
+              <IncidentsPage preview={preview} />
+            </ErrorBoundary>
+          )}
+          {initialPage === 'landing' && (
+            <main className="relative">
+              <ScrollChapterRail />
+              <ErrorBoundary name="Hero Showcase">
+                <HeroSection preview={preview} sessionUser={sessionUser} />
+              </ErrorBoundary>
+              <ErrorBoundary name="Hardware Fleet Showcase" compact>
+                <RealHardwareFleet />
+              </ErrorBoundary>
+              <ErrorBoundary name="Scroll Shader Interlude" compact>
+                <ScrollShaderInterlude />
+              </ErrorBoundary>
+              <ErrorBoundary name="Multi-Silicon Auto-Compiler" compact>
+                <MultiSiliconPreview />
+              </ErrorBoundary>
+              <ErrorBoundary name="Thermal & Drift Watchdog" compact>
+                <WatchdogFrame preview={preview} />
+              </ErrorBoundary>
+              <ErrorBoundary name="Fleet SQL Copilot" compact>
+                <CopilotActiveLearningFrame preview={preview} />
+              </ErrorBoundary>
+              <ErrorBoundary name="Verticals & Battlecard" compact>
+                <VerticalsAndBattlecard />
+              </ErrorBoundary>
+              <ErrorBoundary name="Pricing & Pilot Request" compact>
+                <PricingAndWaitlistFrame preview={preview} sessionUser={sessionUser} />
+              </ErrorBoundary>
+            </main>
+          )}
+        </div>
 
-      <div className="relative z-10">
-        <Footer />
+        <div className="relative z-10">
+          <Footer />
+        </div>
       </div>
-    </div>
+    </ToastProvider>
   );
 }

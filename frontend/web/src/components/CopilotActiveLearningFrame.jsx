@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Database, HardDrive, MessageSquareCode, Send, Wifi } from 'lucide-react';
 import { runCopilotQuery } from '../lib/api';
+import { LoadingSpinner, SkeletonRow } from './uiFeedback';
 
 const PRESET_QUESTIONS = [
   'Show RK3588 boards running firmware <2.1 with >5% drift',
@@ -116,9 +117,9 @@ export function CopilotActiveLearningFrame({ preview }) {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="cta-ink !py-2.5 !px-4 !text-xs shrink-0"
+                  className="cta-ink !py-2.5 !px-4 !text-xs shrink-0 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  <Send size={12} />
+                  {loading ? <LoadingSpinner /> : <Send size={12} />}
                   {loading ? 'Running...' : 'Query'}
                 </button>
               </form>
@@ -130,9 +131,17 @@ export function CopilotActiveLearningFrame({ preview }) {
                     {(copilotResp?.tools_invoked || []).join(' · ') || 'execute_readonly_sql'}
                   </span>
                 </div>
-                <pre className="whitespace-pre-wrap font-mono-tech text-xs text-[#111214] leading-relaxed">
-                  {copilotResp?.answer || 'Executing diagnostic query against fleet SQLite state...'}
-                </pre>
+                {loading && !copilotResp ? (
+                  <div className="space-y-2 pt-2">
+                    <SkeletonRow height="14px" />
+                    <SkeletonRow height="14px" />
+                    <SkeletonRow height="14px" className="!w-3/4" />
+                  </div>
+                ) : (
+                  <pre className="whitespace-pre-wrap font-mono-tech text-xs text-[#111214] leading-relaxed">
+                    {copilotResp?.answer || 'Executing diagnostic query against fleet SQLite state...'}
+                  </pre>
+                )}
               </div>
             </div>
           </div>

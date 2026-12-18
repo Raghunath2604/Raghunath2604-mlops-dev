@@ -214,7 +214,11 @@ export async function joinWaitlist(payload) {
   });
   const body = await safeReadJson(res);
   if (!res.ok) {
-    throw new Error((body && body.error) || `Waitlist HTTP ${res.status}`);
+    const err = new Error((body && body.error) || `Waitlist HTTP ${res.status}`);
+    err.status = res.status;
+    err.code = (body && body.code) || `HTTP_${res.status}`;
+    err.requestId = res.headers.get('X-Request-Id') || (body && body.request_id) || '';
+    throw err;
   }
   return body || { success: true };
 }

@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { ArrowRight, Check, FileCode2, GitBranch, Lock, ShieldCheck } from 'lucide-react';
 import { joinWaitlist } from '../lib/api';
 import { PRODUCT_CONFIG } from '../lib/productConfig';
+import { ErrorBanner, LoadingSpinner, translateApiError, useToast, validateEmail } from './uiFeedback';
 
 const PRICING_TIERS = PRODUCT_CONFIG.pricingTiers;
 const USAGE_ADDONS = PRODUCT_CONFIG.usageAddons;
@@ -12,9 +13,11 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
   const [name, setName] = useState(sessionUser?.name || '');
   const [vertical, setVertical] = useState('industrial-vision');
   const [statusMsg, setStatusMsg] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
+  const [errorObj, setErrorObj] = useState(null);
+  const [emailErr, setEmailErr] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [waitlistCount, setWaitlistCount] = useState(preview?.waitlist_count ?? null);
+  const { pushToast } = useToast();
 
   React.useEffect(() => {
     if (sessionUser?.email && !email) setEmail(sessionUser.email);
@@ -29,23 +32,26 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
 
   const handleWaitlistSubmit = async (e) => {
     e.preventDefault();
-    if (!email.trim()) return;
+    if (submitting) return;
+    const vErr = validateEmail(email);
+    setEmailErr(vErr);
+    if (vErr) return;
     setSubmitting(true);
-    setErrorMsg('');
+    setErrorObj(null);
     setStatusMsg('');
     try {
       const resp = await joinWaitlist({ email: email.trim(), name: name.trim(), source: vertical });
       const pos = resp?.data?.position;
-      setStatusMsg(
-        pos
-          ? `Registered at queue position #${pos}. Confirmation dispatched from mlopsde.me.`
-          : 'Registered for priority onboarding.'
-      );
+      const msg = pos
+        ? `Registered at queue position #${pos}. Confirmation dispatched from mlopsde.me.`
+        : 'Registered for priority onboarding.';
+      setStatusMsg(msg);
+      pushToast(msg, 'ok');
       if (typeof pos === 'number') setWaitlistCount(pos);
       setEmail('');
       setName('');
     } catch (err) {
-      setErrorMsg(err.message || 'Could not register waitlist request.');
+      setErrorObj(translateApiError(err, 'Could not register waitlist request.'));
     } finally {
       setSubmitting(false);
     }
@@ -257,14 +263,25 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
                   placeholder="Engineer / Company name"
                   className="px-3.5 py-2.5 rounded-xl bg-[#F4F3EE] text-sm text-[#111214] focus:outline-none"
                 />
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="work@company.com"
-                  className="px-3.5 py-2.5 rounded-xl bg-[#F4F3EE] text-sm text-[#111214] focus:outline-none"
-                />
+                <div>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (emailErr) setEmailErr('');
+                    }}
+                    placeholder="work@company.com"
+                    aria-invalid={Boolean(emailErr)}
+                    className={`w-full px-3.5 py-2.5 rounded-xl bg-[#F4F3EE] text-sm text-[#111214] focus:outline-none border ${
+                      emailErr ? 'border-[#A8200D]' : 'border-transparent'
+                    }`}
+                  />
+                  {emailErr && (
+                    <div className="mt-1 text-[11px] text-[#A8200D]">{emailErr}</div>
+                  )}
+                </div>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-3">
@@ -290,8 +307,9 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="cta-primary justify-center !py-2.5"
+                  className="cta-primary justify-center !py-2.5 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
+                  {submitting && <LoadingSpinner />}
                   {submitting ? 'Submitting...' : 'Request Pilot Setup'}
                 </button>
               </div>
@@ -302,10 +320,8 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
                 {statusMsg}
               </div>
             )}
-            {errorMsg && (
-              <div className="p-3 rounded-xl bg-red-50 text-red-700 font-mono-tech text-xs">
-                {errorMsg}
-              </div>
+            {errorObj && (
+              <ErrorBanner error={errorObj} onDismiss={() => setErrorObj(null)} />
             )}
           </div>
         </div>

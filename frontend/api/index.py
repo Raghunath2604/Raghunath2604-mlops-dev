@@ -419,26 +419,47 @@ def exempt_static_assets():
     api_prefixes = ('/v1/', '/auth/', '/api/', '/agent/', '/devices/')
     return not any(path.startswith(p) for p in api_prefixes)
 
-# Global Error Handlers to hide stack traces
+# Global Error Handlers to hide stack traces & attach request_id
+def _wants_html_error():
+    if request.path.startswith(("/v1/", "/auth/", "/api/", "/agent/", "/devices/")):
+        return False
+    accept = (request.headers.get("Accept") or "").lower()
+    return "text/html" in accept
+
 @app.errorhandler(404)
 def not_found_error(error):
-    return jsonify({"error": "Resource not found"}), 404
+    rid = getattr(g, "request_id", None)
+    if _wants_html_error() and (FRONTEND_DIR / "404.html").is_file():
+        resp = make_response(send_from_directory(FRONTEND_DIR, "404.html"), 404)
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+    return jsonify({"error": "Resource not found", "code": "NOT_FOUND", "request_id": rid}), 404
 
 @app.errorhandler(500)
 def internal_error(error):
-    return jsonify({"error": "Internal server error"}), 500
+    rid = getattr(g, "request_id", None)
+    if _wants_html_error() and (FRONTEND_DIR / "500.html").is_file():
+        resp = make_response(send_from_directory(FRONTEND_DIR, "500.html"), 500)
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+    return jsonify({"error": "Internal server error", "code": "INTERNAL", "request_id": rid}), 500
 
 @app.errorhandler(Exception)
 def unhandled_exception(e):
     from werkzeug.exceptions import HTTPException
+    rid = getattr(g, "request_id", None)
     if isinstance(e, HTTPException):
-        return jsonify({"error": e.description}), e.code
+        if e.code == 404 and _wants_html_error() and (FRONTEND_DIR / "404.html").is_file():
+            return make_response(send_from_directory(FRONTEND_DIR, "404.html"), 404)
+        return jsonify({"error": e.description, "code": f"HTTP_{e.code}", "request_id": rid}), e.code
     import traceback
     import sys
-    print("EXCEPTION CAUGHT:", file=sys.stderr)
+    print(f"EXCEPTION CAUGHT [request_id={rid}]:", file=sys.stderr)
     traceback.print_exc(file=sys.stderr)
     sys.stderr.flush()
-    return jsonify({"error": "An internal server error occurred"}), 500
+    if _wants_html_error() and (FRONTEND_DIR / "500.html").is_file():
+        return make_response(send_from_directory(FRONTEND_DIR, "500.html"), 500)
+    return jsonify({"error": "An internal server error occurred", "code": "INTERNAL", "request_id": rid}), 500
 
 # Ensure current directory is in sys.path for sibling imports
 _api_dir = str(Path(__file__).resolve().parent)
@@ -1940,6 +1961,14 @@ def _get_base_url():
     return "https://mlopsde.me"
 
 
+@app.after_request
+def _attach_request_id_header(response):
+    rid = getattr(g, "request_id", None)
+    if rid:
+        response.headers["X-Request-Id"] = rid
+    return response
+
+
 _DEMO_IP_HITS = {}
 _DEMO_RATE_LIMIT_PER_MIN = int(os.environ.get("MLOPS_DEMO_RATE_LIMIT_PER_MIN", "20"))
 _DEMO_MUTATION_ALLOWLIST = frozenset({
@@ -1976,6 +2005,12 @@ def _check_demo_rate_limit():
 
 @app.before_request
 def _canonicalize_mlops_host():
+    incoming_rid = (request.headers.get("X-Request-Id") or "").strip()
+    if incoming_rid and len(incoming_rid) <= 64 and all(c.isalnum() or c in "-_" for c in incoming_rid):
+        g.request_id = incoming_rid
+    else:
+        g.request_id = f"req_{secrets.token_hex(6)}"
+
     host = (request.headers.get("X-Forwarded-Host") or request.headers.get("Host") or "").split(":")[0].lower()
     if host == "www.mlopsde.me" and request.method in ("GET", "HEAD"):
         from flask import redirect
@@ -5808,6 +5843,7 @@ def serve_login():
     resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
     return resp
 
+@app.route("/console", methods=["GET"])
 @app.route("/dashboard", methods=["GET"])
 @app.route("/dashboard.html", methods=["GET"])
 @limiter.exempt
@@ -5849,10 +5885,10 @@ def serve_static_frontend(filename):
     blocked_prefixes = ("v1", "agent", "api", "scripts", "web")
     blocked_exts = (".py", ".pyc", ".db", ".sqlite", ".key", ".env", ".lock", ".log", ".bak")
     if not segments or ".." in segments or any(s.startswith(".") for s in segments) or segments[0].lower() in blocked_prefixes or norm.lower().endswith(blocked_exts):
-        return jsonify({"error": "Resource not found"}), 404
+        return jsonify({"error": "Resource not found", "code": "NOT_FOUND", "request_id": getattr(g, "request_id", None)}), 404
     file_path = (FRONTEND_DIR / norm).resolve()
     if not str(file_path).startswith(str(FRONTEND_DIR.resolve())):
-        return jsonify({"error": "Resource not found"}), 404
+        return jsonify({"error": "Resource not found", "code": "NOT_FOUND", "request_id": getattr(g, "request_id", None)}), 404
     if file_path.is_file():
         resp = make_response(send_from_directory(FRONTEND_DIR, norm))
         resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
@@ -5862,7 +5898,11 @@ def serve_static_frontend(filename):
         resp = make_response(send_from_directory(FRONTEND_DIR, f"{norm}.html"))
         resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
         return resp
-    return jsonify({"error": "Resource not found"}), 404
+    if _wants_html_error() and (FRONTEND_DIR / "404.html").is_file():
+        resp = make_response(send_from_directory(FRONTEND_DIR, "404.html"), 404)
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+    return jsonify({"error": "Resource not found", "code": "NOT_FOUND", "request_id": getattr(g, "request_id", None)}), 404
 
 @app.route("/_vercel/insights/script.js", methods=["GET"])
 @limiter.exempt
