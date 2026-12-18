@@ -277,18 +277,43 @@ body {
 </main>
 
 <script>
+let activeProbeController = null;
+let probeIntervalId = null;
+
+async function safeParseJson(res) {
+  const txt = await res.text().catch(() => '');
+  if (!txt || !txt.trim()) return {};
+  try {
+    return JSON.parse(txt);
+  } catch {
+    return {};
+  }
+}
+
+function abortInFlightProbes() {
+  if (activeProbeController) {
+    try { activeProbeController.abort(); } catch {}
+    activeProbeController = null;
+  }
+}
+
 async function runLiveProbes() {
+  abortInFlightProbes();
+  const controller = new AbortController();
+  activeProbeController = controller;
+  const timeoutId = setTimeout(() => controller.abort(), 12000);
+
   const t0 = performance.now();
   const banner = document.getElementById('overall-banner');
   const bText = document.getElementById('overall-text');
   try {
     const [hRes, pRes] = await Promise.all([
-      fetch('/v1/health', { cache: 'no-store' }),
-      fetch('/v1/public/preview', { cache: 'no-store' })
+      fetch('/v1/health', { cache: 'no-store', headers: { Accept: 'application/json' }, signal: controller.signal }),
+      fetch('/v1/public/preview', { cache: 'no-store', headers: { Accept: 'application/json' }, signal: controller.signal })
     ]);
     const rttMs = Math.round(performance.now() - t0);
-    const h = await hRes.json().catch(() => ({}));
-    const p = await pRes.json().catch(() => ({}));
+    const h = await safeParseJson(hRes);
+    const p = await safeParseJson(pRes);
 
     const ok = hRes.ok && h.status === 'ok' && h.database_ok !== false;
     banner.className = ok ? 'status-banner-operational' : 'status-banner-operational status-banner-degraded';
@@ -323,13 +348,25 @@ async function runLiveProbes() {
     setPill('svc-ota-pill', pRes.ok && h.ed25519_signing ? 'SIGNING ONLINE' : 'DEGRADED', pRes.ok && Boolean(h.ed25519_signing));
     setPill('svc-audit-pill', h.audit_chain_algorithm === 'sha256_hash_chain' ? 'HASH CHAIN ACTIVE' : 'ONLINE', true);
   } catch (e) {
+    if (e && e.name === 'AbortError') return;
     banner.className = 'status-banner-operational status-banner-degraded';
     bText.textContent = 'LIVE PROBE UNREACHABLE FROM BROWSER';
+  } finally {
+    clearTimeout(timeoutId);
+    if (activeProbeController === controller) activeProbeController = null;
   }
 }
 
 runLiveProbes();
-setInterval(() => { if (!document.hidden) runLiveProbes(); }, 15000);
+probeIntervalId = setInterval(() => { if (!document.hidden) runLiveProbes(); }, 15000);
+window.addEventListener('pagehide', () => {
+  abortInFlightProbes();
+  if (probeIntervalId) { clearInterval(probeIntervalId); probeIntervalId = null; }
+});
+window.addEventListener('beforeunload', abortInFlightProbes);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) abortInFlightProbes();
+});
 </script>
 </body>
 </html>

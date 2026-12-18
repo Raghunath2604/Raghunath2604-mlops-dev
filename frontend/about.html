@@ -300,7 +300,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
           <div class="tli"><div class="tldot"></div><div class="tly">ML JOURNEY</div><div class="tlt">Training models, hitting production walls</div><div class="tld">Trained and deployed computer vision and NLP models across real industry projects. Discovered the hard way that model accuracy is 20% of the problem — operations is the other 80%.</div></div>
           <div class="tli"><div class="tldot"></div><div class="tly">THE TURNING POINT</div><div class="tlt">The Bengaluru factory moment</div><div class="tld">Deployed a model to 12 industrial cameras. Three weeks later — unknown versions, silent drift, zero monitoring. Spent a week recovering what should have taken minutes. Decided to fix this properly.</div></div>
           <div class="tli"><div class="tldot"></div><div class="tly">VALIDATION</div><div class="tlt">20+ customer discovery calls</div><div class="tld">Talked to ML engineers at manufacturing, retail, and healthcare companies. Every single one had the same problem. The market gap was clear and no one was filling it.</div></div>
-          <div class="tli"><div class="tldot" style="background:var(--blue);border-color:var(--blue);box-shadow:0 0 14px rgba(255, 90, 31, .6)"></div><div class="tly">NOW · 2026</div><div class="tlt">Building mlopsde.me in Bengaluru for physical edge AI teams</div><div class="tld">Open-source Go edge daemon (&lt;8MB), Ed25519 signed bsdiff4 delta OTA, and control plane live. Onboarding industrial machine vision and robotics design partners.</div></div>
+          <div class="tli"><div class="tldot" style="background:var(--blue);border-color:var(--blue);box-shadow:0 0 14px rgba(255, 90, 31, .6)"></div><div class="tly">NOW · 2026</div><div class="tlt">Building mlopsde.me in Bengaluru for physical edge AI teams</div><div class="tld">Open-source Go edge daemon (~4.3–4.7 MB .tgz / ~10.3–11.2 MB binary), Ed25519 signed bsdiff4 delta OTA, and control plane live. Onboarding industrial machine vision and robotics design partners.</div></div>
         </div>
       </div>
     </div>
@@ -326,7 +326,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
       <span class="ey rv">Hardware verification bench · Bengaluru</span>
       <h2 class="sh rv d1">Every binary is validated on physical SoCs before release.</h2>
       <p class="rv d2" style="color:var(--muted);font-size:.95rem;line-height:1.75;margin-bottom:1.2rem">We test thermal cgroups limits, SQLite WAL power-cut safety, and Ed25519 atomic slot rollbacks directly on Jetson Orin, Raspberry Pi 5, and Rockchip RK3588 hardware — never stubbed cloud VMs.</p>
-      <div style="font-family:var(--fm);font-size:.76rem;color:#111214;background:#FAF9F6;border:1px solid var(--border);border-radius:8px;padding:.8rem 1rem">7.4 MB static Go binary · ARM64 / ARMv7 / x86_64 · Apache 2.0</div>
+      <div style="font-family:var(--fm);font-size:.76rem;color:#111214;background:#FAF9F6;border:1px solid var(--border);border-radius:8px;padding:.8rem 1rem">~4.3–4.7 MB compressed .tar.gz (~10.3–11.2 MB uncompressed static Go binary) · ARM64 / ARMv7 / x86_64 · Apache 2.0</div>
     </div>
     <div class="rv d1" style="border-radius:14px;overflow:hidden;border:1px solid var(--border2);background:#FAF9F6">
       <img src="/lab-bench-real.jpg" alt="Embedded AI systems lab bench with Jetson heatsink carrier, logic analyzer probes, and aluminum edge nodes" style="width:100%;aspect-ratio:16/10;object-fit:cover;display:block"/>
@@ -373,7 +373,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
 <div class="sts">
   <div class="stgrid">
     <div class="stcard rv d1"><div class="stv" id="about-wl-ct">Live</div><div class="stl">Waitlist via /api/waitlist</div><div class="sts2">real-time counter</div></div>
-    <div class="stcard rv d2"><div class="stv">~10.5<span>MB</span></div><div class="stl">Static Go agent binary</div><div class="sts2">linux/arm64 &amp; amd64</div></div>
+    <div class="stcard rv d2"><div class="stv">~4.3–4.7<span>MB</span></div><div class="stl">Compressed .tar.gz (.tgz)</div><div class="sts2">~10.3–11.2 MB unpacked Go binary</div></div>
     <div class="stcard rv d3"><div class="stv">20<span>+</span></div><div class="stl">Customer discovery calls</div><div class="sts2">before writing line 1</div></div>
     <div class="stcard rv d4"><div class="stv">1<span></span></div><div class="stl">Founder, full-time</div><div class="sts2">Bengaluru → world</div></div>
   </div>
@@ -570,6 +570,7 @@ function declineCookies(){
   if(b){b.style.transform='translateY(100%)';}
 }
 </script>
+  <script src="/product-config.js" defer></script>
   <script src="/motion.js" defer></script>
   <script src="/canvas-ambient.js" defer></script>
   <script>window.addEventListener("load",function(){var m=document.createElement("script");m.src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js";m.async=true;document.head.appendChild(m);});</script>

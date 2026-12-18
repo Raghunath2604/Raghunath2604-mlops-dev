@@ -27,8 +27,9 @@
   <url><loc>https://mlopsde.me/roadmap</loc><lastmod>2026-12-16</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://mlopsde.me/poster</loc><lastmod>2026-12-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://mlopsde.me/discord</loc><lastmod>2026-12-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://mlopsde.me/privacy</loc><lastmod>2026-12-16</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>
-  <url><loc>https://mlopsde.me/terms</loc><lastmod>2026-12-16</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://mlopsde.me/privacy</loc><lastmod>2026-12-18</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://mlopsde.me/terms</loc><lastmod>2026-12-18</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://mlopsde.me/refunds</loc><lastmod>2026-12-18</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>
 
   <!-- Vertical Use Cases -->
   <url><loc>https://mlopsde.me/use-cases/manufacturing</loc><lastmod>2026-12-16</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>

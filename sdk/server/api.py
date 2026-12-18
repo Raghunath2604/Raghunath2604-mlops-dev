@@ -1346,12 +1346,17 @@ def require_admin(f):
 def require_auth(f):
     @wraps(f)
     def decorated(*args, **kwargs):
-        row, _ = _resolve_authenticated_user()
+        row, auth_mode = _resolve_authenticated_user()
         if not row:
             return jsonify({"error": "Missing or Invalid Authentication (Signed Cookie or Bearer API Key)"}), 401
         if row.get("approval_status") not in (None, "approved") and row.get("id") != "key_demo":
             return jsonify({"error": "Account approval required"}), 403
         _populate_request_context(row)
+        g.is_sandbox_readonly = bool(g.user_id == "key_demo" or auth_mode == "sandbox")
+        if g.is_sandbox_readonly and request.method in ("POST", "PUT", "PATCH", "DELETE") and request.path not in _DEMO_MUTATION_ALLOWLIST:
+            return jsonify({
+                "error": "Demo sandbox is strictly read-only. Sign up free at https://mlopsde.me/login to write telemetry or push models."
+            }), 403
         return f(*args, **kwargs)
     return decorated
 
@@ -1373,7 +1378,7 @@ def health():
     except Exception:
         db_ok = False
     db_ms = round((time.perf_counter() - t0) * 1000.0, 2)
-    return jsonify({
+    resp = jsonify({
         "status": "ok" if db_ok else "degraded",
         "version": "1.0.0",
         "uptime_s": int(time.time() % 864000),
@@ -1383,6 +1388,9 @@ def health():
         "ed25519_signing": True,
         "audit_chain_algorithm": "sha256_hash_chain",
     })
+    resp.headers["Cache-Control"] = "no-store, max-age=0"
+    resp.headers["Content-Type"] = "application/json"
+    return resp, 200
 
 # ── Status ────────────────────────────────────────────────────────
 def _clean_field(mapping, key, lower=False):
@@ -1932,13 +1940,61 @@ def _get_base_url():
     return "https://mlopsde.me"
 
 
+_DEMO_IP_HITS = {}
+_DEMO_RATE_LIMIT_PER_MIN = int(os.environ.get("MLOPS_DEMO_RATE_LIMIT_PER_MIN", "20"))
+_DEMO_MUTATION_ALLOWLIST = frozenset({
+    "/v1/auth/logout",
+    "/v1/auth/login",
+    "/v1/public/copilot",
+    "/v1/public/watchdog-step",
+    "/v1/compiler/compile",
+})
+
+
+def _client_ip():
+    xff = (request.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+    return xff or (request.remote_addr or "unknown")
+
+
+def _check_demo_rate_limit():
+    """Strict sliding-window per-IP throttle for shared public 'demo' sandbox requests."""
+    now = time.time()
+    ip = _client_ip()
+    cutoff = now - 60.0
+    hits = [ts for ts in _DEMO_IP_HITS.get(ip, []) if ts >= cutoff]
+    if len(hits) >= _DEMO_RATE_LIMIT_PER_MIN:
+        _DEMO_IP_HITS[ip] = hits
+        return False
+    hits.append(now)
+    _DEMO_IP_HITS[ip] = hits
+    if len(_DEMO_IP_HITS) > 2000:
+        stale = [k for k, v in _DEMO_IP_HITS.items() if not v or v[-1] < cutoff]
+        for k in stale:
+            _DEMO_IP_HITS.pop(k, None)
+    return True
+
+
 @app.before_request
 def _canonicalize_mlops_host():
     host = (request.headers.get("X-Forwarded-Host") or request.headers.get("Host") or "").split(":")[0].lower()
     if host == "www.mlopsde.me" and request.method in ("GET", "HEAD"):
         from flask import redirect
         qs = f"?{request.query_string.decode('utf-8')}" if request.query_string else ""
-        return redirect(f"https://mlopsde.me{request.path}{qs}", code=308)
+        return redirect(f"https://mlopsde.me{request.path}{qs}", code=301)
+
+    auth_hdr = request.headers.get("Authorization", "")
+    is_bearer_demo = auth_hdr.startswith("Bearer ") and auth_hdr.split(" ", 1)[1].strip() == "demo"
+    if is_bearer_demo:
+        if os.environ.get("MLOPS_DISABLE_DEMO_SANDBOX", "").lower() == "true":
+            return jsonify({"error": "Public demo sandbox is disabled"}), 403
+        if not app.config.get("TESTING") and not _check_demo_rate_limit():
+            resp = jsonify({"error": "Demo sandbox rate limit exceeded. Create a free Starter account for dedicated quotas."})
+            resp.headers["Retry-After"] = "60"
+            return resp, 429
+        if request.method in ("POST", "PUT", "PATCH", "DELETE") and request.path not in _DEMO_MUTATION_ALLOWLIST:
+            return jsonify({
+                "error": "Demo API key is strictly read-only. Create a free Starter account at https://mlopsde.me/login to manage devices or deploy models."
+            }), 403
 
 def _get_oauth_env(key):
     return _clean_env(key)
@@ -3339,6 +3395,7 @@ MAX_COMPILER_FILE_SIZE = 500 * 1024 * 1024  # 500 MB direct upload limit
 MAX_SLM_MANIFEST_SIZE = 8 * 1024 * 1024 * 1024  # 8 GB metadata/SLM compile limit
 
 @app.route("/v1/compiler/compile", methods=["POST"])
+@limiter.limit("20 per minute")
 def compiler_compile():
     """Target manifest profile generator (computes SHA-256 and target artifact spec; native compilation runs on SDK/runner toolchains)."""
     model_name = "custom-model"
@@ -4967,7 +5024,7 @@ def _seed_demo_sandbox(db):
 
 
 @app.route("/v1/public/preview", methods=["GET"])
-@limiter.exempt
+@limiter.limit("30 per minute")
 def public_preview():
     """Read-only public telemetry preview scoped strictly to sandbox 'key_demo' state + live Ed25519 key."""
     from ota_crypto import load_or_create_signing_key
@@ -5011,7 +5068,7 @@ def public_preview():
 
 
 @app.route("/v1/public/copilot", methods=["POST"])
-@limiter.limit("30 per minute")
+@limiter.limit("15 per minute")
 def public_copilot_preview():
     """Execute read-only SQL Copilot diagnostics scoped strictly to the 'key_demo' sandbox fleet."""
     from copilot import answer_copilot_query
@@ -5030,7 +5087,7 @@ def public_copilot_preview():
 
 
 @app.route("/v1/public/watchdog-step", methods=["POST"])
-@limiter.limit("30 per minute")
+@limiter.limit("15 per minute")
 def public_watchdog_step():
     """Interactive pressure evaluation showcasing batch=4->1 degradation vs 294ms rollback against real DB row."""
     data = request.get_json(silent=True) or {}
@@ -5593,7 +5650,7 @@ def _get_or_create_simulator():
                 if root_dir not in sys.path:
                     sys.path.insert(0, root_dir)
                 from scripts.hardware_simulation_engine import SiliconFleetSimulator
-                _fleet_simulator = SiliconFleetSimulator(api_url="http://localhost:8000/v1", api_key="demo")
+                _fleet_simulator = SiliconFleetSimulator(api_url="http://localhost:8000/v1", api_key=_clean_env("MLOPS_SIM_API_KEY"))
             except Exception as e:
                 print(f"[SIMULATOR WARNING] Could not initialize SiliconFleetSimulator: {e}")
                 return None
@@ -5624,8 +5681,8 @@ def simulation_status():
 def _require_demo_or_admin_sim():
     if app.config.get("TESTING"):
         return None
-    if not (getattr(g, "is_admin", False) or getattr(g, "tenant_id", "") == "key_demo"):
-        return jsonify({"error": "Sandbox simulator controls are restricted to demo or admin workspaces."}), 403
+    if not getattr(g, "is_admin", False):
+        return jsonify({"error": "Sandbox simulator controls are restricted to admin workspaces."}), 403
     return None
 
 
@@ -5640,8 +5697,44 @@ def simulation_start():
         return jsonify({"error": "Simulation engine unavailable"}), 500
     data = request.get_json(silent=True) or {}
     interval = _safe_float(data.get("interval", 3.0), 3.0, 1.0, 60.0)
-    count = sim.boot_all()
-    sim.start_continuous_heartbeats(interval_s=interval)
+    db = get_db()
+    count = 0
+    for node in sim.nodes.values():
+        prof = getattr(node, "profile", {}) or {}
+        meta_json = json.dumps({
+            "simulated": True,
+            "chipset": prof.get("chipset", ""),
+            "arch": prof.get("arch", ""),
+            "supported_runtimes": prof.get("supported_runtimes", []),
+            "ram_mb": prof.get("base_ram_mb", 0),
+            "temp_c": prof.get("base_temp_c", 0.0),
+            "cpu_pct": prof.get("base_cpu_pct", 0.0),
+            "fps": prof.get("base_fps", 0.0),
+            "sensor": prof.get("sensor", ""),
+        })
+        os_info = f"{prof.get('os', 'linux')} {prof.get('arch', 'arm64')}"
+        drift_val = float(getattr(node, "drift_score", 0.02))
+        lat_val = float(prof.get("base_latency_ms", 5.0))
+        existing = db_query(db, "SELECT id, owner_id FROM devices WHERE id=?", (node.device_id,), fetchone=True)
+        if not existing:
+            db_query(
+                db,
+                "INSERT INTO devices (id, owner_id, name, status, hw_class, os_info, metadata, last_seen, drift_score, latency_ms) VALUES (?, ?, ?, 'online', ?, ?, ?, CURRENT_TIMESTAMP, ?, ?)",
+                (node.device_id, g.tenant_id, node.name, node.hw_class, os_info, meta_json, drift_val, lat_val),
+                commit=True,
+            )
+            count += 1
+        elif existing.get("owner_id") == g.tenant_id or g.is_admin:
+            db_query(
+                db,
+                "UPDATE devices SET name=?, status='online', hw_class=?, os_info=?, metadata=?, last_seen=CURRENT_TIMESTAMP, drift_score=?, latency_ms=? WHERE id=?",
+                (node.name, node.hw_class, os_info, meta_json, drift_val, lat_val, node.device_id),
+                commit=True,
+            )
+            count += 1
+        node.running = True
+    if _clean_env("MLOPS_SIM_API_KEY"):
+        sim.start_continuous_heartbeats(interval_s=interval)
     return jsonify({
         "success": True,
         "message": f"Successfully booted {count} hardware digital twin nodes.",

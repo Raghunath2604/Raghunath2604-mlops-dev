@@ -134,7 +134,7 @@ footer a:hover{color:#FFFFFF}
       "name": "Which edge devices are supported?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Any Linux device with ARM or x86-64 CPU. Tested on NVIDIA Jetson Orin/Nano/AGX, Raspberry Pi 5/4B/Zero 2W, Google Coral, and custom ARM Cortex-A platforms. Minimum: 256MB RAM, Linux kernel 4.9+."
+        "text": "NVIDIA Jetson (Orin / NX / Nano — TensorRT 10), Raspberry Pi 5 + Hailo-8 / 8L (HailoRT HEF), Rockchip RK3588 (RKNN-Toolkit2), Intel Core / Xeon / Arc (OpenVINO IR), Apple Silicon (CoreML), and quantized edge SLMs (GGUF / MLC / TensorRT-LLM + LoRA). Google Coral Edge TPU is supported as an experimental target. Minimum Linux host: 256MB RAM, kernel 4.9+."
       }
     },
     {
@@ -142,7 +142,7 @@ footer a:hover{color:#FFFFFF}
       "name": "How small is the edge agent binary?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "7.4MB for the standard ARM64 build. It installs with a single curl command and uses 14MB of RAM at steady state."
+        "text": "Approximately 4.3–4.7 MB compressed (.tar.gz download) and 10.3–11.2 MB uncompressed static Go binary (linux/arm64: 4.28 MB .tar.gz / 10.31 MB binary; linux/amd64: 4.59 MB .tar.gz / 10.82 MB binary). Installs via a single curl or PowerShell command with SHA-256 verification."
       }
     },
     {
@@ -244,6 +244,7 @@ footer a:hover{color:#FFFFFF}
 <div style="display:none"><a href="roadmap.html">roadmap</a></div>
 </footer>
 
+<script src="/product-config.js" defer></script>
 <script>
 'use strict';
 var FAQS = [
@@ -252,19 +253,19 @@ var FAQS = [
   {cat:'technical', q:'How is drift detection computed on the device?',
    a:'We use KL divergence (Kullback-Leibler) comparing the current input distribution against a baseline captured at deployment time. The computation runs every 100 inferences using a sliding circular buffer and integer arithmetic — optimised to run in under 2ms on a Cortex-A57. When KL divergence exceeds 0.4 (warning) or 0.7 (alert), the agent sends an upstream notification. See our blog post <a href="blog.html">Statistical drift detection without the cloud</a> for the full implementation.'},
   {cat:'technical', q:'How small is the edge agent binary?',
-   a:'~10.5 MB for the static ARM64 build (~11.0 MB AMD64) compiled cleanly from Go with debug symbols stripped (-ldflags="-s -w") and pure-Go SQLite storage. It installs via a single curl command with SHA-256 verification and runs comfortably under Linux cgroups v2 limits.'},
+   a:'~4.3–4.7 MB compressed (.tar.gz download) and ~10.3–11.2 MB uncompressed static Go binary (linux/arm64: 4.28 MB .tar.gz / 10.31 MB binary; linux/amd64: 4.59 MB .tar.gz / 10.82 MB binary; darwin/arm64: 4.42 MB / 10.53 MB; windows/amd64: 4.70 MB / 11.16 MB). Debug symbols are stripped (-ldflags="-s -w") with pure-Go SQLite storage, single-line SHA-256 verification, and Linux cgroups v2 support.'},
   {cat:'hardware', q:'Which edge devices are supported?',
-   a:'Any Linux device with an ARM or x86-64 CPU. Tested on: <ul><li>NVIDIA Jetson Orin, Orin NX, AGX Orin, Nano</li><li>Raspberry Pi 5, 4B, 3B+, Zero 2W</li><li>Google Coral Dev Board (Mini and standard)</li><li>Qualcomm Snapdragon-based platforms</li><li>Custom ARM Cortex-A platforms running any Linux distro</li><li>x86-64 industrial PCs running embedded Linux</li></ul>Minimum: 256MB RAM, Linux kernel 4.9+, any storage.'},
+   a:'Six primary accelerator profiles plus experimental targets: <ul><li>NVIDIA Jetson Orin, Orin NX, AGX Orin, Nano (TensorRT 10 / CUDA 12)</li><li>Raspberry Pi 5 + Hailo-8 / 8L (HailoRT HEF / ONNX Runtime)</li><li>Rockchip RK3588 NPU (RKNN-Toolkit2 INT8)</li><li>Intel Core / Xeon / Arc (OpenVINO IR 2024.4)</li><li>Apple Silicon Neural Engine (CoreML 8)</li><li>Quantized Edge SLMs &amp; VLMs (GGUF / MLC / TensorRT-LLM + bsdiff4 LoRA)</li><li><em>Experimental:</em> Google Coral Edge TPU (TFLite delegate) and generic ARM Cortex-A Linux hosts</li></ul>Minimum Linux host: 256MB RAM, kernel 4.9+.'},
   {cat:'technical', q:'Which ML model formats does mlopsde.me support?',
-   a:'Vision architectures (ONNX → NVIDIA TensorRT, Hailo HEF, Rockchip RKNN, Intel OpenVINO, Apple CoreML, Coral TFLite) plus quantized Edge SLMs &amp; VLMs (GGUF, MLC, TensorRT-LLM) and binary-diffed LoRA adapters. Register multiple silicon variants under one version tag and let the Go auto-detector route the optimal runtime per board.'},
+   a:'Primary vision &amp; NPU formats (ONNX → NVIDIA TensorRT, Hailo HEF, Rockchip RKNN, Intel OpenVINO, Apple CoreML) plus quantized Edge SLMs &amp; VLMs (GGUF, MLC, TensorRT-LLM) and binary-diffed LoRA adapters. Google Coral TFLite Edge TPU is marked experimental. Register multiple silicon variants under one version tag and let the Go auto-detector route the optimal runtime per board.'},
   {cat:'technical', q:'How do canary deployments work across a mixed-hardware fleet?',
-   a:'You define stages by hardware class, not just percentage. For example: Stage 1 → 1 Jetson Orin, Stage 2 → all Jetson Orins, Stage 3 → 25% of Jetson Nanos, Stage 4 → full fleet. Between each stage, a health gate measures accuracy delta and latency delta. If accuracy drops more than your threshold (default 3%) or latency increases more than 20%, the rollout halts and devices that already received the update roll back automatically.'},
+   a:'You define stages by hardware class, not just percentage. For example: Stage 1 → 1 Jetson Orin, Stage 2 → all Jetson Orins, Stage 3 → 25% of Jetson Nanos, Stage 4 → full fleet. Between each stage, a health gate measures accuracy delta and latency delta. If accuracy drops more than your threshold (default 3%) or latency increases more than 20%, the rollout halts and triggers deterministic &lt;300ms rollback (294ms measured median on Jetson Orin).'},
   {cat:'product', q:'Is the edge agent open-source?',
    a:'Yes. The Go edge agent is Apache 2.0 licensed. You can audit every line, fork it, compile it reproducibly, and inspect its SHA-256 checksums. The source is at <a href="https://github.com/Raghunath2604/Raghunath2604-mlops-dev" target="_blank" rel="noopener">github.com/Raghunath2604/Raghunath2604-mlops-dev</a>. The cloud control plane and fleet dashboard are licensed under the commercial tiers.'},
   {cat:'pricing', q:'What is included in the free Starter tier?',
-   a:'Starter ($0/month) includes up to 10 edge devices, the full Apache 2.0 Go agent (~10.5 MB), SQLite WAL offline buffer, bsdiff4 delta OTA, and 7-day telemetry history. Free forever with no credit card required.'},
+   a:'Starter ($0/month forever) includes up to 10 edge devices, the full Apache 2.0 Go agent (~4.3–4.7 MB compressed .tar.gz / ~10.3–11.2 MB uncompressed static binary), SQLite WAL offline buffer, bsdiff4 delta OTA, and 7-day telemetry history. No credit card required.'},
   {cat:'pricing', q:'How do Starter Pro, Growth, and Fleet pricing work?',
-   a:'Starter Pro ($49/mo or ₹3,999/mo) covers up to 25 devices with Ed25519 signed OTA and &lt;300ms A/B rollback. Growth ($99/mo or ₹7,999/mo) covers up to 50 devices and adds the Multi-Silicon Auto-Compiler (TensorRT / Hailo / RKNN / OpenVINO / CoreML), GGUF/MLC/TensorRT-LLM SLMs + LoRA hot-swapping, 3B Ops Copilot, and Active Learning. Fleet ($499/mo) scales up to 500 devices, alongside usage-based add-ons ($0.08/GB delta CDN overage, $39/mo 1-year audit retention, $1.50/node overage) and custom on-prem air-gapped licensing.'},
+   a:'Starter Pro ($49/mo) covers up to 25 devices with Ed25519 signed OTA and &lt;300ms A/B rollback (294ms measured median on Jetson Orin). Growth ($99/mo) covers up to 50 devices and adds the Multi-Silicon Auto-Compiler (TensorRT / Hailo / RKNN / OpenVINO / CoreML), GGUF/MLC/TensorRT-LLM SLMs + LoRA hot-swapping, Read-Only SQL Copilot, and Active Learning. Fleet ($499/mo) scales up to 500 devices, alongside usage-based add-ons ($0.08/GB delta CDN overage, $39/mo 1-year audit retention, $1.50/node overage) and custom on-prem air-gapped licensing.'},
   {cat:'security', q:'Where is my data stored and who can access it?',
    a:'Telemetry and model metadata are encrypted in transit via TLS and separated by tenant credentials. Enterprise teams can self-host the entire control plane inside their own air-gapped factory LAN or VPC so zero telemetry leaves your premises.'},
   {cat:'security', q:'Does mlopsde.me provide signed audit trails for regulated engineering teams?',

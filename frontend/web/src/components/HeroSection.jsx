@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight, Check, Copy, Maximize2, Pause, Play, Terminal, Volume2, VolumeX, X } from 'lucide-react';
 import { HeroThreeCanvas } from './HeroThreeCanvas';
+import { PRODUCT_CONFIG } from '../lib/productConfig';
 
 const VIDEO_CHAPTERS = [
   { id: 'compile', label: '01 Silicon Probe', time: 0.0, end: 9.95 },
@@ -142,7 +143,7 @@ export function HeroSection({ preview, sessionUser = null }) {
           <p className="text-[16px] text-[#4D515A] max-w-[500px] leading-[1.6]">
             Deploy models once across NVIDIA Jetson, Hailo-8, Rockchip RK3588, OpenVINO, CoreML,
             and quantized <strong className="text-[#111214] font-semibold">GGUF + LoRA runtimes</strong>.
-            Ship 97.1% smaller binary deltas with 294ms deterministic local rollback.
+            Ship {PRODUCT_CONFIG.performance.deltaSavingsPct} smaller binary deltas with {PRODUCT_CONFIG.performance.rollbackSummary}.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -174,7 +175,7 @@ export function HeroSection({ preview, sessionUser = null }) {
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 font-mono-tech text-[11px] text-[#6E727C]">
               <div className="flex items-center gap-2 whitespace-nowrap">
                 <Terminal size={12} className="text-[#FF5A1F]" />
-                <span>Go daemon (~4.5 MB tgz)</span>
+                <span>Go daemon ({PRODUCT_CONFIG.agent.compressedShort} / {PRODUCT_CONFIG.agent.uncompressedShort})</span>
                 <span className="inline-flex rounded-md bg-black/5 p-0.5 text-[10px]">
                   {[
                     { id: 'posix', label: 'Linux / macOS' },

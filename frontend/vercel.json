@@ -102,6 +102,10 @@
       "destination": "/terms.html"
     },
     {
+      "source": "/refunds",
+      "destination": "/refunds.html"
+    },
+    {
       "source": "/thankyou",
       "destination": "/thankyou.html"
     },
@@ -187,6 +191,17 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.mlopsde.me"
+        }
+      ],
+      "destination": "https://mlopsde.me/$1",
+      "statusCode": 301
+    },
     {
       "source": "/",
       "has": [

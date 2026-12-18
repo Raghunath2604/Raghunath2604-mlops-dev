@@ -174,7 +174,7 @@ footer a{color:#C2410C;text-decoration:none}
     <div class="doc-section" id="quickstart">
       <span class="doc-eyebrow">Getting started</span>
       <h1 class="doc-h1">mlopsde.me Documentation</h1>
-      <p class="doc-p">From <code>curl install</code> to your first edge deployment in under 10 minutes. No Kubernetes. No YAML manifests. Just a ~4.5 MB compressed static binary and a CLI.</p>
+      <p class="doc-p">From <code>curl install</code> to your first edge deployment in under 10 minutes. No Kubernetes. No YAML manifests. Just a ~4.3–4.7 MB compressed <code>.tar.gz</code> (~10.3–11.2 MB uncompressed static Go binary) and a CLI.</p>
 
       <!-- Interactive Colab Quickstart Banner -->
       <div style="margin: 1.5rem 0 2rem; background: #FFFFFF; border: 1px solid rgba(17, 18, 20, 0.1); border-radius: 10px; padding: 1.35rem; position: relative; overflow: hidden;">
@@ -232,7 +232,7 @@ mlops-agent --probe</div>
 
       <div class="callout callout-info">
         <span class="callout-icon">INFO</span>
-        <div class="callout-body">Downloads and verifies SHA-256 checksums for prebuilt compressed static Go binaries (~4.5 MB download / ~10.8 MB unpacked), with automatic Go source compilation or zero-dependency pure-stdlib Python 3 fallback.</div>
+        <div class="callout-body">Downloads and verifies SHA-256 checksums for prebuilt static Go bundles (~4.3–4.7 MB compressed <code>.tar.gz</code> / ~10.3–11.2 MB uncompressed binary: linux/arm64 4.28 MB / 10.31 MB, linux/amd64 4.59 MB / 10.82 MB, darwin/arm64 4.42 MB / 10.53 MB, windows/amd64 4.70 MB / 11.16 MB), with automatic Go source compilation or zero-dependency pure-stdlib Python 3 fallback.</div>
       </div>
 
       <h2 class="doc-h2" id="first-deploy">2. Push your first model</h2>
@@ -281,7 +281,7 @@ deployment = client.deploy(
       <table class="doc-table">
         <thead><tr><th>Property</th><th>Value</th></tr></thead>
         <tbody>
-          <tr><td>Binary size</td><td>~4.5 MB compressed (~10.8 MB static Go binary)</td></tr>
+          <tr><td>Binary size</td><td>~4.3–4.7 MB compressed <code>.tar.gz</code> (~10.3–11.2 MB uncompressed static Go binary)</td></tr>
           <tr><td>RAM usage</td><td>~14MB at steady state</td></tr>
           <tr><td>Startup time</td><td>&lt;200ms</td></tr>
           <tr><td>Architectures</td><td>linux/arm64, linux/amd64, darwin/arm64, windows/amd64</td></tr>
@@ -428,13 +428,14 @@ logging:
       <table class="doc-table">
         <thead><tr><th>Device</th><th>Class tag</th><th>Notes</th></tr></thead>
         <tbody>
-          <tr><td>NVIDIA Jetson Orin NX/AGX</td><td>jetson_orin</td><td>TensorRT INT8 recommended</td></tr>
-          <tr><td>NVIDIA Jetson Nano</td><td>jetson_nano</td><td>TFLite FP32 or ONNX</td></tr>
-          <tr><td>Raspberry Pi 5 / 4B</td><td>rpi5 / rpi4</td><td>TFLite INT8 recommended</td></tr>
-          <tr><td>Raspberry Pi Zero 2W</td><td>rpi_zero</td><td>Minimal mode, 6MB agent</td></tr>
-          <tr><td>Google Coral Dev Board</td><td>coral</td><td>Edge TPU delegate</td></tr>
-          <tr><td>x86-64 industrial PC</td><td>x86_64</td><td>Full feature set</td></tr>
-          <tr><td>Custom ARM Cortex-A</td><td>arm_custom</td><td>Requires Linux kernel 4.9+</td></tr>
+          <tr><td>NVIDIA Jetson Orin / NX / Nano</td><td>jetson_orin / jetson_nano</td><td>TensorRT 10 / CUDA 12 (Primary)</td></tr>
+          <tr><td>Raspberry Pi 5 + Hailo-8 / 8L</td><td>rpi5 / hailo8</td><td>HailoRT HEF / ONNX Runtime (Primary)</td></tr>
+          <tr><td>Rockchip RK3588 NPU</td><td>rk3588</td><td>RKNN-Toolkit2 INT8 (Primary)</td></tr>
+          <tr><td>Intel Core / Xeon / Arc</td><td>x86_64 / openvino</td><td>OpenVINO IR 2024.4 (Primary)</td></tr>
+          <tr><td>Apple Silicon (Neural Engine)</td><td>darwin_arm64 / coreml</td><td>CoreML 8 .mlpackage (Primary)</td></tr>
+          <tr><td>Quantized Edge SLMs / VLMs</td><td>gguf / lora</td><td>llama.cpp / MLC / TensorRT-LLM + bsdiff4 LoRA (Primary)</td></tr>
+          <tr><td>Google Coral Dev Board</td><td>coral</td><td>Edge TPU delegate (<strong>Experimental</strong>)</td></tr>
+          <tr><td>Custom ARM Cortex-A</td><td>arm_custom</td><td>Generic Linux kernel 4.9+ (Best-effort)</td></tr>
         </tbody>
       </table>
     </div>
@@ -580,6 +581,7 @@ function copyCode(btn){
 function acceptCookies(){localStorage.setItem('cookie_consent','accepted');var b=document.getElementById('cookie-banner');if(b)b.style.transform='translateY(100%)';if(typeof gtag!=='undefined')gtag('consent','update',{'analytics_storage':'granted'});}
 function declineCookies(){localStorage.setItem('cookie_consent','declined');var b=document.getElementById('cookie-banner');if(b)b.style.transform='translateY(100%)';}
 </script>
+  <script src="/product-config.js" defer></script>
   <script src="/motion.js" defer></script>
   <script src="/canvas-ambient.js" defer></script>
   <script>window.addEventListener("load",function(){var m=document.createElement("script");m.src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js";m.async=true;document.head.appendChild(m);});</script>

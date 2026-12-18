@@ -416,10 +416,13 @@ body{animation:pgInD .45s ease both}
           </div>
           <div class="demo-fg"><label>Target hardware</label>
             <select id="reg-hw">
-              <option value="jetson">NVIDIA Jetson (any)</option>
-              <option value="rpi">Raspberry Pi 4 / 5</option>
-              <option value="coral">Google Coral</option>
-              <option value="arm">Generic ARM64</option>
+              <option value="jetson">NVIDIA Jetson (Orin / NX / Nano)</option>
+              <option value="hailo8">Raspberry Pi 5 + Hailo-8 / 8L</option>
+              <option value="rk3588">Rockchip RK3588 NPU</option>
+              <option value="openvino">Intel Core / Xeon / Arc (OpenVINO)</option>
+              <option value="coreml">Apple Silicon (CoreML)</option>
+              <option value="gguf">Quantized Edge SLM / VLM (GGUF + LoRA)</option>
+              <option value="coral">Google Coral Edge TPU (Experimental)</option>
             </select>
           </div>
           <button class="btn-sm btn-sm-solid" style="width:100%;padding:.55rem;font-size:.88rem" onclick="runRegister()">
@@ -465,16 +468,18 @@ body{animation:pgInD .45s ease both}
       <div class="step-desc">
         <h3>Install the edge agent</h3>
         <p>One command on your edge device. The open-source agent pulls the latest model from the registry, starts local inference, and begins streaming telemetry to the control plane.</p>
-        <span class="note">→ &lt;8MB binary. Runs on any Linux ARM device with 256MB RAM.</span>
+        <span class="note">→ ~4.3–4.7 MB compressed .tar.gz (~10.3–11.2 MB uncompressed static Go binary). Runs on Linux, macOS, and Windows.</span>
         <div style="margin-top:1.2rem;display:flex;flex-direction:column;gap:.7rem">
           <div class="demo-fg"><label>Device hostname (for the demo)</label><input id="agent-host" type="text" value="jetson-prod-01" placeholder="device hostname"/></div>
           <div class="demo-fg"><label>Hardware platform</label>
             <select id="agent-hw">
-              <option value="NVIDIA Jetson Orin">NVIDIA Jetson Orin</option>
-              <option value="NVIDIA Jetson Nano">NVIDIA Jetson Nano</option>
-              <option value="Raspberry Pi 5">Raspberry Pi 5</option>
-              <option value="Google Coral">Google Coral</option>
-              <option value="ARM Cortex-A55">ARM Cortex-A55</option>
+              <option value="NVIDIA Jetson Orin">NVIDIA Jetson (Orin / NX / Nano)</option>
+              <option value="Raspberry Pi 5 + Hailo-8">Raspberry Pi 5 + Hailo-8 / 8L</option>
+              <option value="Rockchip RK3588">Rockchip RK3588 NPU</option>
+              <option value="Intel OpenVINO">Intel Core / Xeon / Arc (OpenVINO)</option>
+              <option value="Apple Silicon CoreML">Apple Silicon (CoreML)</option>
+              <option value="Quantized GGUF SLM">Quantized Edge SLM (GGUF + LoRA)</option>
+              <option value="Google Coral (Experimental)">Google Coral Edge TPU (Experimental)</option>
             </select>
           </div>
           <button class="btn-sm btn-sm-solid" style="width:100%;padding:.55rem;font-size:.88rem" onclick="runInstall()">
@@ -493,7 +498,7 @@ body{animation:pgInD .45s ease both}
           <div class="term-body" id="term-1">
             <div class="term-line"><span class="term-prompt">$</span><span class="term-cmd"> curl -fsSL https://mlopsde.me/install.sh | sudo bash</span></div>
             <div class="term-line"><span class="term-out"> Detecting architecture… arm64</span></div>
-            <div class="term-line"><span class="term-out"> Downloading mlops-agent v3.2 (7.4MB)…</span></div>
+            <div class="term-line"><span class="term-out"> Downloading mlopsd linux-arm64 (4.28 MB .tar.gz / 10.31 MB binary)…</span></div>
             <div class="term-line"><span class="term-out"> Installing to /usr/local/bin/mlops-agent</span></div>
             <div class="term-line"><span class="term-ok"> Agent installed successfully</span></div>
             <div class="term-line"><span class="term-prompt">$</span><span class="term-cmd"> mlops-agent start --token $MLOPS_TOKEN <span class="term-cursor"></span></span></div>
@@ -899,7 +904,7 @@ async function runRegister(){
   // Animate terminal
   const newLines=[
     {type:'cmd', txt:'$ mlops model push ./'+name+'.'+fmt+' --tag '+ver+' --hw '+hw},
-    {type:'out', txt:' Compressing… (42MB → 7.4MB)'},
+    {type:'out', txt:' Compressing bsdiff4 delta… (44 MB → 1.3 MB, -97.1%)'},
     {type:'out', txt:' Uploading to registry…'},
   ];
   newLines.forEach(l=>{
@@ -928,7 +933,7 @@ async function runRegister(){
   $('rr-name').textContent=name;
   $('rr-ver').textContent=ver;
   $('rr-fmt').textContent=fmt.toUpperCase();
-  $('rr-size').textContent='7.4MB (compressed)';
+  $('rr-size').textContent='1.3 MB delta (-97.1%)';
   $('reg-result').style.display='block';
   $('next-0').style.display='inline-flex';
   $('tab-0').classList.add('done');
@@ -1278,6 +1283,7 @@ function declineCookies(){
 }
 </script>
   <script>window.addEventListener("load",function(){var m=document.createElement("script");m.src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js";m.async=true;document.head.appendChild(m);});</script>
+  <script src="/product-config.js" defer></script>
   <script src="/motion.js" defer></script>
   <script src="/canvas-ambient.js" defer></script>
 </body>

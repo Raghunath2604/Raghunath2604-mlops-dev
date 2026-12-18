@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { BrandMark } from './BrandMark';
+import { PRODUCT_CONFIG } from '../lib/productConfig';
 
 export function Footer() {
   return (
@@ -13,15 +14,16 @@ export function Footer() {
               <span className="font-display font-bold text-base tracking-tight">mlopsde.me</span>
             </div>
             <p className="text-sm text-[#4D515A] leading-relaxed max-w-[280px]">
-              Multi-silicon edge AI control plane: deterministic 294ms rollback, Ed25519 + bsdiff4
+              Multi-silicon edge AI control plane: {PRODUCT_CONFIG.performance.rollbackSummary}, Ed25519 + bsdiff4
               LoRA delta OTA, and hardware thermal protection.
             </p>
             <div className="text-xs font-mono-tech text-[#52565F] space-y-1">
-              <div>Bengaluru, India</div>
+              <div>{PRODUCT_CONFIG.brand.legalEntity}</div>
+              <div>{PRODUCT_CONFIG.brand.location}</div>
               <div>
                 Direct:{' '}
-                <a href="mailto:hello@mlopsde.me" className="text-[#111214] underline">
-                  hello@mlopsde.me
+                <a href={`mailto:${PRODUCT_CONFIG.brand.emails.general}`} className="text-[#111214] underline">
+                  {PRODUCT_CONFIG.brand.emails.general}
                 </a>
               </div>
             </div>
@@ -71,8 +73,10 @@ export function Footer() {
               <li><a href="/use-cases/medical" className="hover:text-[#111214]">Diagnostic Medical Carts</a></li>
               <li><a href="/use-cases/retail" className="hover:text-[#111214]">Retail &amp; Store Checkout</a></li>
               <li><a href="/status" className="hover:text-[#111214]">Live Control-Plane Status</a></li>
-              <li><a href="/about" className="hover:text-[#111214]">Founder: Raghunathareddy GR</a></li>
-              <li><a href="/privacy" className="hover:text-[#111214]">Privacy &amp; Terms</a></li>
+              <li><a href="/about" className="hover:text-[#111214]">Founder: {PRODUCT_CONFIG.brand.founder}</a></li>
+              <li><a href="/privacy" className="hover:text-[#111214]">Privacy Policy</a></li>
+              <li><a href="/terms" className="hover:text-[#111214]">Terms of Service</a></li>
+              <li><a href="/refunds" className="hover:text-[#111214]">Refund &amp; Cancellation</a></li>
             </ul>
           </div>
         </div>

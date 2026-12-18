@@ -170,7 +170,7 @@ footer a{color:#FF5A1F;text-decoration:none}
         <span class="cl-tag tag-feature">RELEASE</span>
         <span class="cl-tag tag-security">MULTI-TENANT</span>
       </div>
-      <p class="cl-desc">Published SHA-256 verified compressed Go daemon bundles (~4.5 MB compressed) for Linux arm64/amd64, Apple Silicon, and Windows amd64, alongside persistent PostgreSQL binary blob fallback and per-organization model namespaces.</p>
+      <p class="cl-desc">Published SHA-256 verified Go daemon bundles (~4.3–4.7 MB compressed .tar.gz / ~10.3–11.2 MB uncompressed static Go binary) for Linux arm64/amd64, Apple Silicon, and Windows amd64, alongside persistent PostgreSQL binary blob fallback and per-organization model namespaces.</p>
       <ul class="cl-items">
         <li><strong>Cross-platform installers</strong> — <code>install.sh</code> and PowerShell <code>install.ps1</code> with OS policy fallback and zero-dependency pure-stdlib transport</li>
         <li><strong>Multi-tenant namespace isolation</strong> — PostgreSQL &amp; SQLite migrated to tenant-scoped <code>UNIQUE(owner_id, name, tag, variant)</code> keys</li>
@@ -300,7 +300,7 @@ footer a{color:#FF5A1F;text-decoration:none}
       <div class="cl-dot cl-dot-minor"></div>
     </div>
     <div class="cl-content">
-      <div class="cl-title">Agent binary size: 47MB → 7.4MB</div>
+      <div class="cl-title">Agent binary size: 47 MB → ~4.3–4.7 MB .tgz (~10.3–11.2 MB binary)</div>
       <div class="cl-tags">
         <span class="cl-tag tag-perf">PERFORMANCE</span>
         <span class="cl-tag tag-fix">OPTIMISATION</span>

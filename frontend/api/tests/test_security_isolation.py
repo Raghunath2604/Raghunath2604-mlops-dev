@@ -241,6 +241,42 @@ def test_demo_token_never_resolves_to_admin_even_on_legacy_db(sec_client):
     assert data["user"]["role"] != "admin"
 
 
+def test_demo_token_is_readonly_and_rate_limited(sec_client, monkeypatch):
+    demo_hdrs = {"Authorization": "Bearer demo"}
+    # Read-only sandbox queries work
+    assert sec_client.get("/v1/devices", headers=demo_hdrs).status_code == 200
+    # Mutating endpoints are strictly blocked under public key="demo"
+    assert sec_client.post("/v1/devices", headers=demo_hdrs, json={"name": "evil", "hw_class": "rpi5"}).status_code == 403
+    assert sec_client.post("/v1/deployments", headers=demo_hdrs, json={"model_name": "m", "model_tag": "v1"}).status_code == 403
+    assert sec_client.post("/v1/webhooks", headers=demo_hdrs, json={"url": "https://example.com/hook"}).status_code == 403
+    assert sec_client.delete("/v1/devices/dev_tenant_a", headers=demo_hdrs).status_code == 403
+    # Per-IP sliding-window limit returns 429 outside TESTING
+    orig_testing = app.config.get("TESTING", True)
+    try:
+        app.config["TESTING"] = False
+        index._DEMO_IP_HITS.clear()
+        monkeypatch.setattr(index, "_DEMO_RATE_LIMIT_PER_MIN", 2)
+        assert sec_client.get("/v1/devices", headers=demo_hdrs).status_code == 200
+        assert sec_client.get("/v1/devices", headers=demo_hdrs).status_code == 200
+        r429 = sec_client.get("/v1/devices", headers=demo_hdrs)
+        assert r429.status_code == 429
+        assert r429.headers.get("Retry-After") == "60"
+    finally:
+        app.config["TESTING"] = orig_testing
+        index._DEMO_IP_HITS.clear()
+
+
+def test_www_canonical_301_redirect_and_health_no_store(sec_client):
+    r = sec_client.get("/pricing?utm=test", headers={"Host": "www.mlopsde.me"}, follow_redirects=False)
+    assert r.status_code == 301
+    assert r.headers.get("Location") == "https://mlopsde.me/pricing?utm=test"
+
+    rh = sec_client.get("/v1/health")
+    assert rh.status_code == 200
+    assert "no-store" in (rh.headers.get("Cache-Control") or "")
+    assert json.loads(rh.data)["status"] == "ok"
+
+
 def test_real_test_inference_and_billing_fallback_and_non_admin_register(sec_client):
     headers_a = {"Authorization": f"Bearer {sec_client.token_a}"}
     # 1. Live registered agent returns actual telemetry rather than hardcoded surface-defect stub

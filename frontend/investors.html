@@ -407,7 +407,7 @@ body {
 
       <div class="slider-group">
         <div class="slider-header">
-          <span>Growth Tier Accounts ($99/mo · up to 50 devs):</span>
+          <span>Growth Accounts ($99/mo · up to 50 devs):</span>
           <span id="calc-growth-val" style="color:#FF5A1F; font-family:'IBM Plex Mono',monospace;">20 Accounts</span>
         </div>
         <input type="range" min="0" max="250" step="5" value="20" class="calc-slider" id="calc-growth" oninput="updateARRCalc()"/>
@@ -431,7 +431,7 @@ body {
         $4,440 / mo MRR across modeled accounts
       </div>
       <div style="margin-top:1rem; font-size:0.76rem; color:#4D515A; line-height:1.5;">
-        Models published Team ($499/mo per 500-device pack ≈ $1/dev/mo) + Growth ($99/mo) + Starter Pro ($49/mo) self-serve pricing.
+        Models published Fleet ($499/mo per 500-device pack ≈ $1/dev/mo) + Growth ($99/mo) + Starter Pro ($49/mo) self-serve pricing.
       </div>
     </div>
   </div>
@@ -445,6 +445,7 @@ body {
   </a>
 </footer>
 
+<script src="/product-config.js" defer></script>
 <script>
 function updateARRCalc() {
   const devices = parseInt(document.getElementById('calc-devices').value, 10) || 0;
@@ -455,38 +456,52 @@ function updateARRCalc() {
   document.getElementById('calc-growth-val').textContent = `${growth.toLocaleString()} Accounts`;
   document.getElementById('calc-pro-val').textContent = `${pro.toLocaleString()} Accounts`;
 
-  const teamPacks = Math.max(1, Math.ceil(devices / 500));
-  const mrr = (teamPacks * 499) + (growth * 99) + (pro * 49);
+  const fleetPacks = Math.max(1, Math.ceil(devices / 500));
+  const mrr = (fleetPacks * 499) + (growth * 99) + (pro * 49);
   const arr = mrr * 12;
 
   document.getElementById('calc-arr-output').textContent = `$${arr.toLocaleString()}`;
-  document.getElementById('calc-mrr-output').textContent = `$${mrr.toLocaleString()} / mo MRR (${teamPacks} Team pack${teamPacks > 1 ? 's' : ''})`;
+  document.getElementById('calc-mrr-output').textContent = `$${mrr.toLocaleString()} / mo MRR (${fleetPacks} Fleet pack${fleetPacks > 1 ? 's' : ''})`;
+}
+
+let invAbort = null;
+async function safeInvJson(res) {
+  const t = await res.text().catch(() => '');
+  if (!t || !t.trim()) return {};
+  try { return JSON.parse(t); } catch { return {}; }
 }
 
 async function pollLiveVerification() {
   const target = document.getElementById('live-strip-metrics');
   if (!target) return;
+  if (invAbort) try { invAbort.abort(); } catch {}
+  invAbort = new AbortController();
+  const tid = setTimeout(() => invAbort.abort(), 12000);
   try {
     const t0 = performance.now();
     const [hRes, pRes] = await Promise.all([
-      fetch('/v1/health', { cache: 'no-store' }),
-      fetch('/v1/public/preview', { cache: 'no-store' })
+      fetch('/v1/health', { cache: 'no-store', signal: invAbort.signal }),
+      fetch('/v1/public/preview', { cache: 'no-store', signal: invAbort.signal })
     ]);
     const rtt = Math.round(performance.now() - t0);
-    const h = await hRes.json().catch(() => ({}));
-    const p = await pRes.json().catch(() => ({}));
+    const h = await safeInvJson(hRes);
+    const p = await safeInvJson(pRes);
     const devs = (p.fleet_summary && p.fleet_summary.total) || (p.devices || []).length || 0;
     const keyId = (p.signing_key && p.signing_key.key_id) || 'mlops-ctrl-v1';
     target.style.color = '#10B981';
     target.textContent = `STATUS=${String(h.status || 'ok').toUpperCase()} · RTT=${rtt}ms · DB=${h.database_latency_ms || 0}ms (${h.database || 'postgres'}) · SIGNER=${keyId} · SANDBOX_NODES=${devs}`;
   } catch (e) {
+    if (e && e.name === 'AbortError') return;
     target.style.color = '#F59E0B';
     target.textContent = 'Live preview offline — visit /status to run direct probe.';
+  } finally {
+    clearTimeout(tid);
   }
 }
 
 updateARRCalc();
 pollLiveVerification();
+window.addEventListener('pagehide', () => { if (invAbort) try { invAbort.abort(); } catch {} });
 </script>
 </body>
 </html>

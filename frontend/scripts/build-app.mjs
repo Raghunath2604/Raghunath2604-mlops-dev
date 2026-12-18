@@ -26,7 +26,7 @@ async function main() {
   const cssInputPath = path.join(webDir, 'src', 'styles', 'atelier.css');
   const cssSource = fs.readFileSync(cssInputPath, 'utf8');
   const scanner = new Scanner({
-    sources: [{ base: webDir, pattern: '**/*.{html,js,jsx}', negated: false }],
+    sources: [{ base: webDir, pattern: '**/*.{html,js,jsx,ts}', negated: false }],
   });
   const candidates = scanner.scan();
 
@@ -72,6 +72,20 @@ async function main() {
   const entryOut = outputs.find(([, meta]) => meta.entryPoint);
   const jsFileName = entryOut ? path.basename(entryOut[0]) : 'app.js';
   const jsBytes = entryOut ? entryOut[1].bytes : 0;
+
+  // 2b. Emit browser global single source of truth (frontend/product-config.js) from productConfig.ts
+  await esbuild.build({
+    entryPoints: [path.join(webDir, 'src', 'lib', 'productConfig.ts')],
+    bundle: true,
+    minify: true,
+    format: 'iife',
+    globalName: 'MLOPS_CONFIG_MODULE',
+    footer: {
+      js: 'window.MLOPS_PRODUCT_CONFIG = (window.MLOPS_CONFIG_MODULE && window.MLOPS_CONFIG_MODULE.PRODUCT_CONFIG) || window.MLOPS_CONFIG_MODULE;',
+    },
+    outfile: path.join(frontendDir, 'product-config.js'),
+    target: ['es2020', 'chrome96', 'safari15'],
+  });
 
   // 3. Emit entry HTML pages cleanly into frontend/
   const entryHtmlFiles = ['index.html', 'compiler.html', 'pricing.html', 'benchmarks.html', 'incidents.html'];

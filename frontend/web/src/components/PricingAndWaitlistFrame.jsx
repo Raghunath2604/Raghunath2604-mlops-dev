@@ -2,80 +2,10 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Check, FileCode2, GitBranch, Lock, ShieldCheck } from 'lucide-react';
 import { joinWaitlist } from '../lib/api';
+import { PRODUCT_CONFIG } from '../lib/productConfig';
 
-const PRICING_TIERS = [
-  {
-    key: 'starter',
-    name: 'Starter Free',
-    price: '$0',
-    period: 'forever',
-    devices: 'Up to 10 devices',
-    highlight: false,
-    features: [
-      'Apache 2.0 ~10.5 MB Go edge daemon',
-      'Ed25519 manifest & SHA-256 checks',
-      'ONNX, TensorRT, RKNN & Hailo compile',
-      'Local SQLite WAL & 294ms rollback',
-    ],
-    cta: 'Install Free Agent',
-    href: '/dashboard',
-  },
-  {
-    key: 'starter_pro',
-    name: 'Starter Pro',
-    price: '$49',
-    period: '/month',
-    devices: 'Up to 25 devices',
-    highlight: false,
-    features: [
-      'Everything in Free + 25 edge nodes',
-      'bsdiff4 binary delta & LoRA OTA',
-      'Thermal & batch=1 OOM protection',
-      '500 MB Wi-Fi active learning queue',
-    ],
-    cta: 'Upgrade to Pro',
-    href: '/dashboard?upgrade=starter_pro',
-  },
-  {
-    key: 'growth',
-    name: 'Growth Fleet',
-    price: '$99',
-    period: '/month',
-    devices: 'Up to 50 devices',
-    highlight: true,
-    badge: 'MOST POPULAR',
-    features: [
-      'Everything in Pro + 50 edge nodes',
-      'Control-plane Read-Only SQL Copilot',
-      'S3 + Hugging Face dataset export',
-      'Canary staged rollout health gates',
-    ],
-    cta: 'Start Growth Trial',
-    href: '/dashboard?upgrade=growth',
-  },
-  {
-    key: 'team',
-    name: 'Fleet Scale',
-    price: '$499',
-    period: '/month',
-    devices: 'Up to 500 devices',
-    highlight: false,
-    features: [
-      'Up to 500 heterogeneous edge nodes',
-      'Self-hosted Docker / Air-gap option',
-      'Multi-tenant RBAC & Slack/PagerDuty',
-      'Priority silicon kernel support',
-    ],
-    cta: 'Deploy Fleet Control',
-    href: '/dashboard?upgrade=team',
-  },
-];
-
-const USAGE_ADDONS = [
-  { title: 'Delta Patch CDN Egress', rate: '$0.08 / GB', note: 'Only differential bytes billed' },
-  { title: '1-Year Immutable Audit Trail', rate: '$39 / month', note: 'SLSA L3 + incident history' },
-  { title: 'Fleet Watchdog Expansion', rate: '$1.50 / node / mo', note: 'Pay-as-you-grow overage' },
-];
+const PRICING_TIERS = PRODUCT_CONFIG.pricingTiers;
+const USAGE_ADDONS = PRODUCT_CONFIG.usageAddons;
 
 export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUser = null }) {
   const [email, setEmail] = useState(sessionUser?.email || '');
