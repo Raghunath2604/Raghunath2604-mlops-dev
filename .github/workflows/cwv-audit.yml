@@ -1,0 +1,71 @@
+name: Core Web Vitals CI Budget
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+  push:
+    branches: [main]
+    paths:
+      - 'mlops-dev/frontend/**'
+      - 'frontend/**'
+
+permissions:
+  contents: read
+
+jobs:
+  lighthouse-cwv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run Lighthouse Desktop & Mobile CWV Audits
+        run: |
+          npm install --no-save lighthouse@^12.0.0
+          mkdir -p cwv-reports
+
+          npx lighthouse https://mlopsde.me/ \
+            --preset=desktop \
+            --chrome-flags="--headless=new --no-sandbox" \
+            --only-categories=performance,accessibility \
+            --output=json --output-path=cwv-reports/desktop.json
+
+          npx lighthouse https://mlopsde.me/ \
+            --chrome-flags="--headless=new --no-sandbox" \
+            --only-categories=performance,accessibility \
+            --output=json --output-path=cwv-reports/mobile.json
+
+          node -e "
+            const fs = require('fs');
+            for (const mode of ['desktop', 'mobile']) {
+              const r = JSON.parse(fs.readFileSync('cwv-reports/' + mode + '.json', 'utf8'));
+              const lcp = r.audits['largest-contentful-paint']?.numericValue ?? 99999;
+              const cls = r.audits['cumulative-layout-shift']?.numericValue ?? 9;
+              const tbt = r.audits['total-blocking-time']?.numericValue ?? 99999;
+              const perf = Math.round((r.categories.performance?.score ?? 0) * 100);
+              const a11y = Math.round((r.categories.accessibility?.score ?? 0) * 100);
+              console.log(mode.toUpperCase(), { perf, a11y, lcp_ms: Math.round(lcp), cls: Number(cls.toFixed(4)), tbt_ms: Math.round(tbt) });
+              if (mode === 'desktop' && (lcp > 2500 || cls > 0.1 || tbt > 200)) {
+                console.error('Desktop CWV budget exceeded!');
+                process.exit(1);
+              }
+              if (mode === 'mobile' && (lcp > 4000 || cls > 0.1)) {
+                console.error('Mobile CWV budget exceeded!');
+                process.exit(1);
+              }
+            }
+          "
+
+      - name: Upload Lighthouse CWV reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cwv-reports
+          path: cwv-reports/

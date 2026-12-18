@@ -8,7 +8,9 @@ const EDGE_DEVICES = [
     tag: 'JETSON ORIN NX',
     shortTag: 'ORIN NX',
     name: 'NVIDIA Jetson Orin NX Carrier',
-    image: '/devices/jetson-orin-nx.jpg',
+    image: '/devices/jetson-orin-nx.webp',
+    width: 720,
+    height: 480,
     alt: 'Real NVIDIA Jetson Orin NX bare silicon die TE980M-A1 mounted on an industrial green carrier PCB with RS-485 terminal',
     tops: '100 TOPS INT8',
     runtime: 'TensorRT 10 · CUDA 12',
@@ -22,7 +24,9 @@ const EDGE_DEVICES = [
     tag: 'ROCKCHIP RK3588',
     shortTag: 'RK3588 NPU',
     name: 'Radxa ROCK 5B (ARM64 NPU)',
-    image: '/devices/rock5b-rk3588.jpg',
+    image: '/devices/rock5b-rk3588.webp',
+    width: 419,
+    height: 560,
     alt: 'Real Radxa ROCK 5B board showing Rockchip RK3588 silicon die, SK Hynix LPDDR4x memory, and M.2 slot',
     tops: '6 TOPS Tri-Core NPU',
     runtime: 'RKNN Toolkit2 · INT8',
@@ -36,7 +40,9 @@ const EDGE_DEVICES = [
     tag: 'RASPBERRY PI 5 + HAILO-8',
     shortTag: 'RPI 5 + HAILO-8',
     name: 'Raspberry Pi 5 AI Kit Host',
-    image: '/devices/rpi5.jpg',
+    image: '/devices/rpi5.webp',
+    width: 720,
+    height: 480,
     alt: 'Real Raspberry Pi 5 single board computer with Broadcom BCM2712 processor, RP1 I/O controller, and PCIe FPC connector',
     tops: '26 TOPS M.2 NPU',
     runtime: 'HailoRT HEF · ONNX Runtime',
@@ -50,7 +56,9 @@ const EDGE_DEVICES = [
     tag: 'JETSON NANO DEV KIT',
     shortTag: 'JETSON NANO',
     name: 'Jetson Developer Kit + Fin Sink',
-    image: '/devices/jetson-nano.jpg',
+    image: '/devices/jetson-nano.webp',
+    width: 600,
+    height: 600,
     alt: 'Real NVIDIA Jetson Developer Kit with extruded black anodized heatsink fins, Gigabit Ethernet, and SO-DIMM compute module',
     tops: '472 GFLOPS FP16',
     runtime: 'TensorRT FP16 · ONNX',
@@ -131,6 +139,9 @@ export function RealHardwareFleet({ onSelectBoard }) {
                     <img
                       src={dev.image}
                       alt={dev.alt}
+                      width={dev.width}
+                      height={dev.height}
+                      loading="lazy"
                       decoding="async"
                       className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                     />

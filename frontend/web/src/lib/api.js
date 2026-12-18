@@ -138,18 +138,59 @@ export async function safeReadJson(res) {
   }
 }
 
-export async function fetchPublicPreview(signal) {
-  try {
-    const res = await fetch('/v1/public/preview', {
-      headers: { Accept: 'application/json' },
-      signal,
-    });
-    if (!res.ok) return FALLBACK_PREVIEW;
-    const data = await safeReadJson(res);
-    return data && typeof data === 'object' ? data : FALLBACK_PREVIEW;
-  } catch {
-    return FALLBACK_PREVIEW;
+// In-flight GET deduplication & staleTime cache + AbortController timeout (SWR-style)
+const _getCache = new Map();
+const _getInflight = new Map();
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
+  if (options.signal) {
+    return fetch(url, options);
   }
+  const ctrl = new AbortController();
+  const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: ctrl.signal });
+  } finally {
+    clearTimeout(tid);
+  }
+}
+
+async function fetchJsonCached(url, options = {}, staleTimeMs = 15000) {
+  const now = Date.now();
+  const cached = _getCache.get(url);
+  if (cached && now - cached.ts < staleTimeMs) {
+    return cached.data;
+  }
+  if (_getInflight.has(url)) {
+    return _getInflight.get(url);
+  }
+  const promise = (async () => {
+    try {
+      const res = await fetchWithTimeout(url, options, 12000);
+      if (!res.ok) return null;
+      const data = await safeReadJson(res);
+      if (data && typeof data === 'object') {
+        _getCache.set(url, { ts: Date.now(), data });
+        return data;
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      _getInflight.delete(url);
+    }
+  })();
+  _getInflight.set(url, promise);
+  return promise;
+}
+
+export async function fetchPublicPreview(signal) {
+  const data = await fetchJsonCached(
+    '/v1/public/preview',
+    { headers: { Accept: 'application/json' }, signal },
+    20000
+  );
+  return data && typeof data === 'object' ? data : FALLBACK_PREVIEW;
 }
 
 export async function compileModel(payload, signal) {

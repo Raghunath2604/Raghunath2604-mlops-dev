@@ -6,11 +6,11 @@
   <title>Sign In — mlopsde.me Edge Control Plane</title>
   <meta name="description" content="Sign in to mlopsde.me to compile across edge silicon, dispatch signed bsdiff4 LoRA deltas, and monitor hardware fleets." />
   <meta name="theme-color" content="#EAE8E3" />
-  <link rel="preload" as="image" href="/hero-hardware.jpg" fetchpriority="high" />
-  <link rel="preload" as="image" href="/devices/jetson-orin-nx.jpg" />
-  <link rel="preload" as="image" href="/devices/rock5b-rk3588.jpg" />
-  <link rel="preload" as="image" href="/devices/rpi5.jpg" />
-  <link rel="preload" as="image" href="/devices/jetson-nano.jpg" />
+  <link rel="preload" as="image" href="/hero-hardware.webp" fetchpriority="high" />
+  <link rel="preload" as="image" href="/devices/jetson-orin-nx.webp" />
+  <link rel="preload" as="image" href="/devices/rock5b-rk3588.webp" />
+  <link rel="preload" as="image" href="/devices/rpi5.webp" />
+  <link rel="preload" as="image" href="/devices/jetson-nano.webp" />
   <link rel="icon" type="image/svg+xml" href="/logo.svg"/>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -915,7 +915,7 @@
     <div class="auth-form-column">
       <div class="top-brand-row">
         <a href="index.html" class="brand-back-link" title="Return to mlopsde.me">
-          <img src="/logo.svg" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" />
+          <img src="/logo.svg" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" width="24" height="24" />
           <span>mlopsde.me</span>
         </a>
         <span class="status-chip">
@@ -1048,7 +1048,7 @@
         </span>
         <video
           src="/hero-reel.mp4"
-          poster="/hero-hardware.jpg"
+          poster="/hero-hardware.webp"
           autoplay
           muted
           loop
@@ -1070,7 +1070,7 @@
 
         <div class="hardware-card-live" id="hw-live-card">
           <div class="hw-thumb-box">
-            <img id="hw-img" src="/devices/jetson-orin-nx.jpg" alt="Real Jetson Orin NX Carrier" />
+            <img id="hw-img" src="/devices/jetson-orin-nx.webp" alt="Real Jetson Orin NX Carrier" width="720" height="480" loading="lazy" decoding="async" />
           </div>
           <div class="hw-info">
             <div class="hw-name-row">
@@ -1206,28 +1206,28 @@
     // Live Hardware Telemetry Slides (Real Wikimedia Boards + Verified Metrics)
     const HW_SLIDES = [
       {
-        img: '/devices/jetson-orin-nx.jpg',
+        img: '/devices/jetson-orin-nx.webp',
         node: 'orin-nx-blr-01',
         status: 'ED25519 SYNCED',
         board: 'NVIDIA Jetson Orin NX · TensorRT 10',
         meta: '2.8 ms FP16 · batch=4→1 @ 78°C',
       },
       {
-        img: '/devices/rock5b-rk3588.jpg',
+        img: '/devices/rock5b-rk3588.webp',
         node: 'rk3588-uav-04',
         status: 'LORA DELTA 14.2MB',
         board: 'Radxa ROCK 5B · RKNN INT8 NPU',
         meta: '8.2 ms Conv · 97.1% bsdiff4 saved',
       },
       {
-        img: '/devices/rpi5.jpg',
+        img: '/devices/rpi5.webp',
         node: 'rpi5-hailo-09',
         status: 'SLOT B · 294MS',
         board: 'Raspberry Pi 5 + Hailo-8 M.2 HAT',
         meta: '26 TOPS · <8 MB Apache 2.0 daemon',
       },
       {
-        img: '/devices/jetson-nano.jpg',
+        img: '/devices/jetson-nano.webp',
         node: 'jetson-line-12',
         status: 'THERMAL NOMINAL',
         board: 'Jetson Dev Kit · CUDA PoE Node',

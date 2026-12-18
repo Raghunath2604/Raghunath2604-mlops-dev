@@ -189,8 +189,12 @@ export function MultiSiliconPreview({ standalone = false }) {
           {/* Right Curated Isometric Silicon Studio Render */}
           <div className="lg:col-span-5 flex flex-col items-center lg:items-end">
             <img
-              src="/silicon-cluster.jpg"
+              src="/silicon-cluster.webp"
               alt="Isometric neural processor modules and embedded camera sensor on seamless studio canvas"
+              width="380"
+              height="380"
+              loading="lazy"
+              decoding="async"
               className="w-full max-w-[380px] h-auto object-contain select-none mix-blend-multiply"
             />
             {data && (

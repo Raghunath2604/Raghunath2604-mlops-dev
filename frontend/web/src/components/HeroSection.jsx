@@ -261,7 +261,9 @@ export function HeroSection({ preview, sessionUser = null }) {
                   <video
                     ref={videoRef}
                     src="/hero-reel.mp4"
-                    poster="/hero-hardware.jpg"
+                    poster="/hero-hardware.webp"
+                    width="1280"
+                    height="880"
                     autoPlay
                     muted={muted}
                     loop

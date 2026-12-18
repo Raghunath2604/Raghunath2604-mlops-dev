@@ -1658,7 +1658,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
 <div id="auth-screen">
   <div class="auth-card">
     <div class="auth-header">
-      <div class="auth-logo-box" style="background:transparent;border:none;box-shadow:none"><img src="/logo.svg" alt="mlopsde.me" style="width:36px;height:36px;display:block;flex-shrink:0;border-radius:8px;" /></div>
+      <div class="auth-logo-box" style="background:transparent;border:none;box-shadow:none"><img src="/logo.svg" alt="mlopsde.me" style="width:36px;height:36px;display:block;flex-shrink:0;border-radius:8px;" width="36" height="36" /></div>
       <div class="auth-title-wrap">
         <span class="auth-title-text">mlopsde.me</span>
         <span class="auth-subtitle-text">Fleet Control Plane Access</span>
@@ -1787,7 +1787,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
   <!-- SIDEBAR -->
   <aside class="sidebar">
     <a href="index.html" class="sb-brand">
-      <img src="/logo.svg" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" />
+      <img src="/logo.svg" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" width="24" height="24" />
       <span>mlopsde.me</span>
     </a>
 
@@ -2782,7 +2782,13 @@ function escapeHTML(str) {
     .replace(/'/g, '&#39;');
 }
 
+const _apiCache = new Map();
+const _apiInflight = new Map();
+const API_STALE_MS = 5000;
+
 async function apiFetch(path, opts={}) {
+  const method = String(opts.method || 'GET').toUpperCase();
+  const isGet = method === 'GET' && !opts.body;
   let token = localStorage.getItem('mlops_token') || localStorage.getItem('token') || localStorage.getItem('np_token');
   if (token && token.startsWith('usr_')) {
     token = null;
@@ -2793,33 +2799,62 @@ async function apiFetch(path, opts={}) {
       if (u && u.token) token = u.token;
     } catch(e) {}
   }
-  const isFormData = (typeof FormData !== 'undefined') && (opts.body instanceof FormData);
-  const authHeader = token ? { 'Authorization': `Bearer ${token}` } : {};
-  const baseHeaders = isFormData ? {} : {'Content-Type':'application/json'};
-  const h = {...baseHeaders, ...authHeader, ...(opts.headers||{})};
-  let res;
-  try {
-    res = await fetch(API + path, {...opts, headers:h, credentials:'include'});
-  } catch (netErr) {
-    if (window.mlopsUI) window.mlopsUI.reportNetworkResult(false);
-    const err = Object.assign(new Error('Network unavailable. Check connectivity and retry.'), {status: 0, code: 'UNAVAILABLE', requestId: ''});
-    throw err;
+  const cacheKey = `${token || 'cookie'}:${path}`;
+  if (!isGet) {
+    _apiCache.clear();
+  } else {
+    const cached = _apiCache.get(cacheKey);
+    if (cached && (Date.now() - cached.ts) < API_STALE_MS) return cached.data;
+    if (_apiInflight.has(cacheKey)) return _apiInflight.get(cacheKey);
   }
-  const reqId = res.headers.get('X-Request-Id') || '';
-  const text = await res.text().catch(()=>'');
-  let d = {};
-  if (text) {
-    try { d = JSON.parse(text); } catch(_) { d = { error: text.slice(0, 180) }; }
+
+  const exec = (async () => {
+    const isFormData = (typeof FormData !== 'undefined') && (opts.body instanceof FormData);
+    const authHeader = token ? { 'Authorization': `Bearer ${token}` } : {};
+    const baseHeaders = isFormData ? {} : {'Content-Type':'application/json'};
+    const h = {...baseHeaders, ...authHeader, ...(opts.headers||{})};
+    const ctrl = !opts.signal && typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const tid = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
+    let res;
+    try {
+      res = await fetch(API + path, {...opts, headers:h, credentials:'include', signal: opts.signal || (ctrl ? ctrl.signal : undefined)});
+    } catch (netErr) {
+      if (tid) clearTimeout(tid);
+      if (window.mlopsUI && netErr.name !== 'AbortError') window.mlopsUI.reportNetworkResult(false);
+      const err = Object.assign(
+        new Error(netErr.name === 'AbortError' ? 'Request timed out waiting for the control plane. Retry shortly.' : 'Network unavailable. Check connectivity and retry.'),
+        {status: netErr.name === 'AbortError' ? 504 : 0, code: netErr.name === 'AbortError' ? 'DEADLINE_EXCEEDED' : 'UNAVAILABLE', requestId: ''}
+      );
+      throw err;
+    }
+    if (tid) clearTimeout(tid);
+    const reqId = res.headers.get('X-Request-Id') || '';
+    const text = await res.text().catch(()=>'');
+    let d = {};
+    if (text) {
+      try { d = JSON.parse(text); } catch(_) { d = { error: text.slice(0, 180) }; }
+    }
+    if (window.mlopsUI) window.mlopsUI.reportNetworkResult(res.status < 502);
+    if (!res.ok) {
+      const info = window.mlopsUI
+        ? window.mlopsUI.translateError(res.status, d, reqId)
+        : { status: res.status, code: d.code || `HTTP_${res.status}`, message: d.error || 'Request failed', requestId: reqId || d.request_id || '' };
+      const err = Object.assign(new Error(info.message), { status: res.status, code: info.code, requestId: info.requestId });
+      throw err;
+    }
+    if (isGet) _apiCache.set(cacheKey, { ts: Date.now(), data: d });
+    return d;
+  })();
+
+  if (isGet) {
+    _apiInflight.set(cacheKey, exec);
+    try {
+      return await exec;
+    } finally {
+      _apiInflight.delete(cacheKey);
+    }
   }
-  if (window.mlopsUI) window.mlopsUI.reportNetworkResult(res.status < 502);
-  if (!res.ok) {
-    const info = window.mlopsUI
-      ? window.mlopsUI.translateError(res.status, d, reqId)
-      : { status: res.status, code: d.code || `HTTP_${res.status}`, message: d.error || 'Request failed', requestId: reqId || d.request_id || '' };
-    const err = Object.assign(new Error(info.message), { status: res.status, code: info.code, requestId: info.requestId });
-    throw err;
-  }
-  return d;
+  return exec;
 }
 
 function showToast(msg, type='ok', opts={}) {
