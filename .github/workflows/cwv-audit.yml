@@ -31,13 +31,18 @@ jobs:
           npm install --no-save lighthouse@^12.0.0
           mkdir -p cwv-reports
 
-          npx lighthouse https://mlopsde.me/ \
+          python3 -m http.server 4173 --directory frontend >/tmp/cwv-server.log 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          sleep 2
+
+          npx lighthouse http://127.0.0.1:4173/index.html \
             --preset=desktop \
             --chrome-flags="--headless=new --no-sandbox" \
             --only-categories=performance,accessibility \
             --output=json --output-path=cwv-reports/desktop.json
 
-          npx lighthouse https://mlopsde.me/ \
+          npx lighthouse http://127.0.0.1:4173/index.html \
             --chrome-flags="--headless=new --no-sandbox" \
             --only-categories=performance,accessibility \
             --output=json --output-path=cwv-reports/mobile.json

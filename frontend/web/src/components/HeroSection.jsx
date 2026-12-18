@@ -253,9 +253,8 @@ export function HeroSection({ preview, sessionUser = null }) {
               <div className="relative aspect-[16/11] bg-[#090B0E] overflow-hidden flex items-center justify-center">
                 <motion.div
                   style={{ y: hardwareY }}
-                  initial={{ opacity: 0 }}
+                  initial={false}
                   animate={{ opacity: 1 }}
-                  transition={{ duration: 0.45 }}
                   className="relative z-10 w-full h-full"
                 >
                   <video
@@ -268,7 +267,7 @@ export function HeroSection({ preview, sessionUser = null }) {
                     muted={muted}
                     loop
                     playsInline
-                    preload="auto"
+                    preload="metadata"
                     onTimeUpdate={handleTimeUpdate}
                     aria-label="Real-world hardware workflow film demonstrating multi-silicon compilation, bsdiff4 delta OTA, and 294ms rollback"
                     className="w-full h-full object-cover block"
