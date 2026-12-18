@@ -83,7 +83,7 @@
     },
     {
       "source": "/console",
-      "destination": "/dashboard.html"
+      "destination": "/api/index"
     },
     {
       "source": "/500",
