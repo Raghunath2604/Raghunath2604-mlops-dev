@@ -84,7 +84,9 @@ def run_tests():
     # PILLAR 2: Real Cryptographic API Key Management & Validation
     # ────────────────────────────────────────────────────────────────
     print("\n[PILLAR 2] Testing Cryptographic API Key Generation & Bearer Auth...")
-    r_mint = client.post("/v1/keys", json={"name": f"pillar-ci-{unique_id}"})
+    csrf_cookie = client.get_cookie("mlops_csrf")
+    csrf_headers = {"X-CSRF-Token": csrf_cookie.value} if csrf_cookie else {}
+    r_mint = client.post("/v1/keys", json={"name": f"pillar-ci-{unique_id}"}, headers=csrf_headers)
     assert r_mint.status_code == 201, f"API key mint failed: {r_mint.data}"
     raw_api_key = json.loads(r_mint.data)["key"]
 

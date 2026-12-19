@@ -98,7 +98,11 @@ jobs:
         cj = http.cookiejar.CookieJar()
         op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
         def web(path, body):
-            req = urllib.request.Request("http://127.0.0.1:8000/v1" + path, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"}, method="POST")
+            hdrs = {"Content-Type": "application/json"}
+            for c in cj:
+                if c.name == "mlops_csrf":
+                    hdrs["X-CSRF-Token"] = c.value
+            req = urllib.request.Request("http://127.0.0.1:8000/v1" + path, data=json.dumps(body).encode(), headers=hdrs, method="POST")
             with op.open(req, timeout=10) as r:
                 return json.loads(r.read().decode())
 
