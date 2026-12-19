@@ -1,5 +1,4 @@
-import React, { useRef, useState } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Copy, Maximize2, Pause, Play, Terminal, Volume2, VolumeX, X } from 'lucide-react';
 import { HeroThreeCanvas } from './HeroThreeCanvas';
 import { PRODUCT_CONFIG } from '../lib/productConfig';
@@ -14,12 +13,9 @@ const VIDEO_CHAPTERS = [
 export function HeroSection({ preview, sessionUser = null }) {
   const heroRef = useRef(null);
   const videoRef = useRef(null);
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ['start start', 'end start'],
-  });
-  const hardwareY = useTransform(scrollYProgress, [0, 1], [0, -14]);
-  const [playing, setPlaying] = useState(true);
+  const [videoActivated, setVideoActivated] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
+  const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(true);
   const [activeBeat, setActiveBeat] = useState('compile');
   const [modalOpen, setModalOpen] = useState(false);
@@ -27,6 +23,29 @@ export function HeroSection({ preview, sessionUser = null }) {
   const [osTab, setOsTab] = useState('posix');
   const [installMode, setInstallMode] = useState('standard');
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (videoActivated || typeof window === 'undefined') return undefined;
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const saveData = Boolean(navigator.connection && navigator.connection.saveData);
+    if (reduceMotion || saveData) return undefined;
+
+    const activate = () => {
+      setVideoActivated(true);
+      setPlaying(true);
+    };
+    const opts = { once: true, passive: true };
+    window.addEventListener('pointerdown', activate, opts);
+    window.addEventListener('scroll', activate, opts);
+    window.addEventListener('keydown', activate, opts);
+    window.addEventListener('touchstart', activate, opts);
+    return () => {
+      window.removeEventListener('pointerdown', activate);
+      window.removeEventListener('scroll', activate);
+      window.removeEventListener('keydown', activate);
+      window.removeEventListener('touchstart', activate);
+    };
+  }, [videoActivated]);
 
   const installCommands = {
     posix: {
@@ -65,6 +84,7 @@ export function HeroSection({ preview, sessionUser = null }) {
   };
 
   const toggleAudio = () => {
+    if (!videoActivated) setVideoActivated(true);
     const v = videoRef.current;
     const nextMuted = !muted;
     setMuted(nextMuted);
@@ -74,10 +94,17 @@ export function HeroSection({ preview, sessionUser = null }) {
         v.play().catch(() => {});
         setPlaying(true);
       }
+    } else if (!nextMuted) {
+      setPlaying(true);
     }
   };
 
   const togglePlayback = () => {
+    if (!videoActivated) {
+      setVideoActivated(true);
+      setPlaying(true);
+      return;
+    }
     const v = videoRef.current;
     if (!v) return;
     if (playing) {
@@ -92,9 +119,13 @@ export function HeroSection({ preview, sessionUser = null }) {
   };
 
   const jumpChapter = (ch) => {
+    if (!videoActivated) setVideoActivated(true);
     const v = videoRef.current;
     setActiveBeat(ch.id);
-    if (!v) return;
+    if (!v) {
+      setPlaying(true);
+      return;
+    }
     v.currentTime = ch.time;
     v.play().catch(() => {});
     setPlaying(true);
@@ -121,12 +152,7 @@ export function HeroSection({ preview, sessionUser = null }) {
     >
       <div className="max-w-[1320px] w-full mx-auto px-5 md:px-10 grid grid-cols-1 lg:grid-cols-12 items-center gap-10 lg:gap-12">
         {/* Left Calm Editorial Typography Column */}
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="lg:col-span-6 space-y-6"
-        >
+        <div className="lg:col-span-6 space-y-6">
           <div className="kicker-index">
             {sessionUser
               ? `Client Workspace Active · ${sessionUser.email || sessionUser.name} (${String(sessionUser.tier || 'starter').toUpperCase()})`
@@ -228,16 +254,13 @@ export function HeroSection({ preview, sessionUser = null }) {
               </button>
             </div>
           </div>
-        </motion.div>
+        </div>
 
         {/* Right Architectural 3D Product Film Showcase framed by GLSL Scroll Shader */}
         <div className="lg:col-span-6 relative overflow-visible">
           <div className="relative p-1.5 md:p-2.5 refero-frame bg-[#EAE8E3]/55">
             {/* Ambient WebGL Scroll Shader perimeter visibly orbiting the film stage */}
-            <div className="hidden sm:block absolute -inset-3 md:-inset-5 pointer-events-none z-0">
-              <HeroThreeCanvas />
-            </div>
-            <div className="sm:hidden absolute inset-0 pointer-events-none z-0">
+            <div className="absolute inset-0 sm:-inset-3 md:-inset-5 pointer-events-none z-0">
               <HeroThreeCanvas />
             </div>
 
@@ -251,28 +274,37 @@ export function HeroSection({ preview, sessionUser = null }) {
               </div>
 
               <div className="relative aspect-[16/11] bg-[#090B0E] overflow-hidden flex items-center justify-center">
-                <motion.div
-                  style={{ y: hardwareY }}
-                  initial={false}
-                  animate={{ opacity: 1 }}
-                  className="relative z-10 w-full h-full"
-                >
-                  <video
-                    ref={videoRef}
-                    src="/hero-reel.mp4"
-                    poster="/hero-hardware.webp"
+                <div className="relative z-10 w-full h-full">
+                  <img
+                    src="/hero-hardware.webp"
+                    alt="Real-world hardware workflow film demonstrating multi-silicon compilation, bsdiff4 delta OTA, and 294ms rollback"
                     width="1280"
                     height="880"
-                    autoPlay
-                    muted={muted}
-                    loop
-                    playsInline
-                    preload="metadata"
-                    onTimeUpdate={handleTimeUpdate}
-                    aria-label="Real-world hardware workflow film demonstrating multi-silicon compilation, bsdiff4 delta OTA, and 294ms rollback"
-                    className="w-full h-full object-cover block"
+                    fetchPriority="high"
+                    decoding="sync"
+                    className={`w-full h-full object-cover block ${videoReady ? 'opacity-0' : 'opacity-100'}`}
                   />
-                </motion.div>
+                  {videoActivated && (
+                    <video
+                      ref={videoRef}
+                      src="/hero-reel.mp4"
+                      poster="/hero-hardware.webp"
+                      width="1280"
+                      height="880"
+                      autoPlay
+                      muted={muted}
+                      loop
+                      playsInline
+                      preload="metadata"
+                      onCanPlay={() => setVideoReady(true)}
+                      onTimeUpdate={handleTimeUpdate}
+                      aria-label="Real-world hardware workflow film demonstrating multi-silicon compilation, bsdiff4 delta OTA, and 294ms rollback"
+                      className={`absolute inset-0 w-full h-full object-cover block transition-opacity duration-300 ${
+                        videoReady ? 'opacity-100' : 'opacity-0'
+                      }`}
+                    />
+                  )}
+                </div>
               </div>
 
               {/* Interactive 3D Chapter Scrubber & Controls Strip */}

@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
 import { Cpu, Gauge } from 'lucide-react';
 
 const BENCHMARK_ROWS = [
@@ -106,9 +105,7 @@ export function BenchmarksPage() {
       </section>
 
       <section className="band-white py-16">
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
+        <div
           className="max-w-[1340px] mx-auto px-5 md:px-10"
         >
           <div className="overflow-x-auto rounded-xl border border-black/10 bg-white">
@@ -144,7 +141,7 @@ export function BenchmarksPage() {
               </tbody>
             </table>
           </div>
-        </motion.div>
+        </div>
       </section>
     </main>
   );

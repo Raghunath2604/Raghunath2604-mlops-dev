@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, useScroll, useSpring } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 
@@ -8,8 +7,6 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
   const [mobileOpen, setMobileOpen] = useState(false);
   const menuBtnRef = useRef(null);
   const drawerRef = useRef(null);
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, { stiffness: 180, damping: 28, restDelta: 0.001 });
   const isAdmin = Boolean(sessionUser && sessionUser.is_admin === true);
   const userLabel = sessionUser
     ? (sessionUser.name || sessionUser.email || 'Workspace').split('@')[0]
@@ -232,9 +229,8 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
         </div>
       )}
       {activePage === 'landing' && (
-        <motion.div
-          style={{ scaleX }}
-          className="h-[2px] w-full bg-[#FF5A1F] origin-left"
+        <div
+          className="h-[2px] w-full bg-[#FF5A1F] scrollite-rule"
           aria-hidden="true"
         />
       )}

@@ -1,5 +1,4 @@
 import React, { useRef } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowDownRight, Cpu, Thermometer } from 'lucide-react';
 
 const EDGE_DEVICES = [
@@ -71,12 +70,6 @@ const EDGE_DEVICES = [
 
 export function RealHardwareFleet({ onSelectBoard }) {
   const sectionRef = useRef(null);
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ['start end', 'end start'],
-  });
-  const oddColumnY = useTransform(scrollYProgress, [0, 1], [6, -6]);
-  const evenColumnY = useTransform(scrollYProgress, [0, 1], [-5, 6]);
 
   const handleInspect = (board) => {
     window.dispatchEvent(
@@ -96,13 +89,7 @@ export function RealHardwareFleet({ onSelectBoard }) {
       className="band-bone py-14 md:py-20 border-b border-black/8 overflow-hidden"
     >
       <div className="max-w-[1340px] mx-auto px-5 md:px-10 space-y-10">
-        <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.45 }}
-          className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-black/10"
-        >
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-black/10">
           <div className="space-y-3 max-w-[680px]">
             <div className="kicker-index">
               02 — Supported Field Silicon
@@ -116,18 +103,13 @@ export function RealHardwareFleet({ onSelectBoard }) {
             When supply chains shift overnight from NVIDIA Jetson to Rockchip RK3588 or Hailo-8,
             mlopsde.me keeps every board on one pipeline. Pick a target to inspect its compiled runtime and thermal thresholds.
           </p>
-        </motion.div>
+        </div>
 
         <div className="refero-frame">
           <div className="refero-grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 items-stretch">
             {EDGE_DEVICES.map((dev, idx) => (
-              <motion.article
+              <article
                 key={dev.id}
-                style={{ y: idx % 2 === 0 ? oddColumnY : evenColumnY }}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.15 }}
-                transition={{ duration: 0.45, delay: idx * 0.06 }}
                 className="group refero-cell flex flex-col justify-between"
               >
                 <div>
@@ -187,7 +169,7 @@ export function RealHardwareFleet({ onSelectBoard }) {
                     <ArrowDownRight size={13} className="shrink-0" />
                   </button>
                 </div>
-              </motion.article>
+              </article>
             ))}
           </div>
         </div>

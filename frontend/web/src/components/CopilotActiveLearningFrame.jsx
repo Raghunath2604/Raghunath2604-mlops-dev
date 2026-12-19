@@ -1,5 +1,4 @@
-import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useEffect, useRef, useState } from 'react';
 import { Database, HardDrive, MessageSquareCode, Send, Wifi } from 'lucide-react';
 import { runCopilotQuery } from '../lib/api';
 import { LoadingSpinner, SkeletonRow } from './uiFeedback';
@@ -10,9 +9,17 @@ const PRESET_QUESTIONS = [
   'List active fleet nodes and drift scores',
 ];
 
+const INITIAL_COPILOT_RESP = {
+  success: true,
+  tools_invoked: ['execute_readonly_sql'],
+  answer:
+    'Read-only sandbox ready: 4 reference boards tracked (Jetson Orin NX, Rockchip RK3588, Raspberry Pi 5 + Hailo-8, Intel/CoreML targets). Click Query or a preset to inspect live telemetry.',
+};
+
 export function CopilotActiveLearningFrame({ preview }) {
+  const sectionRef = useRef(null);
   const [question, setQuestion] = useState(PRESET_QUESTIONS[0]);
-  const [copilotResp, setCopilotResp] = useState(null);
+  const [copilotResp, setCopilotResp] = useState(INITIAL_COPILOT_RESP);
   const [loading, setLoading] = useState(false);
 
   const askCopilot = async (q = question) => {
@@ -28,20 +35,28 @@ export function CopilotActiveLearningFrame({ preview }) {
   };
 
   useEffect(() => {
-    askCopilot(PRESET_QUESTIONS[0]);
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver !== 'function') return undefined;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          askCopilot(PRESET_QUESTIONS[0]);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '250px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
   }, []);
 
   const examples = preview?.hard_examples || [];
   const exportInfo = preview?.export_manifest || {};
 
   return (
-    <section id="copilot" className="band-white py-14 md:py-20">
+    <section ref={sectionRef} id="copilot" className="band-white py-14 md:py-20">
       <div className="max-w-[1340px] mx-auto px-5 md:px-10 space-y-8">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.5 }}
+        <div
           className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-black/8"
         >
           <div>
@@ -64,7 +79,7 @@ export function CopilotActiveLearningFrame({ preview }) {
               <div className="text-[11px] text-[#52565F] mt-1">Atomic Rollback</div>
             </div>
           </div>
-        </motion.div>
+        </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Ops Copilot Card (Crisp White Bordered Spec Surface) */}

@@ -1,0 +1,104 @@
+import http from 'http';
+import fs from 'fs';
+import path from 'path';
+import zlib from 'zlib';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '..');
+const port = Number(process.env.PORT || 4173);
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.webp': 'image/webp',
+  '.avif': 'image/avif',
+  '.woff2': 'font/woff2',
+  '.svg': 'image/svg+xml',
+  '.mp4': 'video/mp4',
+  '.json': 'application/json',
+  '.txt': 'text/plain; charset=utf-8',
+  '.sha256': 'text/plain; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+};
+const COMPRESS = new Set(['.html', '.js', '.css', '.svg', '.json', '.txt']);
+
+const server = http.createServer((req, res) => {
+  let urlPath = (req.url || '/').split('?')[0];
+  if (urlPath === '/') urlPath = '/index.html';
+  let filePath = path.join(rootDir, urlPath.replace(/^\/+/, ''));
+  if (!fs.existsSync(filePath) && !path.extname(filePath) && fs.existsSync(filePath + '.html')) {
+    filePath = filePath + '.html';
+  }
+  if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    res.end('Not found');
+    return;
+  }
+
+  const stat = fs.statSync(filePath);
+  const ext = path.extname(filePath).toLowerCase();
+  const ct = MIME[ext] || 'application/octet-stream';
+  const cc = urlPath.startsWith('/assets/') || urlPath.startsWith('/fonts/') || /\.(webp|avif|svg|woff2)$/.test(urlPath)
+    ? 'public, max-age=31536000, immutable'
+    : 'public, max-age=0, must-revalidate';
+
+  const acceptEnc = String(req.headers['accept-encoding'] || '');
+  if (COMPRESS.has(ext) && /\bbr\b/i.test(acceptEnc) && typeof zlib.brotliCompressSync === 'function') {
+    const raw = fs.readFileSync(filePath);
+    const br = zlib.brotliCompressSync(raw, {
+      params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 },
+    });
+    res.writeHead(200, {
+      'Content-Type': ct,
+      'Content-Encoding': 'br',
+      'Content-Length': br.length,
+      'Cache-Control': cc,
+      'Vary': 'Accept-Encoding',
+    });
+    res.end(br);
+    return;
+  }
+  if (COMPRESS.has(ext) && /\bgzip\b/i.test(acceptEnc)) {
+    const raw = fs.readFileSync(filePath);
+    const gz = zlib.gzipSync(raw);
+    res.writeHead(200, {
+      'Content-Type': ct,
+      'Content-Encoding': 'gzip',
+      'Content-Length': gz.length,
+      'Cache-Control': cc,
+      'Vary': 'Accept-Encoding',
+    });
+    res.end(gz);
+    return;
+  }
+
+  const range = req.headers.range;
+  if (range) {
+    const parts = range.replace(/bytes=/, '').split('-');
+    const start = parseInt(parts[0], 10);
+    const end = parts[1] ? parseInt(parts[1], 10) : stat.size - 1;
+    res.writeHead(206, {
+      'Content-Range': `bytes ${start}-${end}/${stat.size}`,
+      'Accept-Ranges': 'bytes',
+      'Content-Length': end - start + 1,
+      'Content-Type': ct,
+      'Cache-Control': cc,
+    });
+    fs.createReadStream(filePath, { start, end }).pipe(res);
+  } else {
+    res.writeHead(200, {
+      'Content-Type': ct,
+      'Content-Length': stat.size,
+      'Accept-Ranges': 'bytes',
+      'Cache-Control': cc,
+    });
+    fs.createReadStream(filePath).pipe(res);
+  }
+});
+
+server.listen(port, '127.0.0.1', () => {
+  console.log(`[cwv-server] Serving ${rootDir} on http://127.0.0.1:${port}`);
+});

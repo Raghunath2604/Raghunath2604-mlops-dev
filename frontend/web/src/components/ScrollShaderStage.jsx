@@ -1,7 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import { subscribeScrollite } from '../lib/useScrollite';
+import { createShaderCanvas } from '../lib/webglShader';
 
 const VERTEX_SHADER = `
+  attribute vec2 position;
+  attribute vec2 uv;
   varying vec2 vUv;
   varying float vElevation;
   uniform float uTime;
@@ -11,7 +14,7 @@ const VERTEX_SHADER = `
 
   void main() {
     vUv = uv;
-    vec3 pos = position;
+    vec2 pos = position * 1.1;
 
     float waveA = sin(pos.x * 2.15 + uScroll * 8.5 + uTime * 0.35);
     float waveB = cos(pos.y * 2.65 - uScroll * 6.2 + uTime * 0.28);
@@ -20,14 +23,13 @@ const VERTEX_SHADER = `
     float ptrWell = exp(-ptrDist * 4.2) * (0.035 + abs(uVelocity) * 0.08);
 
     float elev = (waveA * waveB) * 0.08 + ripple + ptrWell;
-    pos.z += elev;
     vElevation = elev;
-
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+    gl_Position = vec4(position, 0.0, 1.0);
   }
 `;
 
 const FRAGMENT_SHADER = `
+  precision mediump float;
   varying vec2 vUv;
   varying float vElevation;
   uniform float uTime;
@@ -56,7 +58,6 @@ const FRAGMENT_SHADER = `
     vec3 col = mix(inkCol, orangeCol, contour * thermalMask * 0.85);
     float alpha = (line * 0.042) + (contour * (0.048 + min(0.09, abs(uVelocity) * 0.11)));
 
-    // Gentle vignette fade near extreme corners
     float edgeFade = smoothstep(0.95, 0.15, length(vUv - 0.5) * 1.15);
     gl_FragColor = vec4(col, alpha * (0.45 + 0.55 * edgeFade));
   }
@@ -70,108 +71,90 @@ export function ScrollShaderStage() {
     if (!host) return undefined;
 
     const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let renderer;
-    let scene;
-    let material;
-    let geometry;
-    let rafId;
-    let unsubScroll;
-    let onMove;
-    let onResize;
     let disposed = false;
+    let runner = null;
+    let unsubScroll = null;
+    let onMove = null;
+    let onResize = null;
+    let initTimer = null;
+    let idleId = null;
 
-    const uniforms = {
-      uTime: { value: 0 },
-      uScroll: { value: 0 },
-      uVelocity: { value: 0 },
-      uPointer: { value: { x: 0, y: 0 } },
-      uResolution: { value: { x: window.innerWidth || 1440, y: window.innerHeight || 900 } },
-    };
-
-    (async () => {
-      let THREE;
-      try {
-        THREE = await import('three');
-      } catch {
-        return;
-      }
+    const boot = () => {
       if (disposed || !hostRef.current) return;
-
-      try {
-        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
-      } catch {
-        return;
-      }
-
       const w = window.innerWidth || 1440;
       const h = window.innerHeight || 900;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-      renderer.setSize(w, h);
-      host.innerHTML = '';
-      host.appendChild(renderer.domElement);
 
-      scene = new THREE.Scene();
-      const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
-      camera.position.z = 2;
-
-      uniforms.uPointer.value = new THREE.Vector2(0, 0);
-      uniforms.uResolution.value = new THREE.Vector2(w, h);
-
-      geometry = new THREE.PlaneGeometry(2.2, 2.2, 42, 28);
-      material = new THREE.ShaderMaterial({
-        vertexShader: VERTEX_SHADER,
-        fragmentShader: FRAGMENT_SHADER,
-        uniforms,
-        transparent: true,
-        depthWrite: false,
+      runner = createShaderCanvas({
+        host,
+        vertexSource: VERTEX_SHADER,
+        fragmentSource: FRAGMENT_SHADER,
+        cols: 16,
+        rows: 10,
+        alpha: true,
+        maxDpr: 1.25,
+        getInitialUniforms: () => ({
+          uTime: 0,
+          uScroll: 0,
+          uVelocity: 0,
+          uPointer: [0, 0],
+          uResolution: [w, h],
+        }),
       });
+      if (!runner) return;
 
-      const mesh = new THREE.Mesh(geometry, material);
-      scene.add(mesh);
-
+      const t0 = performance.now();
       unsubScroll = subscribeScrollite((s) => {
-        uniforms.uScroll.value = s.progress;
-        uniforms.uVelocity.value = s.smoothVelocity;
+        if (!runner) return;
+        runner.uniforms.uScroll = s.progress;
+        runner.uniforms.uVelocity = s.smoothVelocity;
+        if (!reduceMotion && !runner.isSoftware) {
+          runner.uniforms.uTime = (performance.now() - t0) * 0.001;
+        }
+        runner.scheduleDraw();
       });
 
-      onMove = (e) => {
-        if (disposed) return;
-        uniforms.uPointer.value.x = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
-        uniforms.uPointer.value.y = -(e.clientY / Math.max(1, window.innerHeight)) * 2 + 1;
-      };
-      window.addEventListener('pointermove', onMove, { passive: true });
+      if (!reduceMotion && !runner.isSoftware) {
+        onMove = (e) => {
+          if (!runner) return;
+          runner.uniforms.uPointer = [
+            (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1,
+            -(e.clientY / Math.max(1, window.innerHeight)) * 2 + 1,
+          ];
+          runner.uniforms.uTime = (performance.now() - t0) * 0.001;
+          runner.scheduleDraw();
+        };
+        window.addEventListener('pointermove', onMove, { passive: true });
+      }
 
       onResize = () => {
-        if (disposed || !renderer) return;
+        if (!runner) return;
         const nw = window.innerWidth || 1440;
         const nh = window.innerHeight || 900;
-        renderer.setSize(nw, nh);
-        uniforms.uResolution.value.set(nw, nh);
-        renderer.render(scene, camera);
+        runner.resize(nw, nh);
+        runner.uniforms.uResolution = [nw, nh];
+        runner.scheduleDraw();
       };
       window.addEventListener('resize', onResize, { passive: true });
+    };
 
-      let t0 = performance.now();
-      const loop = (now) => {
-        if (disposed) return;
-        uniforms.uTime.value = reduceMotion ? 0 : (now - t0) * 0.001;
-        renderer.render(scene, camera);
-        if (!reduceMotion) {
-          rafId = window.requestAnimationFrame(loop);
-        }
-      };
-      loop(t0);
-    })();
+    const interactEvents = ['scroll', 'pointermove', 'pointerdown', 'wheel', 'touchstart', 'keydown'];
+    const onInteract = () => {
+      for (const ev of interactEvents) window.removeEventListener(ev, onInteract);
+      boot();
+    };
+    for (const ev of interactEvents) {
+      window.addEventListener(ev, onInteract, { once: true, passive: true });
+    }
 
     return () => {
       disposed = true;
-      if (rafId) window.cancelAnimationFrame(rafId);
+      for (const ev of interactEvents) window.removeEventListener(ev, onInteract);
+      if (idleId && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idleId);
+      if (initTimer) window.clearTimeout(initTimer);
       if (unsubScroll) unsubScroll();
       if (onMove) window.removeEventListener('pointermove', onMove);
       if (onResize) window.removeEventListener('resize', onResize);
-      if (geometry) geometry.dispose();
-      if (material) material.dispose();
-      if (renderer) renderer.dispose();
+      if (runner) runner.dispose();
     };
   }, []);
 

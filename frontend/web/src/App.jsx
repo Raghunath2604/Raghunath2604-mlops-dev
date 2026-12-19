@@ -1,9 +1,11 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy, startTransition, useEffect, useState } from 'react';
 import { fetchAuthSession, fetchPublicPreview, logoutSession } from './lib/api';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { HeroSection } from './components/HeroSection';
 import { RealHardwareFleet } from './components/RealHardwareFleet';
+import { ScrollShaderInterlude } from './components/ScrollShaderInterlude';
+import { MultiSiliconPreview } from './components/MultiSiliconPreview';
 import { WatchdogFrame } from './components/WatchdogFrame';
 import { CopilotActiveLearningFrame } from './components/CopilotActiveLearningFrame';
 import { VerticalsAndBattlecard } from './components/VerticalsAndBattlecard';
@@ -14,13 +16,7 @@ import { initScrollite } from './lib/useScrollite';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { OfflineBanner, SkeletonRow, ToastProvider } from './components/uiFeedback';
 
-// Dynamic code-splitting for heavy secondary routes & below-the-fold shader/compiler modules
-const MultiSiliconPreview = lazy(() =>
-  import('./components/MultiSiliconPreview').then((m) => ({ default: m.MultiSiliconPreview }))
-);
-const ScrollShaderInterlude = lazy(() =>
-  import('./components/ScrollShaderInterlude').then((m) => ({ default: m.ScrollShaderInterlude }))
-);
+// Route-level dynamic code-splitting for secondary pages (/benchmarks, /incidents)
 const BenchmarksPage = lazy(() =>
   import('./pages/BenchmarksPage').then((m) => ({ default: m.BenchmarksPage }))
 );
@@ -39,26 +35,38 @@ function SectionSkeleton({ height = '240px' }) {
 export function App({ initialPage = 'landing' }) {
   const [preview, setPreview] = useState(null);
   const [sessionUser, setSessionUser] = useState(null);
+  const [mountBelowFold, setMountBelowFold] = useState(false);
 
   useEffect(() => {
     initScrollite();
+    const rafId = window.requestAnimationFrame(() => {
+      startTransition(() => setMountBelowFold(true));
+    });
     let active = true;
     fetchPublicPreview()
       .then((data) => {
-        if (active) setPreview(data);
+        if (active) startTransition(() => setPreview(data));
       })
       .catch(() => {
         // Real backend preview stays non-blocking on cold starts
       });
     fetchAuthSession()
       .then((u) => {
-        if (active && u) setSessionUser(u);
+        if (active && u) startTransition(() => setSessionUser(u));
       })
       .catch(() => {});
     return () => {
       active = false;
+      window.cancelAnimationFrame(rafId);
     };
   }, []);
+
+  useEffect(() => {
+    if (!mountBelowFold || initialPage !== 'landing' || !window.location.hash) return;
+    const id = window.location.hash.slice(1);
+    const target = id ? document.getElementById(id) : null;
+    if (target) target.scrollIntoView({ behavior: 'auto' });
+  }, [mountBelowFold, initialPage]);
 
   const handleLogout = async () => {
     await logoutSession();
@@ -84,9 +92,7 @@ export function App({ initialPage = 'landing' }) {
         <div className="flex-1 relative z-10">
           {initialPage === 'compiler' && (
             <ErrorBoundary name="Multi-Silicon Auto-Compiler">
-              <Suspense fallback={<SectionSkeleton height="420px" />}>
-                <MultiSiliconPreview standalone />
-              </Suspense>
+              <MultiSiliconPreview standalone />
             </ErrorBoundary>
           )}
           {initialPage === 'pricing' && (
@@ -114,38 +120,42 @@ export function App({ initialPage = 'landing' }) {
               <ErrorBoundary name="Hero Showcase">
                 <HeroSection preview={preview} sessionUser={sessionUser} />
               </ErrorBoundary>
-              <ErrorBoundary name="Hardware Fleet Showcase" compact>
-                <RealHardwareFleet />
-              </ErrorBoundary>
-              <ErrorBoundary name="Scroll Shader Interlude" compact>
-                <Suspense fallback={<div className="h-[88px] bg-[#0B0C0F]" aria-hidden="true" />}>
-                  <ScrollShaderInterlude />
-                </Suspense>
-              </ErrorBoundary>
-              <ErrorBoundary name="Multi-Silicon Auto-Compiler" compact>
-                <Suspense fallback={<SectionSkeleton height="360px" />}>
-                  <MultiSiliconPreview />
-                </Suspense>
-              </ErrorBoundary>
-              <ErrorBoundary name="Thermal & Drift Watchdog" compact>
-                <WatchdogFrame preview={preview} />
-              </ErrorBoundary>
-              <ErrorBoundary name="Fleet SQL Copilot" compact>
-                <CopilotActiveLearningFrame preview={preview} />
-              </ErrorBoundary>
-              <ErrorBoundary name="Verticals & Battlecard" compact>
-                <VerticalsAndBattlecard />
-              </ErrorBoundary>
-              <ErrorBoundary name="Pricing & Pilot Request" compact>
-                <PricingAndWaitlistFrame preview={preview} sessionUser={sessionUser} />
-              </ErrorBoundary>
+              {mountBelowFold ? (
+                <>
+                  <ErrorBoundary name="Hardware Fleet Showcase" compact>
+                    <RealHardwareFleet />
+                  </ErrorBoundary>
+                  <ErrorBoundary name="Scroll Shader Interlude" compact>
+                    <ScrollShaderInterlude />
+                  </ErrorBoundary>
+                  <ErrorBoundary name="Multi-Silicon Auto-Compiler" compact>
+                    <MultiSiliconPreview />
+                  </ErrorBoundary>
+                  <ErrorBoundary name="Thermal & Drift Watchdog" compact>
+                    <WatchdogFrame preview={preview} />
+                  </ErrorBoundary>
+                  <ErrorBoundary name="Fleet SQL Copilot" compact>
+                    <CopilotActiveLearningFrame preview={preview} />
+                  </ErrorBoundary>
+                  <ErrorBoundary name="Verticals & Battlecard" compact>
+                    <VerticalsAndBattlecard />
+                  </ErrorBoundary>
+                  <ErrorBoundary name="Pricing & Pilot Request" compact>
+                    <PricingAndWaitlistFrame preview={preview} sessionUser={sessionUser} />
+                  </ErrorBoundary>
+                </>
+              ) : (
+                <div style={{ minHeight: '4200px' }} aria-hidden="true" />
+              )}
             </main>
           )}
         </div>
 
-        <div className="relative z-10">
-          <Footer />
-        </div>
+        {(initialPage !== 'landing' || mountBelowFold) && (
+          <div className="relative z-10">
+            <Footer />
+          </div>
+        )}
       </div>
     </ToastProvider>
   );

@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
 import { Activity, Cpu, RotateCcw, Thermometer } from 'lucide-react';
 import { evaluateWatchdogStep } from '../lib/api';
 
@@ -52,11 +51,7 @@ export function WatchdogFrame({ preview }) {
   return (
     <section id="watchdog" className="band-stone py-14 md:py-20">
       <div className="max-w-[1340px] mx-auto px-5 md:px-10">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.5 }}
+        <div
           className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start"
         >
           {/* Left Open Narrative + Hairline Fleet Rows */}
@@ -259,7 +254,7 @@ export function WatchdogFrame({ preview }) {
               </div>
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
     </section>
   );

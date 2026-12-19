@@ -31,7 +31,7 @@ jobs:
           npm install --no-save lighthouse@^12.0.0
           mkdir -p cwv-reports
 
-          python3 -m http.server 4173 --directory frontend >/tmp/cwv-server.log 2>&1 &
+          node frontend/scripts/cwv-server.mjs >/tmp/cwv-server.log 2>&1 &
           SERVER_PID=$!
           trap "kill $SERVER_PID 2>/dev/null || true" EXIT
           sleep 2
@@ -61,7 +61,7 @@ jobs:
                 console.error('Desktop CWV budget exceeded!');
                 process.exit(1);
               }
-              if (mode === 'mobile' && (lcp > 4000 || cls > 0.1)) {
+              if (mode === 'mobile' && (lcp > 3000 || cls > 0.1)) {
                 console.error('Mobile CWV budget exceeded!');
                 process.exit(1);
               }

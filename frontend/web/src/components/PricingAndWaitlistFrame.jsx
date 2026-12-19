@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
 import { ArrowRight, Check, FileCode2, GitBranch, Lock, ShieldCheck } from 'lucide-react';
 import { joinWaitlist } from '../lib/api';
 import { PRODUCT_CONFIG } from '../lib/productConfig';
@@ -61,11 +60,7 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
     <>
       <section id="pricing" className={`band-white ${standalone ? 'pt-28 pb-16' : 'py-14 md:py-20'}`}>
         <div className="max-w-[1340px] mx-auto px-5 md:px-10 space-y-8">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.12 }}
-            transition={{ duration: 0.5 }}
+          <div
             className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-black/8"
           >
             <div>
@@ -86,7 +81,7 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
               14-day free trial on Pro &amp; Growth. Self-hostable control plane for air-gapped
               factories.
             </p>
-          </motion.div>
+          </div>
 
           <div className="refero-frame">
             <div className="refero-grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4">

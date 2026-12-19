@@ -18,7 +18,7 @@ window.addEventListener('load',function(){setTimeout(function(){var s=document.c
 <link rel="canonical" href="https://mlopsde.me/demo"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <link rel="icon" type="image/svg+xml" href="/logo.svg"/>
-<script src="/ui-core.js"></script>
+<script src="/ui-core.js" defer></script>
 <meta name="description" content="Watch a live demo of mlopsde.me — see real-time fleet management, model rollouts, drift detection, and OTA updates for edge AI devices."/>
 <title>mlopsde.me — Interactive Demo</title>
 <meta property="og:title" content="mlopsde.me by Raghunathareddy GR — Interactive Demo"/>
@@ -30,8 +30,9 @@ window.addEventListener('load',function(){setTimeout(function(){var s=document.c
 <meta property="og:url" content="https://mlopsde.me/demo"/>
 <meta name="author" content="Raghunathareddy GR"/>
 <meta name="theme-color" content="#FF5A1F"/>
-<link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Chivo+Mono:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link rel="preload" as="font" type="font/woff2" href="/fonts/archivo-500-latin.woff2" crossorigin />
+<link rel="preload" as="font" type="font/woff2" href="/fonts/ibm-plex-sans-400-latin.woff2" crossorigin />
+<link rel="stylesheet" href="/fonts/fonts.css" />
 <style>
 :root{
   --bg:#F5F4F0;--bg1:#FFFFFF;--bg2:#FAF9F6;--bg3:#EAE8E1;

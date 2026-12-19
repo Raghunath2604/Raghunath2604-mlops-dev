@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import { Cpu, Layers, Play, Sparkles } from 'lucide-react';
 import { compileModel } from '../lib/api';
 import { ErrorBanner, LoadingSpinner, SkeletonRow, translateApiError, useToast } from './uiFeedback';
@@ -54,6 +53,7 @@ export function MultiSiliconPreview({ standalone = false }) {
   const [result, setResult] = useState(DEFAULT_COMPILE_RESULT);
   const [error, setError] = useState(null);
   const [highlightedTarget, setHighlightedTarget] = useState('');
+  const sectionRef = useRef(null);
   const compileSeqRef = useRef(0);
   const { pushToast } = useToast();
 
@@ -84,7 +84,6 @@ export function MultiSiliconPreview({ standalone = false }) {
   };
 
   useEffect(() => {
-    handleCompile(PRESET_MODELS[0], 'fp16');
     const onBoardSelect = (ev) => {
       const { presetId, targetMatch } = ev.detail || {};
       const nextPreset = PRESET_MODELS.find((m) => m.id === presetId) || PRESET_MODELS[0];
@@ -94,20 +93,36 @@ export function MultiSiliconPreview({ standalone = false }) {
       handleCompile(nextPreset, nextPreset.precision);
     };
     window.addEventListener('mlops:select-board', onBoardSelect);
-    return () => window.removeEventListener('mlops:select-board', onBoardSelect);
+
+    let io = null;
+    if (standalone) {
+      handleCompile(PRESET_MODELS[0], 'fp16');
+    } else if (sectionRef.current && typeof IntersectionObserver === 'function') {
+      io = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            handleCompile(PRESET_MODELS[0], 'fp16');
+            io.disconnect();
+          }
+        },
+        { rootMargin: '250px' }
+      );
+      io.observe(sectionRef.current);
+    }
+
+    return () => {
+      window.removeEventListener('mlops:select-board', onBoardSelect);
+      if (io) io.disconnect();
+    };
   }, []);
 
   const data = result?.data;
 
   return (
-    <section id="compiler" className={`band-white ${standalone ? 'pt-28 pb-16' : 'py-14 md:py-20'}`}>
+    <section ref={sectionRef} id="compiler" className={`band-white ${standalone ? 'pt-28 pb-16' : 'py-14 md:py-20'}`}>
       <div className="max-w-[1340px] mx-auto px-5 md:px-10">
         {/* Top Clean Open Split Header (No Outer Border Frame) */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.5 }}
+        <div
           className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center pb-10 border-b border-[rgba(17,18,20,0.08)]"
         >
           <div className="lg:col-span-7 space-y-5">
@@ -212,7 +227,7 @@ export function MultiSiliconPreview({ standalone = false }) {
               </div>
             )}
           </div>
-        </motion.div>
+        </div>
 
         {error && (
           <div className="mt-6">

@@ -1,6 +1,5 @@
 import React from 'react';
-import { motion } from 'framer-motion';
-import { ArrowRight, Check, Factory, Navigation, Shield } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 
 const COMPARISON_ROWS = [
   {
@@ -52,12 +51,8 @@ export function VerticalsAndBattlecard() {
     <section className="band-bone py-14 md:py-20">
       <div className="max-w-[1340px] mx-auto px-5 md:px-10 space-y-16">
         {/* Focused Beachhead Verticals (#verticals) */}
-        <motion.div
+        <div
           id="verticals"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.5 }}
           className="space-y-8"
         >
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -220,15 +215,11 @@ export function VerticalsAndBattlecard() {
               </a>
             </div>
           </div>
-        </motion.div>
+        </div>
 
         {/* Open Architectural Matrix (#comparison) */}
-        <motion.div
+        <div
           id="comparison"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.5 }}
         >
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-black/10">
             <div>
@@ -273,7 +264,7 @@ export function VerticalsAndBattlecard() {
               </tbody>
             </table>
           </div>
-        </motion.div>
+        </div>
       </div>
     </section>
   );

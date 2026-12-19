@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
 import { AlertTriangle, RotateCcw, Send } from 'lucide-react';
 import { runCopilotQuery } from '../lib/api';
 
@@ -39,9 +38,7 @@ export function IncidentsPage({ preview }) {
       </section>
 
       <section className="band-white py-16">
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
+        <div
           className="max-w-[1340px] mx-auto px-5 md:px-10 grid grid-cols-1 lg:grid-cols-12 gap-8"
         >
           <div className="lg:col-span-5 space-y-3">
@@ -148,7 +145,7 @@ export function IncidentsPage({ preview }) {
               )}
             </div>
           </div>
-        </motion.div>
+        </div>
       </section>
     </main>
   );

@@ -1,7 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import { subscribeScrollite, useScrolliteState } from '../lib/useScrollite';
+import { createShaderCanvas } from '../lib/webglShader';
 
 const VERT = `
+  attribute vec2 position;
+  attribute vec2 uv;
   varying vec2 vUv;
   uniform float uTime;
   uniform float uScroll;
@@ -9,15 +12,16 @@ const VERT = `
 
   void main() {
     vUv = uv;
-    vec3 p = position;
-    float harmonic = sin(uv.x * 10.0 + uTime * 0.9 + uScroll * 14.0) * 0.14;
-    float velBoost = cos(uv.x * 18.0 - uScroll * 20.0) * (abs(uVelocity) * 0.22);
+    vec2 p = position;
+    float harmonic = sin(uv.x * 10.0 + uTime * 0.9 + uScroll * 14.0) * 0.06;
+    float velBoost = cos(uv.x * 18.0 - uScroll * 20.0) * (abs(uVelocity) * 0.08);
     p.y += (harmonic + velBoost) * (0.35 + sin(uv.y * 3.14159) * 0.65);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+    gl_Position = vec4(p, 0.0, 1.0);
   }
 `;
 
 const FRAG = `
+  precision mediump float;
   varying vec2 vUv;
   uniform float uTime;
   uniform float uScroll;
@@ -36,7 +40,6 @@ const FRAG = `
     float d2 = 1.0 - smoothstep(0.0, 0.012, abs(y - wave2));
     float d3 = 1.0 - smoothstep(0.0, 0.010, abs(y - wave3));
 
-    // Hairline vertical oscilloscope tick marks
     float ticks = 1.0 - smoothstep(0.0, 0.04, abs(fract(x * 48.0) - 0.5));
     float bandMask = smoothstep(0.18, 0.5, y) * smoothstep(0.82, 0.5, y);
 
@@ -66,127 +69,108 @@ export function ScrollShaderInterlude() {
     const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduceMotion) return undefined;
 
-    let renderer;
-    let scene;
-    let material;
-    let geometry;
-    let rafId;
-    let unsub;
-    let onMove;
-    let ro;
     let disposed = false;
+    let runner = null;
+    let unsub = null;
+    let onMove = null;
+    let ro = null;
+    let io = null;
 
-    const uniforms = {
-      uTime: { value: 0 },
-      uScroll: { value: 0 },
-      uVelocity: { value: 0 },
-      uPointer: { value: { x: 0, y: 0 } },
-    };
-
-    (async () => {
-      let THREE;
-      try {
-        THREE = await import('three');
-      } catch {
-        return;
-      }
-      if (disposed || !hostRef.current) return;
-
-      try {
-        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' });
-      } catch {
-        return;
-      }
-
-      const w = host.clientWidth || 1200;
-      const h = host.clientHeight || 88;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setSize(w, h);
-      host.innerHTML = '';
-      host.appendChild(renderer.domElement);
-
-      scene = new THREE.Scene();
-      const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
-      camera.position.z = 1;
-
-      uniforms.uPointer.value = new THREE.Vector2(0, 0);
-      geometry = new THREE.PlaneGeometry(2, 2, 64, 4);
-      material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms });
-      scene.add(new THREE.Mesh(geometry, material));
-
-      unsub = subscribeScrollite((s) => {
-        uniforms.uScroll.value = s.progress;
-        uniforms.uVelocity.value = s.smoothVelocity;
+    const mountShader = () => {
+      if (disposed || runner || !hostRef.current) return;
+      runner = createShaderCanvas({
+        host,
+        vertexSource: VERT,
+        fragmentSource: FRAG,
+        cols: 32,
+        rows: 4,
+        alpha: false,
+        maxDpr: 1.5,
+        getInitialUniforms: () => ({
+          uTime: 0,
+          uScroll: 0,
+          uVelocity: 0,
+          uPointer: [0, 0],
+        }),
       });
-
-      onMove = (e) => {
-        const rect = host.getBoundingClientRect();
-        if (!rect.width || disposed) return;
-        uniforms.uPointer.value.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      };
-      window.addEventListener('pointermove', onMove, { passive: true });
-
-      ro = new ResizeObserver(() => {
-        if (!host || disposed || !renderer) return;
-        renderer.setSize(host.clientWidth || 1200, host.clientHeight || 88);
-      });
-      ro.observe(host);
+      if (!runner) return;
 
       const t0 = performance.now();
-      const tick = (now) => {
-        if (disposed) return;
-        uniforms.uTime.value = (now - t0) * 0.001;
-        renderer.render(scene, camera);
-        rafId = window.requestAnimationFrame(tick);
-      };
-      tick(t0);
-    })();
+      unsub = subscribeScrollite((s) => {
+        if (!runner) return;
+        runner.uniforms.uScroll = s.progress;
+        runner.uniforms.uVelocity = s.smoothVelocity;
+        if (!runner.isSoftware) runner.uniforms.uTime = (performance.now() - t0) * 0.001;
+        runner.scheduleDraw();
+      });
+
+      if (!runner.isSoftware) {
+        onMove = (e) => {
+          const r = host.getBoundingClientRect();
+          if (!r.width || !r.height || disposed || !runner) return;
+          runner.uniforms.uPointer = [
+            ((e.clientX - r.left) / r.width - 0.5) * 2,
+            ((e.clientY - r.top) / r.height - 0.5) * 2,
+          ];
+          runner.uniforms.uTime = (performance.now() - t0) * 0.001;
+          runner.scheduleDraw();
+        };
+        window.addEventListener('pointermove', onMove, { passive: true });
+      }
+
+      ro = new ResizeObserver(() => {
+        if (!host || disposed || !runner) return;
+        runner.resize(host.clientWidth || 1200, host.clientHeight || 88);
+        runner.scheduleDraw();
+      });
+      ro.observe(host);
+    };
+
+    if (typeof IntersectionObserver === 'function') {
+      io = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            mountShader();
+            io.disconnect();
+          }
+        },
+        { rootMargin: '250px' }
+      );
+      io.observe(host);
+    } else {
+      mountShader();
+    }
 
     return () => {
       disposed = true;
-      if (rafId) window.cancelAnimationFrame(rafId);
+      if (io) io.disconnect();
       if (unsub) unsub();
       if (onMove) window.removeEventListener('pointermove', onMove);
       if (ro) ro.disconnect();
-      if (geometry) geometry.dispose();
-      if (material) material.dispose();
-      if (renderer) renderer.dispose();
+      if (runner) runner.dispose();
     };
   }, []);
 
-  const pct = Math.round(progress * 100);
-  const velDisplay = Math.abs(smoothVelocity).toFixed(2);
-
   return (
     <section
-      aria-label="Live GLSL Scroll Shader Telemetry Stream"
-      className="relative bg-[#0B0C0F] text-[#F5F4F0] border-y border-white/10 overflow-hidden"
+      aria-label="Real-time WebGL telemetry ribbon"
+      className="relative w-full bg-[#0B0C0F] border-y border-white/10 overflow-hidden"
     >
-      <div className="max-w-[1340px] mx-auto grid grid-cols-1 lg:grid-cols-12 items-stretch divide-y lg:divide-y-0 lg:divide-x divide-white/10">
-        <div className="lg:col-span-4 px-5 md:px-10 py-4 flex flex-col justify-center gap-1">
-          <div className="font-mono-tech text-[10px] tracking-[0.14em] uppercase text-[#FF5A1F]">
-            GLSL SCROLL SHADER · STREAM 01
-          </div>
-          <div className="font-mono-tech text-[12px] text-white/90 flex items-center gap-3">
-            <span>DEPTH {String(pct).padStart(2, '0')}%</span>
-            <span className="text-white/30">/</span>
-            <span>VEL {velDisplay}</span>
-            <span className="text-white/30">/</span>
-            <span className="text-[#34D399]">294ms LOCKED</span>
-          </div>
-        </div>
-
-        <div className="lg:col-span-8 relative min-h-[80px] bg-[#0B0C0F]">
-          <div ref={hostRef} className="absolute inset-0 w-full h-full pointer-events-none" />
-          <div className="relative z-10 px-4 md:px-6 py-2 h-full min-h-[80px] flex items-end justify-between pointer-events-none font-mono-tech text-[10px]">
-            <span className="px-2 py-0.5 bg-[#0B0C0F]/82 border border-white/10 text-white/75 tracking-wider">
-              KL-DIVERGENCE FIELD SHADER
-            </span>
-            <span className="hidden sm:inline px-2 py-0.5 bg-[#0B0C0F]/82 border border-white/10 text-white/85 tracking-wider">
-              BSDIFF4 -97.1% · ED25519
-            </span>
-          </div>
-        </div>
+      <div
+        ref={hostRef}
+        data-testid="scroll-shader-interlude"
+        className="w-full h-[88px] md:h-[104px] block"
+      />
+      <div className="pointer-events-none absolute inset-0 max-w-[1340px] mx-auto px-5 md:px-10 flex items-center justify-between font-mono-tech text-[10px] tracking-[0.12em] uppercase text-white/75">
+        <span className="inline-flex items-center gap-2 bg-[#0B0C0F]/80 px-2.5 py-1 border border-white/15">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#FF5A1F]" />
+          GLSL HARDWARE TELEMETRY SHADER
+        </span>
+        <span className="hidden sm:inline-flex items-center gap-4 bg-[#0B0C0F]/80 px-2.5 py-1 border border-white/15 tabular-nums">
+          <span>POS {String(Math.round(progress * 100)).padStart(2, '0')}%</span>
+          <span>VEL {smoothVelocity >= 0 ? '+' : ''}{smoothVelocity.toFixed(2)}</span>
+          <span className="text-[#10B981]">294MS GUARD</span>
+        </span>
       </div>
     </section>
   );
