@@ -9,6 +9,8 @@ import { VerticalsAndBattlecard } from './VerticalsAndBattlecard';
 import { PricingAndWaitlistFrame } from './PricingAndWaitlistFrame';
 import { Footer } from './Footer';
 
+export { MultiSiliconPreview, PricingAndWaitlistFrame, Footer };
+
 export function BelowFoldLanding({ preview, sessionUser }) {
   return (
     <>

@@ -13,13 +13,13 @@ const BelowFoldLanding = lazy(() =>
   import('./components/BelowFoldLanding').then((m) => ({ default: m.BelowFoldLanding }))
 );
 const MultiSiliconPreview = lazy(() =>
-  import('./components/MultiSiliconPreview').then((m) => ({ default: m.MultiSiliconPreview }))
+  import('./components/BelowFoldLanding').then((m) => ({ default: m.MultiSiliconPreview }))
 );
 const PricingAndWaitlistFrame = lazy(() =>
-  import('./components/PricingAndWaitlistFrame').then((m) => ({ default: m.PricingAndWaitlistFrame }))
+  import('./components/BelowFoldLanding').then((m) => ({ default: m.PricingAndWaitlistFrame }))
 );
 const Footer = lazy(() =>
-  import('./components/Footer').then((m) => ({ default: m.Footer }))
+  import('./components/BelowFoldLanding').then((m) => ({ default: m.Footer }))
 );
 const BenchmarksPage = lazy(() =>
   import('./pages/BenchmarksPage').then((m) => ({ default: m.BenchmarksPage }))

@@ -205,7 +205,10 @@ async function main() {
   for (const htmlFile of entryHtmlFiles) {
     let rawHtml = fs.readFileSync(path.join(webDir, htmlFile), 'utf8');
     rawHtml = rawHtml.replace('<link rel="stylesheet" href="/fonts/fonts.css" />', '');
-    const styleTags = `<link rel="stylesheet" href="/assets/${cssFileName}" />\n${fontsCssInline}`;
+    const cssTag = htmlFile === 'index.html'
+      ? `<style>${optimizedCss}</style>`
+      : `<link rel="stylesheet" href="/assets/${cssFileName}" />`;
+    const styleTags = `${cssTag}\n${fontsCssInline}`;
     const viewportAnchor = '<meta name="viewport" content="width=device-width, initial-scale=1.0" />';
     if (rawHtml.includes(viewportAnchor)) {
       rawHtml = rawHtml.replace(viewportAnchor, `${viewportAnchor}\n${styleTags}`);
