@@ -29,6 +29,7 @@ Write-Host "==================================================" -ForegroundColor
 if ([string]::IsNullOrWhiteSpace($Url)) { $Url = "https://mlopsde.me/v1" }
 $SiteOrigin = $Url -replace '/v1/*$', ''
 if ([string]::IsNullOrWhiteSpace($SiteOrigin)) { $SiteOrigin = "https://mlopsde.me" }
+$CdnOrigin = if ([string]::IsNullOrWhiteSpace($env:MLOPS_CDN_URL)) { $SiteOrigin } else { $env:MLOPS_CDN_URL.TrimEnd('/') }
 if ([string]::IsNullOrWhiteSpace($Token)) {
     Write-Host "INFO: No -Token provided; using 'demo' sandbox key (mint your own key in Dashboard -> Settings)."
     $Token = "demo"
@@ -40,7 +41,7 @@ $GoArch = if ($Arch -match "ARM64") { "arm64" } else { "amd64" }
 if ($DryRun) {
     Write-Host "DRY-RUN MODE: No files written, no scheduled task changes."
     Write-Host "OS: Windows ($GoArch) | API URL: $Url"
-    Write-Host "Artifact: $SiteOrigin/dl/mlopsd-windows-amd64.tar.gz"
+    Write-Host "Artifact: $CdnOrigin/dl/mlopsd-windows-amd64.tar.gz"
     return
 }
 
@@ -58,7 +59,7 @@ $Downloaded = $false
 $Headers = @{ "User-Agent" = "mlops-installer-win/0.8.0"; "Accept" = "*/*" }
 
 if (-not $PythonAgent) {
-    $PkgUrl = "$SiteOrigin/dl/mlopsd-windows-amd64.tar.gz"
+    $PkgUrl = "$CdnOrigin/dl/mlopsd-windows-amd64.tar.gz"
     $SumUrl = "$PkgUrl.sha256"
     $TmpPkg = Join-Path $env:TEMP ("mlopsd-win-" + [System.Guid]::NewGuid().ToString("N") + ".tar.gz")
     $TmpExt = Join-Path $env:TEMP ("mlopsd-ext-" + [System.Guid]::NewGuid().ToString("N"))
@@ -96,7 +97,7 @@ $ActiveSdkDir = if ($ProbeOnly) { Join-Path $env:TEMP ("mlops-probesdk-" + [Syst
 if ($PyCmd -and -not $ProbeOnly) {
     try {
         $TmpSdk = Join-Path $env:TEMP ("mlops-sdk-" + [System.Guid]::NewGuid().ToString("N") + ".tar.gz")
-        Invoke-WebRequest -Uri "$SiteOrigin/dl/mlops-sdk.tar.gz" -OutFile $TmpSdk -Headers $Headers -UseBasicParsing
+        Invoke-WebRequest -Uri "$CdnOrigin/dl/mlops-sdk.tar.gz" -OutFile $TmpSdk -Headers $Headers -UseBasicParsing
         & $PyCmd.Source -c "import sys, tarfile; tarfile.open(sys.argv[1], 'r:gz').extractall(sys.argv[2])" $TmpSdk $ActiveSdkDir
         Remove-Item -Force -ErrorAction SilentlyContinue $TmpSdk
         $CliCmd = Join-Path $BinDir "mlops.cmd"
@@ -124,7 +125,7 @@ if (-not $Downloaded) {
     if (-not (Test-Path (Join-Path $ActiveSdkDir "mlops_dev"))) {
         New-Item -ItemType Directory -Force -Path $ActiveSdkDir | Out-Null
         $TmpSdkFb = Join-Path $env:TEMP ("mlops-sdk-fb-" + [System.Guid]::NewGuid().ToString("N") + ".tar.gz")
-        Invoke-WebRequest -Uri "$SiteOrigin/dl/mlops-sdk.tar.gz" -OutFile $TmpSdkFb -Headers $Headers -UseBasicParsing
+        Invoke-WebRequest -Uri "$CdnOrigin/dl/mlops-sdk.tar.gz" -OutFile $TmpSdkFb -Headers $Headers -UseBasicParsing
         & $PyCmd.Source -c "import sys, tarfile; tarfile.open(sys.argv[1], 'r:gz').extractall(sys.argv[2])" $TmpSdkFb $ActiveSdkDir
         Remove-Item -Force -ErrorAction SilentlyContinue $TmpSdkFb
     }

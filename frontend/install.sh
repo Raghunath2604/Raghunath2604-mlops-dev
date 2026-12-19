@@ -83,6 +83,7 @@ done
 API_URL="${MLOPS_API_URL:-https://mlopsde.me/v1}"
 SITE_ORIGIN=$(printf '%s' "$API_URL" | sed 's|/v1/*$||')
 [ -z "$SITE_ORIGIN" ] && SITE_ORIGIN="https://mlopsde.me"
+CDN_ORIGIN="${MLOPS_CDN_URL:-$SITE_ORIGIN}"
 OS_SYS=$(uname -s)
 case "$OS_SYS" in
     Linux)  GOOS_NAME="linux" ;;
@@ -142,7 +143,7 @@ sha256_file() {
 }
 
 REPO_URL="https://github.com/Raghunath2604/Raghunath2604-mlops-dev"
-DL_ARCHIVE_URL="$SITE_ORIGIN/dl/mlopsd-${GOOS_NAME}-${GOARCH}.tar.gz"
+DL_ARCHIVE_URL="$CDN_ORIGIN/dl/mlopsd-${GOOS_NAME}-${GOARCH}.tar.gz"
 DL_SUM_URL="$DL_ARCHIVE_URL.sha256"
 TMP_PKG="${TMPDIR:-/tmp}/mlopsd.tgz.$$"
 TMP_SUM="${TMPDIR:-/tmp}/mlopsd.sha256.$$"

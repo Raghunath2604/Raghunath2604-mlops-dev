@@ -13,14 +13,18 @@ DL_DIR="${REPO_ROOT}/frontend/dl"
 echo "[sync-r2-cdn] Verifying SHA-256 checksums in ${DL_DIR}..."
 (cd "${DL_DIR}" && sha256sum -c SHA256SUMS.txt --ignore-missing)
 
-echo "[sync-r2-cdn] Uploading immutable binary tarballs & checksums..."
+echo "[sync-r2-cdn] Uploading immutable binary tarballs, bsdiff4 deltas, & checksums..."
 aws s3 sync "${DL_DIR}" "s3://${R2_BUCKET}/dl" \
   --endpoint-url "${R2_ENDPOINT_URL}" \
   --exclude "*" \
   --include "*.tar.gz" \
+  --include "*.bsdiff4" \
+  --include "*.bsdiff" \
+  --include "*.delta" \
   --include "*.sha256" \
+  --include "*.json" \
   --include "SHA256SUMS.txt" \
-  --cache-control "public, max-age=86400, stale-while-revalidate=604800"
+  --cache-control "public, max-age=31536000, immutable"
 
 echo "[sync-r2-cdn] Uploading install.sh and install.ps1..."
 aws s3 cp "${REPO_ROOT}/frontend/install.sh" "s3://${R2_BUCKET}/install.sh" \

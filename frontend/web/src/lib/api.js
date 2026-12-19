@@ -265,24 +265,19 @@ export async function joinWaitlist(payload) {
 }
 
 export async function fetchAuthSession(signal) {
-  try {
-    const res = await fetch('/v1/auth/session', {
-      headers: { Accept: 'application/json' },
-      credentials: 'include',
-      signal,
-    });
-    if (!res.ok) return null;
-    const data = await safeReadJson(res);
-    if (data && data.authenticated && data.user) return data.user;
-    return null;
-  } catch {
-    return null;
-  }
+  const data = await fetchJsonCached(
+    '/v1/auth/session',
+    { headers: { Accept: 'application/json' }, credentials: 'include', signal },
+    5000
+  );
+  if (data && data.authenticated && data.user) return data.user;
+  return null;
 }
 
 export async function logoutSession() {
+  _getCache.clear();
   try {
-    await fetch('/v1/auth/logout', { method: 'POST', credentials: 'include' });
+    await fetchWithTimeout('/v1/auth/logout', { method: 'POST', credentials: 'include' }, 8000);
   } catch {}
   try {
     ['np_user', 'mlops_user', 'mlops_token', 'token', 'np_token', 'np_api_key'].forEach((k) =>

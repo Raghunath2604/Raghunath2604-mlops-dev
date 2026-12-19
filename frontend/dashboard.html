@@ -38,10 +38,7 @@ window.addEventListener('load',function(){
 <link rel="stylesheet" href="tokens.css" />
 <script src="/ui-core.js" defer></script>
 
-<!-- Chart.js & Leaflet Map (deferred to keep first paint unblocked) -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+<!-- Heavy Chart.js & Leaflet Map loaded lazily on view/mount rather than head -->
 
 <style>
 /* ═══════════════════════════════════════════════════════════════════
@@ -3277,10 +3274,17 @@ function bootApp(user) {
     nav(reqTab, tBtn);
   }
   initChart();
-  if (document.readyState === 'complete') {
-    setTimeout(initMap, 80);
-  } else {
-    window.addEventListener('load', () => setTimeout(initMap, 80), { once: true });
+  const mapTarget = document.getElementById('fleet-map');
+  if (mapTarget && typeof IntersectionObserver === 'function') {
+    const mapObserver = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting) && !document.body.classList.contains('client-mode')) {
+        mapObserver.disconnect();
+        initMap();
+      }
+    }, { rootMargin: '120px' });
+    mapObserver.observe(mapTarget);
+  } else if (!document.body.classList.contains('client-mode')) {
+    setTimeout(initMap, 120);
   }
   startSSE();
 }
@@ -4846,7 +4850,44 @@ async function exportHardExamples() {
   }
 }
 
+let _chartJsLoading = null;
+function ensureChartJs() {
+  if (typeof Chart !== 'undefined') return Promise.resolve();
+  if (_chartJsLoading) return _chartJsLoading;
+  _chartJsLoading = new Promise((resolve) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/chart.js';
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => resolve();
+    document.head.appendChild(s);
+  });
+  return _chartJsLoading;
+}
+
+let _leafletLoading = null;
+function ensureLeaflet() {
+  if (typeof L !== 'undefined') return Promise.resolve();
+  if (_leafletLoading) return _leafletLoading;
+  _leafletLoading = new Promise((resolve) => {
+    if (!document.querySelector('link[href*="leaflet.css"]')) {
+      const l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+      document.head.appendChild(l);
+    }
+    const s = document.createElement('script');
+    s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => resolve();
+    document.head.appendChild(s);
+  });
+  return _leafletLoading;
+}
+
 async function initChart() {
+  await ensureChartJs();
   if (typeof Chart === 'undefined') return;
   const ctx = document.getElementById('driftChart');
   if (!ctx) return;
@@ -4913,7 +4954,8 @@ async function initChart() {
   });
 }
 
-function initMap() {
+async function initMap() {
+  await ensureLeaflet();
   if (typeof L === 'undefined') return;
   if (fleetMap) return;
   const mapDiv = document.getElementById('fleet-map');

@@ -61,7 +61,7 @@ jobs:
                 console.error('Desktop CWV budget exceeded!');
                 process.exit(1);
               }
-              if (mode === 'mobile' && (lcp > 3000 || cls > 0.1)) {
+              if (mode === 'mobile' && (lcp > 2500 || cls > 0.1)) {
                 console.error('Mobile CWV budget exceeded!');
                 process.exit(1);
               }

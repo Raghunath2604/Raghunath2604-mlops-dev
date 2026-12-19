@@ -396,6 +396,8 @@ export function HeroSection({ preview, sessionUser = null }) {
             </div>
             <video
               src="/demo.mp4"
+              width="1280"
+              height="720"
               controls
               autoPlay
               loop

@@ -910,7 +910,16 @@ async function authFetch(endpoint, options = {}) {
   const token = localStorage.getItem('mlops_token') || localStorage.getItem('token') || localStorage.getItem('np_token');
   const authHeaders = token ? { 'Authorization': `Bearer ${token}` } : {};
   const headers = { ...authHeaders, ...(options.headers || {}) };
-  return fetch(endpoint, { ...options, headers, credentials: 'include' });
+  if (window.mlopsUI && typeof window.mlopsUI.swrFetch === 'function') {
+    return window.mlopsUI.swrFetch(endpoint, { ...options, headers, credentials: 'include', staleTimeMs: 4000, timeoutMs: 12000 });
+  }
+  const ctrl = !options.signal && typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const tid = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
+  try {
+    return await fetch(endpoint, { ...options, headers, credentials: 'include', signal: options.signal || (ctrl ? ctrl.signal : undefined) });
+  } finally {
+    if (tid) clearTimeout(tid);
+  }
 }
 
 // ── Check Admin Auth On Load ──────────────────────────────────────────
@@ -1451,6 +1460,9 @@ function exportAuditLogs() {
 }
 
 async function doLogout() {
+  if (window.mlopsUI && typeof window.mlopsUI.invalidateCache === 'function') {
+    window.mlopsUI.invalidateCache();
+  }
   try {
     await fetch(`${API}/auth/logout`, { method: 'POST', credentials: 'include' });
   } catch(e) {}

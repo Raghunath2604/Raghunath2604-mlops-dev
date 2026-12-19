@@ -20,6 +20,9 @@ const MIME = {
   '.json': 'application/json',
   '.txt': 'text/plain; charset=utf-8',
   '.sha256': 'text/plain; charset=utf-8',
+  '.bsdiff4': 'application/octet-stream',
+  '.bsdiff': 'application/octet-stream',
+  '.delta': 'application/octet-stream',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
 };
@@ -41,7 +44,7 @@ const server = http.createServer((req, res) => {
   const stat = fs.statSync(filePath);
   const ext = path.extname(filePath).toLowerCase();
   const ct = MIME[ext] || 'application/octet-stream';
-  const cc = urlPath.startsWith('/assets/') || urlPath.startsWith('/fonts/') || /\.(webp|avif|svg|woff2)$/.test(urlPath)
+  const cc = urlPath.startsWith('/assets/') || urlPath.startsWith('/fonts/') || /\.(webp|avif|png|jpg|jpeg|svg|woff2|mp4|ico)$/.test(urlPath)
     ? 'public, max-age=31536000, immutable'
     : 'public, max-age=0, must-revalidate';
 

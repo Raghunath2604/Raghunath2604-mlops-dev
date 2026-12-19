@@ -254,15 +254,6 @@
       ]
     },
     {
-      "source": "/og-image.png",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=86400"
-        }
-      ]
-    },
-    {
       "source": "/assets/(.*)",
       "headers": [
         {
@@ -281,11 +272,20 @@
       ]
     },
     {
-      "source": "/(.*)\\.(webp|avif|svg|woff2)",
+      "source": "/(.*)\\.(webp|avif|png|jpg|jpeg|svg|woff2|mp4|ico)",
       "headers": [
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/og-image.png",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
         }
       ]
     },
@@ -300,6 +300,15 @@
     },
     {
       "source": "/install.sh",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300, stale-while-revalidate=3600"
+        }
+      ]
+    },
+    {
+      "source": "/install.ps1",
       "headers": [
         {
           "key": "Cache-Control",

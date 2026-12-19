@@ -437,6 +437,94 @@
     if (offlineState) setOffline(true);
   });
 
+  // Shared Console SWR Cache + In-Flight Deduplication + AbortController Timeouts
+  var _swrCache = new Map();
+  var _swrInflight = new Map();
+
+  function invalidateCache(prefix) {
+    if (!prefix) {
+      _swrCache.clear();
+      return;
+    }
+    Array.from(_swrCache.keys()).forEach(function (k) {
+      if (k.indexOf(prefix) !== -1) _swrCache.delete(k);
+    });
+  }
+
+  async function swrFetch(url, options) {
+    var opts = options || {};
+    var method = String(opts.method || 'GET').toUpperCase();
+    var staleTimeMs = typeof opts.staleTimeMs === 'number' ? opts.staleTimeMs : 5000;
+    var timeoutMs = typeof opts.timeoutMs === 'number' ? opts.timeoutMs : 12000;
+    var isGet = method === 'GET' && !opts.body;
+    var authHdr = '';
+    if (opts.headers) {
+      if (typeof Headers !== 'undefined' && opts.headers instanceof Headers) {
+        authHdr = opts.headers.get('Authorization') || opts.headers.get('authorization') || '';
+      } else if (typeof opts.headers === 'object') {
+        authHdr = opts.headers.Authorization || opts.headers.authorization || '';
+      }
+    }
+    var cacheKey = String(opts.cacheKey || ((authHdr ? authHdr.slice(-12) + ':' : '') + url));
+
+    if (!isGet) {
+      invalidateCache(opts.invalidatePrefix || '');
+    } else if (staleTimeMs > 0) {
+      var hit = _swrCache.get(cacheKey);
+      if (hit && (Date.now() - hit.ts) < staleTimeMs) {
+        return typeof hit.responseFactory === 'function' ? hit.responseFactory() : hit.data;
+      }
+      if (_swrInflight.has(cacheKey)) {
+        var inflight = await _swrInflight.get(cacheKey);
+        return typeof inflight.clone === 'function' ? inflight.clone() : inflight;
+      }
+    }
+
+    var run = (async function () {
+      var ctrl = !opts.signal && typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var tid = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs) : null;
+      try {
+        var fetchOpts = Object.assign({}, opts);
+        delete fetchOpts.staleTimeMs;
+        delete fetchOpts.timeoutMs;
+        delete fetchOpts.cacheKey;
+        delete fetchOpts.invalidatePrefix;
+        if (!fetchOpts.signal && ctrl) fetchOpts.signal = ctrl.signal;
+        var res = await fetch(url, fetchOpts);
+        reportNetworkResult(res.status < 502);
+        if (isGet && res.ok && staleTimeMs > 0) {
+          var statusCode = res.status;
+          var isNullBody = statusCode === 204 || statusCode === 205 || statusCode === 304;
+          var bodyText = isNullBody ? null : await res.clone().text().catch(function () { return ''; });
+          var hdrs = {};
+          res.headers.forEach(function (v, k) {
+            var lk = String(k || '').toLowerCase();
+            if (lk === 'content-encoding' || lk === 'content-length' || lk === 'transfer-encoding') return;
+            hdrs[k] = v;
+          });
+          _swrCache.set(cacheKey, {
+            ts: Date.now(),
+            data: null,
+            responseFactory: function () {
+              return new Response(isNullBody ? null : bodyText, { status: statusCode, headers: hdrs });
+            }
+          });
+        }
+        return res;
+      } catch (err) {
+        if (err && err.name !== 'AbortError') reportNetworkResult(false);
+        throw err;
+      } finally {
+        if (tid) clearTimeout(tid);
+        if (isGet) _swrInflight.delete(cacheKey);
+      }
+    })();
+
+    if (isGet && staleTimeMs > 0) _swrInflight.set(cacheKey, run);
+    var result = await run;
+    return isGet && typeof result.clone === 'function' ? result.clone() : result;
+  }
+
   window.mlopsUI = {
     MODEL_EXTS: MODEL_EXTS,
     translateError: translateError,
@@ -446,6 +534,8 @@
     confirmDestructive: confirmDestructive,
     validate: validate,
     withButtonLock: withButtonLock,
+    swrFetch: swrFetch,
+    invalidateCache: invalidateCache,
     isOffline: function () { return offlineState; },
     onOfflineChange: function (cb) {
       if (typeof cb === 'function') offlineListeners.push(cb);

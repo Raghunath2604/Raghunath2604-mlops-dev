@@ -212,13 +212,16 @@ function getAuthHeaders() {
 async function loadFleetTargets() {
   const sel = document.getElementById('fleet-target');
   try {
-    const res = await fetch('/v1/devices', { headers: getAuthHeaders(), credentials: 'include' });
+    const fetchFn = (window.mlopsUI && typeof window.mlopsUI.swrFetch === 'function')
+      ? (u, o) => window.mlopsUI.swrFetch(u, Object.assign({ staleTimeMs: 8000, timeoutMs: 10000 }, o || {}))
+      : fetch;
+    const res = await fetchFn('/v1/devices', { headers: getAuthHeaders(), credentials: 'include' });
     let list = [];
     if (res.ok) {
       const j = await res.json().catch(() => ({}));
       list = j.data || [];
     } else {
-      const p = await fetch('/v1/public/preview');
+      const p = await fetchFn('/v1/public/preview');
       const pj = await p.json().catch(() => ({}));
       list = pj.devices || [];
     }
