@@ -204,9 +204,9 @@ let currentChannel = 'slack';
 let liveDevices = [];
 
 function getAuthHeaders() {
-  const rawTok = localStorage.getItem('mlops_token') || localStorage.getItem('token') || localStorage.getItem('np_token');
-  const tok = (rawTok && !rawTok.startsWith('usr_')) ? rawTok : 'demo';
-  return { 'Content-Type': 'application/json', 'Authorization': `Bearer ${tok}` };
+  const m = document.cookie.match(/(?:^|;\s*)mlops_csrf=([^;]+)/);
+  const csrf = m ? decodeURIComponent(m[1]) : '';
+  return csrf ? { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf } : { 'Content-Type': 'application/json' };
 }
 
 async function loadFleetTargets() {

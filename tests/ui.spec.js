@@ -107,16 +107,20 @@ test.describe('Dashboard UI & Access Control', () => {
 
   test('Authenticated demo developer sees fleet telemetry without admin clearance leak', async ({ page }) => {
     await page.goto('/login.html');
-    await page.evaluate(() => {
-      localStorage.setItem('mlops_user', JSON.stringify({
-        name: 'Developer Demo',
-        email: 'demo@mlopsde.me',
-        role: 'developer',
-        is_admin: false,
-        token: 'demo'
-      }));
-      localStorage.setItem('mlops_token', 'demo');
+    const loginRes = await page.evaluate(async () => {
+      const r = await fetch('/v1/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ email: 'demo@mlopsde.me', password: 'demo1234' }),
+      });
+      return { ok: r.ok, status: r.status };
     });
+    expect(loginRes.ok).toBe(true);
+    const hasAuthTokenInStorage = await page.evaluate(() =>
+      Boolean(localStorage.getItem('mlops_token') || localStorage.getItem('np_token') || localStorage.getItem('token'))
+    );
+    expect(hasAuthTokenInStorage).toBe(false);
     await page.goto('/dashboard.html');
     const appEl = page.locator('#app');
     await expect(appEl).toBeVisible();

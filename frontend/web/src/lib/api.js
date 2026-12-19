@@ -274,10 +274,21 @@ export async function fetchAuthSession(signal) {
   return null;
 }
 
+function getCsrfToken() {
+  try {
+    const m = document.cookie.match(/(?:^|;\s*)mlops_csrf=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  } catch {
+    return '';
+  }
+}
+
 export async function logoutSession() {
   _getCache.clear();
   try {
-    await fetchWithTimeout('/v1/auth/logout', { method: 'POST', credentials: 'include' }, 8000);
+    const csrf = getCsrfToken();
+    const headers = csrf ? { 'X-CSRF-Token': csrf } : {};
+    await fetchWithTimeout('/v1/auth/logout', { method: 'POST', headers, credentials: 'include' }, 8000);
   } catch {}
   try {
     ['np_user', 'mlops_user', 'mlops_token', 'token', 'np_token', 'np_api_key'].forEach((k) =>

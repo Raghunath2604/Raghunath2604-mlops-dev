@@ -906,10 +906,18 @@ function closeModal(id) {
   if (el) el.classList.remove('open');
 }
 
+function _readCsrfCookie() {
+  const m = document.cookie.match(/(?:^|;\s*)mlops_csrf=([^;]+)/);
+  return m ? decodeURIComponent(m[1]) : '';
+}
+
 async function authFetch(endpoint, options = {}) {
-  const token = localStorage.getItem('mlops_token') || localStorage.getItem('token') || localStorage.getItem('np_token');
-  const authHeaders = token ? { 'Authorization': `Bearer ${token}` } : {};
-  const headers = { ...authHeaders, ...(options.headers || {}) };
+  const method = String(options.method || 'GET').toUpperCase();
+  const headers = { ...(options.headers || {}) };
+  if (method !== 'GET' && method !== 'HEAD') {
+    const csrf = _readCsrfCookie();
+    if (csrf && !headers['X-CSRF-Token']) headers['X-CSRF-Token'] = csrf;
+  }
   if (window.mlopsUI && typeof window.mlopsUI.swrFetch === 'function') {
     return window.mlopsUI.swrFetch(endpoint, { ...options, headers, credentials: 'include', staleTimeMs: 4000, timeoutMs: 12000 });
   }
@@ -1464,7 +1472,8 @@ async function doLogout() {
     window.mlopsUI.invalidateCache();
   }
   try {
-    await fetch(`${API}/auth/logout`, { method: 'POST', credentials: 'include' });
+    const csrf = _readCsrfCookie();
+    await fetch(`${API}/auth/logout`, { method: 'POST', headers: csrf ? { 'X-CSRF-Token': csrf } : {}, credentials: 'include' });
   } catch(e) {}
   localStorage.clear();
   window.location.href = 'login.html';

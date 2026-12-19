@@ -725,8 +725,8 @@ function toast(msg, type='ok'){
 async function apiFetch(path, opts){
   opts = opts||{};
   const h = {'Content-Type':'application/json'};
-  const tk = localStorage.getItem('np_token');
-  if(tk) h['Authorization'] = 'Bearer '+tk;
+  const m = document.cookie.match(/(?:^|;\s*)mlops_csrf=([^;]+)/);
+  if(m) h['X-CSRF-Token'] = decodeURIComponent(m[1]);
   if(opts.headers) Object.assign(h, opts.headers);
   try {
     const res = await fetch(API+path, Object.assign({credentials:'include'}, opts, {headers:h}));

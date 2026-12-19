@@ -37,6 +37,8 @@ def create_checkout_session():
     def _inner():
         if getattr(g, "user_id", "") == "key_demo":
             return jsonify({"error": "Demo sandbox accounts cannot open billing checkouts. Register a real account."}), 403
+        if getattr(g, "auth_mode", "") == "device_token" or (not getattr(g, "is_admin", False) and getattr(g, "tenant_role", "viewer") not in ("owner", "admin")):
+            return jsonify({"error": "Forbidden — Workspace Owner or Admin role required for billing.", "code": "FORBIDDEN_ROLE"}), 403
         db = get_db()
         tenant_id = getattr(g, "tenant_id", g.user_id)
         user = db_query(db, "SELECT id, name, stripe_customer_id FROM api_keys WHERE id = ?", (tenant_id,), fetchone=True)
@@ -111,6 +113,8 @@ def create_portal_session():
 
     @require_auth
     def _inner():
+        if getattr(g, "auth_mode", "") == "device_token" or (not getattr(g, "is_admin", False) and getattr(g, "tenant_role", "viewer") not in ("owner", "admin")):
+            return jsonify({"error": "Forbidden — Workspace Owner or Admin role required for billing.", "code": "FORBIDDEN_ROLE"}), 403
         db = get_db()
         tenant_id = getattr(g, "tenant_id", g.user_id)
         user = db_query(db, "SELECT stripe_customer_id FROM api_keys WHERE id = ?", (tenant_id,), fetchone=True)

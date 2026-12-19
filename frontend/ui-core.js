@@ -451,12 +451,37 @@
     });
   }
 
+  function getCsrfToken() {
+    try {
+      var m = document.cookie.match(/(?:^|;\s*)mlops_csrf=([^;]+)/);
+      return m ? decodeURIComponent(m[1]) : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
   async function swrFetch(url, options) {
     var opts = options || {};
     var method = String(opts.method || 'GET').toUpperCase();
     var staleTimeMs = typeof opts.staleTimeMs === 'number' ? opts.staleTimeMs : 5000;
     var timeoutMs = typeof opts.timeoutMs === 'number' ? opts.timeoutMs : 12000;
     var isGet = method === 'GET' && !opts.body;
+    if (!isGet) {
+      var csrfTok = getCsrfToken();
+      if (csrfTok) {
+        opts = Object.assign({}, opts);
+        var hdrObj = (opts.headers && !(typeof Headers !== 'undefined' && opts.headers instanceof Headers))
+          ? Object.assign({}, opts.headers)
+          : {};
+        if (typeof Headers !== 'undefined' && opts.headers instanceof Headers) {
+          opts.headers.forEach(function (v, k) { hdrObj[k] = v; });
+        }
+        if (!hdrObj['X-CSRF-Token'] && !hdrObj['x-csrf-token']) {
+          hdrObj['X-CSRF-Token'] = csrfTok;
+        }
+        opts.headers = hdrObj;
+      }
+    }
     var authHdr = '';
     if (opts.headers) {
       if (typeof Headers !== 'undefined' && opts.headers instanceof Headers) {
@@ -536,6 +561,7 @@
     withButtonLock: withButtonLock,
     swrFetch: swrFetch,
     invalidateCache: invalidateCache,
+    getCsrfToken: getCsrfToken,
     isOffline: function () { return offlineState; },
     onOfflineChange: function (cb) {
       if (typeof cb === 'function') offlineListeners.push(cb);

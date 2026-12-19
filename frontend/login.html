@@ -1411,8 +1411,31 @@
       return 'dashboard.html';
     }
 
+    function _readCsrfToken() {
+      const m = document.cookie.match(/(?:^|;\s*)mlops_csrf=([^;]+)/);
+      return m ? decodeURIComponent(m[1]) : '';
+    }
+
+    async function _acceptPendingInviteIfAny() {
+      const p = new URLSearchParams(window.location.search);
+      const inv = (p.get('invite') || '').trim();
+      if (!inv) return;
+      const csrf = _readCsrfToken();
+      await fetch(`${API_BASE}/v1/team/invites/accept`, {
+        method: 'POST',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, csrf ? { 'X-CSRF-Token': csrf } : {}),
+        credentials: 'include',
+        body: JSON.stringify({ token: inv }),
+      }).catch(() => {});
+    }
+
     async function switchSignedInAccount() {
-      await fetch(`${API_BASE}/v1/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => {});
+      const csrf = _readCsrfToken();
+      await fetch(`${API_BASE}/v1/auth/logout`, {
+        method: 'POST',
+        headers: csrf ? { 'X-CSRF-Token': csrf } : {},
+        credentials: 'include',
+      }).catch(() => {});
       ['np_user', 'mlops_user', 'mlops_token', 'token', 'np_token'].forEach(k => localStorage.removeItem(k));
       const bar = document.getElementById('active-session-bar');
       if (bar) bar.style.display = 'none';
@@ -1439,11 +1462,10 @@
             email: (data.user && data.user.email) || 'demo@mlopsde.me',
             role: 'developer',
             is_admin: false,
-            token: 'demo',
           };
           localStorage.setItem('np_user', JSON.stringify(userSession));
           localStorage.setItem('mlops_user', JSON.stringify(userSession));
-          localStorage.setItem('mlops_token', 'demo');
+          ['mlops_token', 'token', 'np_token'].forEach(k => localStorage.removeItem(k));
           showToast('Sandbox fleet session active. Redirecting...', 'success');
           setTimeout(() => { window.location.href = getPostAuthRedirect(); }, 350);
           return;
@@ -1566,8 +1588,9 @@
           localStorage.removeItem('token');
           localStorage.removeItem('np_token');
           closeOtpModal();
+          await _acceptPendingInviteIfAny();
           showToast('Email verified. Launching console...', 'success');
-          setTimeout(() => { window.location.href = getPostAuthRedirect(loginData.user); }, 450);
+          setTimeout(() => { window.location.href = getPostAuthRedirect(data.user); }, 450);
         } else {
           showToast(data.error || 'Invalid or expired code. Please try again.', 'error');
           btn.disabled = false;
@@ -1664,6 +1687,7 @@
             localStorage.removeItem('mlops_token');
             localStorage.removeItem('token');
             localStorage.removeItem('np_token');
+            await _acceptPendingInviteIfAny();
             showToast('Workspace created cleanly. Launching console...', 'success');
             setTimeout(() => { window.location.href = getPostAuthRedirect(regData.user); }, 400);
             return;
@@ -1699,6 +1723,7 @@
           localStorage.removeItem('mlops_token');
           localStorage.removeItem('token');
           localStorage.removeItem('np_token');
+          await _acceptPendingInviteIfAny();
           showToast('Credentials verified. Launching console...', 'success');
           setTimeout(() => { window.location.href = getPostAuthRedirect(loginData.user); }, 450);
         } else {

@@ -2536,9 +2536,13 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
               <span class="panel-tag">TENANT SCOPED</span>
             </div>
             <div class="panel-body">
-              <div style="display:flex; gap:0.5rem; margin-bottom:0.8rem;">
-                <input class="form-control" id="inp-new-key-name" placeholder="Key label (e.g. jetson-factory-line-1)" maxlength="64"/>
-                <button type="button" class="btn-primary" onclick="mintScopedApiKey()" style="white-space:nowrap;">Mint Key</button>
+              <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.8rem;">
+                <input class="form-control" id="inp-new-key-name" placeholder="Key label (e.g. jetson-factory-line-1)" maxlength="64" style="flex:1; min-width:160px;"/>
+                <select class="form-control" id="sel-new-key-type" style="width:auto; min-width:160px;" aria-label="Token type">
+                  <option value="device">Device Token (mlops_dev_)</option>
+                  <option value="api">Workspace API Key (mlops_live_)</option>
+                </select>
+                <button type="button" class="btn-primary" onclick="mintScopedApiKey()" style="white-space:nowrap;">Mint Token</button>
               </div>
               <div id="new-key-reveal" style="display:none; margin-bottom:0.8rem; background:#FFF6F2; border:1px solid rgba(255,90,31,0.4); border-radius:6px; padding:0.75rem;">
                 <div style="font-size:0.72rem; font-weight:700; color:#A8200D; margin-bottom:4px;">Shown once — store securely on your edge node:</div>
@@ -2620,7 +2624,12 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
                 <div style="display:flex; justify-content:space-between;"><span style="color:#52565F;">Artifact Verification</span><strong style="color:#111214;">SHA-256 + Ed25519</strong></div>
               </div>
               <div style="margin-top:0.9rem; font-size:0.75rem; color:#52565F; line-height:1.45;">
-                Your devices, model binaries, telemetry logs, and drift alerts are cryptographically scoped to your workspace owner key.
+                Your devices, model binaries, telemetry logs, and drift alerts are cryptographically scoped to your workspace owner key with PostgreSQL RLS isolation.
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:1rem; padding-top:0.85rem; border-top:1px solid rgba(17,18,20,0.08);">
+                <button type="button" class="action-btn" onclick="exportAccountData()">Export Data (GDPR/DPDP)</button>
+                <button type="button" class="action-btn" onclick="revokeAllSessions()">Sign Out All Devices</button>
+                <button type="button" class="action-btn" style="color:#A8200D; border-color:rgba(168,32,13,0.3);" onclick="selfDeleteAccount()">Delete Account / Org</button>
               </div>
             </div>
           </div>
@@ -2639,8 +2648,9 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
               <div class="form-group">
                 <label>Assigned RBAC Role</label>
                 <select class="form-control" id="inp-team-role">
-                  <option value="engineer">ML Engineer (Deploy Models & Monitor Drift)</option>
-                  <option value="auditor">Security Auditor (Read-Only Audit Logs)</option>
+                  <option value="deployer">Deployer (Deploy Models &amp; Monitor Drift)</option>
+                  <option value="admin">Admin (Manage Team, Keys &amp; Billing)</option>
+                  <option value="viewer">Viewer (Read-Only Dashboard &amp; Audit Logs)</option>
                 </select>
               </div>
               <button class="btn-primary" id="btn-team-invite" onclick="generateTeamInvite()">
@@ -2783,20 +2793,15 @@ const _apiCache = new Map();
 const _apiInflight = new Map();
 const API_STALE_MS = 5000;
 
+function _getCsrfCookie() {
+  const m = document.cookie.match(/(?:^|;\s*)mlops_csrf=([^;]+)/);
+  return m ? decodeURIComponent(m[1]) : '';
+}
+
 async function apiFetch(path, opts={}) {
   const method = String(opts.method || 'GET').toUpperCase();
   const isGet = method === 'GET' && !opts.body;
-  let token = localStorage.getItem('mlops_token') || localStorage.getItem('token') || localStorage.getItem('np_token');
-  if (token && token.startsWith('usr_')) {
-    token = null;
-  }
-  if (!token) {
-    try {
-      const u = JSON.parse(localStorage.getItem('mlops_user') || localStorage.getItem('np_user') || '{}');
-      if (u && u.token) token = u.token;
-    } catch(e) {}
-  }
-  const cacheKey = `${token || 'cookie'}:${path}`;
+  const cacheKey = `cookie:${path}`;
   if (!isGet) {
     _apiCache.clear();
   } else {
@@ -2807,9 +2812,10 @@ async function apiFetch(path, opts={}) {
 
   const exec = (async () => {
     const isFormData = (typeof FormData !== 'undefined') && (opts.body instanceof FormData);
-    const authHeader = token ? { 'Authorization': `Bearer ${token}` } : {};
+    const csrfTok = !isGet ? _getCsrfCookie() : '';
     const baseHeaders = isFormData ? {} : {'Content-Type':'application/json'};
-    const h = {...baseHeaders, ...authHeader, ...(opts.headers||{})};
+    const csrfHeaders = csrfTok ? {'X-CSRF-Token': csrfTok} : {};
+    const h = {...baseHeaders, ...csrfHeaders, ...(opts.headers||{})};
     const ctrl = !opts.signal && typeof AbortController !== 'undefined' ? new AbortController() : null;
     const tid = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
     let res;
@@ -3157,7 +3163,8 @@ async function doRegister() {
 }
 
 async function doLogout() {
-  await fetch(`${API}/auth/logout`, {method: 'POST', credentials: 'include'}).catch(()=>{});
+  const csrf = _getCsrfCookie();
+  await fetch(`${API}/auth/logout`, {method: 'POST', headers: csrf ? {'X-CSRF-Token': csrf} : {}, credentials: 'include'}).catch(()=>{});
   localStorage.removeItem('np_user');
   localStorage.removeItem('mlops_user');
   localStorage.removeItem('mlops_token');
@@ -3235,8 +3242,7 @@ function bootApp(user) {
   const grpAcct = document.getElementById('sb-group-acct');
   if (grpAcct) grpAcct.textContent = hasAdminAccess ? 'Workspace & Admin' : 'Workspace & Billing';
 
-  const storedTok = localStorage.getItem('mlops_token');
-  const activeToken = (user.id === 'key_demo') ? 'demo' : ((user.token || (storedTok && !storedTok.startsWith('usr_') ? storedTok : '')) || '<YOUR_MLOPS_API_KEY>');
+  const activeToken = (user.id === 'key_demo') ? 'demo' : '<YOUR_MLOPS_DEV_TOKEN>';
   if (document.getElementById('s-key')) document.getElementById('s-key').value = activeToken === '<YOUR_MLOPS_API_KEY>' ? '' : activeToken;
   if (document.getElementById('inp-install-cmd')) document.getElementById('inp-install-cmd').value = `curl -fsSL https://mlopsde.me/install.sh | sh -s -- --token ${activeToken}`;
   if (document.getElementById('curl-cmd-text')) document.getElementById('curl-cmd-text').textContent = `curl -fsSL https://mlopsde.me/install.sh | sudo bash -s -- --token ${activeToken} --url https://mlopsde.me/v1`;
@@ -3299,7 +3305,7 @@ async function refreshAll() {
 }
 
 function updateClientChecklist() {
-  const hasKey = (ST.keys && ST.keys.some(k => !k.revoked)) || Boolean(localStorage.getItem('mlops_token'));
+  const hasKey = (ST.keys && ST.keys.some(k => !k.revoked));
   const hasDev = Boolean(ST.devices && ST.devices.length > 0);
   const hasMod = Boolean(ST.models && ST.models.length > 0);
   const hasDep = Boolean(ST.deployments && ST.deployments.length > 0);
@@ -3382,17 +3388,25 @@ async function loadScopedKeys() {
       listEl.innerHTML = '<div class="mlops-empty-state" style="padding:1.25rem 1rem;"><div class="mlops-empty-title">No scoped API keys minted yet</div><div class="mlops-empty-desc" style="margin-bottom:0.6rem;">Generate a least-privilege key to connect physical edge boards.</div><button type="button" class="action-btn primary" onclick="quickMintOnboardingKey()">Mint First API Key</button></div>';
       return;
     }
-    listEl.innerHTML = keys.map(k => `
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:0.45rem 0.6rem; border-bottom:1px solid rgba(17,18,20,0.07);">
-        <div>
+    listEl.innerHTML = keys.map(k => {
+      const badge = k.token_type === 'device' ? 'DEVICE' : 'API';
+      const scopeHint = Array.isArray(k.scopes) ? k.scopes.join(', ') : '*';
+      return `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; padding:0.45rem 0.6rem; border-bottom:1px solid rgba(17,18,20,0.07);">
+        <div style="min-width:0;">
           <strong style="color:#111214;">${escapeHTML(k.name)}</strong>
+          <span style="font-family:var(--font-mono); font-size:0.65rem; background:#F4F3EE; border:1px solid rgba(17,18,20,0.12); padding:1px 5px; border-radius:4px; margin-left:6px;">${badge}</span>
           <span style="font-family:var(--font-mono); font-size:0.72rem; color:#52565F; margin-left:6px;">${escapeHTML(k.prefix)}</span>
+          <div style="font-family:var(--font-mono); font-size:0.65rem; color:#6E727C; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">scopes: ${escapeHTML(scopeHint)}</div>
         </div>
         ${k.revoked
-          ? '<span style="font-family:var(--font-mono); font-size:0.7rem; color:#A8200D;">REVOKED</span>'
-          : `<button type="button" class="action-btn" onclick="revokeScopedApiKey('${escapeHTML(k.id)}', '${escapeHTML(k.name || k.id)}')" style="padding:2px 8px; font-size:0.7rem; color:#A8200D;">Revoke</button>`}
-      </div>
-    `).join('');
+          ? '<span style="font-family:var(--font-mono); font-size:0.7rem; color:#A8200D; flex-shrink:0;">REVOKED</span>'
+          : `<div style="display:flex; gap:4px; flex-shrink:0;">
+               <button type="button" class="action-btn" onclick="rotateScopedApiKey('${escapeHTML(k.id)}', '${escapeHTML(k.name || k.id)}')" style="padding:2px 8px; font-size:0.7rem;">Rotate</button>
+               <button type="button" class="action-btn" onclick="revokeScopedApiKey('${escapeHTML(k.id)}', '${escapeHTML(k.name || k.id)}')" style="padding:2px 8px; font-size:0.7rem; color:#A8200D;">Revoke</button>
+             </div>`}
+      </div>`;
+    }).join('');
   } catch (e) {
     listEl.innerHTML = '<div style="color:#767A84;">Sign in with a workspace account to manage scoped API keys.</div>';
   }
@@ -3420,15 +3434,15 @@ async function applyMintedTokenUI(rawKey) {
 
 async function quickMintOnboardingKey() {
   const btn = document.getElementById('btn-qs-mint');
-  if (btn) { btn.disabled = true; btn.textContent = 'Minting Scoped Key...'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Minting Device Token...'; }
   try {
-    const res = await apiFetch('/keys', { method: 'POST', body: JSON.stringify({ name: 'quickstart-edge-node' }) });
+    const res = await apiFetch('/keys', { method: 'POST', body: JSON.stringify({ name: 'quickstart-edge-node', token_type: 'device' }) });
     if (res && res.key) {
       applyMintedTokenUI(res.key);
       const rev = document.getElementById('new-key-reveal');
       const raw = document.getElementById('new-key-raw');
       if (rev && raw) { raw.textContent = res.key; rev.style.display = 'block'; }
-      showToast('Scoped API key minted and loaded into install commands!', 'success');
+      showToast('Scoped device token (mlops_dev_) minted and loaded into install commands!', 'success');
       loadScopedKeys();
     }
   } catch (e) {
@@ -3440,11 +3454,13 @@ async function quickMintOnboardingKey() {
 
 async function mintScopedApiKey() {
   const inp = document.getElementById('inp-new-key-name');
+  const typeSel = document.getElementById('sel-new-key-type');
   const keyName = (inp ? inp.value.trim() : '') || 'edge-fleet-node';
+  const tokenType = (typeSel ? typeSel.value : 'device') || 'device';
   const btn = document.querySelector('[onclick*="mintScopedApiKey"]');
   const run = async () => {
     try {
-      const res = await apiFetch('/keys', { method: 'POST', body: JSON.stringify({ name: keyName }) });
+      const res = await apiFetch('/keys', { method: 'POST', body: JSON.stringify({ name: keyName, token_type: tokenType }) });
       const rev = document.getElementById('new-key-reveal');
       const raw = document.getElementById('new-key-raw');
       if (rev && raw && res.key) {
@@ -3453,7 +3469,7 @@ async function mintScopedApiKey() {
         applyMintedTokenUI(res.key);
       }
       if (inp) inp.value = '';
-      showToast(`Minted scoped API key "${keyName}" and updated install commands`, 'success');
+      showToast(`Minted ${tokenType} token "${keyName}"`, 'success');
       await loadScopedKeys();
     } catch (e) {
       showToast(e.message || 'Unable to mint API key', 'warn', { requestId: e.requestId });
@@ -3461,6 +3477,78 @@ async function mintScopedApiKey() {
   };
   if (window.mlopsUI && btn) return window.mlopsUI.withButtonLock(btn, run, 'Minting...');
   return run();
+}
+
+async function rotateScopedApiKey(keyId, keyLabel) {
+  const label = keyLabel || keyId;
+  try {
+    const res = await apiFetch(`/keys/${encodeURIComponent(keyId)}/rotate`, { method: 'POST' });
+    const rev = document.getElementById('new-key-reveal');
+    const raw = document.getElementById('new-key-raw');
+    if (rev && raw && res.key) {
+      raw.textContent = res.key;
+      rev.style.display = 'block';
+      applyMintedTokenUI(res.key);
+    }
+    showToast(`Rotated "${label}" — old token revoked immediately`, 'success');
+    await loadScopedKeys();
+  } catch (e) {
+    showToast(e.message || 'Failed to rotate key', 'error', { requestId: e.requestId });
+  }
+}
+
+async function exportAccountData() {
+  try {
+    const data = await apiFetch('/account/export');
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `mlopsde-data-export-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    showToast('GDPR/DPDP account data export downloaded', 'success');
+  } catch (e) {
+    showToast(e.message || 'Export failed', 'error', { requestId: e.requestId });
+  }
+}
+
+async function revokeAllSessions() {
+  try {
+    await apiFetch('/auth/logout-all', { method: 'POST' });
+    localStorage.removeItem('np_user');
+    localStorage.removeItem('mlops_user');
+    showToast('All active sessions revoked. Redirecting...', 'ok');
+    setTimeout(() => { window.location.href = 'login.html'; }, 350);
+  } catch (e) {
+    showToast(e.message || 'Failed to revoke sessions', 'error', { requestId: e.requestId });
+  }
+}
+
+async function selfDeleteAccount() {
+  const email = (window._mlopsCurrentUser && window._mlopsCurrentUser.email) || '';
+  if (!window.mlopsConfirmDestructive) return;
+  const ok = await window.mlopsConfirmDestructive({
+    title: 'Delete Account & Workspace Data',
+    description: 'Permanently deletes your account, devices, models, deployments, API keys, and invites (GDPR/DPDP compliance). This cannot be undone.',
+    confirmValue: 'DELETE',
+    confirmLabel: 'Delete Permanently',
+    hintLabel: 'Type'
+  });
+  if (!ok) return;
+  const password = window.prompt('Enter your current password to confirm deletion (leave blank if signed in via Google/GitHub OAuth):') || '';
+  try {
+    const res = await apiFetch('/account', {
+      method: 'DELETE',
+      body: JSON.stringify({ confirm: 'DELETE', confirm_email: email, password })
+    });
+    if (res && res.deleted) {
+      localStorage.clear();
+      showToast('Account and tenant data deleted permanently.', 'ok');
+      setTimeout(() => { window.location.href = 'login.html'; }, 500);
+    }
+  } catch (e) {
+    showToast(e.message || 'Account deletion rejected', 'error', { requestId: e.requestId });
+  }
 }
 
 async function revokeScopedApiKey(keyId, keyLabel) {
@@ -4194,7 +4282,7 @@ function copyHwSnippet(elId) {
 }
 
 function copyHwPythonCode() {
-  const userToken = localStorage.getItem('mlops_token') || 'demo';
+  const userToken = '<YOUR_MLOPS_DEV_TOKEN>';
   const code = `pip install mlops-dev
 
 from mlops_dev import Client
@@ -4217,8 +4305,7 @@ function openAddDev() {
     if (errBox) errBox.classList.remove('show');
     switchHwTab('quick');
     
-    const storedKey = localStorage.getItem('mlops_token');
-    const userToken = (storedKey && storedKey !== 'demo' && !storedKey.startsWith('usr_')) ? storedKey : '<YOUR_SCOPED_API_KEY>';
+    const userToken = '<YOUR_MLOPS_DEV_TOKEN>';
     const curlEl = document.getElementById('curl-cmd-text');
     if (curlEl) {
       curlEl.textContent = `curl -fsSL https://mlopsde.me/install.sh | sudo bash -s -- --token ${userToken} --url https://mlopsde.me/v1`;
@@ -5046,11 +5133,7 @@ async function checkAuth() {
 
   try {
     let user = null;
-    const rawTok = localStorage.getItem('mlops_token') || localStorage.getItem('token') || localStorage.getItem('np_token');
-    const token = (rawTok && !rawTok.startsWith('usr_')) ? rawTok : null;
-    const authHeaders = token ? { 'Authorization': `Bearer ${token}` } : {};
-    const mePath = token ? `${API}/auth/session?set_cookie=1` : `${API}/auth/session`;
-    const resp = await fetch(mePath, {headers: authHeaders, credentials: 'include'}).catch(() => null);
+    const resp = await fetch(`${API}/auth/session`, {credentials: 'include'}).catch(() => null);
     if (resp && resp.ok) {
       const data = await resp.json().catch(() => ({}));
       if (data && data.authenticated !== false && data.user) {
@@ -5336,7 +5419,7 @@ async function generateTeamInvite() {
       const res = await apiFetch('/team/invite', { method: 'POST', body: JSON.stringify({ email, role }) });
       if (out) {
         out.style.display = 'block';
-        out.textContent = `${res.message || 'Added to workspace'}: ${email} assigned role ${role.toUpperCase()}.`;
+        out.textContent = `Invite created for ${email} (${role.toUpperCase()}) · Expires ${res.expires_at || '7d'} UTC · Token: ${res.invite_token || ''}`;
       }
       const listEl = document.getElementById('team-members-list');
       if (listEl) {
@@ -5344,10 +5427,10 @@ async function generateTeamInvite() {
         if (emptyEl) listEl.innerHTML = '';
         const row = document.createElement('div');
         row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid rgba(17,18,20,0.08);font-size:0.78rem;';
-        row.innerHTML = `<span><strong>${escapeHTML(email)}</strong></span><span class="silicon-chip">${escapeHTML(role.toUpperCase())}</span>`;
+        row.innerHTML = `<span><strong>${escapeHTML(email)}</strong> <small style="color:#6E727C;">(pending invite)</small></span><span class="silicon-chip">${escapeHTML(role.toUpperCase())}</span>`;
         listEl.appendChild(row);
       }
-      showToast(`Added ${email} (${role}) to workspace!`, 'ok');
+      showToast(`Invite token generated for ${email} (${role})!`, 'ok');
     } catch (e) {
       if (out && window.mlopsUI) window.mlopsUI.renderErrorBanner(out, e);
       else if (out) {
