@@ -206,30 +206,283 @@ def _append_audit_entry(db, owner_id: str, event_type: str, device_id: str = "",
         )
     return aud_id
 
-def _sign_session_token(user_id: str, ttl_seconds: int = 7 * 86400) -> str:
+def _is_secure_cookie_request() -> bool:
+    if request.is_secure or request.headers.get("X-Forwarded-Proto", "").split(",")[0].strip().lower() == "https":
+        return True
+    host = (request.headers.get("X-Forwarded-Host") or request.headers.get("Host") or "").split(":")[0].lower()
+    if host in ("localhost", "127.0.0.1", "[::1]") or app.config.get("TESTING"):
+        return False
+    return bool(os.environ.get("VERCEL") or os.environ.get("RENDER") or os.environ.get("ENV", "").lower() == "production")
+
+
+def _sign_session_token(user_id: str, ttl_seconds: int = 7 * 86400, session_version: int = 1) -> str:
     exp = int(time.time()) + int(ttl_seconds)
+    sv = max(1, int(session_version or 1))
     uid_b64 = base64.urlsafe_b64encode(str(user_id).encode("utf-8")).decode("ascii").rstrip("=")
-    body = f"ms1.{uid_b64}.{exp}"
+    body = f"ms2.{uid_b64}.{exp}.{sv}"
     sig = hmac.new(_get_session_secret(), body.encode("ascii"), hashlib.sha256).hexdigest()
     return f"{body}.{sig}"
 
-def _verify_session_token(raw_cookie: str):
+
+def _verify_session_token(raw_cookie: str, return_version: bool = False):
     if not raw_cookie or not isinstance(raw_cookie, str):
-        return None
+        return (None, None) if return_version else None
     parts = raw_cookie.strip().split(".")
-    if len(parts) != 4 or parts[0] != "ms1":
-        return None
-    body = f"{parts[0]}.{parts[1]}.{parts[2]}"
+    if len(parts) != 5 or parts[0] != "ms2":
+        return (None, None) if return_version else None
+    body = f"{parts[0]}.{parts[1]}.{parts[2]}.{parts[3]}"
     expected = hmac.new(_get_session_secret(), body.encode("ascii"), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(expected, parts[3]):
-        return None
+    if not hmac.compare_digest(expected, parts[4]):
+        return (None, None) if return_version else None
     try:
         if int(parts[2]) < int(time.time()):
-            return None
+            return (None, None) if return_version else None
+        sv = max(1, int(parts[3]))
         padded = parts[1] + ("=" * ((4 - len(parts[1]) % 4) % 4))
-        return base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8")
+        uid = base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8")
+        return (uid, sv) if return_version else uid
     except Exception:
+        return (None, None) if return_version else None
+
+
+def _issue_csrf_cookie(resp, token: str = None):
+    csrf_tok = token or request.cookies.get("mlops_csrf") or secrets.token_urlsafe(32)
+    resp.set_cookie(
+        "mlops_csrf",
+        csrf_tok,
+        httponly=False,
+        secure=_is_secure_cookie_request(),
+        samesite="Lax",
+        path="/",
+        max_age=86400 * 7,
+    )
+    return csrf_tok
+
+
+def _is_trusted_origin(raw_origin: str) -> bool:
+    if not raw_origin:
+        return True
+    try:
+        parsed = urlparse(raw_origin.strip())
+    except Exception:
+        return False
+    if not parsed.scheme or not parsed.netloc:
+        return False
+    origin_norm = f"{parsed.scheme.lower()}://{parsed.netloc.lower()}"
+    allowed = {"https://mlopsde.me", "https://www.mlopsde.me"}
+    req_host = (request.headers.get("X-Forwarded-Host") or request.headers.get("Host") or "").split(",")[0].strip().lower()
+    req_proto = (request.headers.get("X-Forwarded-Proto") or ("https" if request.is_secure else "http")).split(",")[0].strip().lower()
+    if req_host:
+        allowed.add(f"{req_proto}://{req_host}")
+        allowed.add(f"https://{req_host}")
+        allowed.add(f"http://{req_host}")
+    if origin_norm in allowed:
+        return True
+    host_only = (parsed.hostname or "").lower()
+    if host_only in ("localhost", "127.0.0.1") and parsed.scheme.lower() in ("http", "https"):
+        return True
+    return False
+
+
+_CANONICAL_ROLE_MAP = {
+    "owner": "owner",
+    "admin": "admin",
+    "deployer": "deployer",
+    "engineer": "deployer",
+    "developer": "deployer",
+    "user": "deployer",
+    "viewer": "viewer",
+}
+_DEVICE_DEFAULT_SCOPES = (
+    "agent:register",
+    "agent:heartbeat",
+    "agent:sync",
+    "models:read",
+    "incidents:write",
+    "samples:write",
+)
+_DEVICE_ALLOWED_SCOPES = frozenset(_DEVICE_DEFAULT_SCOPES)
+_ALLOWED_INVITE_ROLES = {"admin", "deployer", "engineer", "viewer"}
+_CSRF_EXEMPT_PATHS = frozenset({
+    "/v1/auth/login",
+    "/auth/login",
+    "/v1/auth/register",
+    "/auth/register",
+    "/v1/account/register",
+    "/v1/auth/send-code",
+    "/v1/auth/verify-code",
+    "/v1/auth/forgot-password",
+    "/v1/auth/reset-password",
+    "/v1/auth/oauth/google",
+    "/auth/oauth/google",
+    "/v1/auth/oauth/github",
+    "/auth/oauth/github",
+    "/v1/compiler/compile",
+    "/api/waitlist",
+    "/v1/public/copilot",
+    "/v1/public/watchdog-step",
+    "/v1/billing/webhook",
+})
+
+
+def _canonicalize_role(raw_role: str) -> str:
+    return _CANONICAL_ROLE_MAP.get(str(raw_role or "").strip().lower(), "viewer")
+
+
+def _bump_session_version(db, user_id: str):
+    if not user_id or user_id == "key_demo":
+        return
+    try:
+        db_query(
+            db,
+            "UPDATE api_keys SET session_version = COALESCE(session_version, 1) + 1 WHERE id = ?",
+            (user_id,),
+            commit=True,
+        )
+    except Exception:
+        pass
+
+
+def _check_auth_lockout(db, ip: str, email: str = ""):
+    now_ts = time.time()
+    buckets = []
+    if ip:
+        buckets.append(f"ip:{ip}")
+    if email:
+        buckets.append(f"email:{email.strip().lower()}")
+    max_wait = 0
+    for b in buckets:
+        try:
+            row = db_query(db, "SELECT fail_count, locked_until FROM auth_lockouts WHERE bucket = ?", (b,), fetchone=True)
+            if row:
+                locked_until = float(row.get("locked_until") or 0)
+                if locked_until > now_ts:
+                    wait_s = int(locked_until - now_ts) + 1
+                    if wait_s > max_wait:
+                        max_wait = wait_s
+        except Exception:
+            pass
+    if max_wait > 0:
+        resp = jsonify({
+            "error": f"Too many failed sign-in attempts. Locked for {max_wait}s to protect this account.",
+            "code": "ACCOUNT_LOCKED",
+            "retry_after_s": max_wait,
+        })
+        resp.headers["Retry-After"] = str(max_wait)
+        return resp, 429
+    return None
+
+
+def _record_auth_failure(db, ip: str, email: str = "", lock_email: bool = True):
+    now_ts = time.time()
+    buckets = []
+    if ip:
+        buckets.append(f"ip:{ip}")
+    if email and lock_email:
+        buckets.append(f"email:{email.strip().lower()}")
+    for b in buckets:
+        try:
+            row = db_query(db, "SELECT fail_count, last_attempt_at FROM auth_lockouts WHERE bucket = ?", (b,), fetchone=True)
+            prev_fails = int(row.get("fail_count") or 0) if row else 0
+            last_ts = float(row.get("last_attempt_at") or 0) if row else 0.0
+            if now_ts - last_ts > 900:
+                prev_fails = 0
+            fails = prev_fails + 1
+            lock_dur = 900 if fails >= 10 else (300 if fails >= 8 else (60 if fails >= 5 else 0))
+            locked_until = (now_ts + lock_dur) if lock_dur > 0 else 0.0
+            if row:
+                db_query(
+                    db,
+                    "UPDATE auth_lockouts SET fail_count = ?, locked_until = ?, last_attempt_at = ? WHERE bucket = ?",
+                    (fails, locked_until, now_ts, b),
+                    commit=True,
+                )
+            else:
+                db_query(
+                    db,
+                    "INSERT INTO auth_lockouts (bucket, fail_count, locked_until, last_attempt_at) VALUES (?, ?, ?, ?)",
+                    (b, fails, locked_until, now_ts),
+                    commit=True,
+                )
+            if lock_dur > 0 and fails in (5, 8, 10):
+                _append_audit_entry(db, "security", "auth_lockout", b[:64], status="locked", msg=f"Progressive lockout {lock_dur}s after {fails} failed login attempts")
+        except Exception:
+            pass
+
+
+def _clear_auth_failures(db, ip: str, email: str = ""):
+    for b in ([f"ip:{ip}"] if ip else []) + ([f"email:{email.strip().lower()}"] if email else []):
+        try:
+            db_query(db, "DELETE FROM auth_lockouts WHERE bucket = ?", (b,), commit=True)
+        except Exception:
+            pass
+
+
+def _required_device_scope(path: str, method: str):
+    p = (path or "").rstrip("/")
+    m = (method or "GET").upper()
+    if m == "POST" and p in ("/v1/agent/register", "/agent/register"):
+        return "agent:register"
+    if m == "POST" and (p in ("/v1/agent/heartbeat", "/agent/heartbeat") or (p.endswith("/heartbeat") and (p.startswith("/v1/devices/") or p.startswith("/devices/")))):
+        return "agent:heartbeat"
+    if m == "GET" and p == "/v1/sync":
+        return "agent:sync"
+    if m == "GET" and (p == "/v1/models" or p.startswith("/v1/models/") or p == "/v1/keys/public"):
+        return "models:read"
+    if m == "POST" and p == "/v1/copilot/incidents":
+        return "incidents:write"
+    if m == "POST" and p == "/v1/active-learning/samples":
+        return "samples:write"
+    return None
+
+
+def _check_rbac_and_scope():
+    """Enforce least-privilege device-token scopes and Owner/Admin/Deployer/Viewer RBAC."""
+    p = (request.path or "").rstrip("/")
+    m = (request.method or "GET").upper()
+    auth_mode = getattr(g, "auth_mode", "cookie")
+    scopes = getattr(g, "token_scopes", set())
+
+    if auth_mode == "device_token":
+        req_scope = _required_device_scope(p, m)
+        if not req_scope or ("*" not in scopes and req_scope not in scopes):
+            return jsonify({
+                "error": "Device token lacks permission for this endpoint.",
+                "code": "INSUFFICIENT_SCOPE",
+                "required_scope": req_scope or "human_session_required",
+            }), 403
         return None
+
+    if getattr(g, "is_admin", False) or getattr(g, "is_sandbox_readonly", False):
+        return None
+
+    role = _canonicalize_role(getattr(g, "tenant_role", getattr(g, "role", "viewer")))
+
+    if p in ("/v1/account", "/v1/account/delete", "/v1/account/export", "/v1/auth/logout", "/v1/auth/logout-all", "/v1/auth/refresh", "/v1/auth/change-email", "/v1/team/invites/accept"):
+        return None
+
+    is_admin_action = (
+        (m in ("POST", "PUT", "PATCH", "DELETE") and (p.startswith("/v1/keys") or p.startswith("/v1/webhooks") or p.startswith("/v1/team/")))
+        or (m == "GET" and p in ("/v1/team/invites", "/v1/team/settings"))
+        or (m == "POST" and p in ("/v1/billing/checkout", "/v1/billing/portal"))
+    )
+    if is_admin_action and role not in ("owner", "admin"):
+        return jsonify({
+            "error": "Forbidden — Workspace Owner or Admin role required.",
+            "code": "FORBIDDEN_ROLE",
+            "role": role,
+            "required_roles": ["owner", "admin"],
+        }), 403
+
+    if m in ("POST", "PUT", "PATCH", "DELETE") and role == "viewer":
+        return jsonify({
+            "error": "Forbidden — Viewer role is read-only and cannot modify devices, models, keys, or trigger deployments.",
+            "code": "FORBIDDEN_ROLE",
+            "role": role,
+            "required_roles": ["owner", "admin", "deployer"],
+        }), 403
+
+    return None
 
 def _hash_password(password: str) -> str:
     pw_bytes = (password or "").encode("utf-8")
@@ -765,12 +1018,33 @@ def _init_postgres(db_url):
                 status TEXT DEFAULT 'queued',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
+            CREATE TABLE IF NOT EXISTS team_invites (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL,
+                email TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT 'viewer',
+                token_hash TEXT UNIQUE NOT NULL,
+                invited_by TEXT,
+                expires_at TIMESTAMP NOT NULL,
+                accepted_at TIMESTAMP,
+                revoked INTEGER DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS auth_lockouts (
+                bucket TEXT PRIMARY KEY,
+                fail_count INTEGER DEFAULT 0,
+                locked_until DOUBLE PRECISION DEFAULT 0,
+                last_attempt_at DOUBLE PRECISION DEFAULT 0
+            );
             CREATE TABLE IF NOT EXISTS tenant_api_keys (
                 id TEXT PRIMARY KEY,
                 tenant_id TEXT NOT NULL,
                 key_hash TEXT UNIQUE NOT NULL,
                 prefix TEXT NOT NULL,
                 name TEXT DEFAULT 'default',
+                token_type TEXT DEFAULT 'api',
+                scopes TEXT DEFAULT '["*"]',
+                rotated_from_id TEXT,
                 revoked INTEGER DEFAULT 0,
                 last_used_at TIMESTAMP,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -803,13 +1077,44 @@ def _init_postgres(db_url):
             "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS password_hash TEXT",
             "ALTER TABLE verification_codes ADD COLUMN IF NOT EXISTS attempts INTEGER DEFAULT 0",
             "ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS prev_hash TEXT DEFAULT ''",
-            "ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS entry_hash TEXT DEFAULT ''"
+            "ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS entry_hash TEXT DEFAULT ''",
+            "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS session_version INTEGER DEFAULT 1",
+            "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS allowed_domains TEXT DEFAULT ''",
+            "ALTER TABLE tenant_api_keys ADD COLUMN IF NOT EXISTS token_type TEXT DEFAULT 'api'",
+            "ALTER TABLE tenant_api_keys ADD COLUMN IF NOT EXISTS scopes TEXT DEFAULT '[\"*\"]'",
+            "ALTER TABLE tenant_api_keys ADD COLUMN IF NOT EXISTS rotated_from_id TEXT"
         ]
         for m in migrations:
             try:
                 cursor.execute(m)
             except Exception as e:
                 pass
+
+        # Enable fail-closed PostgreSQL Row-Level Security (RLS) across tenant-scoped tables
+        for tbl, col in (
+            ("devices", "owner_id"),
+            ("events", "owner_id"),
+            ("models", "owner_id"),
+            ("model_blobs", "owner_id"),
+            ("deployments", "owner_id"),
+            ("drift_alerts", "owner_id"),
+            ("copilot_incidents", "owner_id"),
+            ("hard_examples", "owner_id"),
+            ("team_members", "tenant_id"),
+            ("team_invites", "tenant_id"),
+            ("webhooks", "tenant_id"),
+            ("tenant_api_keys", "tenant_id"),
+        ):
+            try:
+                cursor.execute(f"ALTER TABLE {tbl} ENABLE ROW LEVEL SECURITY")
+                cursor.execute(f"DROP POLICY IF EXISTS tenant_isolation ON {tbl}")
+                cursor.execute(
+                    f"CREATE POLICY tenant_isolation ON {tbl} "
+                    f"USING (current_setting('app.bypass_rls', true) = '1' OR {col} = current_setting('app.current_tenant_id', true)) "
+                    f"WITH CHECK (current_setting('app.bypass_rls', true) = '1' OR {col} = current_setting('app.current_tenant_id', true))"
+                )
+            except Exception as _rls_err:
+                app.logger.warning(f"PostgreSQL RLS policy note for {tbl}: {_rls_err}")
 
         # Migrate legacy global UNIQUE(name, tag, variant) -> tenant-scoped UNIQUE(owner_id, name, tag, variant)
         try:
@@ -1097,12 +1402,33 @@ def init_db():
                 status TEXT DEFAULT 'queued',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
+            CREATE TABLE IF NOT EXISTS team_invites (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL,
+                email TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT 'viewer',
+                token_hash TEXT UNIQUE NOT NULL,
+                invited_by TEXT,
+                expires_at TIMESTAMP NOT NULL,
+                accepted_at TIMESTAMP,
+                revoked INTEGER DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS auth_lockouts (
+                bucket TEXT PRIMARY KEY,
+                fail_count INTEGER DEFAULT 0,
+                locked_until REAL DEFAULT 0,
+                last_attempt_at REAL DEFAULT 0
+            );
             CREATE TABLE IF NOT EXISTS tenant_api_keys (
                 id TEXT PRIMARY KEY,
                 tenant_id TEXT NOT NULL,
                 key_hash TEXT UNIQUE NOT NULL,
                 prefix TEXT NOT NULL,
                 name TEXT DEFAULT 'default',
+                token_type TEXT DEFAULT 'api',
+                scopes TEXT DEFAULT '["*"]',
+                rotated_from_id TEXT,
                 revoked INTEGER DEFAULT 0,
                 last_used_at TIMESTAMP,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -1129,6 +1455,11 @@ def init_db():
             "ALTER TABLE verification_codes ADD COLUMN attempts INTEGER DEFAULT 0",
             "ALTER TABLE audit_log ADD COLUMN prev_hash TEXT DEFAULT ''",
             "ALTER TABLE audit_log ADD COLUMN entry_hash TEXT DEFAULT ''",
+            "ALTER TABLE api_keys ADD COLUMN session_version INTEGER DEFAULT 1",
+            "ALTER TABLE api_keys ADD COLUMN allowed_domains TEXT DEFAULT ''",
+            "ALTER TABLE tenant_api_keys ADD COLUMN token_type TEXT DEFAULT 'api'",
+            "ALTER TABLE tenant_api_keys ADD COLUMN scopes TEXT DEFAULT '[\"*\"]'",
+            "ALTER TABLE tenant_api_keys ADD COLUMN rotated_from_id TEXT",
         ]
         for migration in safe_migrations:
             try:
@@ -1253,8 +1584,21 @@ def db_query(db, query, args=(), fetchone=False, fetchall=False, commit=False):
     return res
 
 
+def _set_pg_rls_context(db, tenant_id: str = "", bypass: bool = False):
+    if not getattr(db, "is_pg", False):
+        return
+    try:
+        db_query(
+            db,
+            "SELECT set_config('app.bypass_rls', ?, false), set_config('app.current_tenant_id', ?, false)",
+            ("1" if bypass else "0", str(tenant_id or "")),
+        )
+    except Exception:
+        pass
+
+
 def _resolve_authenticated_user(require_explicit_bearer=False):
-    """Resolve authenticated user exclusively via HMAC-signed cookie or SHA-256 hashed Bearer API key."""
+    """Resolve authenticated user via revocable HMAC cookie, master API key, or scoped device/API token."""
     cookie_token = request.cookies.get('np_token')
     bearer_token = None
     auth_header = request.headers.get("Authorization", "")
@@ -1265,27 +1609,34 @@ def _resolve_authenticated_user(require_explicit_bearer=False):
         return None, None
 
     db = get_db()
+    _set_pg_rls_context(db, "", bypass=True)
     if bearer_token:
         key_hash = hashlib.sha256(bearer_token.encode()).hexdigest()
         if bearer_token == "demo" and os.environ.get("MLOPS_DISABLE_DEMO_SANDBOX", "").lower() != "true":
-            row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE id = 'key_demo'", fetchone=True)
+            row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE id = 'key_demo'", fetchone=True)
             if not row:
                 _seed_demo_sandbox(db)
-                row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE id = 'key_demo'", fetchone=True)
+                row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE id = 'key_demo'", fetchone=True)
+            g.auth_mode = "sandbox"
+            g.token_scopes = {"*"}
+            g.auth_key_id = "key_demo"
             return row, "sandbox"
-        row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE key_hash = ?", (key_hash,), fetchone=True)
+        row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE key_hash = ?", (key_hash,), fetchone=True)
         if row:
-            return row, "bearer"
+            g.auth_mode = "api_key"
+            g.token_scopes = {"*"}
+            g.auth_key_id = row.get("id")
+            return row, "api_key"
         sub = db_query(
             db,
-            "SELECT id, tenant_id FROM tenant_api_keys WHERE key_hash = ? AND (revoked IS NULL OR revoked = 0)",
+            "SELECT id, tenant_id, token_type, scopes FROM tenant_api_keys WHERE key_hash = ? AND (revoked IS NULL OR revoked = 0)",
             (key_hash,),
             fetchone=True,
         )
         if sub:
             tenant_row = db_query(
                 db,
-                "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE id = ?",
+                "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE id = ?",
                 (sub["tenant_id"],),
                 fetchone=True,
             )
@@ -1294,15 +1645,32 @@ def _resolve_authenticated_user(require_explicit_bearer=False):
                     db_query(db, "UPDATE tenant_api_keys SET last_used_at = CURRENT_TIMESTAMP WHERE id = ?", (sub["id"],), commit=True)
                 except Exception:
                     pass
-                return tenant_row, "bearer"
+                t_type = str(sub.get("token_type") or ("device" if bearer_token.startswith("mlops_dev_") else "api")).strip().lower()
+                raw_scopes = safe_json(sub.get("scopes"), default=None)
+                if isinstance(raw_scopes, list) and raw_scopes:
+                    scopes_set = {str(s).strip() for s in raw_scopes if s}
+                else:
+                    scopes_set = set(_DEVICE_DEFAULT_SCOPES) if t_type == "device" else {"*"}
+                g.auth_mode = "device_token" if t_type == "device" else "api_key"
+                g.token_scopes = scopes_set
+                g.auth_key_id = sub["id"]
+                return tenant_row, g.auth_mode
         return None, None
 
     if cookie_token and not require_explicit_bearer:
-        uid = _verify_session_token(cookie_token)
+        uid, tok_sv = _verify_session_token(cookie_token, return_version=True)
         if not uid:
             return None, None
-        row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE id = ?", (uid,), fetchone=True)
-        return row, ("cookie" if row else None)
+        row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE id = ?", (uid,), fetchone=True)
+        if not row:
+            return None, None
+        cur_sv = max(1, int(row.get("session_version") or 1))
+        if cur_sv != int(tok_sv or 1):
+            return None, None
+        g.auth_mode = "cookie"
+        g.token_scopes = {"*"}
+        g.auth_key_id = None
+        return row, "cookie"
 
     return None, None
 
@@ -1319,33 +1687,42 @@ def _populate_request_context(row):
     tm = db_query(db, "SELECT tenant_id, role FROM team_members WHERE user_id = ?", (uid,), fetchone=True)
     if tm:
         tenant_id = tm.get("tenant_id") or uid
-        active_role = (tm.get("role") or "viewer").strip().lower()
-        if is_platform_admin:
-            active_role = "admin"
+        member_role = (tm.get("role") or "viewer").strip().lower()
+        active_role = "admin" if is_platform_admin else ("deployer" if member_role == "engineer" else member_role)
     else:
         tenant_id = uid
-        active_role = "admin" if is_platform_admin else ("developer" if uid == "key_demo" else base_role)
+        if is_platform_admin:
+            active_role = "admin"
+        elif uid == "key_demo":
+            active_role = "developer"
+        else:
+            active_role = "owner"
 
     g.user_id = uid
     g.tenant_id = tenant_id
     g.email = email
-    g.tenant_role = active_role
+    g.tenant_role = _canonicalize_role(active_role)
     g.role = active_role
     g.is_admin = is_platform_admin
+    _set_pg_rls_context(db, tenant_id, bypass=is_platform_admin)
 
 
 def require_role(roles):
+    allowed_canon = {_canonicalize_role(r) for r in roles}
     def decorator(f):
         @wraps(f)
         def decorated(*args, **kwargs):
-            row, _ = _resolve_authenticated_user()
+            row, auth_mode = _resolve_authenticated_user()
             if not row:
                 return jsonify({"error": "Unauthorized"}), 401
             if row.get("approval_status") not in (None, "approved") and row.get("id") != "key_demo":
                 return jsonify({"error": "Account approval required"}), 403
             _populate_request_context(row)
-            if g.role not in roles and not g.is_admin:
-                return jsonify({"error": f"Forbidden - Requires one of roles: {roles}"}), 403
+            g.is_sandbox_readonly = bool(g.user_id == "key_demo" or auth_mode == "sandbox")
+            if getattr(g, "auth_mode", "") == "device_token":
+                return jsonify({"error": "Device tokens cannot invoke human workspace role endpoints.", "code": "INSUFFICIENT_SCOPE"}), 403
+            if g.tenant_role not in allowed_canon and g.role not in roles and not g.is_admin:
+                return jsonify({"error": f"Forbidden - Requires one of roles: {list(roles)}", "code": "FORBIDDEN_ROLE", "role": g.tenant_role}), 403
             return f(*args, **kwargs)
         return decorated
     return decorator
@@ -1358,6 +1735,8 @@ def require_admin(f):
         if not row:
             return jsonify({"error": "Admin Authentication Required"}), 401
         _populate_request_context(row)
+        if getattr(g, "auth_mode", "") == "device_token":
+            return jsonify({"error": "Device tokens cannot access administrator routes.", "code": "INSUFFICIENT_SCOPE"}), 403
         if not g.is_admin:
             return jsonify({"error": "Forbidden - Administrator Clearance Required"}), 403
         return f(*args, **kwargs)
@@ -1378,6 +1757,9 @@ def require_auth(f):
             return jsonify({
                 "error": "Demo sandbox is strictly read-only. Sign up free at https://mlopsde.me/login to write telemetry or push models."
             }), 403
+        policy_err = _check_rbac_and_scope()
+        if policy_err is not None:
+            return policy_err
         return f(*args, **kwargs)
     return decorated
 
@@ -1538,6 +1920,7 @@ def auth_login():
     password = _clean_field(data, "password")
     key = _clean_field(data, "key")
     turnstile_token = _clean_field(data, "turnstile_response")
+    client_ip = _client_ip()
 
     is_demo_sandbox = (email in ['demo', 'demo@mlopsde.me']) and (password in ['demo', 'demo1234']) and os.environ.get("MLOPS_DISABLE_DEMO_SANDBOX", "").lower() != "true"
     if not is_demo_sandbox and not key and turnstile_token:
@@ -1545,13 +1928,19 @@ def auth_login():
             return jsonify({"error": "Failed CAPTCHA verification"}), 400
 
     db = get_db()
+    _set_pg_rls_context(db, "", bypass=True)
+    if not is_demo_sandbox:
+        lock_err = _check_auth_lockout(db, client_ip, email)
+        if lock_err is not None:
+            return lock_err
+
     row = None
 
     if is_demo_sandbox:
         _seed_demo_sandbox(db)
-        row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, password_hash, key_hash FROM api_keys WHERE id = 'key_demo'", fetchone=True)
+        row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, password_hash, key_hash, session_version FROM api_keys WHERE id = 'key_demo'", fetchone=True)
     elif email and password:
-        cand = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, password_hash, key_hash FROM api_keys WHERE LOWER(name) = ? LIMIT 1", (email,), fetchone=True)
+        cand = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, password_hash, key_hash, session_version FROM api_keys WHERE LOWER(name) = ? LIMIT 1", (email,), fetchone=True)
         if cand:
             stored_pw = cand.get("password_hash") or cand.get("key_hash") or ""
             if _verify_password(password, stored_pw, email=email):
@@ -1562,78 +1951,109 @@ def auth_login():
                     except Exception:
                         pass
     elif key:
+        if str(key).startswith("mlops_dev_"):
+            return jsonify({"error": "Device tokens cannot start Console human sessions.", "code": "INSUFFICIENT_SCOPE"}), 403
         key_hash = hashlib.sha256(key.encode("utf-8")).hexdigest()
-        row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE key_hash = ? LIMIT 1", (key_hash,), fetchone=True)
+        row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE key_hash = ? LIMIT 1", (key_hash,), fetchone=True)
     else:
         return jsonify({"error": "Email and password required"}), 400
 
     if not row:
+        _record_auth_failure(db, client_ip, email, lock_email=bool(email and email not in ("demo", "demo@mlopsde.me")))
         return jsonify({"error": "Invalid email or password."}), 401
 
     if row.get("approval_status") != 'approved' and row.get("id") != "key_demo":
         return jsonify({"error": "Your account is pending admin approval."}), 403
 
+    if not is_demo_sandbox:
+        _clear_auth_failures(db, client_ip, email)
     return _create_auth_response(row)
 
 @app.route("/v1/auth/logout", methods=["POST"])
 def auth_logout():
     resp = make_response(jsonify({"success": True}))
-    is_secure = request.is_secure or request.headers.get("X-Forwarded-Proto", "") == "https"
+    is_secure = _is_secure_cookie_request()
     resp.delete_cookie('np_token', path='/', samesite='Lax', secure=is_secure, httponly=True)
+    resp.delete_cookie('mlops_csrf', path='/', samesite='Lax', secure=is_secure, httponly=False)
     resp.delete_cookie('np_token', path='/')
+    resp.delete_cookie('mlops_csrf', path='/')
     return resp
+
+@app.route("/v1/auth/logout-all", methods=["POST"])
+@require_auth
+def auth_logout_all():
+    db = get_db()
+    _bump_session_version(db, g.user_id)
+    _append_audit_entry(db, g.tenant_id, "sessions_revoked_all", g.user_id, status="success", msg=f"Revoked all active sessions for {g.user_id}")
+    resp = make_response(jsonify({"success": True, "message": "All active sessions revoked."}))
+    is_secure = _is_secure_cookie_request()
+    resp.delete_cookie('np_token', path='/', samesite='Lax', secure=is_secure, httponly=True)
+    resp.delete_cookie('mlops_csrf', path='/', samesite='Lax', secure=is_secure, httponly=False)
+    return resp
+
+@app.route("/v1/auth/csrf", methods=["GET"])
+def auth_csrf():
+    resp = make_response(jsonify({"csrf_token": ""}))
+    tok = _issue_csrf_cookie(resp)
+    resp.set_data(json.dumps({"csrf_token": tok}))
+    resp.content_type = "application/json"
+    return resp
+
+@app.route("/v1/auth/refresh", methods=["POST"])
+@limiter.limit("30 per minute")
+def auth_refresh():
+    row, auth_mode = _resolve_authenticated_user()
+    if not row or auth_mode != "cookie":
+        return jsonify({"error": "Active cookie session required to refresh"}), 401
+    if row.get("approval_status") not in (None, "approved") and row.get("id") != "key_demo":
+        return jsonify({"error": "Account approval required"}), 403
+    return _create_auth_response(row)
+
+@app.route("/v1/auth/change-email", methods=["POST"])
+@require_auth
+@limiter.limit("5 per minute")
+def auth_change_email():
+    if g.user_id == "key_demo":
+        return jsonify({"error": "Demo accounts cannot change email."}), 403
+    data = request.get_json(silent=True) or {}
+    new_email = _clean_field(data, "new_email", lower=True)
+    password = _clean_field(data, "password")
+    import re
+    if not new_email or not re.match(r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$', new_email) or len(new_email) > 254:
+        return jsonify({"error": "A valid new_email is required"}), 400
+    db = get_db()
+    _set_pg_rls_context(db, "", bypass=True)
+    user = db_query(db, "SELECT id, name, role, subscription_tier, avatar_url, password_hash, session_version FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+    if not user:
+        return jsonify({"error": "Account not found"}), 404
+    oauth_cnt = db_query(db, "SELECT COUNT(*) AS cnt FROM oauth_accounts WHERE user_id = ?", (g.user_id,), fetchone=True)
+    has_oauth = bool(oauth_cnt and int(oauth_cnt[0] or 0) > 0)
+    if not has_oauth or password:
+        if not password or not _verify_password(password, user.get("password_hash") or "", email=user.get("name") or ""):
+            return jsonify({"error": "Current password verification failed."}), 403
+    dup = db_query(db, "SELECT id FROM api_keys WHERE LOWER(name) = ? AND id != ?", (new_email, g.user_id), fetchone=True)
+    if dup:
+        return jsonify({"error": "Email address already in use."}), 409
+    db_query(db, "UPDATE api_keys SET name = ?, email_verified = FALSE, session_version = COALESCE(session_version, 1) + 1 WHERE id = ?", (new_email, g.user_id), commit=True)
+    updated = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+    _append_audit_entry(db, g.tenant_id, "email_changed", g.user_id, status="success", msg="Email updated and prior sessions revoked")
+    return _create_auth_response(updated)
 
 @app.route("/v1/auth/session", methods=["GET"])
 def auth_session():
     """Non-throwing session status check for frontend guards (avoids spurious 401 browser console errors)."""
     try:
-        from flask import has_request_context
-        resolved = None
-        token = None
-        auth_h = request.headers.get("Authorization", "")
-        if auth_h.startswith("Bearer "):
-            token = auth_h[7:].strip()
-        if not token:
-            cookie_val = request.cookies.get("np_token")
-            if cookie_val:
-                uid = _verify_session_token(cookie_val)
-                if uid:
-                    db = get_db()
-                    resolved = db_query(db, "SELECT id, name, subscription_tier, role, approval_status, avatar_url FROM api_keys WHERE id=?", (uid,), fetchone=True)
-        if not resolved and token:
-            db = get_db()
-            if token == "demo":
-                resolved = db_query(db, "SELECT id, name, subscription_tier, role, approval_status, avatar_url FROM api_keys WHERE id = 'key_demo'", fetchone=True)
-                if not resolved:
-                    _seed_demo_sandbox(db)
-                    resolved = db_query(db, "SELECT id, name, subscription_tier, role, approval_status, avatar_url FROM api_keys WHERE id = 'key_demo'", fetchone=True)
-            else:
-                token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
-                resolved = db_query(db, "SELECT id, name, subscription_tier, role, approval_status, avatar_url FROM api_keys WHERE key_hash=?", (token_hash,), fetchone=True)
-                if not resolved:
-                    trow = db_query(
-                        db,
-                        "SELECT ak.id, ak.name, ak.subscription_tier, ak.role, ak.approval_status, ak.avatar_url FROM tenant_api_keys tk JOIN api_keys ak ON tk.tenant_id = ak.id WHERE tk.key_hash=? AND tk.revoked=0",
-                        (token_hash,),
-                        fetchone=True,
-                    )
-                    if trow:
-                        resolved = trow
+        resolved, auth_mode = _resolve_authenticated_user()
         if not resolved:
             return jsonify({"authenticated": False, "user": None}), 200
-        if isinstance(resolved, dict):
-            uid = resolved["id"]
-            email = resolved.get("name") or ""
-            tier = resolved.get("subscription_tier") or "free"
-            role = resolved.get("role") or "developer"
-            app_st = resolved.get("approval_status") or "approved"
-            avatar = resolved.get("avatar_url") or ""
-        else:
-            uid, email, tier, role, app_st, avatar = resolved[0], resolved[1], resolved[2], resolved[3], resolved[4], resolved[5]
+        uid = resolved["id"]
+        app_st = resolved.get("approval_status") or "approved"
         if uid != "key_demo" and app_st != "approved":
             return jsonify({"authenticated": False, "user": None}), 200
-        admin_email = os.environ.get("ADMIN_EMAIL", "admin@mlopsde.me").strip().lower()
-        is_admin = bool(uid != "key_demo" and (role == "admin" or str(email).strip().lower() == admin_email or uid == "admin"))
+        _populate_request_context(resolved)
+        email = resolved.get("name") or ""
+        tier = resolved.get("subscription_tier") or "free"
+        avatar = resolved.get("avatar_url") or ""
         db = get_db()
         oa = db_query(db, "SELECT provider, avatar_url FROM oauth_accounts WHERE user_id = ? ORDER BY updated_at DESC", (uid,), fetchone=True)
         provider = (oa.get("provider") if isinstance(oa, dict) else oa[0]) if oa else "password"
@@ -1646,24 +2066,16 @@ def auth_session():
                 "id": uid,
                 "email": email,
                 "tier": tier,
-                "role": "admin" if is_admin else role,
-                "is_admin": is_admin,
-                "tenant_id": uid,
+                "role": g.role,
+                "tenant_role": g.tenant_role,
+                "is_admin": g.is_admin,
+                "tenant_id": g.tenant_id,
                 "provider": provider or "password",
                 "avatar": avatar or "",
             }
         }))
-        if request.args.get("set_cookie") == "1" and not request.cookies.get("np_token"):
-            is_secure = request.is_secure or request.headers.get("X-Forwarded-Proto", "") == "https"
-            resp.set_cookie(
-                "np_token",
-                _sign_session_token(uid),
-                httponly=True,
-                secure=is_secure,
-                samesite="Lax",
-                path="/",
-                max_age=86400 * 7,
-            )
+        if auth_mode == "cookie":
+            _issue_csrf_cookie(resp)
         return resp
     except Exception:
         return jsonify({"authenticated": False, "user": None}), 200
@@ -1682,59 +2094,59 @@ def auth_me():
     provider = oa.get("provider") if isinstance(oa, dict) else (oa[0] if oa else None)
     avatar = (user.get("avatar_url") if isinstance(user, dict) else user[4]) or (oa.get("avatar_url") if isinstance(oa, dict) else (oa[2] if oa else ""))
 
-    resp = make_response(jsonify({
+    return jsonify({
         "success": True,
         "user": {
             "id": user["id"] if isinstance(user, dict) else user[0],
             "email": email,
             "tier": user["subscription_tier"] if isinstance(user, dict) else user[2],
             "role": g.role,
+            "tenant_role": g.tenant_role,
             "is_admin": g.is_admin,
             "tenant_id": g.tenant_id,
             "provider": provider or "password",
             "avatar": avatar or ""
         }
-    }))
-    if request.args.get("set_cookie") == "1" and not request.cookies.get("np_token"):
-        is_secure = request.is_secure or request.headers.get("X-Forwarded-Proto", "") == "https"
-        resp.set_cookie(
-            "np_token",
-            _sign_session_token(g.user_id),
-            httponly=True,
-            secure=is_secure,
-            samesite="Lax",
-            path="/",
-            max_age=86400 * 7,
-        )
-    return resp
+    })
 
 def _create_auth_response(row):
     if not isinstance(row, dict) and hasattr(row, 'keys'):
         row = dict(row)
     user_id = row.get("id") if isinstance(row, dict) else row[0]
     email = (row.get("name") if isinstance(row, dict) else row[2]) or "user@mlopsde.me"
-    role = (row.get("role") if isinstance(row, dict) else "developer") or "developer"
+    base_role = (row.get("role") if isinstance(row, dict) else "developer") or "developer"
     tier = (row.get("subscription_tier") if isinstance(row, dict) else "starter") or "starter"
     avatar = (row.get("avatar_url") if isinstance(row, dict) else "") or ""
+    sv = max(1, int((row.get("session_version") if isinstance(row, dict) else 1) or 1))
     admin_email = os.environ.get("ADMIN_EMAIL", "admin@mlopsde.me").strip().lower()
     user_email = (email or "").strip().lower()
-    is_admin = bool(user_id != "key_demo" and (role == "admin" or user_email == admin_email or user_id == "admin"))
-    if is_admin:
-        role = "admin"
+    is_admin = bool(user_id != "key_demo" and (base_role == "admin" or user_email == admin_email or user_id == "admin"))
 
-    signed_cookie = _sign_session_token(user_id)
+    db = get_db()
+    tm = db_query(db, "SELECT tenant_id, role FROM team_members WHERE user_id = ?", (user_id,), fetchone=True)
+    if tm:
+        tenant_id = tm.get("tenant_id") or user_id
+        member_role = (tm.get("role") or "viewer").strip().lower()
+        role = "admin" if is_admin else ("deployer" if member_role == "engineer" else member_role)
+    else:
+        tenant_id = user_id
+        role = "admin" if is_admin else ("developer" if user_id == "key_demo" else "owner")
+
+    signed_cookie = _sign_session_token(user_id, session_version=sv)
     resp = make_response(jsonify({
         "success": True,
         "user": {
             "id": user_id,
             "email": email,
             "role": role,
+            "tenant_role": _canonicalize_role(role),
+            "tenant_id": tenant_id,
             "tier": tier,
             "avatar": avatar,
             "is_admin": is_admin
         }
     }))
-    is_secure = request.is_secure or request.headers.get("X-Forwarded-Proto", "") == "https"
+    is_secure = _is_secure_cookie_request()
     resp.set_cookie(
         'np_token',
         signed_cookie,
@@ -1744,6 +2156,7 @@ def _create_auth_response(row):
         path='/',
         max_age=86400 * 7
     )
+    _issue_csrf_cookie(resp, token=secrets.token_urlsafe(32))
     return resp
 
 @app.route("/v1/auth/send-code", methods=["POST"])
@@ -1827,7 +2240,7 @@ def auth_verify_code():
 
     db_query(db, "DELETE FROM verification_codes WHERE email = ?", (email,), commit=True)
 
-    user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE LOWER(name) = ?", (email,), fetchone=True)
+    user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE LOWER(name) = ?", (email,), fetchone=True)
     if not user:
         if not password or len(password) < 6 or len(password) > 128:
             password = secrets.token_urlsafe(16)
@@ -1838,9 +2251,14 @@ def auth_verify_code():
             INSERT INTO api_keys (id, key_hash, password_hash, name, role, approval_status, subscription_tier, device_limit, email_verified)
             VALUES (?, ?, ?, ?, 'developer', 'approved', 'starter', 10, TRUE)
         """, (user_id, key_hash, pw_hash, email), commit=True)
-        user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
+        user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
     elif user.get("approval_status") != 'approved':
         return jsonify({"error": "Your account is pending admin approval."}), 403
+    else:
+        try:
+            db_query(db, "UPDATE api_keys SET email_verified = TRUE WHERE id = ?", (user["id"],), commit=True)
+        except Exception:
+            pass
 
     return _create_auth_response(user)
 
@@ -1879,8 +2297,10 @@ def auth_reset_password():
     user = db_query(db, "SELECT id FROM api_keys WHERE LOWER(name) = ?", (email,), fetchone=True)
     if not user:
         return jsonify({"error": "Account not found"}), 404
-    db_query(db, "UPDATE api_keys SET password_hash = ? WHERE id = ?", (_hash_password(new_password), user["id"]), commit=True)
-    return jsonify({"success": True, "message": "Password updated cleanly. You may now sign in."})
+    db_query(db, "UPDATE api_keys SET password_hash = ?, session_version = COALESCE(session_version, 1) + 1 WHERE id = ?", (_hash_password(new_password), user["id"]), commit=True)
+    _clear_auth_failures(db, _client_ip(), email)
+    _append_audit_entry(db, user["id"], "password_reset", user["id"], status="success", msg="Password reset and all active sessions revoked")
+    return jsonify({"success": True, "message": "Password updated and all active sessions revoked. You may now sign in."})
 
 # ── Real Multi-Provider OAuth 2.0 Engine (Google & GitHub) ─────────
 def _link_or_create_oauth_user(provider, provider_user_id, email, name, avatar_url, email_verified=False):
@@ -1905,10 +2325,10 @@ def _link_or_create_oauth_user(provider, provider_user_id, email, name, avatar_u
                  (email, name, avatar_url, provider, provider_user_id), commit=True)
         if avatar_url:
             db_query(db, "UPDATE api_keys SET avatar_url = COALESCE(avatar_url, ?) WHERE id = ?", (avatar_url, user_id), commit=True)
-        return db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
+        return db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
 
     if email_verified:
-        user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE LOWER(name) = ?", (email,), fetchone=True)
+        user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE LOWER(name) = ?", (email,), fetchone=True)
         if user:
             user_id = user["id"] if isinstance(user, dict) else user[0]
             oauth_id = f"oa_{uuid.uuid4().hex[:12]}"
@@ -1917,7 +2337,7 @@ def _link_or_create_oauth_user(provider, provider_user_id, email, name, avatar_u
                 VALUES (?, ?, ?, ?, ?, ?, ?)
             """, (oauth_id, user_id, provider, provider_user_id, email, name, avatar_url), commit=True)
             db_query(db, "UPDATE api_keys SET avatar_url = COALESCE(avatar_url, ?), email_verified = TRUE WHERE id = ?", (avatar_url or None, user_id), commit=True)
-            return db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
+            return db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
 
     user_id = f"user_{provider[:2]}_{uuid.uuid4().hex[:10]}"
     pw_hash = _hash_password(secrets.token_urlsafe(24))
@@ -1933,13 +2353,14 @@ def _link_or_create_oauth_user(provider, provider_user_id, email, name, avatar_u
         VALUES (?, ?, ?, ?, ?, ?, ?)
     """, (oauth_id, user_id, provider, provider_user_id, email, name, avatar_url), commit=True)
 
-    return db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
+    return db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
 
 def _create_oauth_redirect_response(user, provider, display_name, email, avatar_url, state_cookie_name=None):
     user_id = user["id"] if isinstance(user, dict) else user[0]
-    signed_cookie = _sign_session_token(user_id)
+    sv = max(1, int((user.get("session_version") if isinstance(user, dict) else 1) or 1))
+    signed_cookie = _sign_session_token(user_id, session_version=sv)
     resp = make_response(redirect(f"/dashboard.html?auth=success&provider={provider}"))
-    is_secure = request.is_secure or request.headers.get("X-Forwarded-Proto", "") == "https"
+    is_secure = _is_secure_cookie_request()
     resp.set_cookie(
         'np_token',
         signed_cookie,
@@ -1949,6 +2370,7 @@ def _create_oauth_redirect_response(user, provider, display_name, email, avatar_
         path='/',
         max_age=86400 * 7
     )
+    _issue_csrf_cookie(resp, token=secrets.token_urlsafe(32))
     if state_cookie_name:
         resp.delete_cookie(state_cookie_name, httponly=True, secure=is_secure, samesite='Lax', path='/')
     return resp
@@ -2018,6 +2440,24 @@ def _canonicalize_mlops_host():
         return redirect(f"https://mlopsde.me{request.path}{qs}", code=301)
 
     auth_hdr = request.headers.get("Authorization", "")
+    # Strict Origin/Referer & anti-CSRF double-submit checks for state-changing browser cookie endpoints
+    if request.method in ("POST", "PUT", "PATCH", "DELETE") and request.path not in ("/v1/billing/webhook",):
+        origin_hdr = request.headers.get("Origin") or ""
+        if origin_hdr and not _is_trusted_origin(origin_hdr):
+            return jsonify({"error": "Cross-origin request rejected (CSRF origin policy).", "code": "CSRF_ORIGIN_MISMATCH"}), 403
+        has_cookie_auth = bool(request.cookies.get("np_token"))
+        has_bearer_auth = auth_hdr.startswith("Bearer ")
+        if has_cookie_auth and not has_bearer_auth:
+            if not origin_hdr:
+                ref_hdr = request.headers.get("Referer") or ""
+                if ref_hdr and not _is_trusted_origin(ref_hdr):
+                    return jsonify({"error": "Cross-origin referer rejected (CSRF policy).", "code": "CSRF_ORIGIN_MISMATCH"}), 403
+            if request.path.rstrip("/") not in _CSRF_EXEMPT_PATHS:
+                csrf_cookie = request.cookies.get("mlops_csrf") or ""
+                csrf_header = request.headers.get("X-CSRF-Token") or ""
+                if not csrf_cookie or not csrf_header or not hmac.compare_digest(csrf_cookie, csrf_header):
+                    return jsonify({"error": "Missing or invalid anti-CSRF token (X-CSRF-Token).", "code": "CSRF_TOKEN_INVALID"}), 403
+
     is_bearer_demo = auth_hdr.startswith("Bearer ") and auth_hdr.split(" ", 1)[1].strip() == "demo"
     if is_bearer_demo:
         if os.environ.get("MLOPS_DISABLE_DEMO_SANDBOX", "").lower() == "true":
@@ -2069,8 +2509,7 @@ def auth_oauth_github_authorize():
         })
     )
     resp = make_response(redirect(github_url))
-    is_secure = request.is_secure or request.headers.get("X-Forwarded-Proto", "") == "https"
-    resp.set_cookie('oauth_state_github', state, max_age=900, httponly=True, secure=is_secure, samesite='Lax', path='/')
+    resp.set_cookie('oauth_state_github', state, max_age=900, httponly=True, secure=_is_secure_cookie_request(), samesite='Lax', path='/')
     return resp
 
 @app.route("/v1/auth/oauth/github/callback", methods=["GET"])
@@ -2134,28 +2573,37 @@ def auth_oauth_github_callback():
         email = gh_user.get("email")
         avatar = gh_user.get("avatar_url") or f"https://github.com/{username}.png"
 
-        # If email is private on GitHub profile, retrieve primary verified email from /user/emails
-        if not email:
-            try:
-                emails_req = urllib.request.Request(
-                    "https://api.github.com/user/emails",
-                    headers={"Authorization": f"Bearer {access_token}", "User-Agent": "MLOps-Dev-OAuth"}
-                )
-                with urllib.request.urlopen(emails_req, timeout=10) as e_resp:
-                    emails_list = json.loads(e_resp.read().decode())
-                for e in emails_list:
-                    if e.get("primary") and e.get("verified"):
-                        email = e.get("email")
-                        break
-                    elif e.get("verified") and not email:
-                        email = e.get("email")
-            except Exception:
-                pass
+        # Always check GitHub /user/emails verified flag before trusting email for account linking
+        gh_verified_email = False
+        try:
+            emails_req = urllib.request.Request(
+                "https://api.github.com/user/emails",
+                headers={"Authorization": f"Bearer {access_token}", "User-Agent": "MLOps-Dev-OAuth"}
+            )
+            with urllib.request.urlopen(emails_req, timeout=10) as e_resp:
+                emails_list = json.loads(e_resp.read().decode())
+            if isinstance(emails_list, list):
+                if email:
+                    gh_verified_email = any(
+                        str(e.get("email") or "").strip().lower() == email.strip().lower() and bool(e.get("verified"))
+                        for e in emails_list
+                    )
+                if not email:
+                    for e in emails_list:
+                        if e.get("primary") and e.get("verified"):
+                            email = e.get("email")
+                            gh_verified_email = True
+                            break
+                        elif e.get("verified") and not email:
+                            email = e.get("email")
+                            gh_verified_email = True
+        except Exception:
+            pass
 
         if not email:
             email = f"{username}@users.noreply.github.com"
+            gh_verified_email = False
 
-        gh_verified_email = bool(email and "@" in email)
         user = _link_or_create_oauth_user("github", gh_id, email, name, avatar, email_verified=gh_verified_email)
         return _create_oauth_redirect_response(user, "github", name or username, email, avatar, "oauth_state_github")
 
@@ -2188,8 +2636,7 @@ def auth_oauth_google_authorize():
         })
     )
     resp = make_response(redirect(google_url))
-    is_secure = request.is_secure or request.headers.get("X-Forwarded-Proto", "") == "https"
-    resp.set_cookie('oauth_state_google', state, max_age=600, httponly=True, secure=is_secure, samesite='Lax', path='/')
+    resp.set_cookie('oauth_state_google', state, max_age=600, httponly=True, secure=_is_secure_cookie_request(), samesite='Lax', path='/')
     return resp
 
 @app.route("/v1/auth/oauth/google/callback", methods=["GET"])
@@ -2911,8 +3358,8 @@ def agent_heartbeat(device_id=None):
         if drift_score >= 0.7 or data.get("quarantined_model"):
             open_alert = db_query(
                 db,
-                "SELECT id FROM drift_alerts WHERE device_id=? AND resolved_at IS NULL LIMIT 1",
-                (dev_id,),
+                "SELECT id FROM drift_alerts WHERE owner_id=? AND device_id=? AND resolved_at IS NULL LIMIT 1",
+                ((dev or {}).get("owner_id") or owner, dev_id),
                 fetchone=True,
             )
             if not open_alert:
@@ -2965,7 +3412,7 @@ def agent_heartbeat(device_id=None):
                         all_converged = all((p.get("status") == "offline") or (p.get("model_name") == conf_model and p.get("model_tag") == conf_tag) for p in peer_rows)
                     if all_converged:
                         dep_id = dep_row.get("id") if isinstance(dep_row, dict) else dep_row[0]
-                        db_query(db, "UPDATE deployments SET status='completed' WHERE id=?", (dep_id,), commit=True)
+                        db_query(db, "UPDATE deployments SET status='completed' WHERE id=? AND owner_id=?", (dep_id, dev_owner), commit=True)
                         _append_audit_entry(db, dev_owner, "deploy_completed", device_id=dev_id, model_name=conf_model, model_tag=conf_tag, status="success", msg=f"Edge confirmation converged deployment {dep_id} to {conf_model}:{conf_tag}")
         except Exception:
             pass
@@ -3133,47 +3580,108 @@ def tenant_keys_collection():
         db = get_db()
         rows = db_query(
             db,
-            "SELECT id, prefix, name, revoked, last_used_at, created_at FROM tenant_api_keys WHERE tenant_id = ? ORDER BY created_at DESC",
+            "SELECT id, prefix, name, token_type, scopes, rotated_from_id, revoked, last_used_at, created_at FROM tenant_api_keys WHERE tenant_id = ? ORDER BY created_at DESC",
             (g.tenant_id,),
             fetchall=True,
         ) or []
-        return jsonify({
-            "keys": [
-                {
-                    "id": r["id"],
-                    "prefix": r["prefix"],
-                    "name": r["name"],
-                    "revoked": bool(r.get("revoked")),
-                    "last_used_at": r.get("last_used_at"),
-                    "created_at": r.get("created_at"),
-                }
-                for r in rows
-            ]
-        })
+        out = []
+        for r in rows:
+            t_type = str(r.get("token_type") or ("device" if str(r.get("prefix") or "").startswith("mlops_dev_") else "api"))
+            sc = safe_json(r.get("scopes"), default=(list(_DEVICE_DEFAULT_SCOPES) if t_type == "device" else ["*"]))
+            out.append({
+                "id": r["id"],
+                "prefix": r["prefix"],
+                "name": r["name"],
+                "token_type": t_type,
+                "scopes": sc if isinstance(sc, list) else ["*"],
+                "rotated_from_id": r.get("rotated_from_id") or None,
+                "revoked": bool(r.get("revoked")),
+                "last_used_at": r.get("last_used_at"),
+                "created_at": r.get("created_at"),
+            })
+        return jsonify({"keys": out})
 
     if g.user_id == "key_demo":
         return jsonify({"error": "Demo accounts cannot create API keys. Register a workspace."}), 403
     data = request.get_json(silent=True) or {}
     key_name = str(data.get("name") or "default").strip()[:64] or "default"
-    raw_key = f"mlops_live_{secrets.token_urlsafe(24)}"
+    token_type = str(data.get("token_type") or "api").strip().lower()
+    if token_type not in ("api", "device"):
+        return jsonify({"error": "token_type must be 'device' or 'api'"}), 400
+    if token_type == "device":
+        req_scopes = data.get("scopes")
+        if isinstance(req_scopes, list) and req_scopes:
+            invalid = [s for s in req_scopes if str(s).strip() not in _DEVICE_ALLOWED_SCOPES]
+            if invalid:
+                return jsonify({"error": f"Invalid device scopes: {invalid}", "allowed_scopes": sorted(_DEVICE_ALLOWED_SCOPES)}), 400
+            scopes_list = sorted({str(s).strip() for s in req_scopes})
+        else:
+            scopes_list = list(_DEVICE_DEFAULT_SCOPES)
+        raw_key = f"mlops_dev_{secrets.token_urlsafe(24)}"
+    else:
+        scopes_list = ["*"]
+        raw_key = f"mlops_live_{secrets.token_urlsafe(24)}"
     key_hash = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
     key_id = f"k_{secrets.token_hex(8)}"
     prefix = raw_key[:16] + "..."
     db = get_db()
     db_query(
         db,
-        "INSERT INTO tenant_api_keys (id, tenant_id, key_hash, prefix, name, revoked) VALUES (?, ?, ?, ?, ?, 0)",
-        (key_id, g.tenant_id, key_hash, prefix, key_name),
+        "INSERT INTO tenant_api_keys (id, tenant_id, key_hash, prefix, name, token_type, scopes, revoked) VALUES (?, ?, ?, ?, ?, ?, ?, 0)",
+        (key_id, g.tenant_id, key_hash, prefix, key_name, token_type, json.dumps(scopes_list)),
         commit=True,
     )
-    _append_audit_entry(db, g.tenant_id, "api_key_created", key_id, status="success", msg=f"Created scoped API key {key_name} for {g.tenant_id}")
+    _append_audit_entry(db, g.tenant_id, "api_key_created", key_id, status="success", msg=f"Created {token_type} token {key_name} (scopes={','.join(scopes_list)}) for {g.tenant_id}")
     return jsonify({
         "success": True,
         "id": key_id,
         "name": key_name,
+        "token_type": token_type,
+        "scopes": scopes_list,
         "prefix": prefix,
         "key": raw_key,
         "note": "Store safely — raw key is shown only once.",
+    }), 201
+
+
+@app.route("/v1/keys/<key_id>/rotate", methods=["POST"])
+@require_auth
+@limiter.limit("10 per minute")
+def rotate_tenant_key(key_id):
+    if g.user_id == "key_demo":
+        return jsonify({"error": "Forbidden in demo sandbox"}), 403
+    db = get_db()
+    row = db_query(db, "SELECT id, tenant_id, name, token_type, scopes, revoked FROM tenant_api_keys WHERE id = ?", (key_id,), fetchone=True)
+    if not row:
+        return jsonify({"error": "API key not found"}), 404
+    if not g.is_admin and row.get("tenant_id") != g.tenant_id:
+        return jsonify({"error": "Forbidden: API key belongs to another tenant"}), 403
+    t_type = str(row.get("token_type") or "api").strip().lower()
+    scopes_json = row.get("scopes") or json.dumps(list(_DEVICE_DEFAULT_SCOPES) if t_type == "device" else ["*"])
+    scopes_list = safe_json(scopes_json, default=(list(_DEVICE_DEFAULT_SCOPES) if t_type == "device" else ["*"]))
+    raw_prefix = "mlops_dev_" if t_type == "device" else "mlops_live_"
+    new_raw = f"{raw_prefix}{secrets.token_urlsafe(24)}"
+    new_hash = hashlib.sha256(new_raw.encode("utf-8")).hexdigest()
+    new_id = f"k_{secrets.token_hex(8)}"
+    new_prefix = new_raw[:16] + "..."
+    db_query(db, "UPDATE tenant_api_keys SET revoked = 1 WHERE id = ? AND tenant_id = ?", (key_id, row["tenant_id"]), commit=True)
+    db_query(
+        db,
+        "INSERT INTO tenant_api_keys (id, tenant_id, key_hash, prefix, name, token_type, scopes, rotated_from_id, revoked) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)",
+        (new_id, row["tenant_id"], new_hash, new_prefix, row.get("name") or "default", t_type, json.dumps(scopes_list), key_id),
+        commit=True,
+    )
+    _append_audit_entry(db, row["tenant_id"], "api_key_rotated", new_id, status="success", msg=f"Rotated {t_type} key {key_id} -> {new_id}")
+    return jsonify({
+        "success": True,
+        "revoked_id": key_id,
+        "id": new_id,
+        "name": row.get("name") or "default",
+        "token_type": t_type,
+        "scopes": scopes_list,
+        "prefix": new_prefix,
+        "key": new_raw,
+        "note": "Old key revoked immediately. Store the replacement safely — shown only once.",
     }), 201
 
 
@@ -3193,32 +3701,116 @@ def revoke_tenant_key(key_id):
     return jsonify({"success": True, "revoked": True, "id": key_id})
 
 
-@app.route("/v1/account", methods=["GET"])
+@app.route("/v1/account", methods=["GET", "DELETE"])
+@app.route("/v1/account/delete", methods=["POST"])
 @require_auth
-def get_account():
+def get_or_delete_account():
     db = get_db()
-    user = db_query(
-        db,
-        "SELECT id, name, role, subscription_tier, subscription_status, device_limit, avatar_url, created_at FROM api_keys WHERE id = ?",
-        (g.tenant_id,),
-        fetchone=True,
-    )
-    if not user:
+    if request.method == "GET":
+        user = db_query(
+            db,
+            "SELECT id, name, role, subscription_tier, subscription_status, device_limit, avatar_url, email_verified, allowed_domains, created_at FROM api_keys WHERE id = ?",
+            (g.tenant_id,),
+            fetchone=True,
+        )
+        if not user:
+            return jsonify({"error": "Account not found"}), 404
+        cnt_row = db_query(db, "SELECT COUNT(*) AS cnt FROM devices WHERE owner_id = ?", (g.tenant_id,), fetchone=True)
+        device_count = int((cnt_row.get("cnt") if isinstance(cnt_row, dict) else cnt_row[0]) if cnt_row else 0)
+        return jsonify({
+            "id": user.get("id"),
+            "email": g.email or user.get("name"),
+            "tenant_id": g.tenant_id,
+            "role": g.role,
+            "tenant_role": g.tenant_role,
+            "tier": user.get("subscription_tier") or "starter",
+            "subscription_status": user.get("subscription_status") or "active",
+            "device_limit": int(user.get("device_limit") or 10),
+            "device_count": device_count,
+            "email_verified": bool(user.get("email_verified")),
+            "allowed_domains": user.get("allowed_domains") or "",
+            "avatar": user.get("avatar_url") or "",
+            "created_at": user.get("created_at"),
+        })
+
+    # GDPR / DPDP self-serve account & org deletion
+    if g.user_id in ("key_demo", "admin"):
+        return jsonify({"error": "Demo sandbox and root administrator accounts cannot be self-deleted."}), 403
+    data = request.get_json(silent=True) or {}
+    confirm_val = str(data.get("confirm") or data.get("confirm_email") or "").strip().lower()
+    password = str(data.get("password") or "")
+    _set_pg_rls_context(db, "", bypass=True)
+    user_row = db_query(db, "SELECT id, name, password_hash FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+    if not user_row:
         return jsonify({"error": "Account not found"}), 404
-    cnt_row = db_query(db, "SELECT COUNT(*) AS cnt FROM devices WHERE owner_id = ?", (g.tenant_id,), fetchone=True)
-    device_count = int((cnt_row.get("cnt") if isinstance(cnt_row, dict) else cnt_row[0]) if cnt_row else 0)
-    return jsonify({
-        "id": user.get("id"),
-        "email": user.get("name"),
+    acct_email = str(user_row.get("name") or "").strip().lower()
+    if confirm_val not in ("delete", acct_email):
+        return jsonify({"error": "Confirmation required: pass confirm='DELETE' or confirm_email matching your account email."}), 400
+    oauth_cnt = db_query(db, "SELECT COUNT(*) AS cnt FROM oauth_accounts WHERE user_id = ?", (g.user_id,), fetchone=True)
+    has_oauth = bool(oauth_cnt and int(oauth_cnt[0] or 0) > 0)
+    if not has_oauth:
+        if not password or not _verify_password(password, user_row.get("password_hash") or "", email=acct_email):
+            return jsonify({"error": "Current password verification is required to delete your account."}), 403
+
+    pseudo_id = "del_" + hashlib.sha256(g.user_id.encode("utf-8")).hexdigest()[:12]
+    is_org_owner = (g.tenant_id == g.user_id)
+    if is_org_owner:
+        for tbl, col in (
+            ("devices", "owner_id"),
+            ("events", "owner_id"),
+            ("models", "owner_id"),
+            ("model_blobs", "owner_id"),
+            ("deployments", "owner_id"),
+            ("drift_alerts", "owner_id"),
+            ("copilot_incidents", "owner_id"),
+            ("hard_examples", "owner_id"),
+            ("team_invites", "tenant_id"),
+            ("team_members", "tenant_id"),
+            ("webhooks", "tenant_id"),
+            ("tenant_api_keys", "tenant_id"),
+        ):
+            try:
+                db_query(db, f"DELETE FROM {tbl} WHERE {col} = ?", (g.tenant_id,), commit=True)
+            except Exception:
+                pass
+        deletion_scope = "organization_and_account"
+    else:
+        db_query(db, "DELETE FROM team_members WHERE user_id = ?", (g.user_id,), commit=True)
+        deletion_scope = "member_account_only"
+
+    db_query(db, "DELETE FROM oauth_accounts WHERE user_id = ?", (g.user_id,), commit=True)
+    db_query(db, "DELETE FROM verification_codes WHERE email = ?", (acct_email,), commit=True)
+    db_query(db, "DELETE FROM auth_lockouts WHERE bucket = ?", (f"email:{acct_email}",), commit=True)
+    db_query(db, "DELETE FROM api_keys WHERE id = ?", (g.user_id,), commit=True)
+    _append_audit_entry(db, pseudo_id, "account_deleted", pseudo_id, status="success", msg=f"GDPR/DPDP self-serve deletion completed ({deletion_scope})")
+    resp = make_response(jsonify({"success": True, "deleted": True, "scope": deletion_scope, "audit_ref": pseudo_id}))
+    is_secure = _is_secure_cookie_request()
+    resp.delete_cookie("np_token", path="/", samesite="Lax", secure=is_secure, httponly=True)
+    resp.delete_cookie("mlops_csrf", path="/", samesite="Lax", secure=is_secure, httponly=False)
+    return resp
+
+
+@app.route("/v1/account/export", methods=["GET"])
+@require_auth
+def export_account_data():
+    if g.user_id == "key_demo":
+        return jsonify({"error": "Demo sandbox cannot export tenant data."}), 403
+    db = get_db()
+    profile = db_query(db, "SELECT id, name, role, subscription_tier, subscription_status, device_limit, email_verified, allowed_domains, created_at FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+    export = {
+        "exported_at": now_iso(),
+        "compliance": "GDPR_Art20_DPDP_Export",
+        "account": dict(profile) if profile else {},
         "tenant_id": g.tenant_id,
-        "role": g.role,
-        "tier": user.get("subscription_tier") or "starter",
-        "subscription_status": user.get("subscription_status") or "active",
-        "device_limit": int(user.get("device_limit") or 10),
-        "device_count": device_count,
-        "avatar": user.get("avatar_url") or "",
-        "created_at": user.get("created_at"),
-    })
+        "role": g.tenant_role,
+        "devices": [dict(r) for r in (db_query(db, "SELECT id, name, hw_class, os_info, model_name, model_tag, status, drift_score, latency_ms, last_seen FROM devices WHERE owner_id = ?", (g.tenant_id,), fetchall=True) or [])],
+        "models": [dict(r) for r in (db_query(db, "SELECT id, name, tag, format, variant, size_bytes, sha256, created_at FROM models WHERE owner_id = ?", (g.tenant_id,), fetchall=True) or [])],
+        "deployments": [dict(r) for r in (db_query(db, "SELECT id, model_name, model_tag, status, target, created_at FROM deployments WHERE owner_id = ?", (g.tenant_id,), fetchall=True) or [])],
+        "api_keys": [dict(r) for r in (db_query(db, "SELECT id, prefix, name, token_type, scopes, revoked, last_used_at, created_at FROM tenant_api_keys WHERE tenant_id = ?", (g.tenant_id,), fetchall=True) or [])],
+        "team_members": [dict(r) for r in (db_query(db, "SELECT t.id, t.role, a.name AS email, t.created_at FROM team_members t JOIN api_keys a ON t.user_id = a.id WHERE t.tenant_id = ?", (g.tenant_id,), fetchall=True) or [])],
+        "webhooks": [dict(r) for r in (db_query(db, "SELECT id, url, events, type, created_at FROM webhooks WHERE tenant_id = ?", (g.tenant_id,), fetchall=True) or [])],
+    }
+    return jsonify(export)
 
 
 @app.route("/v1/keys/generate", methods=["POST"])
@@ -5198,39 +5790,202 @@ def trigger_webhooks(tenant_id, event_type, payload):
 init_db()
 # ── Phase 3: Teams & Integrations ─────────────────────────────────
 
+def _check_invite_domain_allowed(db, tenant_id: str, email: str) -> bool:
+    org = db_query(db, "SELECT allowed_domains FROM api_keys WHERE id = ?", (tenant_id,), fetchone=True)
+    raw = str((org or {}).get("allowed_domains") or "").strip()
+    if not raw:
+        return True
+    allowed = {d.strip().lower().lstrip("@") for d in raw.split(",") if d.strip()}
+    if not allowed or "@" not in email:
+        return False
+    domain = email.rsplit("@", 1)[1].strip().lower()
+    return domain in allowed
+
+
+@app.route('/v1/team/settings', methods=['GET', 'PATCH'])
+@require_role(['owner', 'admin'])
+def team_settings():
+    db = get_db()
+    if request.method == 'GET':
+        org = db_query(db, "SELECT allowed_domains FROM api_keys WHERE id = ?", (g.tenant_id,), fetchone=True)
+        raw = str((org or {}).get("allowed_domains") or "")
+        return jsonify({"allowed_domains": [d.strip().lower() for d in raw.split(",") if d.strip()]})
+    data = request.get_json(silent=True) or {}
+    domains_in = data.get("allowed_domains", [])
+    if isinstance(domains_in, str):
+        domains = [d.strip().lower().lstrip("@") for d in domains_in.split(",") if d.strip()]
+    elif isinstance(domains_in, list):
+        domains = [str(d).strip().lower().lstrip("@") for d in domains_in if str(d).strip()]
+    else:
+        return jsonify({"error": "allowed_domains must be a list or comma-separated string"}), 400
+    import re
+    for d in domains:
+        if not re.match(r'^[a-z0-9.-]+\.[a-z]{2,}$', d):
+            return jsonify({"error": f"Invalid domain: {d}"}), 400
+    db_query(db, "UPDATE api_keys SET allowed_domains = ? WHERE id = ?", (",".join(sorted(set(domains))), g.tenant_id), commit=True)
+    _append_audit_entry(db, g.tenant_id, "team_domains_updated", g.tenant_id, status="success", msg=f"Updated allowed invite domains: {','.join(domains) or 'any'}")
+    return jsonify({"success": True, "allowed_domains": sorted(set(domains))})
+
+
 @app.route('/v1/team/invite', methods=['POST'])
-@require_role(['admin'])
+@require_role(['owner', 'admin'])
 def invite_member():
     data = request.get_json(silent=True) or {}
     email = str(data.get('email') or '').strip().lower()
-    role = str(data.get('role') or 'viewer').strip()
-    if not email: return jsonify({"error": "Email is required"}), 400
-    if role not in ['admin', 'engineer', 'viewer']: return jsonify({"error": "Invalid role"}), 400
+    raw_role = str(data.get('role') or 'viewer').strip().lower()
+    if raw_role == 'engineer':
+        raw_role = 'deployer'
+    import re
+    if not email or not re.match(r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$', email):
+        return jsonify({"error": "A valid email address is required"}), 400
+    if raw_role not in ('admin', 'deployer', 'viewer'):
+        return jsonify({"error": "Invalid role. Allowed: admin, deployer, viewer"}), 400
+    ttl_hours = _safe_int(data.get('expires_in_hours', 168), 168, 1, 720)
     db = get_db()
-    
-    user = db_query(db, "SELECT id FROM api_keys WHERE name = ?", (email,), fetchone=True)
-    if not user: return jsonify({"error": "User must register first"}), 400
-    
+    if not _check_invite_domain_allowed(db, g.tenant_id, email):
+        return jsonify({"error": "Email domain is not permitted by this workspace's allowed_domains policy.", "code": "DOMAIN_RESTRICTED"}), 403
+    existing_member = db_query(
+        db,
+        "SELECT t.id FROM team_members t JOIN api_keys a ON t.user_id = a.id WHERE t.tenant_id = ? AND LOWER(a.name) = ?",
+        (g.tenant_id, email),
+        fetchone=True,
+    )
+    if existing_member:
+        return jsonify({"error": "User is already a member of this workspace"}), 409
+
+    raw_token = f"mlops_inv_{secrets.token_urlsafe(24)}"
+    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    inv_id = f"inv_{uuid.uuid4().hex[:10]}"
+    expires_at = (datetime.now(timezone.utc) + timedelta(hours=ttl_hours)).strftime("%Y-%m-%d %H:%M:%S")
+    db_query(
+        db,
+        "INSERT INTO team_invites (id, tenant_id, email, role, token_hash, invited_by, expires_at, revoked) VALUES (?, ?, ?, ?, ?, ?, ?, 0)",
+        (inv_id, g.tenant_id, email, raw_role, token_hash, g.user_id, expires_at),
+        commit=True,
+    )
+    _append_audit_entry(db, g.tenant_id, "team_invite_created", inv_id, status="success", msg=f"Invited {email} as {raw_role} (expires {expires_at}Z)")
+    invite_url = f"https://mlopsde.me/login?invite={raw_token}"
+    delivered = send_email(email, "mlopsde.me — Workspace Invitation", f"You have been invited to a mlopsde.me workspace as {raw_role}.\n\nAccept link (expires {expires_at} UTC):\n{invite_url}\n")
+    return jsonify({
+        "success": True,
+        "invite_id": inv_id,
+        "email": email,
+        "role": raw_role,
+        "expires_at": expires_at,
+        "delivered": bool(delivered),
+        "invite_token": raw_token,
+        "invite_url": invite_url,
+    }), 201
+
+
+@app.route('/v1/team/invites', methods=['GET'])
+@require_role(['owner', 'admin'])
+def list_invites():
+    db = get_db()
+    rows = db_query(
+        db,
+        "SELECT id, email, role, invited_by, expires_at, accepted_at, revoked, created_at FROM team_invites WHERE tenant_id = ? ORDER BY created_at DESC",
+        (g.tenant_id,),
+        fetchall=True,
+    ) or []
+    return jsonify({"invites": [dict(r) for r in rows]})
+
+
+@app.route('/v1/team/invites/<invite_id>', methods=['DELETE'])
+@require_role(['owner', 'admin'])
+def revoke_invite(invite_id):
+    db = get_db()
+    row = db_query(db, "SELECT id FROM team_invites WHERE id = ? AND tenant_id = ?", (invite_id, g.tenant_id), fetchone=True)
+    if not row:
+        return jsonify({"error": "Invite not found"}), 404
+    db_query(db, "UPDATE team_invites SET revoked = 1 WHERE id = ? AND tenant_id = ?", (invite_id, g.tenant_id), commit=True)
+    _append_audit_entry(db, g.tenant_id, "team_invite_revoked", invite_id, status="success", msg=f"Revoked invite {invite_id}")
+    return jsonify({"success": True, "revoked": True, "id": invite_id})
+
+
+@app.route('/v1/team/invites/accept', methods=['POST'])
+@require_auth
+def accept_invite():
+    if g.user_id == "key_demo":
+        return jsonify({"error": "Demo sandbox cannot accept team invitations."}), 403
+    data = request.get_json(silent=True) or {}
+    raw_token = str(data.get("token") or "").strip()
+    if not raw_token:
+        return jsonify({"error": "Invite token is required"}), 400
+    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    db = get_db()
+    _set_pg_rls_context(db, "", bypass=True)
+    inv = db_query(
+        db,
+        "SELECT id, tenant_id, email, role, expires_at, accepted_at, revoked FROM team_invites WHERE token_hash = ?",
+        (token_hash,),
+        fetchone=True,
+    )
+    if not inv:
+        return jsonify({"error": "Invalid invite token"}), 404
+    if inv.get("revoked"):
+        return jsonify({"error": "Invite token has been revoked"}), 410
+    if inv.get("accepted_at"):
+        return jsonify({"error": "Invite token has already been accepted"}), 409
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    if str(inv.get("expires_at") or "") < now_str:
+        return jsonify({"error": "Invite token has expired"}), 410
+    if str(inv.get("email") or "").strip().lower() != str(g.email or "").strip().lower():
+        return jsonify({"error": "Invite email does not match your signed-in account."}), 403
+    if not _check_invite_domain_allowed(db, inv["tenant_id"], g.email):
+        return jsonify({"error": "Your email domain is restricted by this workspace."}), 403
+    db_query(db, "DELETE FROM team_members WHERE user_id = ?", (g.user_id,), commit=True)
     tm_id = 'tm_' + uuid.uuid4().hex[:8]
-    try:
-        db_query(db, "INSERT INTO team_members (id, tenant_id, user_id, role) VALUES (?, ?, ?, ?)", (tm_id, g.tenant_id, user['id'], role), commit=True)
-    except Exception:
-        return jsonify({"error": "User already in team"}), 400
-    return jsonify({"success": True, "message": "Invited successfully"})
+    db_query(db, "INSERT INTO team_members (id, tenant_id, user_id, role) VALUES (?, ?, ?, ?)", (tm_id, inv["tenant_id"], g.user_id, inv["role"]), commit=True)
+    db_query(db, "UPDATE team_invites SET accepted_at = CURRENT_TIMESTAMP WHERE id = ?", (inv["id"],), commit=True)
+    _bump_session_version(db, g.user_id)
+    updated_user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+    _append_audit_entry(db, inv["tenant_id"], "team_invite_accepted", g.user_id, status="success", msg=f"{g.email} joined as {inv['role']}")
+    return _create_auth_response(updated_user)
+
 
 @app.route('/v1/team/members', methods=['GET'])
 @require_auth
 def list_members():
     db = get_db()
-    members = db_query(db, "SELECT t.id, t.role, a.name as email, t.created_at FROM team_members t JOIN api_keys a ON t.user_id = a.id WHERE t.tenant_id = ?", (g.tenant_id,), fetchall=True)
+    members = db_query(db, "SELECT t.id, t.user_id, t.role, a.name as email, t.created_at FROM team_members t JOIN api_keys a ON t.user_id = a.id WHERE t.tenant_id = ?", (g.tenant_id,), fetchall=True) or []
     return jsonify({"data": members})
 
+
+@app.route('/v1/team/members/<id>', methods=['PATCH'])
+@require_role(['owner', 'admin'])
+def update_member_role(id):
+    data = request.get_json(silent=True) or {}
+    raw_role = str(data.get("role") or "").strip().lower()
+    if raw_role == "engineer":
+        raw_role = "deployer"
+    if raw_role not in ("admin", "deployer", "viewer"):
+        return jsonify({"error": "Invalid role. Allowed: admin, deployer, viewer"}), 400
+    db = get_db()
+    row = db_query(db, "SELECT id, user_id, role FROM team_members WHERE id = ? AND tenant_id = ?", (id, g.tenant_id), fetchone=True)
+    if not row:
+        return jsonify({"error": "Member not found"}), 404
+    if str(row.get("role") or "").lower() == "owner":
+        return jsonify({"error": "Cannot modify workspace owner role."}), 403
+    db_query(db, "UPDATE team_members SET role = ? WHERE id = ? AND tenant_id = ?", (raw_role, id, g.tenant_id), commit=True)
+    _bump_session_version(db, row["user_id"])
+    _append_audit_entry(db, g.tenant_id, "team_role_changed", row["user_id"], status="success", msg=f"Changed role {row.get('role')} -> {raw_role}; active sessions revoked")
+    return jsonify({"success": True, "id": id, "role": raw_role, "sessions_revoked": True})
+
+
 @app.route('/v1/team/members/<id>', methods=['DELETE'])
-@require_role(['admin'])
+@require_role(['owner', 'admin'])
 def remove_member(id):
     db = get_db()
+    row = db_query(db, "SELECT id, user_id, role FROM team_members WHERE id = ? AND tenant_id = ?", (id, g.tenant_id), fetchone=True)
+    if not row:
+        return jsonify({"error": "Member not found"}), 404
+    if str(row.get("role") or "").lower() == "owner":
+        return jsonify({"error": "Cannot remove workspace owner."}), 403
     db_query(db, "DELETE FROM team_members WHERE id = ? AND tenant_id = ?", (id, g.tenant_id), commit=True)
-    return jsonify({"success": True})
+    _bump_session_version(db, row["user_id"])
+    _append_audit_entry(db, g.tenant_id, "team_member_removed", row["user_id"], status="success", msg="Removed member and revoked active sessions")
+    return jsonify({"success": True, "sessions_revoked": True})
 
 @app.route('/v1/webhooks', methods=['POST', 'GET'])
 @require_auth
@@ -5316,8 +6071,8 @@ def register():
         VALUES (?, ?, ?, ?, ?, ?, ?, 10, FALSE)
     ''', (user_id, key_hash, pw_hash, email, role, approval_status, tier), commit=True)
 
-    new_user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
-    return _create_auth_response(new_user or {"id": user_id, "name": email, "role": role, "subscription_tier": tier, "avatar_url": ""})
+    new_user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
+    return _create_auth_response(new_user or {"id": user_id, "name": email, "role": role, "subscription_tier": tier, "avatar_url": "", "session_version": 1})
 
 # ── Enhanced Admin Management Control Suite ───────────────────────────
 _maintenance_mode = False
@@ -5410,8 +6165,8 @@ def approve_user(uid):
 @require_admin
 def reject_user(uid):
     db = get_db()
-    db_query(db, "UPDATE api_keys SET approval_status = 'rejected' WHERE id = ?", (uid,), commit=True)
-    _record_audit("user_rejected", uid, f"Rejected user {uid}")
+    db_query(db, "UPDATE api_keys SET approval_status = 'rejected', session_version = COALESCE(session_version, 1) + 1 WHERE id = ?", (uid,), commit=True)
+    _record_audit("user_rejected", uid, f"Rejected user {uid} and revoked active sessions")
     return jsonify({"success": True, "message": f"User {uid} access revoked"})
 
 @app.route('/v1/admin/users/<uid>/update', methods=['POST'])
@@ -5423,18 +6178,20 @@ def update_user_details(uid):
     status = data.get("approval_status")
     device_limit = data.get("device_limit")
 
-    allowed_roles = {"admin", "developer", "engineer", "viewer", "user"}
+    allowed_roles = {"owner", "admin", "deployer", "developer", "engineer", "viewer", "user"}
     allowed_tiers = {"free", "starter", "starter_pro", "pro", "growth", "team", "enterprise"}
     allowed_statuses = {"pending", "approved", "rejected"}
 
     db = get_db()
     updates = []
     params = []
+    revoke_sessions = False
     if role is not None:
         if str(role) not in allowed_roles:
             return jsonify({"error": "Invalid role"}), 400
         updates.append("role = ?")
         params.append(str(role))
+        revoke_sessions = True
     if tier is not None:
         if str(tier) not in allowed_tiers:
             return jsonify({"error": "Invalid subscription_tier"}), 400
@@ -5445,6 +6202,8 @@ def update_user_details(uid):
             return jsonify({"error": "Invalid approval_status"}), 400
         updates.append("approval_status = ?")
         params.append(str(status))
+        if str(status) != "approved":
+            revoke_sessions = True
     if device_limit is not None:
         limit_int = _safe_int(device_limit, 10, 1, 100000)
         updates.append("device_limit = ?")
@@ -5452,12 +6211,14 @@ def update_user_details(uid):
         
     if not updates:
         return jsonify({"error": "No fields to update"}), 400
+    if revoke_sessions:
+        updates.append("session_version = COALESCE(session_version, 1) + 1")
         
     params.append(uid)
     query = f"UPDATE api_keys SET {', '.join(updates)} WHERE id = ?"
     db_query(db, query, tuple(params), commit=True)
-    _record_audit("user_updated", uid, f"Updated user {uid} fields: {list(data.keys())}")
-    return jsonify({"success": True, "message": f"User {uid} updated successfully"})
+    _record_audit("user_updated", uid, f"Updated user {uid} fields: {list(data.keys())}{' (sessions revoked)' if revoke_sessions else ''}")
+    return jsonify({"success": True, "message": f"User {uid} updated successfully", "sessions_revoked": revoke_sessions})
 
 @app.route('/v1/admin/users/<uid>', methods=['DELETE'])
 @require_admin
@@ -5856,20 +6617,12 @@ def serve_dashboard():
 @app.route("/admin.html", methods=["GET"])
 @limiter.exempt
 def serve_admin():
-    cookie_token = request.cookies.get('np_token')
-    uid = _verify_session_token(cookie_token)
-    if not uid:
-        return redirect("/login.html?notice=admin_clearance_required")
-
-    db = get_db()
-    admin_email = os.environ.get("ADMIN_EMAIL", "admin@mlopsde.me").strip().lower()
-    user = db_query(db, "SELECT id, name, role FROM api_keys WHERE id = ?", (uid,), fetchone=True)
+    user, _ = _resolve_authenticated_user()
     if not user:
         return redirect("/login.html?notice=admin_clearance_required")
 
-    email = (user.get("name") or "").strip().lower()
-    role = (user.get("role") or "user").strip().lower()
-    if uid == "key_demo" or (role != "admin" and email != admin_email and uid != "admin"):
+    _populate_request_context(user)
+    if not g.is_admin:
         return redirect("/dashboard.html?notice=workspace_only")
 
     resp = make_response(send_from_directory(FRONTEND_DIR, "admin.html"))
