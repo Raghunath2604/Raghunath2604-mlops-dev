@@ -277,6 +277,8 @@ export function HeroSection({ preview, sessionUser = null }) {
                 <div className="relative z-10 w-full h-full">
                   <img
                     src="/hero-hardware.webp"
+                    srcSet="/hero-hardware-640.webp 640w, /hero-hardware-800.webp 800w, /hero-hardware.webp 1280w"
+                    sizes="(max-width: 1023px) calc(100vw - 40px), 640px"
                     alt="Real-world hardware workflow film demonstrating multi-silicon compilation, bsdiff4 delta OTA, and 294ms rollback"
                     width="1280"
                     height="880"

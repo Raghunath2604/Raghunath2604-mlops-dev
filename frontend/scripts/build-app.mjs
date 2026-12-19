@@ -75,7 +75,7 @@ const LANDING_HERO_SHELL = `
                   <span class="text-white/45">Ed25519 · 24FPS</span>
                 </div>
                 <div class="relative aspect-[16/11] bg-[#090B0E] overflow-hidden flex items-center justify-center">
-                  <img src="/hero-hardware.webp" alt="Real-world hardware workflow film demonstrating multi-silicon compilation, bsdiff4 delta OTA, and 294ms rollback" width="1280" height="880" fetchpriority="high" decoding="sync" class="w-full h-full object-cover block" />
+                  <img src="/hero-hardware.webp" srcset="/hero-hardware-640.webp 640w, /hero-hardware-800.webp 800w, /hero-hardware.webp 1280w" sizes="(max-width: 1023px) calc(100vw - 40px), 640px" alt="Real-world hardware workflow film demonstrating multi-silicon compilation, bsdiff4 delta OTA, and 294ms rollback" width="1280" height="880" fetchpriority="high" decoding="sync" class="w-full h-full object-cover block" />
                 </div>
                 <div class="bg-[#FAF9F6] border-t border-black/10 px-3.5 py-2.5 h-[46px]" aria-hidden="true"></div>
               </div>

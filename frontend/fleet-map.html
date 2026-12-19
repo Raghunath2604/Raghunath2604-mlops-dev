@@ -11,6 +11,7 @@
 <link rel="preload" as="font" type="font/woff2" href="/fonts/archivo-500-latin.woff2" crossorigin />
 <link rel="preload" as="font" type="font/woff2" href="/fonts/ibm-plex-sans-400-latin.woff2" crossorigin />
 <link rel="stylesheet" href="/fonts/fonts.css" />
+<script src="/ui-core.js" defer></script>
 
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -613,7 +614,14 @@ function triggerNodeReboot() {
 
 window.addEventListener('load', () => {
   setTimeout(initMap, 80);
-  fetch('/v1/public/preview')
+  const previewFetch = (window.mlopsUI && typeof window.mlopsUI.swrFetch === 'function')
+    ? window.mlopsUI.swrFetch('/v1/public/preview', { staleTimeMs: 15000, timeoutMs: 10000 })
+    : (() => {
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const tid = ctrl ? setTimeout(() => ctrl.abort(), 10000) : null;
+        return fetch('/v1/public/preview', { signal: ctrl ? ctrl.signal : undefined }).finally(() => { if (tid) clearTimeout(tid); });
+      })();
+  previewFetch
     .then(r => r.ok ? r.json() : null)
     .then(d => {
       const nodes = (d && d.nodes) || [];
