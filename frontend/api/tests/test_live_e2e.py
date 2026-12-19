@@ -96,8 +96,13 @@ def test_simulation_lifecycle(session):
         r_ver = session.post(f"{BASE}/v1/auth/verify-code", json={"email": "sim-test@mlopsde.me", "code": r_send.json()["code"]})
         assert r_ver.status_code == 200
 
+    # Ensure CSRF cookie is issued on cookie-based auth and forward X-CSRF-Token on mutations
+    csrf_tok = session.cookies.get("mlops_csrf", "")
+    assert csrf_tok
+    csrf_headers = {"X-CSRF-Token": csrf_tok}
+
     # Start
-    r_start = session.post(f"{BASE}/v1/simulation/start", json={"interval": 2.0})
+    r_start = session.post(f"{BASE}/v1/simulation/start", headers=csrf_headers, json={"interval": 2.0})
     assert r_start.status_code == 200
     assert r_start.json().get("success") is True
     
@@ -113,16 +118,16 @@ def test_simulation_lifecycle(session):
     assert r_demo_stat.json().get("total_hardware_nodes", 0) <= 10
     
     # Inject Drift
-    r_drift = session.post(f"{BASE}/v1/simulation/drift", json={"node": "jetson_nano", "score": 0.85})
+    r_drift = session.post(f"{BASE}/v1/simulation/drift", headers=csrf_headers, json={"node": "jetson_nano", "score": 0.85})
     assert r_drift.status_code == 200
     assert r_drift.json().get("success") is True
     
     # Disconnect Node
-    r_disc = session.post(f"{BASE}/v1/simulation/disconnect", json={"node": "rpi5", "offline": True})
+    r_disc = session.post(f"{BASE}/v1/simulation/disconnect", headers=csrf_headers, json={"node": "rpi5", "offline": True})
     assert r_disc.status_code == 200
     assert r_disc.json().get("success") is True
     
     # Stop
-    r_stop = session.post(f"{BASE}/v1/simulation/stop")
+    r_stop = session.post(f"{BASE}/v1/simulation/stop", headers=csrf_headers)
     assert r_stop.status_code == 200
     assert r_stop.json().get("success") is True
