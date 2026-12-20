@@ -342,6 +342,17 @@ def test_agent_device_quota_enforced_and_downgrade_nonblocking(client):
     r1 = client.post("/v1/agent/register", headers=hdr, json={"device_id": "qnode-1", "name": "Node 1", "hw_class": "rpi5"})
     assert r1.status_code == 200
 
+    # First breach opens a 7-day soft quota grace window instead of abruptly bricking edge enrollments
+    r_grace = client.post("/v1/agent/register", headers=hdr, json={"device_id": "qnode-grace", "name": "Grace Node", "hw_class": "rpi5"})
+    assert r_grace.status_code == 200
+    assert "100%-grace" in (r_grace.headers.get("X-MLOps-Quota-Warning") or "")
+
+    # Once the 7-day grace window expires, new enrollments are blocked with 402
+    with app.app_context():
+        db = get_db()
+        db.execute("UPDATE api_keys SET quota_grace_until='2020-01-01T00:00:00' WHERE id='usr_quota_cap'")
+        db.commit()
+
     # 2nd device via agent/register blocked with 402
     r2 = client.post("/v1/agent/register", headers=hdr, json={"device_id": "qnode-2", "name": "Node 2", "hw_class": "rpi5"})
     assert r2.status_code == 402

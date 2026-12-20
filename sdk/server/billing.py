@@ -144,6 +144,15 @@ def _get_breaker(name: str):
 
 def _get_api_helpers():
     import sys
+    try:
+        from flask import current_app
+        app_mod_name = getattr(current_app, "import_name", "")
+        if app_mod_name:
+            mod = sys.modules.get(app_mod_name)
+            if mod is not None and all(hasattr(mod, k) for k in ("get_db", "require_auth", "db_query")):
+                return mod.get_db, mod.require_auth, mod.db_query
+    except Exception:
+        pass
     for mod_name in ("index", "api", "sdk.server.api", "__main__"):
         mod = sys.modules.get(mod_name)
         if mod is not None and all(hasattr(mod, k) for k in ("get_db", "require_auth", "db_query")):
