@@ -274,6 +274,19 @@ body {
     </div>
     <span class="service-status-pill" id="svc-audit-pill"><span class="pulse-dot"></span> Checking…</span>
   </div>
+  <div class="service-card" style="flex-direction:column;align-items:stretch;gap:0.75rem;margin-top:1rem;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+      <div>
+        <div class="service-name">90-Day Recorded Uptime History</div>
+        <div class="service-meta">Powered exclusively by persisted <code style="font-family:'IBM Plex Mono',monospace;">GET /v1/status/history</code> probes (unrecorded days show neutral gray — zero fabricated metrics)</div>
+      </div>
+      <span id="uptime-90d-summary" style="font-family:'IBM Plex Mono',monospace;font-size:0.76rem;font-weight:600;color:#52565F;">Loading history…</span>
+    </div>
+    <div id="uptime-90d-bar" style="display:grid;grid-template-columns:repeat(90,1fr);gap:2px;height:28px;" aria-label="90 day recorded uptime bars"></div>
+    <div style="display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:0.68rem;color:#6E727C;">
+      <span>90 days ago</span><span>Today</span>
+    </div>
+  </div>
 </main>
 
 <script>
@@ -347,6 +360,7 @@ async function runLiveProbes() {
     setPill('svc-db-pill', h.database_ok !== false ? `CONNECTED (${dbMs})` : 'UNAVAILABLE', h.database_ok !== false);
     setPill('svc-ota-pill', pRes.ok && h.ed25519_signing ? 'SIGNING ONLINE' : 'DEGRADED', pRes.ok && Boolean(h.ed25519_signing));
     setPill('svc-audit-pill', h.audit_chain_algorithm === 'sha256_hash_chain' ? 'HASH CHAIN ACTIVE' : 'ONLINE', true);
+    loadUptimeHistory();
   } catch (e) {
     if (e && e.name === 'AbortError') return;
     banner.className = 'status-banner-operational status-banner-degraded';
@@ -354,6 +368,27 @@ async function runLiveProbes() {
   } finally {
     clearTimeout(timeoutId);
     if (activeProbeController === controller) activeProbeController = null;
+  }
+}
+
+async function loadUptimeHistory() {
+  const bar = document.getElementById('uptime-90d-bar');
+  const sum = document.getElementById('uptime-90d-summary');
+  if (!bar || !sum) return;
+  try {
+    const res = await fetch('/v1/status/history', { cache: 'no-store', headers: { Accept: 'application/json' } });
+    const data = await safeParseJson(res);
+    const days = Array.isArray(data.days) ? data.days : [];
+    bar.innerHTML = days.map(d => {
+      const col = d.state === 'up' ? '#15803D' : (d.state === 'degraded' ? '#D97706' : (d.state === 'down' ? '#B91C1C' : '#DFDDD6'));
+      const title = `${d.date}: ${d.state === 'no_data' ? 'No recorded probes' : `${d.checks} check(s), avg ${d.avg_latency_ms}ms (${d.uptime_pct}%)`}`;
+      return `<div title="${title}" style="background:${col};border-radius:2px;height:100%;"></div>`;
+    }).join('');
+    sum.textContent = data.recorded_days > 0
+      ? `${data.recorded_days} day(s) recorded · ${data.overall_uptime_pct}% uptime`
+      : 'Recording started today';
+  } catch {
+    sum.textContent = 'History unavailable';
   }
 }
 

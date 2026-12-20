@@ -36,9 +36,15 @@ jobs:
 
       - name: 1. Live Public Endpoint HTTP Probe
         run: |
-          echo "Testing API health endpoint..."
-          if curl -fsSL --connect-timeout 5 https://mlopsde.me/v1/health 2>/dev/null | grep -q '"status":"ok"'; then
-            echo "Live production health endpoint passed."
+          echo "Probing live production endpoints (/, /status, /api/healthz, /readyz, /v1/health)..."
+          UA="mlops-health-probe/1.0"
+          if curl -fsSL -A "$UA" --connect-timeout 5 https://mlopsde.me/v1/health 2>/dev/null | grep -q '"status":"ok"'; then
+            for p in "/" "/status" "/api/healthz" "/readyz"; do
+              CODE=$(curl -sS -A "$UA" -o /dev/null -w "%{http_code}" --max-time 15 "https://mlopsde.me${p}")
+              echo "PROBE ${p} -> HTTP ${CODE}"
+              test "$CODE" -eq 200
+            done
+            echo "Live production health endpoints passed."
           else
             echo "Remote endpoint unreachable. Booting local API server for health probe..."
             TESTING=true python frontend/api/index.py &

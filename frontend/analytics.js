@@ -137,8 +137,37 @@
     },
   };
 
+  function initErrorTracking() {
+    var dsn = window.MLOPS_SENTRY_DSN;
+    if (!dsn || window.__mlopsErrBound) return;
+    window.__mlopsErrBound = true;
+    var release = window.MLOPS_RELEASE || '0.8.0';
+    function report(kind, message, stack) {
+      try {
+        var m = String(dsn).match(/^https?:\/\/([^@]+)@([^/]+)\/(\d+)/);
+        if (!m) return;
+        var envelopeUrl = 'https://' + m[2] + '/api/' + m[3] + '/store/?sentry_key=' + encodeURIComponent(m[1]) + '&sentry_version=7';
+        fetch(envelopeUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            platform: 'javascript',
+            release: release,
+            logger: 'mlops-browser',
+            message: kind + ': ' + String(message || '').slice(0, 300),
+            extra: { url: window.location.href, stack: String(stack || '').slice(0, 1000) },
+          }),
+          keepalive: true,
+        }).catch(function () {});
+      } catch (_) {}
+    }
+    window.addEventListener('error', function (ev) { report('error', ev.message, ev.error && ev.error.stack); });
+    window.addEventListener('unhandledrejection', function (ev) { report('unhandledrejection', ev.reason && (ev.reason.message || ev.reason), ev.reason && ev.reason.stack); });
+  }
+
   function boot() {
     initProviders();
+    initErrorTracking();
     track('landing_view');
     // Defer cookie banner until first interaction or post-load idle so it never becomes the mobile LCP element
     var bannerShown = false;

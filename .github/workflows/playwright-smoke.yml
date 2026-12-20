@@ -1,0 +1,60 @@
+name: Playwright Smoke Suite
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * *'
+  push:
+    branches: [ "main" ]
+    paths:
+      - 'frontend/**'
+      - 'tests/**'
+
+permissions:
+  contents: read
+
+jobs:
+  playwright-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Playwright & Chromium
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run Playwright smoke tests (signup/login, pricing, /status, SQL Copilot, sandbox compile)
+        env:
+          BASE_URL: https://mlopsde.me
+        run: |
+          npx playwright test tests/ui.spec.js --reporter=line
+          node -e "
+            (async () => {
+              const ua = { 'User-Agent': 'mlops-playwright-smoke/1.0' };
+              for (const p of ['/status', '/api/healthz', '/readyz']) {
+                const r = await fetch('https://mlopsde.me' + p, { headers: ua });
+                console.log(p, r.status);
+                if (!r.ok) process.exit(1);
+              }
+              const cop = await fetch('https://mlopsde.me/v1/public/copilot', {
+                method: 'POST',
+                headers: { ...ua, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ question: 'Show drifting devices' }),
+              });
+              console.log('/v1/public/copilot', cop.status);
+              if (!cop.ok) process.exit(1);
+              const cmp = await fetch('https://mlopsde.me/v1/compiler/compile', {
+                method: 'POST',
+                headers: { ...ua, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ model_name: 'smoke-net', filename: 'smoke-net.onnx', precision: 'fp16', file_size: 1048576 }),
+              });
+              console.log('/v1/compiler/compile', cmp.status);
+              if (!cmp.ok) process.exit(1);
+            })().catch(e => { console.error(e); process.exit(1); });
+          "

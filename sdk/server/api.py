@@ -1006,6 +1006,48 @@ if os.environ.get("TESTING", "").strip().lower() in ("1", "true", "yes"):
     app.config["TESTING"] = True
 
 # Enforce HTTPS/security headers + CSP allowing existing Tailwind/Chart/Leaflet/Fonts while blocking objects, framing & base-uri hijacking
+# Optional Sentry SDK initialization (activates only when SENTRY_DSN is set and sentry-sdk is installed)
+_SENTRY_ENABLED = False
+_sentry_dsn = (os.environ.get("SENTRY_DSN") or "").strip()
+if _sentry_dsn:
+    try:
+        import sentry_sdk  # type: ignore
+        sentry_sdk.init(
+            dsn=_sentry_dsn,
+            release=(os.environ.get("SENTRY_RELEASE") or os.environ.get("RENDER_GIT_COMMIT") or "0.8.0"),
+            environment="production" if _is_production_env() else "development",
+            traces_sample_rate=float(os.environ.get("SENTRY_TRACES_SAMPLE_RATE", "0.05") or 0.05),
+        )
+        _SENTRY_ENABLED = True
+    except Exception:
+        _SENTRY_ENABLED = False
+
+# Bounded in-process telemetry ring buffer for /v1/metrics (fixed memory, never unbounded)
+from collections import deque as _deque
+_METRICS_LOCK = threading.Lock()
+_HTTP_REQUESTS_TOTAL = 0
+_HTTP_ERRORS_5XX_TOTAL = 0
+_HTTP_LATENCIES_MS = _deque(maxlen=512)
+_LAST_UPTIME_WRITE_TS = 0.0
+
+
+def _emit_json_log(event: str, level: str = "INFO", **fields) -> None:
+    """Emit structured single-line JSON log for Vercel/Render/Datadog/Loki correlation."""
+    if app.config.get("TESTING") and os.environ.get("MLOPS_LOG_IN_TESTS", "") != "1":
+        return
+    try:
+        payload = {
+            "ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+            "level": level,
+            "event": event,
+            "service": "mlops-control-plane",
+            **{k: v for k, v in fields.items() if v is not None},
+        }
+        print(json.dumps(payload, default=str), flush=True)
+    except Exception:
+        pass
+
+
 _CSP = {
     "default-src": ["'self'"],
     "script-src": ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net", "https://unpkg.com", "https://www.googletagmanager.com", "https://challenges.cloudflare.com"],
@@ -1567,6 +1609,16 @@ def _init_postgres(db_url):
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
         ''')
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS uptime_checks (
+                id TEXT PRIMARY KEY,
+                check_date TEXT NOT NULL,
+                status TEXT NOT NULL,
+                latency_ms REAL DEFAULT 0,
+                source TEXT DEFAULT 'health',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        ''')
 
         # Domain 6 scale tables: stateless config, cross-replica token buckets, idempotency, job queue/DLQ, ring-buffer uploads
         cursor.execute('''
@@ -2109,6 +2161,14 @@ def init_db():
                 generic_webhook INTEGER DEFAULT 1,
                 marketing_email INTEGER DEFAULT 0,
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS uptime_checks (
+                id TEXT PRIMARY KEY,
+                check_date TEXT NOT NULL,
+                status TEXT NOT NULL,
+                latency_ms REAL DEFAULT 0,
+                source TEXT DEFAULT 'health',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
         ''')
 
@@ -2933,11 +2993,32 @@ def install_signal_handlers():
 
 install_signal_handlers()
 
+def _record_uptime_sample(status: str, latency_ms: float, source: str = "health", force: bool = False) -> None:
+    """Persist throttled live uptime samples (max 1 write per 5 min per process) for honest 90-day /status history."""
+    global _LAST_UPTIME_WRITE_TS
+    now_mono = time.time()
+    if not force and (now_mono - _LAST_UPTIME_WRITE_TS) < 300.0:
+        return
+    try:
+        db = get_db()
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        db_query(
+            db,
+            "INSERT INTO uptime_checks (id, check_date, status, latency_ms, source) VALUES (?, ?, ?, ?, ?)",
+            (f"uc_{uuid.uuid4().hex[:12]}", today, status, round(float(latency_ms), 2), source[:32]),
+            commit=True,
+        )
+        _LAST_UPTIME_WRITE_TS = now_mono
+    except Exception:
+        pass
+
+
 # ── Health ────────────────────────────────────────────────────────
 @app.route("/v1/health")
+@app.route("/api/healthz")
 def health():
     if _draining:
-        resp = jsonify({"status": "draining", "inflight_requests": _inflight_requests})
+        resp = jsonify({"status": "draining", "ready": False, "inflight_requests": _inflight_requests})
         resp.headers["Cache-Control"] = "no-store, max-age=0"
         return resp, 503
     t0 = time.perf_counter()
@@ -2949,19 +3030,90 @@ def health():
     except Exception:
         db_ok = False
     db_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+    _record_uptime_sample("ok" if db_ok else "down", db_ms, source=(request.path or "health").lstrip("/"))
     resp = jsonify({
         "status": "ok" if db_ok else "degraded",
+        "ready": bool(db_ok and not _draining),
         "version": "1.0.0",
         "uptime_s": int(time.time() % 864000),
         "database": db_kind,
         "database_ok": db_ok,
         "database_latency_ms": db_ms,
         "ed25519_signing": True,
+        "sentry_enabled": _SENTRY_ENABLED,
         "audit_chain_algorithm": "sha256_hash_chain",
     })
     resp.headers["Cache-Control"] = "no-store, max-age=0"
     resp.headers["Content-Type"] = "application/json"
     return resp, 200 if db_ok else 503
+
+
+@app.route("/readyz")
+def readiness_gate():
+    """Zero-downtime deploy readiness gate (returns 503 when draining or database unavailable)."""
+    return health()
+
+
+@app.route("/v1/status/history", methods=["GET"])
+def status_uptime_history():
+    """Honest 90-day uptime history derived exclusively from persisted uptime_checks rows."""
+    db = get_db()
+    today = datetime.now(timezone.utc).date()
+    start_date = (today - timedelta(days=89)).strftime("%Y-%m-%d")
+    by_day = {}
+    try:
+        rows = db_query(
+            db,
+            "SELECT check_date, status, latency_ms FROM uptime_checks WHERE check_date >= ? ORDER BY check_date ASC",
+            (start_date,),
+            fetchall=True,
+        ) or []
+        for r in rows:
+            rd = dict(r) if isinstance(r, dict) else {"check_date": r[0], "status": r[1], "latency_ms": r[2]}
+            day = str(rd.get("check_date") or "")[:10]
+            if not day:
+                continue
+            bucket = by_day.setdefault(day, {"checks": 0, "ok": 0, "lat_sum": 0.0})
+            bucket["checks"] += 1
+            if str(rd.get("status") or "").lower() == "ok":
+                bucket["ok"] += 1
+            bucket["lat_sum"] += float(rd.get("latency_ms") or 0.0)
+    except Exception:
+        pass
+
+    days = []
+    recorded_days = 0
+    total_checks = 0
+    total_ok = 0
+    for offset in range(89, -1, -1):
+        d_str = (today - timedelta(days=offset)).strftime("%Y-%m-%d")
+        b = by_day.get(d_str)
+        if not b or b["checks"] == 0:
+            days.append({"date": d_str, "state": "no_data", "checks": 0, "avg_latency_ms": None, "uptime_pct": None})
+        else:
+            recorded_days += 1
+            total_checks += b["checks"]
+            total_ok += b["ok"]
+            pct = round((b["ok"] * 100.0) / b["checks"], 2)
+            state = "up" if pct >= 99.0 else ("degraded" if pct >= 90.0 else "down")
+            days.append({
+                "date": d_str,
+                "state": state,
+                "checks": b["checks"],
+                "avg_latency_ms": round(b["lat_sum"] / b["checks"], 2),
+                "uptime_pct": pct,
+            })
+
+    overall_pct = round((total_ok * 100.0) / total_checks, 2) if total_checks > 0 else None
+    resp = jsonify({
+        "window_days": 90,
+        "recorded_days": recorded_days,
+        "total_checks": total_checks,
+        "overall_uptime_pct": overall_pct,
+        "days": days,
+    })
+    resp.headers["Cache-Control"] = "public, max-age=60"
+    return resp, 200
 
 
 @app.route("/v1/health/details", methods=["GET"])
@@ -3671,13 +3823,38 @@ def _attach_rate_limit_headers(response):
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     if _is_production_env() or request.is_secure or (request.headers.get("X-Forwarded-Proto") or "").lower().startswith("https"):
         response.headers.setdefault("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload")
+
+    p = request.path or ""
+    if p.startswith(("/v1/", "/api/", "/auth/", "/agent/", "/readyz")):
+        global _HTTP_REQUESTS_TOTAL, _HTTP_ERRORS_5XX_TOTAL
+        t0 = getattr(g, "_req_t0", None)
+        lat_ms = round((time.perf_counter() - t0) * 1000.0, 2) if t0 is not None else None
+        with _METRICS_LOCK:
+            _HTTP_REQUESTS_TOTAL += 1
+            if response.status_code >= 500:
+                _HTTP_ERRORS_5XX_TOTAL += 1
+            if lat_ms is not None:
+                _HTTP_LATENCIES_MS.append(lat_ms)
+        if p not in ("/v1/health", "/api/healthz", "/readyz") or response.status_code >= 500:
+            _emit_json_log(
+                "http_request",
+                level="ERROR" if response.status_code >= 500 else "INFO",
+                request_id=getattr(g, "request_id", None),
+                tenant_id=getattr(g, "tenant_id", None),
+                device_id=getattr(g, "device_id", None) or request.headers.get("X-Device-Id"),
+                method=request.method,
+                path=p,
+                status=response.status_code,
+                latency_ms=lat_ms,
+            )
     return response
 
 
 @app.before_request
 def _canonicalize_mlops_host():
     global _inflight_requests
-    if _draining and (request.path or "").rstrip("/") != "/v1/health":
+    g._req_t0 = time.perf_counter()
+    if _draining and (request.path or "").rstrip("/") not in ("/v1/health", "/api/healthz", "/readyz"):
         return jsonify({"error": "Server shutting down gracefully; retry against healthy replica.", "code": "SERVER_DRAINING"}), 503
     with _shutdown_cond:
         _inflight_requests += 1
@@ -8286,15 +8463,54 @@ def delete_webhook(id):
 @require_auth
 def prometheus_metrics():
     db = get_db()
-    devices = db_query(db, "SELECT * FROM devices WHERE owner_id = ?", (g.tenant_id,), fetchall=True)
-    lines = []
+    with _METRICS_LOCK:
+        req_total = _HTTP_REQUESTS_TOTAL
+        err_5xx = _HTTP_ERRORS_5XX_TOTAL
+        samples = sorted(_HTTP_LATENCIES_MS)
+
+    def _quantile(vals, q: float) -> float:
+        if not vals:
+            return 0.0
+        idx = min(len(vals) - 1, max(0, int(round((len(vals) - 1) * q))))
+        return round(float(vals[idx]), 2)
+
+    p95 = _quantile(samples, 0.95)
+    p99 = _quantile(samples, 0.99)
+    pending_ct = 0
+    dead_ct = 0
+    try:
+        rp = db_query(db, "SELECT COUNT(*) AS c FROM job_queue WHERE status='pending'", fetchone=True)
+        pending_ct = int((rp.get("c") if isinstance(rp, dict) else rp[0]) if rp else 0)
+        rd = db_query(db, "SELECT COUNT(*) AS c FROM job_queue WHERE status='dead'", fetchone=True)
+        dead_ct = int((rd.get("c") if isinstance(rd, dict) else rd[0]) if rd else 0)
+    except Exception:
+        pass
+
+    lines = [
+        "# HELP mlops_http_requests_total Total API requests handled by this process.",
+        "# TYPE mlops_http_requests_total counter",
+        f"mlops_http_requests_total {req_total}",
+        "# HELP mlops_http_errors_5xx_total Total HTTP 5xx responses emitted by this process.",
+        "# TYPE mlops_http_errors_5xx_total counter",
+        f"mlops_http_errors_5xx_total {err_5xx}",
+        "# HELP mlops_http_request_duration_ms Rolling API latency quantiles in milliseconds.",
+        "# TYPE mlops_http_request_duration_ms gauge",
+        f'mlops_http_request_duration_ms{{quantile="0.95"}} {p95}',
+        f'mlops_http_request_duration_ms{{quantile="0.99"}} {p99}',
+        "# HELP mlops_job_queue_depth Async background job queue depth by status.",
+        "# TYPE mlops_job_queue_depth gauge",
+        f'mlops_job_queue_depth{{status="pending"}} {pending_ct}',
+        f'mlops_job_queue_depth{{status="dead"}} {dead_ct}',
+        f"mlops_inflight_requests {_inflight_requests}",
+    ]
+    devices = db_query(db, "SELECT * FROM devices WHERE owner_id = ?", (g.tenant_id,), fetchall=True) or []
     for d in devices:
         labels = f'device="{d["id"]}",hw_class="{d["hw_class"]}"'
         lines.append(f'mlops_device_drift_score{{{labels}}} {d["drift_score"]}')
         lines.append(f'mlops_device_latency_ms{{{labels}}} {d["latency_ms"]}')
         is_online = 1 if d["status"] in ["online", "warning", "drift"] else 0
         lines.append(f'mlops_device_online{{{labels}}} {is_online}')
-    return "\n".join(lines) + "\n", 200, {'Content-Type': 'text/plain'}
+    return "\n".join(lines) + "\n", 200, {'Content-Type': 'text/plain; version=0.0.4; charset=utf-8'}
 
 @app.route('/v1/auth/register', methods=['POST'])
 @app.route('/auth/register', methods=['POST'])

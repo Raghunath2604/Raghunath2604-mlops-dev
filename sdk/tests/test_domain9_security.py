@@ -32,6 +32,10 @@ import resilience  # noqa: E402
 @pytest.fixture
 def client():
     api_mod.app.config["TESTING"] = True
+    try:
+        api_mod.limiter.reset()
+    except Exception:
+        pass
     with api_mod.app.test_client() as c:
         yield c
 
@@ -227,11 +231,14 @@ def test_razorpay_and_github_webhook_hmac_verification(client, monkeypatch):
     )
     assert r_forged.status_code == 401
 
+    rzp_evt_id = f"evt_rzp_{os.urandom(4).hex()}"
+    gh_deliv_id = f"deliv_{os.urandom(4).hex()}"
+
     r_valid = client.post(
         "/v1/billing/razorpay/webhook",
         data=rzp_body,
         content_type="application/json",
-        headers={"X-Razorpay-Signature": rzp_sig, "X-Razorpay-Event-Id": "evt_rzp_unit_1"},
+        headers={"X-Razorpay-Signature": rzp_sig, "X-Razorpay-Event-Id": rzp_evt_id},
     )
     assert r_valid.status_code == 200
     assert r_valid.get_json()["status"] == "success"
@@ -240,7 +247,7 @@ def test_razorpay_and_github_webhook_hmac_verification(client, monkeypatch):
         "/v1/billing/razorpay/webhook",
         data=rzp_body,
         content_type="application/json",
-        headers={"X-Razorpay-Signature": rzp_sig, "X-Razorpay-Event-Id": "evt_rzp_unit_1"},
+        headers={"X-Razorpay-Signature": rzp_sig, "X-Razorpay-Event-Id": rzp_evt_id},
     )
     assert r_dup.status_code == 200
     assert r_dup.get_json()["status"] == "duplicate_ignored"
@@ -262,7 +269,7 @@ def test_razorpay_and_github_webhook_hmac_verification(client, monkeypatch):
         "/v1/webhooks/github",
         data=gh_body,
         content_type="application/json",
-        headers={"X-Hub-Signature-256": gh_sig, "X-GitHub-Event": "workflow_run", "X-GitHub-Delivery": "deliv_unit_1"},
+        headers={"X-Hub-Signature-256": gh_sig, "X-GitHub-Event": "workflow_run", "X-GitHub-Delivery": gh_deliv_id},
     )
     assert g_ok.status_code == 200
     assert g_ok.get_json()["status"] == "accepted"
@@ -271,7 +278,7 @@ def test_razorpay_and_github_webhook_hmac_verification(client, monkeypatch):
         "/v1/webhooks/github",
         data=gh_body,
         content_type="application/json",
-        headers={"X-Hub-Signature-256": gh_sig, "X-GitHub-Event": "workflow_run", "X-GitHub-Delivery": "deliv_unit_1"},
+        headers={"X-Hub-Signature-256": gh_sig, "X-GitHub-Event": "workflow_run", "X-GitHub-Delivery": gh_deliv_id},
     )
     assert g_dup.status_code == 200
     assert g_dup.get_json()["status"] == "duplicate_ignored"

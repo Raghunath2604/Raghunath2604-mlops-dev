@@ -1,0 +1,58 @@
+groups:
+  - name: mlops_control_plane_slo
+    interval: 30s
+    rules:
+      - alert: MlopsApiP99LatencyHigh
+        expr: mlops_http_request_duration_ms{quantile="0.99"} > 300
+        for: 5m
+        labels:
+          severity: critical
+          service: mlops-control-plane
+        annotations:
+          summary: "Control plane p99 API latency exceeded 300ms"
+          description: "Observed p99 latency is {{ $value }}ms (>300ms SLO) for 5m."
+          runbook: "docs/runbooks/README.md#1-db-pool-exhaustion"
+
+      - alert: MlopsApi5xxErrorRateHigh
+        expr: (rate(mlops_http_errors_5xx_total[5m]) / clamp_min(rate(mlops_http_requests_total[5m]), 0.001)) > 0.005
+        for: 3m
+        labels:
+          severity: critical
+          service: mlops-control-plane
+        annotations:
+          summary: "Control plane 5xx error rate exceeded 0.5%"
+          description: "5xx rate is {{ $value | humanizePercentage }} over the last 5m."
+          runbook: "docs/runbooks/README.md#3-bad-ota-rollout"
+
+      - alert: MlopsPgBouncerSaturationHigh
+        expr: (pgbouncer_pools_cl_active / clamp_min(pgbouncer_pools_cl_active + pgbouncer_pools_cl_waiting + pgbouncer_pools_sv_idle, 1)) > 0.80
+        for: 3m
+        labels:
+          severity: warning
+          service: pgbouncer
+        annotations:
+          summary: "PgBouncer connection pool saturation > 80%"
+          description: "Active client pool utilization is {{ $value | humanizePercentage }}."
+          runbook: "docs/runbooks/README.md#1-db-pool-exhaustion"
+
+      - alert: MlopsCompileQueueBacklog
+        expr: mlops_job_queue_depth{status="pending"} > 20
+        for: 10m
+        labels:
+          severity: warning
+          service: job-worker
+        annotations:
+          summary: "Async compile / webhook queue depth > 20"
+          description: "Pending job count is {{ $value }}; inspect worker replicas and DLQ."
+          runbook: "docs/runbooks/README.md#2-compiler-queue-backlog"
+
+      - alert: MlopsDeadLetterQueueNonZero
+        expr: mlops_job_queue_depth{status="dead"} > 0
+        for: 5m
+        labels:
+          severity: warning
+          service: job-worker
+        annotations:
+          summary: "Dead-letter queue contains failed jobs"
+          description: "DLQ depth is {{ $value }}. Inspect /v1/jobs/dlq."
+          runbook: "docs/runbooks/README.md#2-compiler-queue-backlog"

@@ -42,6 +42,14 @@
       "destination": "/api/index"
     },
     {
+      "source": "/readyz",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/api/healthz",
+      "destination": "/api/index"
+    },
+    {
       "source": "/api/waitlist",
       "destination": "/api/index"
     },
