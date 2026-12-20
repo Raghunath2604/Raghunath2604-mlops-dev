@@ -140,7 +140,24 @@
   function boot() {
     initProviders();
     track('landing_view');
-    ensureCookieBanner();
+    // Defer cookie banner until first interaction or post-load idle so it never becomes the mobile LCP element
+    var bannerShown = false;
+    function showBannerOnce() {
+      if (bannerShown) return;
+      bannerShown = true;
+      ['pointerdown', 'scroll', 'keydown', 'touchstart'].forEach(function (ev) {
+        window.removeEventListener(ev, showBannerOnce);
+      });
+      ensureCookieBanner();
+    }
+    ['pointerdown', 'scroll', 'keydown', 'touchstart'].forEach(function (ev) {
+      window.addEventListener(ev, showBannerOnce, { once: true, passive: true });
+    });
+    if (document.readyState === 'complete') {
+      setTimeout(showBannerOnce, 5000);
+    } else {
+      window.addEventListener('load', function () { setTimeout(showBannerOnce, 5000); }, { once: true });
+    }
     document.addEventListener('click', function (ev) {
       var btn = ev.target && ev.target.closest ? ev.target.closest('.code-copy, [data-track="install_copied"]') : null;
       if (btn) {
