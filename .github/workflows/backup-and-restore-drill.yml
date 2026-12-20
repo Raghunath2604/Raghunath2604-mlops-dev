@@ -1,0 +1,61 @@
+name: Database Backup & Monthly Restore Drill
+
+on:
+  schedule:
+    # Daily backup check at 03:00 UTC
+    - cron: '0 3 * * *'
+    # Monthly restore drill on the 1st of each month at 04:00 UTC
+    - cron: '0 4 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  daily-backup:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 3 * * *'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run daily PostgreSQL snapshot & upload (requires DATABASE_URL secret)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          BACKUP_S3_ENDPOINT_URL: ${{ secrets.BACKUP_S3_ENDPOINT_URL }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "DATABASE_URL secret not configured; skipping live pg_dump."
+            exit 0
+          fi
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          bash scripts/backup-postgres-pitr.sh
+
+  monthly-restore-drill:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 4 1 * *'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Verify snapshot restore drill & schema migrations (up + down)
+        env:
+          TESTING: "true"
+        run: |
+          python - <<'PY'
+          import os, subprocess, sys, tempfile
+          tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+          tmp.close()
+          os.environ["MLOPS_DB"] = tmp.name
+          sys.path.insert(0, "sdk/server")
+          import api
+          with api.app.app_context():
+              api.init_db()
+          res = subprocess.run([sys.executable, "scripts/restore-drill.py", "--sqlite-src", tmp.name], check=True, text=True, capture_output=True)
+          print(res.stdout)
+          os.unlink(tmp.name)
+          PY

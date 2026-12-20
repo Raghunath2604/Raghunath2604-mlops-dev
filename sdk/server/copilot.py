@@ -15,9 +15,57 @@ from typing import Any, Dict, List, Optional
 
 
 READONLY_FORBIDDEN = re.compile(
-    r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|REPLACE|TRUNCATE|ATTACH|DETACH|PRAGMA|GRANT|REVOKE)\b",
+    r"\b("
+    r"INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|REPLACE|TRUNCATE|ATTACH|DETACH|"
+    r"PRAGMA|GRANT|REVOKE|COPY|VACUUM|REINDEX|CALL|DO|SET|RESET|PREPARE|EXECUTE|"
+    r"pg_sleep|pg_read_file|pg_write_file|pg_execute_server_program|dblink|"
+    r"lo_import|lo_export|pg_terminate_backend|pg_cancel_backend|"
+    r"information_schema|pg_catalog|pg_shadow|pg_authid|"
+    r"api_keys|tenant_api_keys|verification_codes|auth_lockouts|team_invites|idempotency_keys"
+    r")\b",
     re.IGNORECASE,
 )
+_SQL_COMMENTS = re.compile(r"(--|/\*|\*/|#)")
+_SQL_LIMIT_RE = re.compile(r"\bLIMIT\s+(\d+\b|\?|%s)", re.IGNORECASE)
+MAX_COPILOT_SQL_LIMIT = 100
+COPILOT_STATEMENT_TIMEOUT_MS = 2000
+
+
+class SQLGuardrailError(ValueError):
+    """Raised when a SQL statement fails read-only AST/keyword guardrails."""
+
+
+def validate_and_sanitize_readonly_sql(query: str, max_limit: int = MAX_COPILOT_SQL_LIMIT) -> str:
+    """Parse and enforce strict SELECT-only SQL guardrails, single statement, no comments, and LIMIT <= 100."""
+    if not isinstance(query, str) or not query.strip():
+        raise SQLGuardrailError("SQL query must be a non-empty string.")
+    clean = query.strip()
+    if _SQL_COMMENTS.search(clean):
+        raise SQLGuardrailError("SQL comments (--, /* */, #) are forbidden in read-only Copilot queries.")
+    # Allow at most one optional trailing semicolon; reject stacked statements
+    if clean.endswith(";"):
+        clean = clean[:-1].strip()
+    if ";" in clean:
+        raise SQLGuardrailError("Multiple/stacked SQL statements are forbidden.")
+    upper = clean.upper()
+    if not upper.startswith("SELECT "):
+        raise SQLGuardrailError("Only single read-only SELECT statements are permitted.")
+    if "INTO " in upper and "SELECT " in upper:
+        # Block SELECT ... INTO temp_table writes
+        if re.search(r"\bSELECT\b.+\bINTO\b", clean, re.IGNORECASE | re.DOTALL):
+            raise SQLGuardrailError("SELECT INTO is forbidden in read-only Copilot queries.")
+    bad = READONLY_FORBIDDEN.search(clean)
+    if bad:
+        raise SQLGuardrailError(f"Forbidden SQL keyword/function '{bad.group(1)}' rejected by guardrail.")
+    # Enforce hard LIMIT <= max_limit (100); keep parameterized LIMIT ? / %s intact (callers clamp params)
+    lim_match = _SQL_LIMIT_RE.search(clean)
+    if lim_match:
+        tok = lim_match.group(1)
+        if tok.isdigit() and int(tok) > max_limit:
+            clean = _SQL_LIMIT_RE.sub(f"LIMIT {max_limit}", clean, count=1)
+    else:
+        clean = f"{clean} LIMIT {max_limit}"
+    return clean
 
 
 def _rows_to_dicts(rows: Any) -> List[Dict[str, Any]]:
@@ -32,12 +80,48 @@ def _rows_to_dicts(rows: Any) -> List[Dict[str, Any]]:
     return out
 
 
+def _open_copilot_ro_connection():
+    """Optionally open a dedicated SELECT-only PostgreSQL role connection when COPILOT_DATABASE_URL is set."""
+    ro_url = (os.environ.get("COPILOT_DATABASE_URL") or "").strip()
+    if not ro_url:
+        return None
+    try:
+        import psycopg2
+        import psycopg2.extras
+        conn = psycopg2.connect(
+            ro_url,
+            connect_timeout=3,
+            options=f"-c default_transaction_read_only=on -c statement_timeout={COPILOT_STATEMENT_TIMEOUT_MS}",
+        )
+        conn.autocommit = True
+        return conn
+    except Exception:
+        return None
+
+
 def execute_readonly_sql(db: Any, query: str, params: tuple = ()) -> List[Dict[str, Any]]:
-    """Execute strictly read-only SELECT queries for diagnostic tooling."""
-    clean = query.strip()
-    if not clean.upper().startswith("SELECT") or READONLY_FORBIDDEN.search(clean):
-        raise ValueError("Only read-only SELECT diagnostic queries are permitted.")
-    cur = db.execute(clean, params)
+    """Execute strictly read-only SELECT queries with keyword guardrails, 2000ms timeout, and LIMIT <= 100."""
+    safe_sql = validate_and_sanitize_readonly_sql(query, max_limit=MAX_COPILOT_SQL_LIMIT)
+    is_pg = bool(getattr(db, "is_pg", False))
+    ro_conn = _open_copilot_ro_connection() if is_pg else None
+    if ro_conn is not None:
+        try:
+            import psycopg2.extras
+            pg_sql = safe_sql.replace("?", "%s")
+            with ro_conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+                cur.execute(pg_sql, params)
+                return _rows_to_dicts(cur.fetchall())
+        finally:
+            try:
+                ro_conn.close()
+            except Exception:
+                pass
+    if is_pg:
+        try:
+            db.execute(f"SET statement_timeout = {COPILOT_STATEMENT_TIMEOUT_MS}")
+        except Exception:
+            pass
+    cur = db.execute(safe_sql, params)
     rows = cur.fetchall()
     return _rows_to_dicts(rows)
 

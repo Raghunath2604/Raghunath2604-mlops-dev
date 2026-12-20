@@ -60,6 +60,53 @@ from model_safety import (
     evaluate_agent_version_skew,
     validate_model_artifact,
 )
+from validators import (
+    decode_cursor,
+    encode_cursor,
+    validate_copilot_query,
+    validate_deployment_create,
+    validate_device_register,
+)
+from contextlib import contextmanager
+
+
+@contextmanager
+def db_transaction(db):
+    """Atomic transaction wrapper (BEGIN IMMEDIATE on SQLite, BEGIN/COMMIT with rollback on PostgreSQL)."""
+    is_pg = bool(getattr(db, "is_pg", False))
+    conn = getattr(db, "conn", db)
+    if is_pg:
+        prev_ac = getattr(conn, "autocommit", True)
+        try:
+            conn.autocommit = False
+            yield db
+            conn.commit()
+        except Exception:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+            raise
+        finally:
+            try:
+                conn.autocommit = prev_ac
+            except Exception:
+                pass
+    else:
+        in_tx = bool(getattr(conn, "in_transaction", False))
+        if not in_tx:
+            conn.execute("BEGIN IMMEDIATE")
+        try:
+            yield db
+            if not in_tx:
+                conn.commit()
+        except Exception:
+            if not in_tx:
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
+            raise
 
 CURRENT_AGENT_VERSION = "0.8.0"
 MIN_SUPPORTED_AGENT_VERSION = os.environ.get("MIN_SUPPORTED_AGENT_VERSION", "0.6.0")
@@ -1381,7 +1428,11 @@ def _init_postgres(db_url):
             "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS allowed_domains TEXT DEFAULT ''",
             "ALTER TABLE tenant_api_keys ADD COLUMN IF NOT EXISTS token_type TEXT DEFAULT 'api'",
             "ALTER TABLE tenant_api_keys ADD COLUMN IF NOT EXISTS scopes TEXT DEFAULT '[\"*\"]'",
-            "ALTER TABLE tenant_api_keys ADD COLUMN IF NOT EXISTS rotated_from_id TEXT"
+            "ALTER TABLE tenant_api_keys ADD COLUMN IF NOT EXISTS rotated_from_id TEXT",
+            "ALTER TABLE models ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP",
+            "ALTER TABLE models ADD COLUMN IF NOT EXISTS purge_after TIMESTAMP",
+            "ALTER TABLE devices ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP",
+            "ALTER TABLE devices ADD COLUMN IF NOT EXISTS purge_after TIMESTAMP",
         ]
         for m in migrations:
             try:
@@ -1475,6 +1526,55 @@ def _init_postgres(db_url):
                 )
             except Exception as _rls_err:
                 app.logger.warning(f"PostgreSQL RLS policy note for {tbl}: {_rls_err}")
+
+        # Domain 8: multi-tenant composite indexes, native telemetry range partition table & immutable audit triggers
+        for _idx_sql in (
+            "CREATE INDEX IF NOT EXISTS idx_devices_owner_status ON devices (owner_id, status)",
+            "CREATE INDEX IF NOT EXISTS idx_devices_owner_id ON devices (owner_id, id)",
+            "CREATE INDEX IF NOT EXISTS idx_events_owner_device_ts ON events (owner_id, device_id, ts DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_audit_owner_device_ts ON audit_log (owner_id, device_id, created_at DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_audit_owner_ts ON audit_log (owner_id, created_at DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_deployments_owner_status_ts ON deployments (owner_id, status, created_at DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_deployments_owner_id ON deployments (owner_id, id)",
+            "CREATE INDEX IF NOT EXISTS idx_models_owner_active ON models (owner_id, deleted_at, name, created_at DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_drift_alerts_owner_dev_res ON drift_alerts (owner_id, device_id, resolved_at)",
+            "CREATE INDEX IF NOT EXISTS idx_hard_examples_owner_ts ON hard_examples (owner_id, created_at DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_job_queue_tenant_status_run ON job_queue (tenant_id, status, next_run_at)",
+        ):
+            try:
+                cursor.execute(_idx_sql)
+            except Exception:
+                pass
+        try:
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS telemetry_events (
+                    id TEXT NOT NULL,
+                    owner_id TEXT NOT NULL,
+                    device_id TEXT NOT NULL,
+                    event_type TEXT NOT NULL,
+                    payload TEXT DEFAULT '{}',
+                    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (id, created_at)
+                ) PARTITION BY RANGE (created_at);
+                CREATE TABLE IF NOT EXISTS telemetry_events_default PARTITION OF telemetry_events DEFAULT;
+            """)
+        except Exception:
+            pass
+        try:
+            cursor.execute("""
+                CREATE OR REPLACE FUNCTION prevent_audit_log_mutation()
+                RETURNS trigger AS $$
+                BEGIN
+                    RAISE EXCEPTION 'audit_log is immutable append-only (% forbidden)', TG_OP;
+                END;
+                $$ LANGUAGE plpgsql;
+                DROP TRIGGER IF EXISTS trg_audit_log_no_update ON audit_log;
+                CREATE TRIGGER trg_audit_log_no_update BEFORE UPDATE ON audit_log FOR EACH ROW EXECUTE FUNCTION prevent_audit_log_mutation();
+                DROP TRIGGER IF EXISTS trg_audit_log_no_delete ON audit_log;
+                CREATE TRIGGER trg_audit_log_no_delete BEFORE DELETE ON audit_log FOR EACH ROW EXECUTE FUNCTION prevent_audit_log_mutation();
+            """)
+        except Exception:
+            pass
 
         # Migrate legacy global UNIQUE(name, tag, variant) -> tenant-scoped UNIQUE(owner_id, name, tag, variant)
         try:
@@ -1866,12 +1966,33 @@ def init_db():
             "ALTER TABLE tenant_api_keys ADD COLUMN token_type TEXT DEFAULT 'api'",
             "ALTER TABLE tenant_api_keys ADD COLUMN scopes TEXT DEFAULT '[\"*\"]'",
             "ALTER TABLE tenant_api_keys ADD COLUMN rotated_from_id TEXT",
+            "ALTER TABLE models ADD COLUMN deleted_at TIMESTAMP",
+            "ALTER TABLE models ADD COLUMN purge_after TIMESTAMP",
+            "ALTER TABLE devices ADD COLUMN deleted_at TIMESTAMP",
+            "ALTER TABLE devices ADD COLUMN purge_after TIMESTAMP",
         ]
         for migration in safe_migrations:
             try:
                 db.execute(migration)
             except Exception:
                 pass # Already exists or unsupported
+        for _idx_sql in (
+            "CREATE INDEX IF NOT EXISTS idx_devices_owner_status ON devices (owner_id, status)",
+            "CREATE INDEX IF NOT EXISTS idx_devices_owner_id ON devices (owner_id, id)",
+            "CREATE INDEX IF NOT EXISTS idx_events_owner_device_ts ON events (owner_id, device_id, ts DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_audit_owner_device_ts ON audit_log (owner_id, device_id, created_at DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_audit_owner_ts ON audit_log (owner_id, created_at DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_deployments_owner_status_ts ON deployments (owner_id, status, created_at DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_deployments_owner_id ON deployments (owner_id, id)",
+            "CREATE INDEX IF NOT EXISTS idx_models_owner_active ON models (owner_id, deleted_at, name, created_at DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_drift_alerts_owner_dev_res ON drift_alerts (owner_id, device_id, resolved_at)",
+            "CREATE INDEX IF NOT EXISTS idx_hard_examples_owner_ts ON hard_examples (owner_id, created_at DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_job_queue_tenant_status_run ON job_queue (tenant_id, status, next_run_at)",
+        ):
+            try:
+                db.execute(_idx_sql)
+            except Exception:
+                pass
         for trig in (
             "CREATE TRIGGER IF NOT EXISTS audit_log_no_update BEFORE UPDATE ON audit_log BEGIN SELECT RAISE(ABORT, 'audit_log is immutable append-only'); END;",
             "CREATE TRIGGER IF NOT EXISTS audit_log_no_delete BEFORE DELETE ON audit_log BEGIN SELECT RAISE(ABORT, 'audit_log is immutable append-only'); END;",
@@ -3707,13 +3828,14 @@ def auth_oauth_github():
     user = _link_or_create_oauth_user("github", gh_id, email, name, avatar, email_verified=True)
     return _create_auth_response(user)
 
-def _check_device_quota(db, tenant_id: str):
-    """Enforce plan device_limit for non-admin accounts on new device registration."""
+def _check_device_quota(db, tenant_id: str, lock_row: bool = False):
+    """Enforce plan device_limit atomically (uses FOR UPDATE row locking on PostgreSQL transactions)."""
     if getattr(g, "is_admin", False):
         return None
-    user_row = db_query(db, "SELECT device_limit, subscription_tier FROM api_keys WHERE id=?", (tenant_id,), fetchone=True)
+    lock_sql = " FOR UPDATE" if (lock_row and getattr(db, "is_pg", False)) else ""
+    user_row = db_query(db, f"SELECT device_limit, subscription_tier FROM api_keys WHERE id=?{lock_sql}", (tenant_id,), fetchone=True)
     limit = _safe_int(user_row.get("device_limit") if isinstance(user_row, dict) else (user_row[0] if user_row else 10), 10, 1, 100000) if user_row else 10
-    cnt_row = db_query(db, "SELECT COUNT(*) AS cnt FROM devices WHERE owner_id=?", (tenant_id,), fetchone=True)
+    cnt_row = db_query(db, "SELECT COUNT(*) AS cnt FROM devices WHERE owner_id=? AND deleted_at IS NULL", (tenant_id,), fetchone=True)
     current_count = int((cnt_row.get("cnt") if isinstance(cnt_row, dict) else cnt_row[0]) if cnt_row else 0)
     if current_count >= limit:
         tier_label = (user_row.get("subscription_tier") if isinstance(user_row, dict) else "starter") if user_row else "starter"
@@ -3732,25 +3854,27 @@ def _check_device_quota(db, tenant_id: str):
 @require_auth
 def devices_register():
     data = request.get_json(silent=True) or {}
-    name = data.get("name")
-    if not name:
-        return jsonify({"error": "Device name is required"}), 400
+    val_err = validate_device_register(data)
+    if val_err is not None:
+        return jsonify(val_err[0]), val_err[1]
+    name = data["name"].strip()
         
-    hw_class = data.get("hardware") or data.get("hw_class") or data.get("arch") or "x86_64"
-    os_name = data.get("os", "linux")
+    hw_class = (data.get("hardware") or data.get("hw_class") or data.get("arch") or "x86_64").strip()
+    os_name = (data.get("os") or "linux").strip()
     owner = getattr(g, "tenant_id", getattr(g, "user_id", "admin"))
     
     import uuid
     device_id = f"dev_{uuid.uuid4().hex[:12]}"
     
     db = get_db()
-    quota_err = _check_device_quota(db, owner)
-    if quota_err is not None:
-        return quota_err
-    db_query(db,
-        "INSERT INTO devices (id, owner_id, name, status, hw_class, os_info, last_seen, drift_score, latency_ms) VALUES (?, ?, ?, 'online', ?, ?, CURRENT_TIMESTAMP, 0.0, 0.0)",
-        (device_id, owner, name, hw_class, os_name), commit=True
-    )
+    with db_transaction(db):
+        quota_err = _check_device_quota(db, owner, lock_row=True)
+        if quota_err is not None:
+            return quota_err
+        db_query(db,
+            "INSERT INTO devices (id, owner_id, name, status, hw_class, os_info, last_seen, drift_score, latency_ms) VALUES (?, ?, ?, 'online', ?, ?, CURRENT_TIMESTAMP, 0.0, 0.0)",
+            (device_id, owner, name, hw_class, os_name), commit=False
+        )
     
     _append_audit_entry(db, owner, "PROVISION", device_id, status="SUCCESS", msg=f"Hardware node {name} ({hw_class}) provisioned into cluster")
     
@@ -4552,32 +4676,30 @@ def agent_heartbeat(device_id=None):
 @require_auth
 def devices_list():
     db = get_db()
-    q = "SELECT * FROM devices WHERE 1=1"
+    limit = _safe_int(request.args.get("limit", 100), 100, 1, 500)
+    offset = _safe_int(request.args.get("offset", 0), 0, 0, 1000000)
+    cursor_pair = decode_cursor(request.args.get("cursor"))
+    q = "SELECT * FROM devices WHERE deleted_at IS NULL"
     params = []
-    
     if not g.is_admin:
         q += " AND owner_id=?"
         params.append(g.tenant_id)
-        
-    if request.args.get("status"):
-        # Since we filter in Python now, we just fetch all and filter later, OR we can filter in SQL conditionally.
-        # But for simplicity, let's fetch based on other params and filter status in Python.
-        pass
-            
     if request.args.get("hw_class"):
         q += " AND hw_class=?"
         params.append(request.args["hw_class"])
     if request.args.get("model"):
         q += " AND model_name=?"
         params.append(request.args["model"])
-    
-    # We fetch all matching devices because we need to calculate status in Python
-    # We will apply limit/offset after filtering
-    q += f" ORDER BY id"
+    req_status = (request.args.get("status") or "").strip()
+    if cursor_pair:
+        q += " AND id > ?"
+        params.append(cursor_pair[1])
+    # Bounded SQL scan: avoid unbounded SELECT * across large fleets
+    sql_cap = min(2000, max(limit + 1, offset + limit + 1)) if req_status else (limit + 1 if cursor_pair else offset + limit + 1)
+    q += " ORDER BY id ASC LIMIT ?"
+    params.append(sql_cap)
     rows = [row_to_dict(r) for r in db.execute(q, params).fetchall()]
-    
-    import datetime
-    
+
     filtered_rows = []
     for r in rows:
         meta = safe_json(r.get("metadata"))
@@ -4585,24 +4707,26 @@ def devices_list():
         for k, v in meta.items():
             if k not in r:
                 r[k] = v
-        
         r["status"] = _device_effective_status(r)
-        
-        # Filter by status if requested
-        req_status = request.args.get("status")
         if req_status and r["status"] != req_status:
             continue
-            
         filtered_rows.append(r)
-        
-    total = len(filtered_rows)
-    
-    limit  = _safe_int(request.args.get("limit", 100), 100, 1, 500)
-    offset = _safe_int(request.args.get("offset", 0), 0, 0, 1000000)
-    
-    paginated = filtered_rows[offset:offset+limit]
-    
-    return jsonify({"data": paginated, "total": total, "limit": limit, "offset": offset})
+
+    if cursor_pair:
+        page_slice = filtered_rows[:limit]
+        has_more = len(filtered_rows) > limit
+    else:
+        page_slice = filtered_rows[offset:offset + limit]
+        has_more = len(filtered_rows) > (offset + limit)
+    next_cursor = encode_cursor(page_slice[-1]["id"], page_slice[-1]["id"]) if (has_more and page_slice) else None
+    return jsonify({
+        "data": page_slice,
+        "total": len(filtered_rows) if not has_more and not cursor_pair else max(len(filtered_rows), offset + len(page_slice) + (1 if has_more else 0)),
+        "limit": limit,
+        "offset": offset,
+        "has_more": has_more,
+        "next_cursor": next_cursor,
+    })
 
 @app.route("/v1/devices/<device_id>")
 @require_auth
@@ -4985,11 +5109,13 @@ def _load_model_blob(db, owner_id: str, name: str, tag: str, variant: str, kind:
 @app.route("/v1/models")
 @require_auth
 def models_list():
-    db   = get_db()
+    db = get_db()
+    include_deleted = request.args.get("include_deleted", "").lower() in ("1", "true")
+    del_clause = "" if include_deleted else " AND deleted_at IS NULL"
     if g.is_admin:
-        rows = db_query(db, "SELECT * FROM models ORDER BY name, created_at DESC", fetchall=True)
+        rows = db_query(db, f"SELECT * FROM models WHERE 1=1{del_clause} ORDER BY name, created_at DESC LIMIT 500", fetchall=True)
     else:
-        rows = db_query(db, "SELECT * FROM models WHERE owner_id=? ORDER BY name, created_at DESC", (g.tenant_id,), fetchall=True)
+        rows = db_query(db, f"SELECT * FROM models WHERE owner_id=?{del_clause} ORDER BY name, created_at DESC LIMIT 500", (g.tenant_id,), fetchall=True)
         
     # Group by name
     groups = {}
@@ -5014,9 +5140,9 @@ def models_get(name):
             return resp
     db = get_db()
     if g.is_admin:
-        rows = db_query(db, "SELECT * FROM models WHERE name=? ORDER BY created_at DESC", (name,), fetchall=True)
+        rows = db_query(db, "SELECT * FROM models WHERE name=? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 100", (name,), fetchall=True)
     else:
-        rows = db_query(db, "SELECT * FROM models WHERE name=? AND (owner_id=? OR (owner_id='admin' AND name='defect-detector')) ORDER BY created_at DESC", (name, g.tenant_id), fetchall=True)
+        rows = db_query(db, "SELECT * FROM models WHERE name=? AND deleted_at IS NULL AND (owner_id=? OR (owner_id='admin' AND name='defect-detector')) ORDER BY created_at DESC LIMIT 100", (name, g.tenant_id), fetchall=True)
     if not rows:
         return jsonify({"error": f"Model not found: {name}"}), 404
     versions = []
@@ -5042,14 +5168,14 @@ def models_download(name, tag):
         if g.is_admin:
             row = db_query(
                 db,
-                "SELECT * FROM models WHERE name=? AND tag=? AND variant=? ORDER BY CASE WHEN owner_id=? THEN 0 ELSE 1 END LIMIT 1",
+                "SELECT * FROM models WHERE name=? AND tag=? AND variant=? AND deleted_at IS NULL ORDER BY CASE WHEN owner_id=? THEN 0 ELSE 1 END LIMIT 1",
                 (name, tag, cand_var, g.tenant_id),
                 fetchone=True,
             )
         else:
             row = db_query(
                 db,
-                "SELECT * FROM models WHERE name=? AND tag=? AND variant=? AND (owner_id=? OR (owner_id='admin' AND name='defect-detector')) ORDER BY CASE WHEN owner_id=? THEN 0 ELSE 1 END LIMIT 1",
+                "SELECT * FROM models WHERE name=? AND tag=? AND variant=? AND deleted_at IS NULL AND (owner_id=? OR (owner_id='admin' AND name='defect-detector')) ORDER BY CASE WHEN owner_id=? THEN 0 ELSE 1 END LIMIT 1",
                 (name, tag, cand_var, g.tenant_id, g.tenant_id),
                 fetchone=True,
             )
@@ -5560,42 +5686,73 @@ def models_push():
 @app.route("/v1/models/<name>/<tag>", methods=["DELETE"])
 @require_auth
 def models_delete(name, tag):
+    """Soft-delete model version with 7-30 day recovery window (hard purge requires platform admin ?hard=true)."""
     db = get_db()
     if not g.is_admin:
-        row = db_query(db, "SELECT id FROM models WHERE name=? AND tag=? AND owner_id=?", (name, tag, g.tenant_id), fetchone=True)
+        row = db_query(db, "SELECT id FROM models WHERE name=? AND tag=? AND owner_id=? AND deleted_at IS NULL", (name, tag, g.tenant_id), fetchone=True)
         if not row:
             return jsonify({"error": "Model not found or access denied"}), 404
 
     if g.is_admin:
-        active = db.execute("SELECT COUNT(*) FROM devices WHERE model_name=? AND model_tag=?", (name, tag)).fetchone()[0]
+        active = db.execute("SELECT COUNT(*) FROM devices WHERE model_name=? AND model_tag=? AND deleted_at IS NULL", (name, tag)).fetchone()[0]
     else:
-        active = db.execute("SELECT COUNT(*) FROM devices WHERE model_name=? AND model_tag=? AND owner_id=?", (name, tag, g.tenant_id)).fetchone()[0]
+        active = db.execute("SELECT COUNT(*) FROM devices WHERE model_name=? AND model_tag=? AND owner_id=? AND deleted_at IS NULL", (name, tag, g.tenant_id)).fetchone()[0]
     if active > 0:
         return jsonify({
             "error": f"Cannot delete {name}:{tag} — it is active on {active} device(s). Deploy a different version first."
         }), 409
-    if g.is_admin:
+
+    want_hard = request.args.get("hard", "").lower() in ("1", "true") and g.is_admin
+    if want_hard:
         db_query(db, "DELETE FROM models WHERE name=? AND tag=?", (name, tag), commit=True)
         db_query(db, "DELETE FROM model_blobs WHERE name=? AND tag=?", (name, tag), commit=True)
+        _invalidate_model_cache(g.tenant_id, name)
+        return jsonify({"deleted": f"{name}:{tag}", "soft_deleted": False})
+
+    recovery_days = _safe_int(request.args.get("recovery_days", 30), 30, 7, 30)
+    purge_dt = (datetime.now(timezone.utc) + timedelta(days=recovery_days)).strftime("%Y-%m-%d %H:%M:%S")
+    now_dt = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    if g.is_admin:
+        db_query(db, "UPDATE models SET deleted_at=?, purge_after=? WHERE name=? AND tag=?", (now_dt, purge_dt, name, tag), commit=True)
     else:
-        db_query(db, "DELETE FROM models WHERE name=? AND tag=? AND owner_id=?", (name, tag, g.tenant_id), commit=True)
-        db_query(db, "DELETE FROM model_blobs WHERE name=? AND tag=? AND owner_id=?", (name, tag, g.tenant_id), commit=True)
+        db_query(db, "UPDATE models SET deleted_at=?, purge_after=? WHERE name=? AND tag=? AND owner_id=?", (now_dt, purge_dt, name, tag, g.tenant_id), commit=True)
     _invalidate_model_cache(g.tenant_id, name)
-    return jsonify({"deleted": f"{name}:{tag}"})
+    _append_audit_entry(db, g.tenant_id, "model_soft_delete", "", name, tag, "success", f"Soft-deleted {name}:{tag}; recoverable until {purge_dt} UTC ({recovery_days}d window)")
+    return jsonify({"deleted": f"{name}:{tag}", "soft_deleted": True, "recovery_days": recovery_days, "purge_after": purge_dt, "restore_url": f"/v1/models/{name}/{tag}/restore"})
+
+
+@app.route("/v1/models/<name>/<tag>/restore", methods=["POST"])
+@require_auth
+def models_restore(name, tag):
+    """Restore a soft-deleted model version inside its 7-30 day recovery window."""
+    db = get_db()
+    if g.is_admin:
+        row = db_query(db, "SELECT id, purge_after FROM models WHERE name=? AND tag=? AND deleted_at IS NOT NULL", (name, tag), fetchone=True)
+    else:
+        row = db_query(db, "SELECT id, purge_after FROM models WHERE name=? AND tag=? AND owner_id=? AND deleted_at IS NOT NULL", (name, tag, g.tenant_id), fetchone=True)
+    if not row:
+        return jsonify({"error": f"No recoverable soft-deleted model found for {name}:{tag}"}), 404
+    if g.is_admin:
+        db_query(db, "UPDATE models SET deleted_at=NULL, purge_after=NULL WHERE name=? AND tag=?", (name, tag), commit=True)
+    else:
+        db_query(db, "UPDATE models SET deleted_at=NULL, purge_after=NULL WHERE name=? AND tag=? AND owner_id=?", (name, tag, g.tenant_id), commit=True)
+    _invalidate_model_cache(g.tenant_id, name)
+    _append_audit_entry(db, g.tenant_id, "model_restore", "", name, tag, "success", f"Restored soft-deleted model {name}:{tag}")
+    return jsonify({"restored": f"{name}:{tag}", "status": "active"})
 
 # ── Deployments ───────────────────────────────────────────────────
 @app.route("/v1/deployments", methods=["POST"])
 @require_auth
 def deployments_create():
     data        = request.get_json(silent=True) or {}
-    model_name  = data.get("model_name", "")
-    model_tag   = data.get("model_tag") or data.get("model_ver") or "latest"
-    target      = data.get("target") or "all"
+    val_err = validate_deployment_create(data)
+    if val_err is not None:
+        return jsonify(val_err[0]), val_err[1]
+    model_name  = data["model_name"].strip()
+    model_tag   = (data.get("model_tag") or data.get("model_ver") or "latest").strip()
+    target      = (data.get("target") or "all").strip()
     stages_in   = data.get("stages", [])
     health_gate = data.get("health_gate", {})
-
-    if not model_name:
-        return jsonify({"error": "model_name is required"}), 400
 
     db    = get_db()
     dep_idem_key = (request.headers.get("Idempotency-Key") or data.get("idempotency_key") or "").strip()
@@ -5747,13 +5904,13 @@ def deployments_create():
     }
 
     created_ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S.%f")
-    db.execute("""
-        INSERT INTO deployments (id, owner_id, model_name, model_tag, status, stage, total_stages, target, health_gate, stages, created_at)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?)
-    """, (dep_id, g.tenant_id, model_name, model_tag, dep_status, stage, total_stages,
-          target, json.dumps(health_gate), json.dumps(stages_data), created_ts))
-
-    _append_audit_entry(db, g.tenant_id, "deployment", target, model_name, model_tag, dep_status, f"Deployed {model_name}:{model_tag} to {target}", commit=False)
+    with db_transaction(db):
+        db.execute("""
+            INSERT INTO deployments (id, owner_id, model_name, model_tag, status, stage, total_stages, target, health_gate, stages, created_at)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?)
+        """, (dep_id, g.tenant_id, model_name, model_tag, dep_status, stage, total_stages,
+              target, json.dumps(health_gate), json.dumps(stages_data), created_ts))
+        _append_audit_entry(db, g.tenant_id, "deployment", target, model_name, model_tag, dep_status, f"Deployed {model_name}:{model_tag} to {target}", commit=False)
     trigger_webhooks(g.tenant_id, "deploy", {"msg": f"Deployed {model_name}:{model_tag} to {target}"})
 
     row = row_to_dict(db_query(db, "SELECT * FROM deployments WHERE id=?", (dep_id,), fetchone=True))
@@ -5892,20 +6049,24 @@ def deployments_list():
     db     = get_db()
     limit  = _safe_int(request.args.get("limit", 20), 20, 1, 100)
     status = request.args.get("status")
+    cursor_pair = decode_cursor(request.args.get("cursor"))
     q      = "SELECT * FROM deployments WHERE 1=1"
     params = []
-    
     if not g.is_admin:
         q += " AND owner_id=?"
         params.append(g.tenant_id)
-        
     if status:
         q += " AND status=?"
         params.append(status)
-    q += " ORDER BY created_at DESC LIMIT ?"
-    params.append(limit)
+    if cursor_pair:
+        q += " AND (created_at < ? OR (created_at = ? AND id < ?))"
+        params.extend([cursor_pair[0], cursor_pair[0], cursor_pair[1]])
+    q += " ORDER BY created_at DESC, id DESC LIMIT ?"
+    params.append(limit + 1)
+    fetched = db.execute(q, params).fetchall()
+    has_more = len(fetched) > limit
     rows = []
-    for r in db.execute(q, params).fetchall():
+    for r in fetched[:limit]:
         d = dict(r)
         sm = json.loads(d.get("stages") or "{}")
         if isinstance(sm, dict):
@@ -5919,7 +6080,8 @@ def deployments_list():
             d["strategy"] = "direct"
         d["health_gate"] = json.loads(d.get("health_gate") or "{}")
         rows.append(d)
-    return jsonify({"data": rows})
+    next_cursor = encode_cursor(rows[-1].get("created_at", ""), rows[-1].get("id", "")) if (has_more and rows) else None
+    return jsonify({"data": rows, "limit": limit, "has_more": has_more, "next_cursor": next_cursor})
 
 @app.route("/v1/deployments/<dep_id>")
 @require_auth
@@ -6324,14 +6486,13 @@ def drift_reset_fleet():
 @require_auth
 def audit():
     db     = get_db()
-    limit  = _safe_int(request.args.get("limit", 100), 100, 1, 10000)
+    limit  = _safe_int(request.args.get("limit", 100), 100, 1, 500)
+    cursor_pair = decode_cursor(request.args.get("cursor"))
     q      = "SELECT * FROM audit_log WHERE 1=1"
     params = []
-    
     if not g.is_admin:
         q += " AND owner_id=?"
         params.append(g.tenant_id)
-        
     if request.args.get("device_id"):
         q += " AND device_id=?"; params.append(request.args["device_id"])
     if request.args.get("event_type"):
@@ -6340,15 +6501,20 @@ def audit():
         q += " AND created_at >= ?"; params.append(request.args["since"])
     if request.args.get("until"):
         q += " AND created_at <= ?"; params.append(request.args["until"])
-    q += " ORDER BY created_at DESC LIMIT ?"
-    params.append(limit)
+    if cursor_pair:
+        q += " AND (created_at < ? OR (created_at = ? AND id < ?))"
+        params.extend([cursor_pair[0], cursor_pair[0], cursor_pair[1]])
+    q += " ORDER BY created_at DESC, id DESC LIMIT ?"
+    params.append(limit + 1)
     raw_rows = db_query(db, q, tuple(params), fetchall=True) or []
+    has_more = len(raw_rows) > limit
     rows = []
-    for r in raw_rows:
+    for r in raw_rows[:limit]:
         d = dict(r) if hasattr(r, "keys") else r
         d["type"] = d.get("event_type") or d.get("type") or "INFO"
         d["message"] = d.get("msg") or d.get("message") or ""
         rows.append(d)
+    next_cursor = encode_cursor(rows[-1].get("created_at", ""), rows[-1].get("id", "")) if (has_more and rows) else None
     fmt = request.args.get("format","json")
     if fmt == "csv":
         import csv, io
@@ -6362,7 +6528,7 @@ def audit():
             w.writeheader()
             w.writerows([{k: _csv_safe(v) for k, v in row.items()} for row in rows])
         return jsonify({"csv": buf.getvalue()})
-    return jsonify({"data": rows, "total": len(rows)})
+    return jsonify({"data": rows, "total": len(rows), "limit": limit, "has_more": has_more, "next_cursor": next_cursor})
 
 
 @app.route("/v1/audit/verify", methods=["GET"])
@@ -6707,14 +6873,50 @@ def copilot_list_incidents():
 @app.route("/v1/copilot/query", methods=["POST"])
 @require_auth
 def copilot_query():
-    from copilot import answer_copilot_query
+    from copilot import SQLGuardrailError, answer_copilot_query, execute_readonly_sql
     data = request.get_json(silent=True) or {}
+    val_err = validate_copilot_query(data)
+    if val_err is not None:
+        return jsonify(val_err[0]), val_err[1]
     question = str(data.get("question") or data.get("query") or "").strip()
-    if not question:
-        return jsonify({"error": "question is required"}), 400
     db = get_db()
+    raw_sql = data.get("sql")
+    if raw_sql is not None:
+        if not g.is_admin:
+            return jsonify({"error": "Raw SQL execution requires platform administrator clearance or PostgreSQL copilot_readonly view isolation. Use natural-language 'question' instead.", "code": "FORBIDDEN_ROLE"}), 403
+        try:
+            # Enforce strict SELECT-only SQL guardrails (blocks INSERT/UPDATE/DELETE/DROP/COPY/pg_sleep & auth tables)
+            rows = execute_readonly_sql(db, str(raw_sql))
+            return jsonify({"success": True, "engine": "readonly-sql-sandbox", "rows": rows, "count": len(rows)})
+        except SQLGuardrailError as exc:
+            return jsonify({"error": str(exc), "code": "SQL_GUARDRAIL_BLOCKED"}), 400
     result = answer_copilot_query(db, g.tenant_id, g.is_admin, question)
     return jsonify({"success": True, **result})
+
+
+@app.route("/v1/admin/retention/run", methods=["POST"])
+@require_admin
+def admin_run_retention():
+    """Purge soft-deleted models past their recovery window and prune expired telemetry events."""
+    db = get_db()
+    data = request.get_json(silent=True) or {}
+    retention_days = _safe_int(data.get("retention_days", os.environ.get("RETENTION_DAYS", "90")), 90, 7, 3650)
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    cutoff_str = (datetime.now(timezone.utc) - timedelta(days=retention_days)).strftime("%Y-%m-%d %H:%M:%S")
+    purged_models = 0
+    pruned_events = 0
+    try:
+        exp = db_query(db, "SELECT owner_id, name, tag FROM models WHERE deleted_at IS NOT NULL AND purge_after IS NOT NULL AND purge_after <= ?", (now_str,), fetchall=True) or []
+        for m in exp:
+            db_query(db, "DELETE FROM model_blobs WHERE owner_id=? AND name=? AND tag=?", (m["owner_id"], m["name"], m["tag"]), commit=True)
+            db_query(db, "DELETE FROM models WHERE owner_id=? AND name=? AND tag=?", (m["owner_id"], m["name"], m["tag"]), commit=True)
+            purged_models += 1
+        c_ev = db_query(db, "DELETE FROM events WHERE ts < ?", (cutoff_str,), commit=True)
+        pruned_events = max(0, int(getattr(c_ev, "rowcount", 0) or 0))
+    except Exception as exc:
+        app.logger.warning(f"Retention purge warning: {exc}")
+    _append_audit_entry(db, g.tenant_id, "retention_purge", "system", status="success", msg=f"Purged {purged_models} expired soft-deleted models and {pruned_events} events older than {retention_days}d")
+    return jsonify({"success": True, "purged_models": purged_models, "pruned_events": pruned_events, "retention_days": retention_days})
 
 
 @app.route("/v1/active-learning/samples", methods=["POST"])
@@ -7538,8 +7740,9 @@ def accept_invite():
         return jsonify({"error": "Your email domain is restricted by this workspace."}), 403
     db_query(db, "DELETE FROM team_members WHERE user_id = ?", (g.user_id,), commit=True)
     tm_id = 'tm_' + uuid.uuid4().hex[:8]
-    db_query(db, "INSERT INTO team_members (id, tenant_id, user_id, role) VALUES (?, ?, ?, ?)", (tm_id, inv["tenant_id"], g.user_id, inv["role"]), commit=True)
-    db_query(db, "UPDATE team_invites SET accepted_at = CURRENT_TIMESTAMP WHERE id = ?", (inv["id"],), commit=True)
+    with db_transaction(db):
+        db_query(db, "INSERT INTO team_members (id, tenant_id, user_id, role) VALUES (?, ?, ?, ?)", (tm_id, inv["tenant_id"], g.user_id, inv["role"]), commit=False)
+        db_query(db, "UPDATE team_invites SET accepted_at = CURRENT_TIMESTAMP WHERE id = ?", (inv["id"],), commit=False)
     _bump_session_version(db, g.user_id)
     updated_user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
     _append_audit_entry(db, inv["tenant_id"], "team_invite_accepted", g.user_id, status="success", msg=f"{g.email} joined as {inv['role']}")
