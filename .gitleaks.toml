@@ -1,0 +1,23 @@
+title = "mlops-dev gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allow documented placeholders and test fixtures only; real secrets remain blocked"
+regexes = [
+  '''sk_test_mock''',
+  '''mlops_live_x+''',
+  '''postgresql://postgres:\$\{POSTGRES_PASSWORD:-postgres\}@''',
+  '''postgres://postgres:\$\{POSTGRES_PASSWORD:-postgres\}@''',
+  '''postgres://postgres:postgres@(db|pgbouncer):''',
+  '''StrongPassword123!''',
+  '''TestPassword123!''',
+  '''SecureProductionPassword2026!''',
+  '''CorrectHorsePassword1!''',
+  '''ValidPassword123!''',
+  '''DeleteMe123!''',
+  '''YOUR_API_KEY''',
+  '''your-key''',
+  '''demo_key''',
+]

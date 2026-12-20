@@ -1,18 +1,16 @@
 # mlopsde.me Security Policy
 # https://mlopsde.me/.well-known/security.txt
-# Format: https://securitytxt.org/
+# Format: RFC 9116 (https://securitytxt.org/)
 
-Contact: mailto:hello@mlopsde.me
-Contact: https://mlopsde.me/security
-
+Contact: mailto:security@mlopsde.me
 Preferred-Languages: en
+Canonical: https://mlopsde.me/.well-known/security.txt
+Expires: 2027-12-31T23:59:59.000Z
+Policy: https://mlopsde.me/privacy
 
-Expires: 2026-07-15T00:00:00.000Z
-
-Policy: https://mlopsde.me/security
-
-Acknowledgments: https://mlopsde.me/security#acknowledgments
-
-# We take security seriously. Responsible disclosure is appreciated.
-# Expected response time: 48 hours.
+# PGP Encryption Key:
+# Publish an armored ASCII public key at https://mlopsde.me/.well-known/pgp-key.asc
+# and add: Encryption: https://mlopsde.me/.well-known/pgp-key.asc
+#
+# Expected triage response: 48 hours.
 # We do not pursue legal action against good-faith security researchers.

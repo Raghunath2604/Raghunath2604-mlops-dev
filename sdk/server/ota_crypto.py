@@ -8,16 +8,35 @@ import base64
 import bz2
 import difflib
 import hashlib
+import json
 import os
 import secrets
 import struct
+import urllib.request
 from pathlib import Path
-from typing import Callable, Optional, Tuple
+from typing import Any, Callable, Dict, Optional, Tuple
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ed25519
 
 BSDIFF_MAGIC = b"BSDIFF40"
+SIGNING_KEY_ID = (os.environ.get("MLOPS_SIGNING_KEY_ID") or "mlops-ctrl-v1").strip()
+_SUPPORTED_SIGNING_PROVIDERS = ("env", "aws_kms", "gcp_kms", "vault")
+
+
+def get_signing_provider() -> str:
+    """Return active signing key backend: env, aws_kms, gcp_kms, or vault."""
+    raw = (os.environ.get("MLOPS_SIGNING_PROVIDER") or "env").strip().lower()
+    if raw not in _SUPPORTED_SIGNING_PROVIDERS:
+        raise ValueError(
+            f"Unsupported MLOPS_SIGNING_PROVIDER='{raw}'. "
+            f"Expected one of: {', '.join(_SUPPORTED_SIGNING_PROVIDERS)}"
+        )
+    return raw
+
+
+def _is_kms_required() -> bool:
+    return (os.environ.get("MLOPS_REQUIRE_KMS") or "").strip().lower() in ("1", "true", "yes")
 
 
 def _secret_cache_path(key_name: str) -> Path:
@@ -159,7 +178,22 @@ def _pub_b64_from_priv(priv: ed25519.Ed25519PrivateKey) -> str:
 
 
 def load_or_create_signing_key() -> Tuple[ed25519.Ed25519PrivateKey, str]:
-    """Load the persisted Ed25519 control-plane signing key or generate a DB-shared one."""
+    """Load the persisted Ed25519 control-plane signing key or generate a DB-shared one.
+
+    Refuses local/env keys when MLOPS_REQUIRE_KMS=true and MLOPS_SIGNING_PROVIDER=env.
+    """
+    provider = get_signing_provider()
+    if _is_kms_required() and provider == "env":
+        raise RuntimeError(
+            "MLOPS_REQUIRE_KMS=true forbids raw env/DB Ed25519 keys. "
+            "Configure MLOPS_SIGNING_PROVIDER to 'aws_kms', 'gcp_kms', or 'vault'."
+        )
+    if provider != "env":
+        raise RuntimeError(
+            f"Direct private key export is disabled when MLOPS_SIGNING_PROVIDER='{provider}'. "
+            "Use sign_artifact() or get_signing_key_info() instead."
+        )
+
     env_b64 = os.environ.get("MLOPS_ED25519_PRIVATE_KEY", "").strip()
     if env_b64:
         raw = base64.b64decode(env_b64)
@@ -181,6 +215,150 @@ def load_or_create_signing_key() -> Tuple[ed25519.Ed25519PrivateKey, str]:
         return priv, _pub_b64_from_priv(priv)
 
 
+def _http_json(url: str, *, method: str = "GET", headers: Optional[Dict[str, str]] = None, body: Optional[dict] = None, timeout: float = 5.0) -> Dict[str, Any]:
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    hdrs = {"Accept": "application/json"}
+    if headers:
+        hdrs.update(headers)
+    if data is not None:
+        hdrs.setdefault("Content-Type", "application/json")
+    req = urllib.request.Request(url, data=data, headers=hdrs, method=method)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _vault_headers() -> Tuple[str, str, str, Dict[str, str]]:
+    addr = (os.environ.get("VAULT_ADDR") or "").strip().rstrip("/")
+    token = (os.environ.get("VAULT_TOKEN") or "").strip()
+    mount = (os.environ.get("VAULT_TRANSIT_MOUNT") or "transit").strip().strip("/")
+    key_name = (os.environ.get("VAULT_TRANSIT_KEY") or SIGNING_KEY_ID).strip()
+    if not addr or not token:
+        raise RuntimeError("HashiCorp Vault signing requires VAULT_ADDR and VAULT_TOKEN.")
+    headers = {"X-Vault-Token": token}
+    ns = (os.environ.get("VAULT_NAMESPACE") or "").strip()
+    if ns:
+        headers["X-Vault-Namespace"] = ns
+    return addr, mount, key_name, headers
+
+
+def _vault_public_key_b64() -> str:
+    addr, mount, key_name, headers = _vault_headers()
+    payload = _http_json(f"{addr}/v1/{mount}/keys/{key_name}", method="GET", headers=headers)
+    data = payload.get("data") or {}
+    latest = str(data.get("latest_version") or "1")
+    keys = data.get("keys") or {}
+    pub_entry = keys.get(latest) or {}
+    pub_b64 = str(pub_entry.get("public_key") or "").strip()
+    if not pub_b64:
+        raise RuntimeError("Vault Transit key response missing Ed25519 public_key.")
+    return pub_b64
+
+
+def _vault_sign(msg: bytes) -> Tuple[str, str]:
+    addr, mount, key_name, headers = _vault_headers()
+    body = {"input": base64.b64encode(msg).decode("ascii")}
+    payload = _http_json(f"{addr}/v1/{mount}/sign/{key_name}", method="POST", headers=headers, body=body)
+    sig_raw = str(((payload.get("data") or {}).get("signature")) or "").strip()
+    if not sig_raw:
+        raise RuntimeError("Vault Transit sign response missing signature.")
+    sig_b64 = sig_raw.split(":")[-1]
+    return sig_b64, _vault_public_key_b64()
+
+
+def _gcp_kms_context() -> Tuple[str, Dict[str, str]]:
+    key_version = (os.environ.get("GCP_KMS_KEY_VERSION") or "").strip().lstrip("/")
+    if not key_version:
+        raise RuntimeError("GCP KMS signing requires GCP_KMS_KEY_VERSION.")
+    token = (os.environ.get("GCP_KMS_ACCESS_TOKEN") or "").strip()
+    if not token:
+        try:
+            import google.auth  # type: ignore
+            from google.auth.transport.requests import Request  # type: ignore
+
+            creds, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/cloudkms"])
+            creds.refresh(Request())
+            token = str(creds.token or "")
+        except Exception as exc:
+            raise RuntimeError(f"GCP KMS credentials unavailable: {exc}") from exc
+    return key_version, {"Authorization": f"Bearer {token}"}
+
+
+def _raw_ed25519_pub_b64_from_pem(pem_text: str) -> str:
+    pub = serialization.load_pem_public_key(pem_text.encode("utf-8"))
+    if not isinstance(pub, ed25519.Ed25519PublicKey):
+        raise RuntimeError("KMS public key is not Ed25519.")
+    return base64.b64encode(
+        pub.public_bytes(encoding=serialization.Encoding.Raw, format=serialization.PublicFormat.Raw)
+    ).decode("ascii")
+
+
+def _gcp_kms_public_key_b64() -> str:
+    key_version, headers = _gcp_kms_context()
+    payload = _http_json(f"https://cloudkms.googleapis.com/v1/{key_version}/publicKey", method="GET", headers=headers)
+    pem = str(payload.get("pem") or "").strip()
+    if not pem:
+        raise RuntimeError("GCP KMS publicKey response missing PEM.")
+    return _raw_ed25519_pub_b64_from_pem(pem)
+
+
+def _gcp_kms_sign(msg: bytes) -> Tuple[str, str]:
+    key_version, headers = _gcp_kms_context()
+    body = {"data": base64.b64encode(msg).decode("ascii")}
+    payload = _http_json(
+        f"https://cloudkms.googleapis.com/v1/{key_version}:asymmetricSign",
+        method="POST",
+        headers=headers,
+        body=body,
+    )
+    sig_b64 = str(payload.get("signature") or "").strip()
+    if not sig_b64:
+        raise RuntimeError("GCP KMS asymmetricSign response missing signature.")
+    return sig_b64, _gcp_kms_public_key_b64()
+
+
+def _aws_kms_load_envelope_key() -> Tuple[ed25519.Ed25519PrivateKey, str]:
+    enc_b64 = (os.environ.get("MLOPS_ED25519_PRIVATE_KEY_ENCRYPTED_B64") or "").strip()
+    kms_key_id = (os.environ.get("AWS_KMS_KEY_ID") or "").strip()
+    if not enc_b64 or not kms_key_id:
+        raise RuntimeError(
+            "AWS KMS Ed25519 envelope signing requires AWS_KMS_KEY_ID and "
+            "MLOPS_ED25519_PRIVATE_KEY_ENCRYPTED_B64."
+        )
+    try:
+        import boto3  # type: ignore
+    except ImportError as exc:
+        raise RuntimeError("AWS KMS signing requires boto3 to be installed.") from exc
+    region = (os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION") or "us-east-1").strip()
+    kms = boto3.client("kms", region_name=region)
+    resp = kms.decrypt(CiphertextBlob=base64.b64decode(enc_b64), KeyId=kms_key_id)
+    plaintext = resp.get("Plaintext") or b""
+    if len(plaintext) < 32:
+        raise RuntimeError("Decrypted AWS KMS Ed25519 seed must be at least 32 bytes.")
+    priv = ed25519.Ed25519PrivateKey.from_private_bytes(plaintext[:32])
+    return priv, _pub_b64_from_priv(priv)
+
+
+def get_signing_key_info() -> Dict[str, Any]:
+    """Return active signing key metadata and Ed25519 public key without exporting private material."""
+    provider = get_signing_provider()
+    key_id = (os.environ.get("MLOPS_SIGNING_KEY_ID") or SIGNING_KEY_ID).strip() or "mlops-ctrl-v1"
+    if provider == "vault":
+        pub_b64 = _vault_public_key_b64()
+    elif provider == "gcp_kms":
+        pub_b64 = _gcp_kms_public_key_b64()
+    elif provider == "aws_kms":
+        _, pub_b64 = _aws_kms_load_envelope_key()
+    else:
+        _, pub_b64 = load_or_create_signing_key()
+    return {
+        "algorithm": "Ed25519",
+        "key_id": key_id,
+        "provider": provider,
+        "kms_backed": provider != "env",
+        "public_key_ed25519": pub_b64,
+    }
+
+
 def canonical_artifact_message(
     model_name: str, tag: str, variant: str, sha256_hex: str, size_bytes: int
 ) -> bytes:
@@ -193,9 +371,18 @@ def canonical_artifact_message(
 def sign_artifact(
     model_name: str, tag: str, variant: str, sha256_hex: str, size_bytes: int
 ) -> Tuple[str, str]:
-    """Sign artifact metadata + SHA-256 with Ed25519. Returns (signature_b64, pubkey_b64)."""
-    priv, pub_b64 = load_or_create_signing_key()
+    """Sign artifact metadata + SHA-256 with Ed25519 via configured provider. Returns (signature_b64, pubkey_b64)."""
     msg = canonical_artifact_message(model_name, tag, variant, sha256_hex, size_bytes)
+    provider = get_signing_provider()
+    if provider == "vault":
+        return _vault_sign(msg)
+    if provider == "gcp_kms":
+        return _gcp_kms_sign(msg)
+    if provider == "aws_kms":
+        priv, pub_b64 = _aws_kms_load_envelope_key()
+        sig = priv.sign(msg)
+        return base64.b64encode(sig).decode("ascii"), pub_b64
+    priv, pub_b64 = load_or_create_signing_key()
     sig = priv.sign(msg)
     return base64.b64encode(sig).decode("ascii"), pub_b64
 

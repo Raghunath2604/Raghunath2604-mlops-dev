@@ -153,16 +153,14 @@ func (rt *agentUARoundTripper) RoundTrip(req *http.Request) (*http.Response, err
 	return base.RoundTrip(clone)
 }
 
-// newControlPlaneClient returns an HTTP client configured with optional mTLS client certificates
-// and custom control-plane root CA when MLOPS_MTLS_CERT / MLOPS_MTLS_KEY / MLOPS_MTLS_CA are set.
-func newControlPlaneClient(cfg AgentConfig, timeout time.Duration) *http.Client {
-	if cfg.MTLSCert == "" && cfg.MTLSCA == "" {
-		return &http.Client{
-			Timeout:   timeout,
-			Transport: &agentUARoundTripper{base: http.DefaultTransport},
-		}
+// controlPlaneTLSConfig enforces TLS 1.3 by default (with explicit MLOPS_TLS_MIN_VERSION=1.2
+// opt-in only for legacy corporate proxies) and attaches optional mTLS client certs & root CA.
+func controlPlaneTLSConfig(cfg AgentConfig, minVerEnv string) *tls.Config {
+	minVer := uint16(tls.VersionTLS13)
+	if strings.TrimSpace(minVerEnv) == "1.2" {
+		minVer = tls.VersionTLS12
 	}
-	tlsCfg := &tls.Config{MinVersion: tls.VersionTLS12}
+	tlsCfg := &tls.Config{MinVersion: minVer}
 	if cfg.MTLSCert != "" && cfg.MTLSKey != "" {
 		if cert, err := tls.LoadX509KeyPair(cfg.MTLSCert, cfg.MTLSKey); err == nil {
 			tlsCfg.Certificates = []tls.Certificate{cert}
@@ -178,9 +176,18 @@ func newControlPlaneClient(cfg AgentConfig, timeout time.Duration) *http.Client 
 			}
 		}
 	}
+	return tlsCfg
+}
+
+// newControlPlaneClient returns an HTTP client enforcing TLS 1.3 by default with optional mTLS
+// client certificates and custom control-plane root CA when MLOPS_MTLS_* vars are set.
+func newControlPlaneClient(cfg AgentConfig, timeout time.Duration) *http.Client {
+	tlsCfg := controlPlaneTLSConfig(cfg, os.Getenv("MLOPS_TLS_MIN_VERSION"))
+	tr := http.DefaultTransport.(*http.Transport).Clone()
+	tr.TLSClientConfig = tlsCfg
 	return &http.Client{
 		Timeout:   timeout,
-		Transport: &agentUARoundTripper{base: &http.Transport{TLSClientConfig: tlsCfg}},
+		Transport: &agentUARoundTripper{base: tr},
 	}
 }
 

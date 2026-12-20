@@ -1,0 +1,95 @@
+name: Security Scan
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  secret-and-bundle-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository (full history for gitleaks)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+
+      - name: Verify no sensitive NEXT_PUBLIC_/VITE_ vars or secrets in client bundles
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+
+          roots = [
+              pathlib.Path("frontend/web/src"),
+              pathlib.Path("frontend/assets"),
+          ]
+          files = list(pathlib.Path("frontend").glob("*.html"))
+          for r in roots:
+              if r.exists():
+                  files.extend(p for p in r.rglob("*") if p.is_file() and p.suffix in {".js", ".jsx", ".ts", ".tsx", ".mjs", ".css", ".html"})
+
+          bad_env_re = re.compile(r"\b(?:NEXT_PUBLIC|VITE)_[A-Z0-9_]*(?:SECRET|PRIVATE|DATABASE_URL|POSTGRES|REDIS|PASSWORD|API_KEY|WEBHOOK|SERVICE_ROLE|TOKEN)\b")
+          bad_secret_re = re.compile(r"(?:sk_live_[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|re_[A-Za-z0-9]{20,})")
+
+          hits = []
+          for path in files:
+              text = path.read_text(encoding="utf-8", errors="ignore")
+              for m in bad_env_re.finditer(text):
+                  hits.append(f"{path}: exposed client env identifier {m.group(0)}")
+              for m in bad_secret_re.finditer(text):
+                  hits.append(f"{path}: secret pattern matched ({m.group(0)[:12]}...)")
+
+          if hits:
+              print("\n".join(hits))
+              sys.exit(1)
+          print(f"Client bundle scan clean across {len(files)} files.")
+          PY
+
+  go-vulncheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go 1.25+
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+          cache-dependency-path: edge-agent/go.sum
+
+      - name: Run govulncheck on Go Edge Agent
+        working-directory: edge-agent
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          govulncheck ./...
+
+  npm-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Audit root and frontend dependencies (high/critical)
+        run: |
+          npm audit --audit-level=high
+          (cd frontend && npm audit --audit-level=high)
+          if [ -f sdk/js/package-lock.json ]; then
+            (cd sdk/js && npm audit --audit-level=high)
+          fi

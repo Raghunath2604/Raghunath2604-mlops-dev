@@ -573,6 +573,36 @@ def _issue_csrf_cookie(resp, token: str = None):
     return csrf_tok
 
 
+def _is_production_env() -> bool:
+    if os.environ.get("TESTING", "").strip().lower() in ("1", "true", "yes"):
+        return False
+    return bool(
+        os.environ.get("VERCEL")
+        or os.environ.get("RENDER")
+        or os.environ.get("FLASK_ENV", "").strip().lower() == "production"
+    )
+
+
+def _build_allowed_cors_origins() -> list:
+    origins = ["https://mlopsde.me"]
+    extra_raw = os.environ.get("ALLOWED_ORIGINS", "")
+    for item in extra_raw.split(","):
+        val = item.strip().rstrip("/")
+        if val and val.startswith(("https://", "http://")) and val not in origins:
+            origins.append(val)
+    if not _is_production_env():
+        for dev_origin in (
+            "https://www.mlopsde.me",
+            "http://localhost:8000",
+            "http://127.0.0.1:8000",
+            "http://localhost:8080",
+            "http://127.0.0.1:8080",
+        ):
+            if dev_origin not in origins:
+                origins.append(dev_origin)
+    return origins
+
+
 def _is_trusted_origin(raw_origin: str) -> bool:
     if not raw_origin:
         return True
@@ -583,18 +613,21 @@ def _is_trusted_origin(raw_origin: str) -> bool:
     if not parsed.scheme or not parsed.netloc:
         return False
     origin_norm = f"{parsed.scheme.lower()}://{parsed.netloc.lower()}"
-    allowed = {"https://mlopsde.me", "https://www.mlopsde.me"}
+    allowed = set(_build_allowed_cors_origins())
+    allowed.add("https://www.mlopsde.me")
     req_host = (request.headers.get("X-Forwarded-Host") or request.headers.get("Host") or "").split(",")[0].strip().lower()
     req_proto = (request.headers.get("X-Forwarded-Proto") or ("https" if request.is_secure else "http")).split(",")[0].strip().lower()
     if req_host:
         allowed.add(f"{req_proto}://{req_host}")
         allowed.add(f"https://{req_host}")
-        allowed.add(f"http://{req_host}")
+        if not _is_production_env():
+            allowed.add(f"http://{req_host}")
     if origin_norm in allowed:
         return True
-    host_only = (parsed.hostname or "").lower()
-    if host_only in ("localhost", "127.0.0.1") and parsed.scheme.lower() in ("http", "https"):
-        return True
+    if not _is_production_env():
+        host_only = (parsed.hostname or "").lower()
+        if host_only in ("localhost", "127.0.0.1") and parsed.scheme.lower() in ("http", "https"):
+            return True
     return False
 
 
@@ -636,6 +669,13 @@ _CSRF_EXEMPT_PATHS = frozenset({
     "/v1/public/copilot",
     "/v1/public/watchdog-step",
     "/v1/billing/webhook",
+    "/v1/billing/razorpay/webhook",
+    "/v1/webhooks/github",
+})
+_INCOMING_WEBHOOK_PATHS = frozenset({
+    "/v1/billing/webhook",
+    "/v1/billing/razorpay/webhook",
+    "/v1/webhooks/github",
 })
 
 
@@ -946,22 +986,35 @@ app = Flask(__name__)
 if os.environ.get("TESTING", "").strip().lower() in ("1", "true", "yes"):
     app.config["TESTING"] = True
 
-# Enforce HTTPS/security headers + CSP allowing existing Tailwind/Chart/Leaflet/Fonts while blocking objects & base-uri hijacking
+# Enforce HTTPS/security headers + CSP allowing existing Tailwind/Chart/Leaflet/Fonts while blocking objects, framing & base-uri hijacking
 _CSP = {
     "default-src": ["'self'"],
     "script-src": ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net", "https://unpkg.com", "https://www.googletagmanager.com", "https://challenges.cloudflare.com"],
     "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://unpkg.com"],
     "font-src": ["'self'", "https://fonts.gstatic.com", "data:"],
     "img-src": ["'self'", "data:", "blob:", "https:"],
-    "connect-src": ["'self'", "https://mlopsde.me", "https://www.mlopsde.me", "https://*.basemaps.cartocdn.com", "https://www.google-analytics.com", "https://challenges.cloudflare.com"],
+    "connect-src": ["'self'", "https://mlopsde.me", "https://www.mlopsde.me", "https://*.basemaps.cartocdn.com", "https://*.google-analytics.com", "https://analytics.google.com", "https://challenges.cloudflare.com"],
+    "frame-src": ["'self'", "https://challenges.cloudflare.com"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
-    "frame-ancestors": ["'self'"],
+    "frame-ancestors": ["'none'"],
+    "form-action": ["'self'"],
 }
-Talisman(app, force_https=False, content_security_policy=_CSP)
+Talisman(
+    app,
+    force_https=False,
+    frame_options="DENY",
+    strict_transport_security=True,
+    strict_transport_security_max_age=63072000,
+    strict_transport_security_include_subdomains=True,
+    strict_transport_security_preload=True,
+    referrer_policy="strict-origin-when-cross-origin",
+    x_content_type_options=True,
+    content_security_policy=_CSP,
+)
 
-# Restrict CORS to specific frontend domains
-CORS(app, resources={r"/*": {"origins": ["https://mlopsde.me", "https://www.mlopsde.me", "http://localhost:8000", "http://127.0.0.1:8000", "http://localhost:8080", "http://127.0.0.1:8080"]}}, supports_credentials=True)
+# Restrict CORS strictly to https://mlopsde.me (+ explicit ALLOWED_ORIGINS staging domains; localhost only in non-prod)
+CORS(app, resources={r"/*": {"origins": _build_allowed_cors_origins()}}, supports_credentials=True)
 
 # Strict global cap for direct requests (64 MB); 2 GB models & 500 MB ring buffers use presigned S3/R2 URLs.
 app.config['MAX_CONTENT_LENGTH'] = MAX_DIRECT_MODEL_BYTES
@@ -2894,34 +2947,38 @@ def status():
 import requests
 
 def verify_turnstile(token, expected_action=None):
-    if request.host.startswith("localhost") or request.host.startswith("127.0.0.1") or not os.environ.get("VERCEL"):
+    enforce_in_tests = os.environ.get("TURNSTILE_ENFORCE_IN_TESTS", "").strip().lower() in ("1", "true", "yes")
+    if app.config.get("TESTING") and not enforce_in_tests:
         return True
-    secret = os.environ.get("TURNSTILE_SECRET")
-    if not secret or not token:
-        # Fallback to pass if not set or token not provided
-        return True 
+    secret = (os.environ.get("TURNSTILE_SECRET") or "").strip()
+    if not secret:
+        # Unconfigured mode: pass until TURNSTILE_SECRET is provisioned in Cloudflare/Vercel
+        return True
+    if not _is_production_env() and not enforce_in_tests and (request.host.startswith("localhost") or request.host.startswith("127.0.0.1")):
+        return True
+
+    # Fail closed whenever TURNSTILE_SECRET is configured in production (or enforced in tests)
+    if not isinstance(token, str) or not token.strip() or len(token) > 2048:
+        return False
 
     expected_hostnames = set(
         h.strip() for h in os.environ.get("TURNSTILE_HOSTNAMES", "").split(",") if h.strip()
     )
 
-    if not isinstance(token, str) or not token or len(token) > 2048:
-        return False
-        
     try:
         r = requests.post(
             'https://challenges.cloudflare.com/turnstile/v0/siteverify',
             data={
                 'secret': secret,
-                'response': token,
-                'remoteip': request.headers.get('X-Forwarded-For', request.remote_addr)
+                'response': token.strip(),
+                'remoteip': _client_ip(),
             },
-            timeout=10
+            timeout=(2.0, 5.0),
         )
         if not r.ok:
             return False
         result = r.json()
-    except:
+    except Exception:
         return False
 
     if not result.get('success'):
@@ -2948,9 +3005,9 @@ def auth_login():
     client_ip = _client_ip()
 
     is_demo_sandbox = (email in ['demo', 'demo@mlopsde.me']) and (password in ['demo', 'demo1234']) and os.environ.get("MLOPS_DISABLE_DEMO_SANDBOX", "").lower() != "true"
-    if not is_demo_sandbox and not key and turnstile_token:
+    if not is_demo_sandbox and not key:
         if not verify_turnstile(turnstile_token, expected_action="login"):
-            return jsonify({"error": "Failed CAPTCHA verification"}), 400
+            return jsonify({"error": "Failed CAPTCHA verification", "code": "TURNSTILE_REQUIRED"}), 400
 
     db = get_db()
     _set_pg_rls_context(db, "", bypass=True)
@@ -3475,6 +3532,11 @@ def _attach_rate_limit_headers(response):
     if lim is not None and rem is not None and "X-RateLimit-Limit" not in response.headers:
         response.headers["X-RateLimit-Limit"] = str(lim)
         response.headers["X-RateLimit-Remaining"] = str(rem)
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    if _is_production_env() or request.is_secure or (request.headers.get("X-Forwarded-Proto") or "").lower().startswith("https"):
+        response.headers.setdefault("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload")
     return response
 
 
@@ -3511,7 +3573,7 @@ def _canonicalize_mlops_host():
 
     auth_hdr = request.headers.get("Authorization", "")
     # Strict Origin/Referer & anti-CSRF double-submit checks for state-changing browser cookie endpoints
-    if request.method in ("POST", "PUT", "PATCH", "DELETE") and request.path not in ("/v1/billing/webhook",):
+    if request.method in ("POST", "PUT", "PATCH", "DELETE") and request.path.rstrip("/") not in _INCOMING_WEBHOOK_PATHS:
         origin_hdr = request.headers.get("Origin") or ""
         if origin_hdr and not _is_trusted_origin(origin_hdr):
             return jsonify({"error": "Cross-origin request rejected (CSRF origin policy).", "code": "CSRF_ORIGIN_MISMATCH"}), 403
@@ -5064,14 +5126,13 @@ def generate_api_key():
 
 @app.route("/v1/keys/public", methods=["GET"])
 def get_public_signing_key():
-    """Return the active control-plane Ed25519 public key for edge artifact signature verification."""
-    from ota_crypto import load_or_create_signing_key
-    _, pub_b64 = load_or_create_signing_key()
-    return jsonify({
-        "algorithm": "Ed25519",
-        "key_id": "mlops-ctrl-v1",
-        "public_key_ed25519": pub_b64,
-    })
+    """Return the active control-plane Ed25519 public key and KMS provider metadata."""
+    from ota_crypto import get_signing_key_info
+    try:
+        return jsonify(get_signing_key_info())
+    except RuntimeError as exc:
+        app.logger.error(f"Signing key provider error: {exc}")
+        return jsonify({"error": "Signing key provider misconfigured", "code": "KMS_PROVIDER_ERROR"}), 503
 
 # ── Models ────────────────────────────────────────────────────────
 def _upsert_model_blob(db, owner_id: str, name: str, tag: str, variant: str, kind: str, filename: str, raw_bytes: bytes) -> None:
@@ -5161,7 +5222,7 @@ def models_get(name):
 @require_auth
 def models_download(name, tag):
     from werkzeug.utils import secure_filename
-    from ota_crypto import sign_artifact, load_or_create_signing_key
+    from ota_crypto import sign_artifact, get_signing_key_info
     db = get_db()
     variant = request.args.get("variant", "all")
     for cand_var in ([variant, "all"] if variant != "all" else ["all"]):
@@ -5249,7 +5310,10 @@ def models_download(name, tag):
         try:
             sig_b64, pub_b64 = sign_artifact(name, tag, variant, sha256_val, size_bytes)
         except Exception:
-            _, pub_b64 = load_or_create_signing_key()
+            try:
+                pub_b64 = get_signing_key_info().get("public_key_ed25519") or ""
+            except Exception:
+                pub_b64 = ""
 
     if target_file:
         resp = make_response(send_file(target_file, as_attachment=True))
@@ -6711,6 +6775,8 @@ def waitlist_join():
     email = _clean_field(data, "email", lower=True)
     name = _clean_field(data, "name")
     source = _clean_field(data, "source")
+    if not verify_turnstile(_clean_field(data, "turnstile_response"), expected_action="waitlist"):
+        return jsonify({"error": "Failed CAPTCHA verification", "code": "TURNSTILE_REQUIRED"}), 400
 
     if not email or not re.match(r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$', email) or len(email) > 254:
         return jsonify({"error": "A valid email address is required"}), 400
@@ -7452,12 +7518,16 @@ def _seed_demo_sandbox(db):
 @limiter.limit("30 per minute")
 def public_preview():
     """Read-only public telemetry preview scoped strictly to sandbox 'key_demo' state + live Ed25519 key."""
-    from ota_crypto import load_or_create_signing_key
+    from ota_crypto import get_signing_key_info
     from copilot import tool_fleet_summary, tool_recent_incidents, tool_hard_examples
 
     db = get_db()
     _seed_demo_sandbox(db)
-    _, pub_b64 = load_or_create_signing_key()
+    try:
+        key_info = get_signing_key_info()
+        pub_b64 = key_info.get("public_key_ed25519") or ""
+    except Exception:
+        pub_b64 = ""
     wait_row = db_query(db, "SELECT COUNT(*) AS cnt FROM waitlist", fetchone=True)
     waitlist_cnt = int((wait_row.get("cnt") if isinstance(wait_row, dict) else wait_row[0]) or 0) if wait_row else 0
 
@@ -7499,6 +7569,8 @@ def public_copilot_preview():
     from copilot import answer_copilot_query
 
     data = request.get_json(silent=True) or {}
+    if not verify_turnstile(_clean_field(data, "turnstile_response"), expected_action="demo_copilot"):
+        return jsonify({"error": "Failed CAPTCHA verification", "code": "TURNSTILE_REQUIRED"}), 400
     question = str(data.get("question") or data.get("query") or "").strip()
     if not question:
         return jsonify({"error": "question is required"}), 400
@@ -7813,6 +7885,41 @@ def handle_webhooks():
     )
     return jsonify({"success": True, "id": wh_id})
 
+@app.route('/v1/webhooks/github', methods=['POST'])
+def github_incoming_webhook():
+    """Verify HMAC-SHA256 X-Hub-Signature-256 on incoming GitHub webhooks with idempotency deduplication."""
+    payload = request.data or b""
+    sig_header = request.headers.get("X-Hub-Signature-256", "")
+    secret = (os.environ.get("GITHUB_WEBHOOK_SECRET") or "").strip()
+    if not secret:
+        return jsonify({"status": "ignored - no webhook secret"}), 200
+    from billing import verify_github_signature
+    if not verify_github_signature(payload, sig_header, secret):
+        return jsonify({"error": "Invalid GitHub webhook signature", "code": "INVALID_WEBHOOK_SIGNATURE"}), 401
+    event_name = (request.headers.get("X-GitHub-Event") or "unknown").strip()[:64]
+    delivery_id = (request.headers.get("X-GitHub-Delivery") or hashlib.sha256(payload).hexdigest()[:32]).strip()
+    db = get_db()
+    try:
+        existing = db_query(
+            db,
+            "SELECT idem_key FROM idempotency_keys WHERE tenant_id=? AND path=? AND idem_key=?",
+            ("github_webhook", "/v1/webhooks/github", delivery_id),
+            fetchone=True,
+        )
+        if existing:
+            return jsonify({"status": "duplicate_ignored", "delivery_id": delivery_id}), 200
+        db_query(
+            db,
+            "INSERT INTO idempotency_keys (tenant_id, path, idem_key, method, status_code, response_body) VALUES (?, ?, ?, 'POST', 200, ?)",
+            ("github_webhook", "/v1/webhooks/github", delivery_id, '{"status":"accepted"}'),
+            commit=True,
+        )
+    except Exception as e:
+        if "unique" in str(e).lower() or "duplicate" in str(e).lower():
+            return jsonify({"status": "duplicate_ignored", "delivery_id": delivery_id}), 200
+    return jsonify({"status": "accepted", "event": event_name, "delivery_id": delivery_id}), 200
+
+
 @app.route('/v1/webhooks/<id>', methods=['DELETE'])
 @require_auth
 def delete_webhook(id):
@@ -7845,9 +7952,9 @@ def register():
     name = _clean_field(data, "name") or (email.split('@')[0] if '@' in email else "operator")
     turnstile_token = _clean_field(data, "turnstile_response")
     
-    # Verify Turnstile
-    if turnstile_token and not verify_turnstile(turnstile_token, expected_action="signup"):
-        return jsonify({"error": "Failed CAPTCHA verification"}), 400
+    # Verify Turnstile (fail-closed whenever TURNSTILE_SECRET is configured)
+    if not verify_turnstile(turnstile_token, expected_action="signup"):
+        return jsonify({"error": "Failed CAPTCHA verification", "code": "TURNSTILE_REQUIRED"}), 400
 
     import re
     email_regex = r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$'

@@ -1,22 +1,43 @@
 version: '3.8'
 
+# Network segmentation:
+# - edge_net: exposes only frontend & API gateway to the host / reverse proxy
+# - backend_net (internal: true): isolates Postgres, PgBouncer, Redis, and background workers from public internet
+networks:
+  edge_net:
+    driver: bridge
+  backend_net:
+    driver: bridge
+    internal: true
+
 services:
   frontend:
-    build: 
+    build:
       context: .
       dockerfile: Dockerfile.frontend
     ports:
       - "8082:80"
     depends_on:
       - api
+    networks:
+      - edge_net
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
 
   api:
     build: .
     ports:
       - "8000:8000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     environment:
-      - DATABASE_URL=postgresql://postgres:postgres@pgbouncer:6432/mlops
+      - DATABASE_URL=postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@pgbouncer:6432/mlops
       - PG_POOLER_MODE=transaction
       - PG_POOL_MIN=2
       - PG_POOL_MAX=10
@@ -29,13 +50,23 @@ services:
         condition: service_started
       redis:
         condition: service_started
+    networks:
+      - edge_net
+      - backend_net
     restart: unless-stopped
 
   worker:
     build: .
     command: ["python", "-c", "import index; index.run_job_worker_forever()"]
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     environment:
-      - DATABASE_URL=postgresql://postgres:postgres@pgbouncer:6432/mlops
+      - DATABASE_URL=postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@pgbouncer:6432/mlops
       - PG_POOLER_MODE=transaction
       - PG_POOL_MIN=1
       - PG_POOL_MAX=4
@@ -46,12 +77,16 @@ services:
         condition: service_started
       redis:
         condition: service_started
+    networks:
+      - backend_net
     restart: unless-stopped
 
   pgbouncer:
     image: edoburu/pgbouncer:1.22.0-p0
+    security_opt:
+      - no-new-privileges:true
     environment:
-      - DATABASE_URL=postgres://postgres:postgres@db:5432/mlops
+      - DATABASE_URL=postgres://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/mlops
       - POOL_MODE=transaction
       - MAX_CLIENT_CONN=1000
       - DEFAULT_POOL_SIZE=25
@@ -59,13 +94,18 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    networks:
+      - backend_net
     restart: unless-stopped
 
   db:
     image: postgres:15-alpine
+    security_opt:
+      - no-new-privileges:true
     environment:
       - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postgres
+      # Production: inject a strong secret via POSTGRES_PASSWORD env var; default is local dev only.
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
       - POSTGRES_DB=mlops
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -74,12 +114,23 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    networks:
+      - backend_net
     restart: unless-stopped
 
   redis:
     image: redis:7-alpine
-    ports:
-      - "6380:6379"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    expose:
+      - "6379"
+    networks:
+      - backend_net
     restart: unless-stopped
 
 volumes:

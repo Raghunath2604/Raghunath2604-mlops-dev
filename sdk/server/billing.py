@@ -1,3 +1,6 @@
+import hashlib
+import hmac
+import json
 import os
 import stripe
 from flask import Blueprint, request, jsonify, redirect
@@ -246,6 +249,91 @@ def webhook():
             )
 
     return jsonify({"status": "success"}), 200
+
+
+def verify_razorpay_signature(payload: bytes, sig_header: str, secret: str) -> bool:
+    """Verify Razorpay X-Razorpay-Signature (hex HMAC-SHA256) in constant time."""
+    if not secret or not sig_header or not isinstance(payload, (bytes, bytearray)):
+        return False
+    expected = hmac.new(secret.encode("utf-8"), payload, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, sig_header.strip().lower())
+
+
+def verify_github_signature(payload: bytes, sig_header: str, secret: str) -> bool:
+    """Verify GitHub X-Hub-Signature-256 ('sha256=<hex>' HMAC-SHA256) in constant time."""
+    if not secret or not sig_header or not isinstance(payload, (bytes, bytearray)):
+        return False
+    hdr = sig_header.strip()
+    if not hdr.lower().startswith("sha256="):
+        return False
+    provided = hdr.split("=", 1)[1].strip().lower()
+    expected = hmac.new(secret.encode("utf-8"), payload, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, provided)
+
+
+@billing_bp.route("/razorpay/webhook", methods=["POST"])
+def razorpay_webhook():
+    payload = request.data or b""
+    sig_header = request.headers.get("X-Razorpay-Signature", "")
+    endpoint_secret = _clean_env("RAZORPAY_WEBHOOK_SECRET", "")
+
+    if not endpoint_secret:
+        return jsonify({"status": "ignored - no webhook secret"}), 200
+    if not verify_razorpay_signature(payload, sig_header, endpoint_secret):
+        return jsonify({"error": "Invalid Razorpay webhook signature", "code": "INVALID_WEBHOOK_SIGNATURE"}), 401
+
+    try:
+        event = json.loads(payload.decode("utf-8"))
+    except Exception:
+        return jsonify({"error": "Invalid JSON payload"}), 400
+
+    event_id = (request.headers.get("X-Razorpay-Event-Id") or hashlib.sha256(payload).hexdigest()[:32]).strip()
+    get_db, _, db_query = _get_api_helpers()
+    db = get_db()
+    try:
+        existing = db_query(
+            db,
+            "SELECT idem_key FROM idempotency_keys WHERE tenant_id=? AND path=? AND idem_key=?",
+            ("razorpay_webhook", "/v1/billing/razorpay/webhook", event_id),
+            fetchone=True,
+        )
+        if existing:
+            return jsonify({"status": "duplicate_ignored", "event_id": event_id}), 200
+        db_query(
+            db,
+            "INSERT INTO idempotency_keys (tenant_id, path, idem_key, method, status_code, response_body) VALUES (?, ?, ?, 'POST', 200, ?)",
+            ("razorpay_webhook", "/v1/billing/razorpay/webhook", event_id, '{"status":"success"}'),
+            commit=True,
+        )
+    except Exception as e:
+        if "unique" in str(e).lower() or "duplicate" in str(e).lower():
+            return jsonify({"status": "duplicate_ignored", "event_id": event_id}), 200
+
+    ev_type = str(event.get("event") or "").strip()
+    entity = (((event.get("payload") or {}).get("subscription") or {}).get("entity")
+              or ((event.get("payload") or {}).get("payment") or {}).get("entity")
+              or {})
+    notes = entity.get("notes") or {}
+    tenant_id = str(notes.get("tenant_id") or "").strip()
+    plan = str(notes.get("plan") or "starter_pro").strip().lower()
+    limits = {"pro": 25, "starter_pro": 25, "growth": 50, "team": 500, "enterprise": 500}
+
+    if ev_type in ("subscription.activated", "payment.captured") and tenant_id:
+        db_query(
+            db,
+            "UPDATE api_keys SET subscription_tier=?, device_limit=?, subscription_status='active' WHERE id=?",
+            (plan, limits.get(plan, 25), tenant_id),
+            commit=True,
+        )
+    elif ev_type in ("subscription.cancelled", "subscription.halted") and tenant_id:
+        db_query(
+            db,
+            "UPDATE api_keys SET subscription_status='canceled' WHERE id=?",
+            (tenant_id,),
+            commit=True,
+        )
+
+    return jsonify({"status": "success", "event": ev_type, "event_id": event_id}), 200
 
 
 @billing_bp.route("/status", methods=["GET"])

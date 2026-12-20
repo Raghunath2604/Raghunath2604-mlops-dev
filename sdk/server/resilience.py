@@ -174,9 +174,11 @@ def presign_s3_url(
     method: str = "PUT",
     expires_in: int = 900,
     content_type: str = "",
+    sse_aes256: Optional[bool] = None,
 ) -> Optional[Dict[str, Any]]:
     """Generate a short-lived AWS SigV4 presigned URL (path-style for R2/MinIO/S3 compatibility).
 
+    Set sse_aes256=True (or S3_SERVER_SIDE_ENCRYPTION=AES256) to require AES-256 SSE headers on PUT uploads.
     Returns None when S3/R2 credentials are not configured in the environment.
     """
     cfg = _s3_config()
@@ -201,9 +203,16 @@ def presign_s3_url(
         ("X-Amz-Expires", str(expires_in)),
     ]
 
+    use_sse = (
+        sse_aes256
+        if sse_aes256 is not None
+        else os.environ.get("S3_SERVER_SIDE_ENCRYPTION", "").strip().upper() == "AES256"
+    )
     signed_headers_map = {"host": host}
     if content_type and method.upper() == "PUT":
         signed_headers_map["content-type"] = content_type
+    if use_sse and method.upper() == "PUT":
+        signed_headers_map["x-amz-server-side-encryption"] = "AES256"
     sorted_hdrs = sorted(signed_headers_map.items())
     signed_headers = ";".join(k for k, _ in sorted_hdrs)
     canonical_headers = "".join(f"{k}:{v}\n" for k, v in sorted_hdrs)
@@ -232,6 +241,8 @@ def presign_s3_url(
     headers: Dict[str, str] = {}
     if content_type and method.upper() == "PUT":
         headers["Content-Type"] = content_type
+    if use_sse and method.upper() == "PUT":
+        headers["x-amz-server-side-encryption"] = "AES256"
     return {
         "upload_url": url,
         "method": method.upper(),
