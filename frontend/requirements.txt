@@ -8,7 +8,7 @@ gevent>=23.9.1
 stripe
 Flask-Limiter
 Flask-Talisman
-psycopg2-binary==2.9.9
+psycopg2-binary==2.9.13
 bcrypt
 redis
 bsdiff4>=1.2.2
