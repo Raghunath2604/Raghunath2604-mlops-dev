@@ -1016,12 +1016,12 @@ if _sentry_dsn:
             dsn=_sentry_dsn,
             release=(os.environ.get("SENTRY_RELEASE") or os.environ.get("RENDER_GIT_COMMIT") or "0.8.0"),
             environment="production" if _is_production_env() else "development",
-            send_default_pii=False,
             traces_sample_rate=float(os.environ.get("SENTRY_TRACES_SAMPLE_RATE", "0.05") or 0.05),
         )
         _SENTRY_ENABLED = True
-    except Exception:
+    except Exception as _sentry_exc:
         _SENTRY_ENABLED = False
+        print(f"[sentry] init failed: {type(_sentry_exc).__name__}: {_sentry_exc}", file=sys.stderr, flush=True)
 
 # Bounded in-process telemetry ring buffer for /v1/metrics (fixed memory, never unbounded)
 from collections import deque as _deque
