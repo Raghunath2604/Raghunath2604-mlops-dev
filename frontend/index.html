@@ -11,13 +11,22 @@
 <link rel="canonical" href="https://mlopsde.me" />
 <link rel="preload" as="image" type="image/webp" href="/hero-hardware.webp" imagesrcset="/hero-hardware-640.webp 640w, /hero-hardware-800.webp 800w, /hero-hardware.webp 1280w" imagesizes="(max-width: 1023px) calc(100vw - 40px), 640px" fetchpriority="high" />
 <link rel="preload" as="font" type="font/woff2" href="/fonts/archivo-500-latin.woff2" crossorigin />
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111214'/%3E%3Crect x='9' y='9' width='6' height='6' rx='1' fill='%23FFFFFF'/%3E%3Crect x='17' y='9' width='6' height='6' rx='1' fill='%23FF5A1F'/%3E%3Crect x='9' y='17' width='6' height='6' rx='1' fill='%23FFFFFF' fill-opacity='0.45'/%3E%3Crect x='17' y='17' width='6' height='6' rx='1' fill='%23FFFFFF'/%3E%3C/svg%3E" />
+<link rel="icon" type="image/svg+xml" href="/icon.svg" />
+<link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+<link rel="manifest" href="/site.webmanifest" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://mlopsde.me" />
 <meta property="og:title" content="mlopsde.me — The Edge OS for Physical AI" />
 <meta property="og:description" content="Compile once across 6 edge silicons, ship 97.1% smaller Ed25519-signed LoRA/model deltas, and roll back faults locally in 294ms." />
 <meta property="og:image" content="https://mlopsde.me/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="mlopsde.me — The Edge OS for Physical AI" />
+<meta name="twitter:description" content="Compile once across 6 edge silicons, ship 97.1% smaller Ed25519-signed deltas, and roll back faults locally in 294ms." />
+<meta name="twitter:image" content="https://mlopsde.me/og-image.png" />
+<script src="/analytics.js" defer></script>
 <meta name="author" content="Raghunathareddy GR" />
 <meta name="theme-color" content="#F5F4F0" />
 <!-- Google Analytics 4 | mlopsde.me | G-T4N00SB1DN (deferred post-hydration/interaction) -->
@@ -64,6 +73,22 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
       },
       "foundingLocation": { "@type": "Place", "name": "Bengaluru, India" },
       "sameAs": ["https://github.com/Raghunath2604/Raghunath2604-mlops-dev"]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "mlopsde.me",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Linux, macOS",
+      "url": "https://mlopsde.me",
+      "description": "Offline-first Edge AI control plane, static Go agent, multi-silicon compiler, Ed25519-signed bsdiff4 delta OTA, and local 294ms rollback runtime.",
+      "softwareVersion": "0.8.0",
+      "offers": [
+        { "@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "USD" },
+        { "@type": "Offer", "name": "Starter Pro", "price": "49", "priceCurrency": "USD" },
+        { "@type": "Offer", "name": "Growth", "price": "99", "priceCurrency": "USD" },
+        { "@type": "Offer", "name": "Fleet / Team", "price": "499", "priceCurrency": "USD" }
+      ],
+      "author": { "@type": "Person", "name": "Raghunathareddy GR" }
     }
   ]
 }

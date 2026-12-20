@@ -4,6 +4,7 @@ User-agent: *
 Allow: /
 
 # Disallow authenticated & internal API endpoints
+Disallow: /console/
 Disallow: /dashboard
 Disallow: /admin
 Disallow: /login

@@ -1,0 +1,33 @@
+{
+  "name": "mlopsde.me — Edge AI Control Plane",
+  "short_name": "mlopsde.me",
+  "description": "Offline-first Edge AI control plane and static Go daemon for multi-silicon deployments.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#EAE8E3",
+  "theme_color": "#FF5A1F",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["developer-tools", "productivity", "utilities"],
+  "lang": "en",
+  "dir": "ltr"
+}

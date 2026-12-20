@@ -1,0 +1,86 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "mlopsde.me Edge AI Control Plane API",
+    "version": "1.0.0",
+    "description": "Offline-first Edge AI control plane, Ed25519-signed bsdiff4 delta OTA distribution, fleet drift diagnostics, SQL Copilot, and dual-gateway billing.",
+    "contact": {
+      "name": "mlopsde.me Engineering",
+      "email": "hello@mlopsde.me",
+      "url": "https://mlopsde.me/docs"
+    }
+  },
+  "servers": [
+    { "url": "https://mlopsde.me/v1", "description": "Production Control Plane" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "description": "Scoped API key (mlops_live_...) or device enrollment token (mlops_dev_...)" },
+      "cookieAuth": { "type": "apiKey", "in": "cookie", "name": "np_token", "description": "HttpOnly Secure SameSite=Lax session cookie (pair with X-CSRF-Token on mutations)" }
+    }
+  },
+  "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+  "paths": {
+    "/health": {
+      "get": { "summary": "Control plane and PostgreSQL health check", "security": [], "responses": { "200": { "description": "Healthy" } } }
+    },
+    "/keys/public": {
+      "get": { "summary": "Active Ed25519 public signing key and KMS provider metadata", "security": [], "responses": { "200": { "description": "Public signing key" } } }
+    },
+    "/auth/login": {
+      "post": { "summary": "Authenticate session (sets HttpOnly cookie + CSRF token)", "security": [], "responses": { "200": { "description": "Authenticated" }, "401": { "description": "Invalid credentials" }, "429": { "description": "Locked out" } } }
+    },
+    "/auth/register": {
+      "post": { "summary": "Create a new workspace account", "security": [], "responses": { "200": { "description": "Created" }, "400": { "description": "Validation or CAPTCHA error" } } }
+    },
+    "/devices": {
+      "get": { "summary": "Cursor-paginated list of tenant edge devices", "parameters": [{ "name": "limit", "in": "query", "schema": { "type": "integer", "default": 50 } }, { "name": "cursor", "in": "query", "schema": { "type": "string" } }], "responses": { "200": { "description": "Device page with next_cursor and has_more" } } },
+      "post": { "summary": "Register an edge device (soft quota warnings at 80%/100% + 7-day grace)", "responses": { "200": { "description": "Registered" }, "402": { "description": "Quota exceeded after grace window" } } }
+    },
+    "/models": {
+      "get": { "summary": "List tenant model registry artifacts", "responses": { "200": { "description": "Model list" } } },
+      "post": { "summary": "Register a new model version (Ed25519-signed)", "responses": { "201": { "description": "Created" } } }
+    },
+    "/deployments": {
+      "get": { "summary": "Cursor-paginated OTA deployment history", "responses": { "200": { "description": "Deployments page" } } },
+      "post": { "summary": "Trigger a phased canary rollout (1% -> 10% -> 50% -> 100%)", "responses": { "201": { "description": "Deployment created" } } }
+    },
+    "/deployments/{id}/rollback": {
+      "post": { "summary": "Trigger immediate atomic A/B rollback", "responses": { "200": { "description": "Rollback initiated" } } }
+    },
+    "/deployments/{id}/pause": {
+      "post": { "summary": "Pause phased canary rollout", "responses": { "200": { "description": "Paused" } } }
+    },
+    "/compiler/compile": {
+      "post": { "summary": "Validate ONNX/model safety and generate target silicon compilation profile", "responses": { "200": { "description": "Manifest profile" }, "202": { "description": "Queued async job" }, "400": { "description": "Rejected unsafe format/graph" } } }
+    },
+    "/active-learning/presign": {
+      "post": { "summary": "Issue short-lived SigV4 PUT presigned URL for 500 MB WAL ring buffers", "responses": { "200": { "description": "Presigned URL" }, "503": { "description": "Storage unconfigured" } } }
+    },
+    "/audit": {
+      "get": { "summary": "Cursor-paginated append-only SHA-256 hash-chain audit log", "responses": { "200": { "description": "Audit entries" } } }
+    },
+    "/billing/plans": {
+      "get": { "summary": "Canonical USD/INR pricing ladder and metering rates", "security": [], "responses": { "200": { "description": "Plans catalog" } } }
+    },
+    "/billing/status": {
+      "get": { "summary": "Current plan, active devices, compile minutes, storage overage, dunning & grace status", "responses": { "200": { "description": "Billing status" } } }
+    },
+    "/billing/invoices": {
+      "get": { "summary": "List GST/tax-compliant invoices for authenticated workspace", "responses": { "200": { "description": "Invoices list" } } }
+    },
+    "/billing/webhook": {
+      "post": { "summary": "Stripe verified webhook (unlocks paid tiers, handles dunning)", "security": [], "responses": { "200": { "description": "Processed" }, "400": { "description": "Invalid signature" } } }
+    },
+    "/billing/razorpay/webhook": {
+      "post": { "summary": "Razorpay HMAC-SHA256 verified webhook (INR plans + GST invoices)", "security": [], "responses": { "200": { "description": "Processed" }, "401": { "description": "Invalid signature" } } }
+    },
+    "/notifications/preferences": {
+      "get": { "summary": "Read alert & marketing notification preferences", "responses": { "200": { "description": "Preferences" } } },
+      "put": { "summary": "Update Slack/webhook/email/marketing preferences independently", "responses": { "200": { "description": "Updated" } } }
+    },
+    "/notifications/unsubscribe": {
+      "post": { "summary": "RFC 8058 HMAC-verified one-click unsubscribe endpoint", "security": [], "responses": { "200": { "description": "Unsubscribed" }, "401": { "description": "Invalid token" } } }
+    }
+  }
+}

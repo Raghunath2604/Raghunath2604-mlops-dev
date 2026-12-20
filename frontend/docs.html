@@ -5,8 +5,19 @@
 <link rel="canonical" href="https://mlopsde.me/docs"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Documentation — mlopsde.me</title>
-<link rel="icon" type="image/svg+xml" href="/logo.svg"/>
-<meta name="description" content="mlopsde.me documentation — install the agent, deploy your first model, configure drift detection."/>
+<meta property="og:title" content="Documentation — mlopsde.me Edge AI Control Plane"/>
+<meta property="og:description" content="Install the edge agent, ship signed bsdiff4 deltas, configure canary rollouts, and search CLI &amp; REST API v1 docs with Cmd+K."/>
+<meta property="og:image" content="https://mlopsde.me/og-docs.png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:image" content="https://mlopsde.me/og-docs.png"/>
+<link rel="icon" type="image/svg+xml" href="/icon.svg"/>
+<link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180"/>
+<link rel="manifest" href="/site.webmanifest"/>
+<script src="/analytics.js" defer></script>
+<meta name="description" content="mlopsde.me Documentation — install the static Go edge agent, deploy Ed25519-signed delta OTA updates, configure drift detection, and explore the OpenAPI 3.1 / Python SDK reference."/>
 <meta name="author" content="Raghunathareddy GR"/>
 <!-- Google Analytics 4 | mlopsde.me | G-T4N00SB1DN -->
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{'analytics_storage':'denied','wait_for_update':500});gtag('js',new Date());gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
@@ -124,7 +135,9 @@ footer a{color:#C2410C;text-decoration:none}
     <img src="/logo.svg" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" width="24" height="24" /><span>mlopsde<em>.me</em></span></a>
   <span class="nav-slash">/</span>
   <span class="nav-doc">Docs</span>
+  <select id="docs-version-select" aria-label="Docs version" style="font-family:IBM Plex Mono,monospace;font-size:.7rem;padding:.2rem .45rem;border:1px solid var(--border2);border-radius:5px;background:#fff;color:#111214;"><option value="0.8.0" selected>v0.8.0 (latest)</option><option value="0.7.0">v0.7.x (N-1)</option><option value="0.6.0">v0.6.x (N-2)</option></select>
   <div class="nav-r">
+    <button type="button" id="docs-search-btn" class="nav-ghost" onclick="openDocsSearch()" aria-label="Search documentation">Search docs <kbd style="font-family:IBM Plex Mono,monospace;font-size:.66rem;opacity:.75;margin-left:4px;">⌘K</kbd></button>
     <button class="nav-ghost" onclick="location.href='/'">← Site</button>
     <button class="nav-ghost" onclick="location.href='/faq'">FAQ</button>
     <button class="nav-cta" onclick="location.href='/dashboard'">Open Console →</button>
@@ -544,7 +557,7 @@ mlops audit export --device jetson-prod-01 --from 2026-01-01 --to 2026-12-01 --f
       </table>
       <div class="callout callout-info">
         <span class="callout-icon">INFO</span>
-        <div class="callout-body">Full API reference with request/response schemas is available in the API Reference portal. <a href="/api-reference">Open API Reference →</a></div>
+        <div class="callout-body">Full API reference with request/response schemas is available in the API Reference portal. <a href="/api-reference">Open API Reference →</a> &nbsp;·&nbsp; <a href="/openapi.json" target="_blank" rel="noopener">Download OpenAPI 3.1 JSON →</a></div>
       </div>
     </div>
 
@@ -587,5 +600,91 @@ function declineCookies(){localStorage.setItem('cookie_consent','declined');var 
   <script src="/motion.js" defer></script>
   <script src="/canvas-ambient.js" defer></script>
   <script>window.addEventListener("load",function(){var m=document.createElement("script");m.src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js";m.async=true;document.head.appendChild(m);});</script>
+
+<div id="docs-cmdk-modal" role="dialog" aria-modal="true" aria-label="Search documentation" style="display:none;position:fixed;inset:0;z-index:9500;background:rgba(17,18,20,0.52);backdrop-filter:blur(4px);align-items:flex-start;justify-content:center;padding-top:12vh;">
+  <div style="width:min(620px,92vw);background:#fff;border:1px solid rgba(17,18,20,0.16);border-radius:12px;box-shadow:0 24px 64px rgba(17,18,20,0.28);overflow:hidden;">
+    <div style="display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid rgba(17,18,20,0.08);gap:10px;">
+      <input id="docs-cmdk-input" type="search" placeholder="Search docs, CLI commands, API endpoints…" autocomplete="off" style="flex:1;border:none;outline:none;font-size:.95rem;font-family:IBM Plex Sans,sans-serif;color:#111214;" />
+      <button type="button" onclick="closeDocsSearch()" style="background:none;border:1px solid rgba(17,18,20,0.15);border-radius:5px;padding:2px 8px;font-family:IBM Plex Mono,monospace;font-size:.68rem;color:#52565F;cursor:pointer;">ESC</button>
+    </div>
+    <div id="docs-cmdk-results" style="max-height:360px;overflow-y:auto;padding:6px;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var modal = document.getElementById('docs-cmdk-modal');
+  var input = document.getElementById('docs-cmdk-input');
+  var resultsEl = document.getElementById('docs-cmdk-results');
+  var verSel = document.getElementById('docs-version-select');
+  var items = Array.prototype.slice.call(document.querySelectorAll('.doc-section')).map(function(sec){
+    var h = sec.querySelector('h1,h2,h3');
+    return {
+      id: sec.id,
+      title: h ? h.textContent.trim() : sec.id,
+      text: (sec.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 600),
+      lower: (sec.textContent || '').toLowerCase()
+    };
+  });
+  var selIdx = 0, filtered = items.slice();
+  function render(){
+    if (!filtered.length) {
+      resultsEl.innerHTML = '<div style="padding:18px;text-align:center;color:#6E727C;font-size:.86rem;">No matching sections found.</div>';
+      return;
+    }
+    resultsEl.innerHTML = filtered.map(function(it, i){
+      var bg = i === selIdx ? '#FFF4EE' : 'transparent';
+      var bd = i === selIdx ? 'rgba(255,90,31,0.35)' : 'transparent';
+      return '<button type="button" data-doc-id="' + it.id + '" style="display:block;width:100%;text-align:left;padding:10px 12px;border-radius:8px;border:1px solid ' + bd + ';background:' + bg + ';cursor:pointer;margin-bottom:2px;">'
+        + '<div style="font-weight:600;color:#111214;font-size:.88rem;">' + it.title + '</div>'
+        + '<div style="color:#52565F;font-size:.76rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + it.text.slice(0, 110) + '…</div>'
+        + '</button>';
+    }).join('');
+    Array.prototype.forEach.call(resultsEl.querySelectorAll('button'), function(b){
+      b.onclick = function(){ jump(b.getAttribute('data-doc-id')); };
+    });
+  }
+  function jump(id){
+    closeDocsSearch();
+    var el = document.getElementById(id);
+    if (el) el.scrollIntoView({behavior:'smooth'});
+  }
+  window.openDocsSearch = function(){
+    modal.style.display = 'flex';
+    input.value = '';
+    filtered = items.slice();
+    selIdx = 0;
+    render();
+    setTimeout(function(){ input.focus(); }, 10);
+  };
+  window.closeDocsSearch = function(){ modal.style.display = 'none'; };
+  modal.addEventListener('click', function(e){ if (e.target === modal) closeDocsSearch(); });
+  input.addEventListener('input', function(){
+    var q = (input.value || '').trim().toLowerCase();
+    filtered = q ? items.filter(function(it){ return it.title.toLowerCase().indexOf(q) >= 0 || it.lower.indexOf(q) >= 0; }) : items.slice();
+    selIdx = 0;
+    render();
+  });
+  document.addEventListener('keydown', function(e){
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (modal.style.display === 'flex') closeDocsSearch(); else openDocsSearch();
+      return;
+    }
+    if (modal.style.display !== 'flex') return;
+    if (e.key === 'Escape') { closeDocsSearch(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); selIdx = Math.min(filtered.length - 1, selIdx + 1); render(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); selIdx = Math.max(0, selIdx - 1); render(); }
+    else if (e.key === 'Enter' && filtered[selIdx]) { e.preventDefault(); jump(filtered[selIdx].id); }
+  });
+  if (verSel) {
+    verSel.addEventListener('change', function(){
+      var v = verSel.value;
+      var url = new URL(window.location.href);
+      url.searchParams.set('v', v);
+      window.history.replaceState({}, '', url.toString());
+    });
+  }
+})();
+</script>
 </body>
 </html>
