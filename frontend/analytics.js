@@ -138,7 +138,7 @@
   };
 
   function initErrorTracking() {
-    var dsn = window.MLOPS_SENTRY_DSN;
+    var dsn = window.MLOPS_SENTRY_DSN || 'https://13b6c2f4a266a52b52d3b1de69641bf2@o4512635448459264.ingest.de.sentry.io/4512635467726928';
     if (!dsn || window.__mlopsErrBound) return;
     window.__mlopsErrBound = true;
     var release = window.MLOPS_RELEASE || '0.8.0';

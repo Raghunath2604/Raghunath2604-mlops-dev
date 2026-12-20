@@ -1016,6 +1016,7 @@ if _sentry_dsn:
             dsn=_sentry_dsn,
             release=(os.environ.get("SENTRY_RELEASE") or os.environ.get("RENDER_GIT_COMMIT") or "0.8.0"),
             environment="production" if _is_production_env() else "development",
+            send_default_pii=False,
             traces_sample_rate=float(os.environ.get("SENTRY_TRACES_SAMPLE_RATE", "0.05") or 0.05),
         )
         _SENTRY_ENABLED = True
@@ -1054,7 +1055,7 @@ _CSP = {
     "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://unpkg.com"],
     "font-src": ["'self'", "https://fonts.gstatic.com", "data:"],
     "img-src": ["'self'", "data:", "blob:", "https:"],
-    "connect-src": ["'self'", "https://mlopsde.me", "https://www.mlopsde.me", "https://*.basemaps.cartocdn.com", "https://*.google-analytics.com", "https://analytics.google.com", "https://challenges.cloudflare.com", "https://cloudflareinsights.com", "https://plausible.io", "https://app.posthog.com", "https://us.i.posthog.com", "https://eu.i.posthog.com"],
+    "connect-src": ["'self'", "https://mlopsde.me", "https://www.mlopsde.me", "https://*.basemaps.cartocdn.com", "https://*.google-analytics.com", "https://analytics.google.com", "https://challenges.cloudflare.com", "https://cloudflareinsights.com", "https://plausible.io", "https://app.posthog.com", "https://us.i.posthog.com", "https://eu.i.posthog.com", "https://*.ingest.de.sentry.io", "https://*.ingest.us.sentry.io", "https://*.ingest.sentry.io"],
     "frame-src": ["'self'", "https://challenges.cloudflare.com"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
