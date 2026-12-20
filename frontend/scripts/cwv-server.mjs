@@ -25,8 +25,11 @@ const MIME = {
   '.delta': 'application/octet-stream',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.ico': 'image/vnd.microsoft.icon',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
-const COMPRESS = new Set(['.html', '.js', '.css', '.svg', '.json', '.txt']);
+const COMPRESS = new Set(['.html', '.js', '.css', '.svg', '.json', '.txt', '.webmanifest']);
+const COMPRESS_CACHE = new Map();
 
 const server = http.createServer((req, res) => {
   let urlPath = (req.url || '/').split('?')[0];
@@ -50,10 +53,15 @@ const server = http.createServer((req, res) => {
 
   const acceptEnc = String(req.headers['accept-encoding'] || '');
   if (COMPRESS.has(ext) && /\bbr\b/i.test(acceptEnc) && typeof zlib.brotliCompressSync === 'function') {
-    const raw = fs.readFileSync(filePath);
-    const br = zlib.brotliCompressSync(raw, {
-      params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 },
-    });
+    const cacheKey = `br:${filePath}:${stat.mtimeMs}`;
+    let br = COMPRESS_CACHE.get(cacheKey);
+    if (!br) {
+      const raw = fs.readFileSync(filePath);
+      br = zlib.brotliCompressSync(raw, {
+        params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 },
+      });
+      COMPRESS_CACHE.set(cacheKey, br);
+    }
     res.writeHead(200, {
       'Content-Type': ct,
       'Content-Encoding': 'br',
@@ -65,8 +73,12 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (COMPRESS.has(ext) && /\bgzip\b/i.test(acceptEnc)) {
-    const raw = fs.readFileSync(filePath);
-    const gz = zlib.gzipSync(raw);
+    const cacheKey = `gz:${filePath}:${stat.mtimeMs}`;
+    let gz = COMPRESS_CACHE.get(cacheKey);
+    if (!gz) {
+      gz = zlib.gzipSync(fs.readFileSync(filePath));
+      COMPRESS_CACHE.set(cacheKey, gz);
+    }
     res.writeHead(200, {
       'Content-Type': ct,
       'Content-Encoding': 'gzip',
