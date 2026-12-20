@@ -62,29 +62,32 @@ func BaselineDistribution() []int32 {
 
 // DriftConfig holds circuit-breaker health gates evaluated locally in <1ms.
 type DriftConfig struct {
-	WindowSize     int
-	KLWarn         float64
-	KLAlert        float64
-	MinConfidence  float64
-	MaxP95LatMs    float64
-	MaxConsecCrash int
+	WindowSize         int
+	MinSamplesForDrift int
+	KLWarn             float64
+	KLAlert            float64
+	MinConfidence      float64
+	MaxP95LatMs        float64
+	MaxConsecCrash     int
 }
 
 // DefaultDriftConfig returns deterministic thresholds for edge vision and SLM workloads.
 func DefaultDriftConfig() DriftConfig {
 	return DriftConfig{
-		WindowSize:     200,
-		KLWarn:         0.40,
-		KLAlert:        0.70,
-		MinConfidence:  0.45,
-		MaxP95LatMs:    150.0,
-		MaxConsecCrash: 3,
+		WindowSize:         200,
+		MinSamplesForDrift: 20,
+		KLWarn:             0.40,
+		KLAlert:            0.70,
+		MinConfidence:      0.45,
+		MaxP95LatMs:        150.0,
+		MaxConsecCrash:     3,
 	}
 }
 
 // HealthDecision describes the circuit breaker verdict from live telemetry.
 type HealthDecision struct {
 	Status               string  `json:"status"` // online | warning | drift
+	CalibrationStatus    string  `json:"calibration_status,omitempty"` // warming_up | calibrated
 	ShouldRollback       bool    `json:"should_rollback"`
 	DegradeAction        string  `json:"degrade_action,omitempty"`
 	RecommendedBatchSize int     `json:"recommended_batch_size"`
@@ -334,7 +337,18 @@ func (w *DriftWatchdog) Evaluate(hw HardwareHealthSnapshot) HealthDecision {
 		dec.FPS = math.Round((1000.0/dec.P50LatencyMs)*10) / 10
 	}
 
-	if (!isAuto || isCalibrated) && dec.KLScore >= w.cfg.KLAlert {
+	minDriftSamples := w.cfg.MinSamplesForDrift
+	if minDriftSamples <= 0 {
+		minDriftSamples = 20
+	}
+	statisticallyReady := (!isAuto || isCalibrated) && n >= minDriftSamples
+	if statisticallyReady {
+		dec.CalibrationStatus = "calibrated"
+	} else {
+		dec.CalibrationStatus = "warming_up"
+	}
+
+	if statisticallyReady && dec.KLScore >= w.cfg.KLAlert {
 		dec.Status = "drift"
 		dec.ShouldRollback = true
 		dec.Reason = fmt.Sprintf("kl_divergence_breach_%.3f>=%.2f", dec.KLScore, w.cfg.KLAlert)
@@ -346,15 +360,15 @@ func (w *DriftWatchdog) Evaluate(hw HardwareHealthSnapshot) HealthDecision {
 		dec.Reason = fmt.Sprintf("confidence_drop_%.3f<%.2f", dec.AvgConfidence, w.cfg.MinConfidence)
 		return dec
 	}
-	if w.cfg.MaxP95LatMs > 0 && dec.P95LatencyMs > w.cfg.MaxP95LatMs {
+	if statisticallyReady && w.cfg.MaxP95LatMs > 0 && dec.P95LatencyMs > w.cfg.MaxP95LatMs {
 		dec.Status = "drift"
 		dec.ShouldRollback = true
 		dec.Reason = fmt.Sprintf("p95_latency_breach_%.1fms>%.1fms", dec.P95LatencyMs, w.cfg.MaxP95LatMs)
 		return dec
 	}
-	if dec.KLScore >= w.cfg.KLWarn || hw.ThermalWarning || hw.DegradeBatchSize {
+	if (statisticallyReady && dec.KLScore >= w.cfg.KLWarn) || hw.ThermalWarning || hw.DegradeBatchSize {
 		dec.Status = "warning"
-		if dec.KLScore >= w.cfg.KLWarn {
+		if statisticallyReady && dec.KLScore >= w.cfg.KLWarn {
 			dec.Reason = fmt.Sprintf("kl_warning_%.3f", dec.KLScore)
 		} else if hw.Reason != "" {
 			dec.Reason = hw.Reason

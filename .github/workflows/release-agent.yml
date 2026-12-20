@@ -28,26 +28,66 @@ jobs:
           sudo install -m 755 /tmp/upx-5.3.1-amd64_linux/upx /usr/local/bin/upx
           upx --version
 
-      - name: Build & verify static ARM64/AMD64 binaries (<8 MB)
+      - name: Build & verify reproducible static multi-arch binaries (<8 MB) + SBOM
         working-directory: edge-agent
         run: |
-          VER="${GITHUB_REF_NAME#v}"
-          [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && VER="0.8.0"
+          export VER="${GITHUB_REF_NAME#v}"
+          [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && export VER="0.8.0"
           mkdir -p dist
           go vet ./...
           go test -v -race ./...
-          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w -X main.AgentVersion=${VER}" -o dist/mlops-agent-linux-arm64 .
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w -X main.AgentVersion=${VER}" -o dist/mlops-agent-linux-amd64 .
+          LDFLAGS="-s -w -buildid= -X main.AgentVersion=${VER}"
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -buildvcs=false -ldflags="${LDFLAGS}" -o dist/mlops-agent-linux-arm64 .
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -buildvcs=false -ldflags="${LDFLAGS}" -o dist/mlops-agent-linux-amd64 .
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -buildvcs=false -ldflags="${LDFLAGS}" -o dist/mlops-agent-darwin-arm64 .
+          # Skip UPX on darwin/arm64 (macOS codesign/kernel rejects UPX-packed Mach-O binaries)
           upx --best --lzma dist/mlops-agent-linux-arm64 dist/mlops-agent-linux-amd64
+          # Emit deterministic CycloneDX 1.5 SBOM from Go module graph
+          python3 - <<'PY' > dist/sbom.cdx.json
+          import json, subprocess, os
+          ver = os.environ.get("VER", "0.8.0")
+          out = subprocess.check_output(["go", "list", "-m", "-json", "all"], text=True)
+          dec = json.JSONDecoder()
+          idx = 0
+          components = []
+          while idx < len(out):
+              while idx < len(out) and out[idx].isspace():
+                  idx += 1
+              if idx >= len(out):
+                  break
+              mod, idx = dec.raw_decode(out, idx)
+              if mod.get("Main"):
+                  continue
+              components.append({
+                  "type": "library",
+                  "name": mod.get("Path", ""),
+                  "version": mod.get("Version", ""),
+                  "purl": f"pkg:golang/{mod.get('Path','')}@{mod.get('Version','')}",
+              })
+          components.sort(key=lambda c: (c["name"], c["version"]))
+          sbom = {
+              "bomFormat": "CycloneDX",
+              "specVersion": "1.5",
+              "version": 1,
+              "metadata": {
+                  "component": {"type": "application", "name": "mlops-agent", "version": ver}
+              },
+              "components": components,
+          }
+          print(json.dumps(sbom, indent=2, sort_keys=True))
+          PY
           cd dist
-          for bin in mlops-agent-linux-arm64 mlops-agent-linux-amd64; do
+          for bin in mlops-agent-linux-arm64 mlops-agent-linux-amd64 mlops-agent-darwin-arm64; do
             SIZE=$(stat -c%s "$bin")
             echo "$bin -> $SIZE bytes"
-            test "$SIZE" -lt 8388608
+            if [ "$bin" != "mlops-agent-darwin-arm64" ]; then
+              test "$SIZE" -lt 8388608
+            fi
             sha256sum "$bin" > "${bin}.sha256"
           done
+          sha256sum mlops-agent-linux-arm64 mlops-agent-linux-amd64 mlops-agent-darwin-arm64 sbom.cdx.json > SHA256SUMS.txt
 
-      - name: Publish GitHub Release Assets & SHA-256 Digests
+      - name: Publish GitHub Release Assets, SBOM & SHA-256 Digests
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
@@ -57,3 +97,7 @@ jobs:
             edge-agent/dist/mlops-agent-linux-arm64.sha256
             edge-agent/dist/mlops-agent-linux-amd64
             edge-agent/dist/mlops-agent-linux-amd64.sha256
+            edge-agent/dist/mlops-agent-darwin-arm64
+            edge-agent/dist/mlops-agent-darwin-arm64.sha256
+            edge-agent/dist/sbom.cdx.json
+            edge-agent/dist/SHA256SUMS.txt

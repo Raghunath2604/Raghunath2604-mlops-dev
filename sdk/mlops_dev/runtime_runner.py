@@ -80,8 +80,12 @@ def create_onnx_session(
     try:
         sess = ort_module.InferenceSession(str(model_path), sess_options=opts, providers=providers)
         active = list(sess.get_providers()) if hasattr(sess, "get_providers") else providers
-        return sess, (active[0] if active else "CPUExecutionProvider")
-    except Exception:
+        chosen = active[0] if active else "CPUExecutionProvider"
+        if preferred and preferred.lower() not in chosen.lower() and chosen == "CPUExecutionProvider":
+            print(f"[RUNNER WARNING] Requested accelerator '{preferred}' unavailable; degrading gracefully to CPUExecutionProvider.", file=sys.stderr, flush=True)
+        return sess, chosen
+    except Exception as exc:
+        print(f"[RUNNER WARNING] Accelerated EP init ({providers}) failed ({exc}); falling back to CPUExecutionProvider (INT8/CPU safe mode).", file=sys.stderr, flush=True)
         sess = ort_module.InferenceSession(
             str(model_path),
             sess_options=opts,

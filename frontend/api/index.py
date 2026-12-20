@@ -54,6 +54,17 @@ from resilience import (
     presign_s3_url,
     s3_configured,
 )
+from model_safety import (
+    SAFE_MODEL_EXTENSIONS,
+    build_compiler_sandbox_spec,
+    evaluate_agent_version_skew,
+    validate_model_artifact,
+)
+
+CURRENT_AGENT_VERSION = "0.8.0"
+MIN_SUPPORTED_AGENT_VERSION = os.environ.get("MIN_SUPPORTED_AGENT_VERSION", "0.6.0")
+DEFAULT_CANARY_RINGS = (1, 10, 50, 100)
+DEFAULT_CANARY_ROLLBACK_THRESHOLD_PCT = 2.0
 
 # ── Domain 6: Scale, Pooling, Redis Cache, Rate Limits & Graceful Drain ──
 MAX_HEARTBEAT_BODY_BYTES = int(os.environ.get("MLOPS_MAX_HEARTBEAT_BYTES", str(256 * 1024)))  # 256 KB
@@ -4103,7 +4114,31 @@ def agent_register():
         )
         _append_audit_entry(db, owner, "AGENT_REGISTER", device_id, status="success", msg=f"Agent registered {name} ({hw_class})")
 
-    return jsonify({"success": True, "device_id": device_id, "name": name, "hw_class": hw_class, "status": "online", "hardware_fingerprint": hw_fingerprint}), 200
+    skew = evaluate_agent_version_skew(agent_version, CURRENT_AGENT_VERSION, MIN_SUPPORTED_AGENT_VERSION)
+    if skew["status"] == "unsupported" and os.environ.get("MLOPS_ENFORCE_MIN_AGENT_VERSION", "").lower() == "true":
+        resp = jsonify({
+            "error": f"Agent version '{agent_version}' is older than minimum supported N-2 version '{MIN_SUPPORTED_AGENT_VERSION}'. Upgrade agent binary.",
+            "code": "UPGRADE_REQUIRED",
+            "version_status": skew["status"],
+            "min_agent_version": MIN_SUPPORTED_AGENT_VERSION,
+            "current_agent_version": CURRENT_AGENT_VERSION,
+        })
+        resp.headers["X-MLOps-Min-Agent-Version"] = MIN_SUPPORTED_AGENT_VERSION
+        resp.headers["X-MLOps-Control-Plane-Version"] = CURRENT_AGENT_VERSION
+        return resp, 426
+    resp = jsonify({
+        "success": True,
+        "device_id": device_id,
+        "name": name,
+        "hw_class": hw_class,
+        "status": "online",
+        "hardware_fingerprint": hw_fingerprint,
+        "version_status": skew["status"],
+        "min_agent_version": MIN_SUPPORTED_AGENT_VERSION,
+    })
+    resp.headers["X-MLOps-Min-Agent-Version"] = MIN_SUPPORTED_AGENT_VERSION
+    resp.headers["X-MLOps-Control-Plane-Version"] = CURRENT_AGENT_VERSION
+    return resp, 200
 
 def _parse_event_ts(raw_val) -> float:
     if raw_val is None or raw_val == "":
@@ -4121,11 +4156,62 @@ def _parse_event_ts(raw_val) -> float:
         return 0.0
 
 
+def _record_canary_rollback_and_maybe_pause(db, tenant_id: str, dev_id: str, model_name: str = "", model_tag: str = "", dep_id: str = "") -> dict:
+    """Track canary rollback rate per deployment and auto-pause fleet-wide if rollback rate > threshold (default 2%)."""
+    try:
+        dep_row = None
+        if dep_id:
+            dep_row = db_query(db, "SELECT * FROM deployments WHERE id=? AND owner_id=? AND status IN ('running', 'in_progress', 'paused')", (dep_id, tenant_id), fetchone=True)
+        if not dep_row and model_name and model_tag:
+            dep_row = db_query(
+                db,
+                "SELECT * FROM deployments WHERE owner_id=? AND model_name=? AND model_tag=? AND status IN ('running', 'in_progress', 'paused') ORDER BY created_at DESC LIMIT 1",
+                (tenant_id, model_name, model_tag),
+                fetchone=True,
+            )
+        if not dep_row:
+            return {"paused": False}
+        d = dict(dep_row)
+        stages_data = safe_json(d.get("stages"), default={})
+        rb_list = list(stages_data.get("rolled_back_devices") or [])
+        if dev_id and dev_id not in rb_list:
+            rb_list.append(dev_id)
+        stages_data["rolled_back_devices"] = rb_list
+        all_targets = set(stages_data.get("updated_devices") or []) | set(stages_data.get("pending_devices") or []) | set(rb_list)
+        denom = max(1, len(all_targets))
+        rb_rate_pct = round((len(rb_list) * 100.0) / denom, 2)
+        hg = safe_json(d.get("health_gate"), default={})
+        threshold_pct = float(hg.get("rollback_threshold_pct") if hg.get("rollback_threshold_pct") is not None else stages_data.get("rollback_threshold_pct", DEFAULT_CANARY_ROLLBACK_THRESHOLD_PCT))
+        stages_data["rollback_rate_pct"] = rb_rate_pct
+        stages_data["rollback_threshold_pct"] = threshold_pct
+        should_pause = rb_rate_pct > threshold_pct and d.get("status") != "paused"
+        if should_pause:
+            stages_data["paused_reason"] = f"Rollback rate {rb_rate_pct:.2f}% exceeded safety threshold {threshold_pct:.2f}% ({len(rb_list)}/{denom} device(s))."
+            db_query(db, "UPDATE deployments SET status='paused', stages=? WHERE id=? AND owner_id=?", (json.dumps(stages_data), d["id"], tenant_id), commit=True)
+            _invalidate_tenant_manifests(tenant_id)
+            _append_audit_entry(
+                db,
+                tenant_id,
+                "canary_auto_paused",
+                device_id=dev_id,
+                model_name=d.get("model_name") or "",
+                model_tag=d.get("model_tag") or "",
+                status="paused",
+                msg=stages_data["paused_reason"],
+            )
+            trigger_webhooks(tenant_id, "canary_paused", {"deployment_id": d["id"], "msg": stages_data["paused_reason"], "rollback_rate_pct": rb_rate_pct})
+            return {"paused": True, "deployment_id": d["id"], "rollback_rate_pct": rb_rate_pct, "threshold_pct": threshold_pct}
+        db_query(db, "UPDATE deployments SET stages=? WHERE id=? AND owner_id=?", (json.dumps(stages_data), d["id"], tenant_id), commit=True)
+        return {"paused": d.get("status") == "paused", "deployment_id": d["id"], "rollback_rate_pct": rb_rate_pct, "threshold_pct": threshold_pct}
+    except Exception:
+        return {"paused": False}
+
+
 def _resolve_pending_deployment_for_device(db, dev_owner, hw, dev_id, meta, active_model, active_tag, quarantined_dep=""):
     dep = db_query(
         db,
         """SELECT id, model_name, model_tag FROM deployments
-           WHERE owner_id = ? AND (target = 'all' OR target = ? OR target = ?) AND status NOT IN ('failed', 'rolled_back')
+           WHERE owner_id = ? AND (target = 'all' OR target = ? OR target = ?) AND status NOT IN ('failed', 'rolled_back', 'paused')
            ORDER BY created_at DESC,
                     CASE WHEN target = ? THEN 0 WHEN target = ? THEN 1 ELSE 2 END
            LIMIT 1""",
@@ -4411,6 +4497,18 @@ def agent_heartbeat(device_id=None):
         except Exception:
             pass
     quarantined_dep = str(data.get("quarantined_deployment_id") or "")
+    canary_alert = None
+    if not is_stale_replay and (data.get("quarantined_model") or quarantined_dep):
+        canary_alert = _record_canary_rollback_and_maybe_pause(
+            db,
+            dev_owner,
+            dev_id,
+            model_name=str(data.get("quarantined_model") or ""),
+            model_tag=str(data.get("quarantined_tag") or ""),
+            dep_id=quarantined_dep,
+        )
+    reported_agent_ver = str(data.get("agent_version") or meta.get("agent_version") or "").strip()
+    skew = evaluate_agent_version_skew(reported_agent_ver, CURRENT_AGENT_VERSION, MIN_SUPPORTED_AGENT_VERSION)
     client_hash = str(data.get("manifest_hash") or request.headers.get("If-None-Match") or "").strip().strip('"')
     deployment_info = _resolve_pending_deployment_for_device(
         db,
@@ -4435,13 +4533,19 @@ def agent_heartbeat(device_id=None):
         "device_status": status,
         "stale_replayed": is_stale_replay,
         "manifest_hash": m_hash,
+        "version_status": skew["status"],
+        "min_agent_version": MIN_SUPPORTED_AGENT_VERSION,
         "unchanged": bool(client_hash and client_hash == m_hash),
         "deployment": None if (client_hash and client_hash == m_hash and not deployment_info) else deployment_info,
     }
+    if canary_alert and canary_alert.get("paused"):
+        body_out["canary_paused"] = True
     if hb_idem_key:
         _store_idempotency(db, owner, f"/v1/devices/{dev_id}/heartbeat", hb_idem_key, 200, body_out)
     resp = jsonify(body_out)
     resp.headers["ETag"] = f'"{m_hash}"'
+    resp.headers["X-MLOps-Min-Agent-Version"] = MIN_SUPPORTED_AGENT_VERSION
+    resp.headers["X-MLOps-Control-Plane-Version"] = CURRENT_AGENT_VERSION
     return resp, 200
 
 @app.route("/v1/devices")
@@ -5037,7 +5141,8 @@ def models_download(name, tag):
     return resp
 
 # ── Multi-Silicon Cloud Auto-Compiler Endpoint ────────────────────
-ALLOWED_COMPILER_EXTENSIONS = {".onnx", ".tflite", ".engine", ".trt", ".plan", ".trtllm", ".pt", ".h5", ".bin", ".safetensors", ".rknn", ".hef", ".blob", ".xml", ".mlpackage", ".mlmodel", ".torchscript", ".pkl", ".gguf", ".mlc", ".lora"}
+# Pickle formats (.pkl, .pickle, .joblib, .dill) are strictly blocked by model_safety.
+ALLOWED_COMPILER_EXTENSIONS = SAFE_MODEL_EXTENSIONS
 MAX_COMPILER_FILE_SIZE = 500 * 1024 * 1024  # 500 MB direct upload limit
 MAX_SLM_MANIFEST_SIZE = 8 * 1024 * 1024 * 1024  # 8 GB metadata/SLM compile limit
 
@@ -5064,12 +5169,13 @@ def compiler_compile():
         model_name = request.form.get("model_name") or Path(filename).stem
         target_precision = request.form.get("precision", "fp16")
         
-        # Validate extension
-        ext = Path(filename).suffix.lower()
-        if ext not in ALLOWED_COMPILER_EXTENSIONS:
+        # Validate extension & reject unsafe serialization formats (.pkl, malicious pickle opcodes, unsafe ONNX ops)
+        pre_check = validate_model_artifact(filename, None)
+        if not pre_check["safe"]:
             return jsonify({
-                "error": f"Invalid model format '{ext}'. Allowed extensions: {', '.join(sorted(ALLOWED_COMPILER_EXTENSIONS))}",
-                "allowed_formats": list(ALLOWED_COMPILER_EXTENSIONS)
+                "error": pre_check["error"],
+                "code": pre_check.get("code", "UNSAFE_MODEL"),
+                "allowed_formats": sorted(ALLOWED_COMPILER_EXTENSIONS),
             }), 400
             
         file_bytes = f.read()
@@ -5080,6 +5186,12 @@ def compiler_compile():
             }), 413
         if file_size == 0:
             return jsonify({"error": "Uploaded model file is empty (0 bytes)."}), 400
+        deep_check = validate_model_artifact(filename, file_bytes)
+        if not deep_check["safe"]:
+            return jsonify({
+                "error": deep_check["error"],
+                "code": deep_check.get("code", "UNSAFE_MODEL"),
+            }), 400
             
         sha256_hash = hashlib.sha256(file_bytes).hexdigest()
     else:
@@ -5089,11 +5201,12 @@ def compiler_compile():
         file_size = int(request.form.get("file_size", 42 * 1024 * 1024))
         sha256_hash = request.form.get("sha256") or hashlib.sha256(f"{model_name}_{time.time()}".encode()).hexdigest()
 
-    ext = Path(filename).suffix.lower()
-    if ext and ext not in ALLOWED_COMPILER_EXTENSIONS:
+    name_check = validate_model_artifact(filename, None)
+    if not name_check["safe"]:
         return jsonify({
-            "error": f"Invalid model format '{ext}'. Allowed extensions: {', '.join(sorted(ALLOWED_COMPILER_EXTENSIONS))}",
-            "allowed_formats": list(ALLOWED_COMPILER_EXTENSIONS)
+            "error": name_check["error"],
+            "code": name_check.get("code", "UNSAFE_MODEL"),
+            "allowed_formats": sorted(ALLOWED_COMPILER_EXTENSIONS),
         }), 400
 
     if file_size > MAX_SLM_MANIFEST_SIZE:
@@ -5138,11 +5251,17 @@ def compiler_compile():
             "created_at": timestamp,
         }), 202
     
+    sandbox_spec = build_compiler_sandbox_spec(
+        target_runtime=(request.args.get("target") or "tensorrt"),
+        model_name=clean_stem,
+        precision=target_precision,
+    )
     return jsonify({
         "success": True,
         "compilation_id": compilation_id,
         "execution_mode": "target_manifest_profile",
         "toolchain_required_on_runner": True,
+        "sandbox_spec": sandbox_spec,
         "data": {
             "model_name": model_name,
             "filename": filename,
@@ -5304,11 +5423,10 @@ def models_push():
     metadata_raw = request.form.get("metadata", "{}")
     
     from pathlib import Path
-    allowed_extensions = {".onnx", ".tflite", ".engine", ".trt", ".plan", ".trtllm", ".pt", ".h5", ".bin", ".safetensors", ".rknn", ".hef", ".blob", ".xml", ".mlpackage", ".mlmodel", ".gguf", ".mlc", ".lora"}
     clean_filename = secure_filename(file.filename) or "model.bin"
-    ext = Path(clean_filename).suffix.lower()
-    if ext not in allowed_extensions:
-        return jsonify({"error": f"Invalid model format. Allowed extensions: {', '.join(sorted(allowed_extensions))}"}), 400
+    pre_check = validate_model_artifact(clean_filename, None)
+    if not pre_check["safe"]:
+        return jsonify({"error": pre_check["error"], "code": pre_check.get("code", "UNSAFE_MODEL")}), 400
 
     try:
         meta_obj = json.loads(metadata_raw)
@@ -5338,6 +5456,13 @@ def models_push():
     save_path = model_dir / clean_filename
     file.save(str(save_path))
     raw_bytes = save_path.read_bytes()
+    safety_check = validate_model_artifact(clean_filename, raw_bytes)
+    if not safety_check["safe"]:
+        try:
+            save_path.unlink(missing_ok=True)
+        except Exception:
+            pass
+        return jsonify({"error": safety_check["error"], "code": safety_check.get("code", "UNSAFE_MODEL")}), 400
     size_bytes = len(raw_bytes)
     sha256 = hashlib.sha256(raw_bytes).hexdigest()
     try:
@@ -5544,16 +5669,39 @@ def deployments_create():
     elif strategy == "canary" and len(target_devices) > 1:
         import random
         random.shuffle(target_devices)
-        count = max(1, int(len(target_devices) * 0.2))
+        raw_rings = data.get("canary_rings") or health_gate.get("canary_rings") or list(DEFAULT_CANARY_RINGS)
+        rings = [max(1, min(100, int(r))) for r in raw_rings if str(r).strip().isdigit() or isinstance(r, (int, float))]
+        if not rings or rings[-1] != 100:
+            rings = list(DEFAULT_CANARY_RINGS)
+        threshold_pct = float(health_gate.get("rollback_threshold_pct") if health_gate.get("rollback_threshold_pct") is not None else DEFAULT_CANARY_ROLLBACK_THRESHOLD_PCT)
+        first_pct = rings[0]
+        count = max(1, (len(target_devices) * first_pct + 99) // 100)
         updated_devices = target_devices[:count]
         pending_devices = target_devices[count:]
-        dep_status = "running"
-        total_stages = 2
+        dep_status = "running" if pending_devices else "completed"
+        total_stages = len(rings)
         stage = 1
-        stages_list = [
-            {"stage": 1, "target": f"Canary 20% ({len(updated_devices)} dev)", "status": "running", "devices_total": len(updated_devices), "devices_done": len(updated_devices), "started_at": now_iso, "passed_at": None, "accuracy_delta": -0.01, "latency_delta": 0.05},
-            {"stage": 2, "target": f"Fleet Rollout ({len(pending_devices)} dev)", "status": "pending", "devices_total": len(pending_devices), "devices_done": 0, "started_at": None, "passed_at": None, "accuracy_delta": None, "latency_delta": None}
-        ]
+        stages_list = []
+        allocated_so_far = len(updated_devices)
+        for idx, pct in enumerate(rings):
+            is_first = (idx == 0)
+            target_total = max(1, (len(target_devices) * pct + 99) // 100)
+            ring_sz = len(updated_devices) if is_first else max(0, target_total - allocated_so_far)
+            if not is_first:
+                allocated_so_far = min(len(target_devices), allocated_so_far + ring_sz)
+            stages_list.append({
+                "stage": idx + 1,
+                "pct": pct,
+                "target": f"Ring {idx + 1}: {pct}% ({target_total}/{len(target_devices)} dev)",
+                "status": "running" if is_first else "pending",
+                "devices_total": target_total,
+                "devices_done": len(updated_devices) if is_first else 0,
+                "started_at": now_iso if is_first else None,
+                "passed_at": None,
+                "accuracy_delta": 0.0 if is_first else None,
+                "latency_delta": 0.0 if is_first else None,
+            })
+        health_gate = {**health_gate, "canary_rings": rings, "rollback_threshold_pct": threshold_pct}
     else:
         # Check if any target device runs a live hardware daemon expecting pull-based confirmation
         has_live_agent = False
@@ -5590,6 +5738,9 @@ def deployments_create():
         "strategy": strategy,
         "pending_devices": pending_devices,
         "updated_devices": updated_devices,
+        "rolled_back_devices": [],
+        "rollback_rate_pct": 0.0,
+        "rollback_threshold_pct": float(health_gate.get("rollback_threshold_pct", DEFAULT_CANARY_ROLLBACK_THRESHOLD_PCT)),
         "stages_list": stages_list,
         "stages_config": stages_in,
         "last_advance": time.time()
@@ -5621,42 +5772,119 @@ def deployments_create():
 @require_auth
 def deployments_advance(dep_id):
     db = get_db()
-    
+    body = request.get_json(silent=True) or {}
     if g.is_admin:
         row = db_query(db, "SELECT * FROM deployments WHERE id=?", (dep_id,), fetchone=True)
     else:
         row = db_query(db, "SELECT * FROM deployments WHERE id=? AND owner_id=?", (dep_id, g.tenant_id), fetchone=True)
-        
     if not row:
         return jsonify({"error": "Deployment not found"}), 404
-        
     d = dict(row)
-    if d["status"] not in ("in_progress", "running"):
+    if d["status"] == "paused" and not body.get("force"):
+        stages_p = safe_json(d.get("stages"), default={})
+        return jsonify({
+            "error": "Deployment is paused by canary safety gate. Call /resume or pass force=true after investigating rollbacks.",
+            "code": "DEPLOYMENT_PAUSED",
+            "paused_reason": stages_p.get("paused_reason", ""),
+            "rollback_rate_pct": stages_p.get("rollback_rate_pct", 0.0),
+        }), 409
+    if d["status"] not in ("in_progress", "running", "paused"):
         return jsonify({"error": "Deployment is not in progress"}), 400
-        
-    stages_data = json.loads(d.get("stages") or "{}")
-    pending_devices = stages_data.get("pending_devices", [])
-    
-    if pending_devices:
-        placeholders = ','.join(['?']*len(pending_devices))
+
+    stages_data = safe_json(d.get("stages"), default={})
+    pending_devices = list(stages_data.get("pending_devices") or [])
+    updated_devices = list(stages_data.get("updated_devices") or [])
+    stages_list = list(stages_data.get("stages_list") or [])
+    total_all = len(updated_devices) + len(pending_devices)
+    cur_stage = int(d.get("stage") or 1)
+    total_stages = max(1, int(d.get("total_stages") or len(stages_list) or 1))
+    advance_all = bool(body.get("all", False))
+
+    if advance_all or cur_stage >= total_stages - 1 or not stages_list:
+        batch = pending_devices
+        remaining = []
+        next_stage = total_stages
+        new_status = "completed"
+    else:
+        next_stage = cur_stage + 1
+        next_ring = stages_list[next_stage - 1] if next_stage - 1 < len(stages_list) else {}
+        pct = int(next_ring.get("pct") or 100)
+        desired_total = max(len(updated_devices) + 1, (total_all * pct + 99) // 100)
+        take = max(1, desired_total - len(updated_devices))
+        batch = pending_devices[:take]
+        remaining = pending_devices[take:]
+        new_status = "completed" if not remaining else "running"
+
+    if batch:
+        placeholders = ','.join(['?'] * len(batch))
         db.execute(
             f"UPDATE devices SET model_name=?, model_tag=?, last_seen=CURRENT_TIMESTAMP WHERE id IN ({placeholders})",
-            [d["model_name"], d["model_tag"]] + pending_devices
+            [d["model_name"], d["model_tag"]] + batch,
         )
-        
-    stages_data["updated_devices"] = stages_data.get("updated_devices", []) + pending_devices
-    stages_data["pending_devices"] = []
-    
+    updated_devices.extend(batch)
+    stages_data["updated_devices"] = updated_devices
+    stages_data["pending_devices"] = remaining
+    stages_data["last_advance"] = time.time()
+    for idx, stg in enumerate(stages_list):
+        if idx + 1 < next_stage or new_status == "completed":
+            stg["status"] = "passed"
+            stg["passed_at"] = stg.get("passed_at") or now_iso()
+        elif idx + 1 == next_stage:
+            stg["status"] = "running"
+            stg["started_at"] = stg.get("started_at") or now_iso()
+            stg["devices_done"] = len(updated_devices)
+    stages_data["stages_list"] = stages_list
+
     db.execute(
-        "UPDATE deployments SET status='completed', stage=2, stages=? WHERE id=?",
-        (json.dumps(stages_data), dep_id)
+        "UPDATE deployments SET status=?, stage=?, stages=? WHERE id=?",
+        (new_status, next_stage, json.dumps(stages_data), dep_id),
     )
-    
-    _append_audit_entry(db, d["owner_id"], "deployment", d["target"], d["model_name"], d["model_tag"], "completed", f"Approved canary rollout to remaining {len(pending_devices)} devices", commit=False)
-    
-    if hasattr(db, 'commit'): db.commit()
+    _append_audit_entry(db, d["owner_id"], "deployment", d["target"], d["model_name"], d["model_tag"], new_status, f"Advanced canary rollout to ring {next_stage}/{total_stages} (+{len(batch)} devices, {len(remaining)} pending)", commit=False)
+    if hasattr(db, 'commit'):
+        db.commit()
     _invalidate_tenant_manifests(d["owner_id"])
-    return jsonify({"success": True})
+    return jsonify({
+        "success": True,
+        "status": new_status,
+        "stage": next_stage,
+        "total_stages": total_stages,
+        "advanced_devices": len(batch),
+        "pending_devices": len(remaining),
+    })
+
+
+@app.route("/v1/deployments/<dep_id>/pause", methods=["POST"])
+@require_auth
+def deployments_pause(dep_id):
+    db = get_db()
+    row = db_query(db, "SELECT * FROM deployments WHERE id=?" + ("" if g.is_admin else " AND owner_id=?"), (dep_id,) if g.is_admin else (dep_id, g.tenant_id), fetchone=True)
+    if not row:
+        return jsonify({"error": "Deployment not found"}), 404
+    d = dict(row)
+    stages_data = safe_json(d.get("stages"), default={})
+    stages_data["paused_reason"] = str((request.get_json(silent=True) or {}).get("reason") or "Manually paused by operator.")
+    db_query(db, "UPDATE deployments SET status='paused', stages=? WHERE id=?", (json.dumps(stages_data), dep_id), commit=True)
+    _invalidate_tenant_manifests(d["owner_id"])
+    _append_audit_entry(db, d["owner_id"], "canary_paused", d["target"], d["model_name"], d["model_tag"], "paused", stages_data["paused_reason"])
+    return jsonify({"success": True, "status": "paused", "paused_reason": stages_data["paused_reason"]})
+
+
+@app.route("/v1/deployments/<dep_id>/resume", methods=["POST"])
+@require_auth
+def deployments_resume(dep_id):
+    db = get_db()
+    row = db_query(db, "SELECT * FROM deployments WHERE id=?" + ("" if g.is_admin else " AND owner_id=?"), (dep_id,) if g.is_admin else (dep_id, g.tenant_id), fetchone=True)
+    if not row:
+        return jsonify({"error": "Deployment not found"}), 404
+    d = dict(row)
+    if d.get("status") != "paused":
+        return jsonify({"error": "Deployment is not paused"}), 400
+    stages_data = safe_json(d.get("stages"), default={})
+    stages_data.pop("paused_reason", None)
+    db_query(db, "UPDATE deployments SET status='running', stages=? WHERE id=?", (json.dumps(stages_data), dep_id), commit=True)
+    _invalidate_tenant_manifests(d["owner_id"])
+    _append_audit_entry(db, d["owner_id"], "canary_resumed", d["target"], d["model_name"], d["model_tag"], "running", "Resumed paused canary rollout.")
+    return jsonify({"success": True, "status": "running"})
 
 @app.route("/v1/deployments")
 @require_auth
@@ -6661,9 +6889,9 @@ def models_presign():
     content_type = str(data.get("content_type") or "application/octet-stream").strip()
     if not model_name:
         return jsonify({"error": "name is required"}), 400
-    ext = Path(filename).suffix.lower()
-    if ext not in ALLOWED_COMPILER_EXTENSIONS:
-        return jsonify({"error": f"Invalid model extension '{ext}'"}), 400
+    m_check = validate_model_artifact(filename, None)
+    if not m_check["safe"]:
+        return jsonify({"error": m_check["error"], "code": m_check.get("code", "UNSAFE_MODEL")}), 400
     if size_bytes > MAX_PRESIGNED_MODEL_BYTES:
         return jsonify({
             "error": f"Model size ({size_bytes} bytes) exceeds 2 GB presigned upload cap.",

@@ -85,9 +85,11 @@ func OpenStore(stateDir string) (*Store, error) {
 	}
 	db.SetMaxOpenConns(1)
 
-	// Enforce WAL mode & resilient concurrency pragmas for power-loss safety.
+	// Enforce WAL mode, incremental auto-vacuum, 64MB WAL cap, & resilient concurrency pragmas.
 	pragmas := []string{
+		"PRAGMA auto_vacuum=INCREMENTAL;",
 		"PRAGMA journal_mode=WAL;",
+		"PRAGMA journal_size_limit=67108864;",
 		"PRAGMA synchronous=NORMAL;",
 		"PRAGMA busy_timeout=5000;",
 		"PRAGMA temp_store=MEMORY;",
@@ -162,9 +164,27 @@ func OpenStore(stateDir string) (*Store, error) {
 
 func (s *Store) Close() error {
 	if s != nil && s.db != nil {
+		s.ReclaimDiskSpace()
 		return s.db.Close()
 	}
 	return nil
+}
+
+// ReclaimDiskSpace incrementally vacuums freed SQLite pages and truncates the WAL journal
+// so edge devices under tight flash budgets stay strictly within their disk quota.
+func (s *Store) ReclaimDiskSpace() {
+	if s == nil || s.db == nil {
+		return
+	}
+	_, _ = s.db.Exec("PRAGMA incremental_vacuum(200);")
+	_, _ = s.db.Exec("PRAGMA wal_checkpoint(TRUNCATE);")
+}
+
+// AutoVacuumMode returns the configured SQLite auto_vacuum pragma (expects 2 = INCREMENTAL).
+func (s *Store) AutoVacuumMode() (int, error) {
+	var mode int
+	err := s.db.QueryRow("PRAGMA auto_vacuum;").Scan(&mode)
+	return mode, err
 }
 
 // JournalMode verifies the active SQLite journaling mode (expects "wal").
@@ -311,6 +331,7 @@ func (s *Store) enforceGlobalByteCap() {
 	if s.maxHardExampleBytes <= 0 {
 		return
 	}
+	evicted := false
 	for {
 		total, _ := s.TotalPayloadBytes()
 		if total <= s.maxHardExampleBytes {
@@ -319,6 +340,7 @@ func (s *Store) enforceGlobalByteCap() {
 		res, err := s.db.Exec("DELETE FROM events WHERE id = (SELECT id FROM events ORDER BY id ASC LIMIT 1)")
 		if err == nil {
 			if aff, _ := res.RowsAffected(); aff > 0 {
+				evicted = true
 				continue
 			}
 		}
@@ -329,6 +351,10 @@ func (s *Store) enforceGlobalByteCap() {
 		if aff2, _ := res2.RowsAffected(); aff2 == 0 {
 			break
 		}
+		evicted = true
+	}
+	if evicted {
+		s.ReclaimDiskSpace()
 	}
 }
 

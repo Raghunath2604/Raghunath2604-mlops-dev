@@ -140,6 +140,9 @@ func (rm *RuntimeManager) SetQuarantine(model, tag string) {
 	if st != nil {
 		_ = st.SetState("quarantined_model", model)
 		_ = st.SetState("quarantined_tag", tag)
+		if actDep, err := st.GetState("active_deployment_id"); err == nil && actDep != "" {
+			_ = st.SetState("quarantined_deployment_id", actDep)
+		}
 	}
 }
 

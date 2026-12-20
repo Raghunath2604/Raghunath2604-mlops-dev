@@ -460,6 +460,9 @@ func runSyncCycle(cfg *AgentConfig, profile SiliconProfile, cgCfg CgroupConfig, 
 		"event_iso":         now.Format(time.RFC3339),
 	}
 
+	if qDep, _ := st.GetState("quarantined_deployment_id"); qDep != "" {
+		payload["quarantined_deployment_id"] = qDep
+	}
 	lastManifestHash := ""
 	if lastManifestHash, _ = st.GetState("manifest_hash"); lastManifestHash != "" {
 		payload["manifest_hash"] = lastManifestHash
@@ -482,6 +485,7 @@ func runSyncCycle(cfg *AgentConfig, profile SiliconProfile, cgCfg CgroupConfig, 
 	} else {
 		log.Println("[ACTIVE-LEARNING] Metered/cellular link detected; retaining raw hard examples in 500MB WAL buffer until unmetered Wi-Fi/Ethernet")
 	}
+	st.ReclaimDiskSpace()
 	return true
 }
 
@@ -768,6 +772,10 @@ func pullSyncManifest(cfg *AgentConfig, profile SiliconProfile, slots *SlotManag
 	if err := reconcileDeployment(cfg, *dep, profile, slots, rm); err != nil {
 		return err
 	}
+	if st != nil && dep.ID != "" {
+		_ = st.SetState("active_deployment_id", dep.ID)
+		_ = st.SetState("quarantined_deployment_id", "")
+	}
 	confirmDeploymentHeartbeat(cfg, profile, rm)
 	return nil
 }
@@ -785,11 +793,16 @@ func pushHeartbeat(cfg *AgentConfig, payload map[string]interface{}, profile Sil
 	}
 
 	var result struct {
-		ManifestHash string            `json:"manifest_hash"`
-		Deployment   *ArtifactManifest `json:"deployment"`
+		ManifestHash  string            `json:"manifest_hash"`
+		VersionStatus string            `json:"version_status"`
+		MinAgentVer   string            `json:"min_agent_version"`
+		Deployment    *ArtifactManifest `json:"deployment"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		return nil
+	}
+	if result.VersionStatus == "upgrade_recommended" || result.VersionStatus == "unsupported" {
+		log.Printf("[VERSION] Agent v%s status=%s (control plane min supported: v%s)", AgentVersion, result.VersionStatus, result.MinAgentVer)
 	}
 	if st != nil && result.ManifestHash != "" {
 		_ = st.SetState("manifest_hash", result.ManifestHash)
@@ -815,6 +828,10 @@ func pushHeartbeat(cfg *AgentConfig, payload map[string]interface{}, profile Sil
 	if err := reconcileDeployment(cfg, *dep, profile, slots, rm); err != nil {
 		log.Printf("[OTA] Artifact rollout rejected: %v", err)
 		return nil
+	}
+	if st != nil && dep.ID != "" {
+		_ = st.SetState("active_deployment_id", dep.ID)
+		_ = st.SetState("quarantined_deployment_id", "")
 	}
 	confirmDeploymentHeartbeat(cfg, profile, rm)
 	return nil
@@ -862,6 +879,9 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 	}
 	if strings.TrimSpace(cfg.PubKey) == "" && os.Getenv("MLOPS_ALLOW_UNSIGNED_OTA") != "true" {
 		return fmt.Errorf("refusing unverified OTA rollout %s:%s: no pinned Ed25519 public key configured", manifest.ModelName, manifest.Tag)
+	}
+	if strings.TrimSpace(cfg.PubKey) != "" && strings.TrimSpace(manifest.SHA256) == "" {
+		return fmt.Errorf("refusing OTA rollout %s:%s: missing required SHA-256 digest header/manifest", manifest.ModelName, manifest.Tag)
 	}
 
 	var targetBytes []byte

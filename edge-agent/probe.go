@@ -63,6 +63,9 @@ type SiliconProfile struct {
 	SupportsTRTLLM      bool     `json:"supports_trtllm"`
 	SupportsLoRASwap    bool     `json:"supports_lora_swap"`
 	SupportsVLA         bool     `json:"supports_vla"`
+	RuntimeDegraded     bool     `json:"runtime_degraded,omitempty"`
+	PrecisionFallback   string   `json:"precision_fallback,omitempty"`
+	Warnings            []string `json:"warnings,omitempty"`
 }
 
 func computeHWFingerprint(fs FSReader, boardModel string) string {
@@ -264,6 +267,22 @@ func ProbeHardware(fs FSReader) SiliconProfile {
 
 	if fs.LookPath("onnxruntime") || len(p.AvailableRuntimes) == 0 {
 		p.AvailableRuntimes = appendUniqueStr(p.AvailableRuntimes, "onnxruntime")
+	}
+	// Explicit driver/accelerator degradation warnings for graceful FP16->INT8/CPU fallback.
+	if (fs.Exists("/dev/nvhost-ctrl") || fs.Exists("/etc/nv_tegra_release")) && !fs.LookPath("trtexec") && !fs.LookPath("tensorrt") {
+		p.RuntimeDegraded = true
+		p.PrecisionFallback = "fp16->onnx_cpu"
+		p.Warnings = append(p.Warnings, "Jetson CUDA device detected but trtexec/TensorRT runtime missing; degrading to ONNX/CPU fallback.")
+	}
+	if (fs.Exists("/dev/hailo0") || fs.Exists("/sys/class/hailo_chardev")) && !fs.LookPath("hailortcli") {
+		p.RuntimeDegraded = true
+		p.PrecisionFallback = "hef->onnx_cpu"
+		p.Warnings = append(p.Warnings, "Hailo NPU device node detected but hailortcli missing; verify HailoRT driver installation.")
+	}
+	if len(p.Accelerators) == 0 {
+		p.RuntimeDegraded = true
+		p.PrecisionFallback = "fp16->int8_cpu"
+		p.Warnings = append(p.Warnings, "No hardware NPU/GPU accelerator detected; running in CPU fallback mode (INT8 recommended).")
 	}
 	if p.SupportsGGUF {
 		p.AvailableRuntimes = appendUniqueStr(p.AvailableRuntimes, "llama.cpp")

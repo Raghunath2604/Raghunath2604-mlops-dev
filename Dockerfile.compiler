@@ -1,0 +1,17 @@
+# Sandboxed Edge Model Compiler Runner (ONNX -> TensorRT / Hailo HEF / RKNN / OpenVINO / TFLite)
+# Runs strictly offline (network_mode: none), non-root, read-only rootfs, cap_drop: ALL.
+FROM python:3.12-slim
+
+RUN groupadd -g 65534 compiler || true \
+    && useradd -u 65534 -g 65534 -M -s /usr/sbin/nologin compiler || true
+
+WORKDIR /work
+COPY sdk/server/model_safety.py /work/model_safety.py
+
+USER 65534:65534
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    TMPDIR=/tmp
+
+# Validates artifact safety before invoking vendor compiler toolchains mounted into /opt/toolchain
+ENTRYPOINT ["python", "-c", "import os, sys, model_safety; p = sys.argv[1] if len(sys.argv)>1 else ''; raw=open(p,'rb').read() if p and os.path.exists(p) else None; res=model_safety.validate_model_artifact(p, raw); print(res); sys.exit(0 if res['safe'] else 2)"]

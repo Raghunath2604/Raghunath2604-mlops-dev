@@ -67,7 +67,11 @@ func VerifyArtifactSignature(data []byte, manifest ArtifactManifest, pubKeyEncod
 	sum := sha256.Sum256(data)
 	actualHex := hex.EncodeToString(sum[:])
 
-	if manifest.SHA256 != "" && !strings.EqualFold(actualHex, strings.TrimSpace(manifest.SHA256)) {
+	expectedSHA := strings.TrimSpace(manifest.SHA256)
+	if expectedSHA == "" {
+		return errors.New("missing required artifact sha256 digest in manifest")
+	}
+	if !strings.EqualFold(actualHex, expectedSHA) {
 		return fmt.Errorf("sha256 mismatch: expected %s, got %s", manifest.SHA256, actualHex)
 	}
 	if manifest.SizeBytes > 0 && int64(len(data)) != manifest.SizeBytes {

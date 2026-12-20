@@ -1,0 +1,24 @@
+# Hardened sandbox runner blueprint for executing vendor model compilers
+# Usage: docker compose -f docker-compose.compiler.yml run --rm compiler /in/model.onnx
+services:
+  compiler:
+    build:
+      context: .
+      dockerfile: Dockerfile.compiler
+    network_mode: "none"
+    read_only: true
+    user: "65534:65534"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    cpus: 2.0
+    mem_limit: 4g
+    memswap_limit: 4g
+    pids_limit: 128
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=1g
+    volumes:
+      - ./compiler-io/in:/in:ro
+      - ./compiler-io/out:/out:rw
+    stop_grace_period: 5s
