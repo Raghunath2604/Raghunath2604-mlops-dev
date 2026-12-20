@@ -4996,11 +4996,13 @@ def agent_heartbeat(device_id=None):
                 init_meta[mk] = data.get(mk)
         db_query(
             db,
-            "INSERT INTO devices (id, owner_id, name, status, hw_class, os_info, metadata, last_seen, drift_score, latency_ms) VALUES (?, ?, ?, 'online', ?, ?, ?, CURRENT_TIMESTAMP, 0.0, 0.0)",
+            "INSERT INTO devices (id, owner_id, name, status, hw_class, os_info, metadata, last_seen, drift_score, latency_ms) VALUES (?, ?, ?, 'online', ?, ?, ?, CURRENT_TIMESTAMP, 0.0, 0.0) ON CONFLICT(id) DO NOTHING",
             (dev_id, owner, dev_name, hw_class, os_info, json.dumps(init_meta)),
             commit=True,
         )
         dev = db_query(db, "SELECT * FROM devices WHERE id=?", (dev_id,), fetchone=True)
+        if dev and not getattr(g, "is_admin", False) and dev.get("owner_id") != owner:
+            return jsonify({"error": "Forbidden: device belongs to another tenant"}), 403
 
     meta = safe_json((dev or {}).get("metadata"))
     # Guard against out-of-order replayed SQLite offline buffer heartbeats overwriting newer state

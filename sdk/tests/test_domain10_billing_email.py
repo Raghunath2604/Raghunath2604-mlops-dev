@@ -238,3 +238,31 @@ def test_email_providers_and_one_click_unsubscribe(client, monkeypatch):
     prefs = client.get("/v1/notifications/preferences").get_json()
     assert prefs["marketing_email"] is False
     assert prefs["drift_email"] is True
+
+
+def test_smtp_fallback_provider_detection_and_headers(monkeypatch):
+    monkeypatch.delenv("EMAIL_PROVIDER", raising=False)
+    monkeypatch.delenv("RESEND_API_KEY", raising=False)
+    monkeypatch.delenv("POSTMARK_SERVER_TOKEN", raising=False)
+    monkeypatch.delenv("AWS_SES_REGION", raising=False)
+    monkeypatch.setattr(email_service.resend, "api_key", "")
+    monkeypatch.setenv("SMTP_SERVER", "smtp.example.com")
+    monkeypatch.setenv("SMTP_PORT", "587")
+    monkeypatch.setenv("SMTP_USERNAME", "mailer@mlopsde.me")
+    monkeypatch.setenv("SMTP_PASSWORD", "unit-test-smtp-pass")
+    assert email_service.get_email_provider() == "smtp"
+
+    import smtplib
+    mock_smtp = MagicMock()
+    with patch.object(smtplib, "SMTP", return_value=mock_smtp):
+        ok = email_service.send_transactional_email(
+            "ops@acme.io",
+            "SMTP Live Check",
+            "<p>Alert</p>",
+            text_body="Alert",
+            unsubscribe_url="https://mlopsde.me/v1/notifications/unsubscribe?tenant_id=t1&category=marketing_email&token=abc",
+        )
+        assert ok is True
+        assert mock_smtp.send_message.called
+        sent_msg = mock_smtp.send_message.call_args.args[0]
+        assert sent_msg["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"

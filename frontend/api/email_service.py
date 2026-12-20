@@ -29,9 +29,9 @@ def _clean_env(key: str, default: str = "") -> str:
 
 
 def get_email_provider() -> str:
-    """Resolve active transactional email provider: resend, postmark, ses, or unconfigured."""
+    """Resolve active transactional email provider: resend, postmark, ses, smtp, or unconfigured."""
     explicit = _clean_env("EMAIL_PROVIDER").lower()
-    if explicit in ("resend", "postmark", "ses"):
+    if explicit in ("resend", "postmark", "ses", "smtp"):
         return explicit
     if _clean_env("RESEND_API_KEY") or resend.api_key:
         return "resend"
@@ -39,6 +39,8 @@ def get_email_provider() -> str:
         return "postmark"
     if _clean_env("AWS_SES_REGION") or _clean_env("SES_ENABLED", "").lower() in ("1", "true", "yes"):
         return "ses"
+    if all(_clean_env(k) for k in ("SMTP_SERVER", "SMTP_USERNAME", "SMTP_PASSWORD")):
+        return "smtp"
     return "unconfigured"
 
 
@@ -151,6 +153,67 @@ def _send_ses_with_breaker(
     return breaker.call(_call) if breaker is not None else _call()
 
 
+def _send_smtp_with_breaker(
+    to_email: str,
+    from_email: str,
+    subject: str,
+    html_body: str,
+    text_body: str = "",
+    headers: Optional[Dict[str, str]] = None,
+) -> Dict[str, Any]:
+    import smtplib
+    import socket
+    from email.mime.multipart import MIMEMultipart
+    from email.mime.text import MIMEText
+
+    smtp_server = _clean_env("SMTP_SERVER")
+    try:
+        smtp_port = int(_clean_env("SMTP_PORT", "587") or "587")
+    except ValueError:
+        smtp_port = 587
+    smtp_user = _clean_env("SMTP_USERNAME")
+    smtp_pass = _clean_env("SMTP_PASSWORD")
+    if not all((smtp_server, smtp_user, smtp_pass)):
+        raise RuntimeError("SMTP credentials are not configured")
+
+    msg = MIMEMultipart("alternative")
+    msg["From"] = from_email
+    msg["To"] = to_email
+    msg["Subject"] = subject
+    if headers:
+        for k, v in headers.items():
+            msg[k] = v
+    msg.attach(MIMEText(text_body or subject, "plain", "utf-8"))
+    msg.attach(MIMEText(html_body, "html", "utf-8"))
+
+    breaker = _get_email_breaker()
+
+    def _call():
+        old_getaddrinfo = socket.getaddrinfo
+
+        def _ipv4_only(*args, **kwargs):
+            responses = old_getaddrinfo(*args, **kwargs)
+            v4 = [r for r in responses if r[0] == socket.AF_INET]
+            return v4 or responses
+
+        socket.getaddrinfo = _ipv4_only
+        try:
+            try:
+                server = smtplib.SMTP(smtp_server, smtp_port, timeout=10)
+                server.starttls()
+                server.login(smtp_user, smtp_pass)
+            except Exception:
+                server = smtplib.SMTP_SSL(smtp_server, 465, timeout=10)
+                server.login(smtp_user, smtp_pass)
+            server.send_message(msg)
+            server.quit()
+            return {"status": "sent", "provider": "smtp"}
+        finally:
+            socket.getaddrinfo = old_getaddrinfo
+
+    return breaker.call(_call) if breaker is not None else _call()
+
+
 def generate_approval_token(email: str) -> str:
     return hmac.new(HMAC_SECRET, email.encode("utf-8"), hashlib.sha256).hexdigest()
 
@@ -220,6 +283,9 @@ def send_transactional_email(
             return True
         if provider == "ses":
             _send_ses_with_breaker(to_email, sender, subject, html_body, text_body=text_body)
+            return True
+        if provider == "smtp":
+            _send_smtp_with_breaker(to_email, sender, subject, html_body, text_body=text_body, headers=headers)
             return True
     except Exception as exc:
         print(f"[EMAIL FAILED:{provider}:{category}] {subject} -> {to_email}: {exc}")
