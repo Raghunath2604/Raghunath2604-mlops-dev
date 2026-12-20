@@ -991,6 +991,8 @@
               </div>
             </div>
 
+            <div id="cf-turnstile-wrap" style="display:flex;justify-content:center;min-height:0;margin:2px 0;"></div>
+
             <button type="submit" class="btn-primary-auth" id="btn-main-submit">
               <span id="btn-submit-label">Sign in to console</span>
             </button>
@@ -1299,6 +1301,7 @@
         footerPrompt.textContent = 'Already have an operator seat?';
         footerLink.textContent = 'Sign in';
       }
+      if (typeof renderTurnstileWidget === 'function') renderTurnstileWidget();
     }
 
     function togglePasswordVisibility() {
@@ -1671,6 +1674,7 @@
               name: fullname || email.split('@')[0],
               email,
               password,
+              turnstile_response: window.__mlopsTurnstileToken || '',
             }),
           });
           const regData = await regRes.json().catch(() => ({}));
@@ -1694,6 +1698,7 @@
           }
           btn.disabled = false;
           btn.innerHTML = `<span id="btn-submit-label">${origText}</span>`;
+          if (typeof resetTurnstileWidget === 'function') resetTurnstileWidget();
           if (String(regData.error || '').toLowerCase().includes('already')) {
             setAuthMode('login');
             showToast('Email already registered. Enter your password to sign in.', 'info');
@@ -1707,7 +1712,7 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
-          body: JSON.stringify({ email, password }),
+          body: JSON.stringify({ email, password, turnstile_response: window.__mlopsTurnstileToken || '' }),
         });
         const loginData = await loginRes.json().catch(() => ({}));
         if (loginRes.ok && loginData.success) {
@@ -1730,6 +1735,7 @@
           showToast(loginData.error || 'Invalid email or password.', 'error');
           btn.disabled = false;
           btn.innerHTML = `<span id="btn-submit-label">${origText}</span>`;
+          if (typeof resetTurnstileWidget === 'function') resetTurnstileWidget();
         }
       } catch {
         showToast('Network error connecting to control plane API.', 'error');
@@ -1805,6 +1811,38 @@
         } catch (_) {}
       }
     });
+
+    // Cloudflare Turnstile Managed widget (public sitekey; TURNSTILE_ENFORCE remains off until secret pairing is verified live)
+    window.__mlopsTurnstileToken = '';
+    let _turnstileWidgetId = null;
+    function renderTurnstileWidget() {
+      const host = document.getElementById('cf-turnstile-wrap');
+      if (!host || !window.turnstile) return;
+      const action = authMode === 'register' ? 'signup' : 'login';
+      try {
+        if (_turnstileWidgetId !== null) {
+          window.turnstile.remove(_turnstileWidgetId);
+          _turnstileWidgetId = null;
+        }
+        window.__mlopsTurnstileToken = '';
+        _turnstileWidgetId = window.turnstile.render(host, {
+          sitekey: '0x4AAAAAAEO-WRxQ_X-Q68uZ',
+          theme: 'light',
+          action,
+          callback: (token) => { window.__mlopsTurnstileToken = token || ''; },
+          'expired-callback': () => { window.__mlopsTurnstileToken = ''; },
+          'error-callback': () => { window.__mlopsTurnstileToken = ''; },
+        });
+      } catch (_) {}
+    }
+    function resetTurnstileWidget() {
+      window.__mlopsTurnstileToken = '';
+      if (window.turnstile && _turnstileWidgetId !== null) {
+        try { window.turnstile.reset(_turnstileWidgetId); } catch (_) {}
+      }
+    }
+    window.onMlopsTurnstileLoad = renderTurnstileWidget;
   </script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onMlopsTurnstileLoad" async defer></script>
 </body>
 </html>
