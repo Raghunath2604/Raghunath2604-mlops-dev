@@ -88,12 +88,12 @@ def _open_copilot_ro_connection():
     try:
         import psycopg2
         import psycopg2.extras
-        conn = psycopg2.connect(
-            ro_url,
-            connect_timeout=3,
-            options=f"-c default_transaction_read_only=on -c statement_timeout={COPILOT_STATEMENT_TIMEOUT_MS}",
-        )
+        conn = psycopg2.connect(ro_url, connect_timeout=3)
         conn.autocommit = True
+        # Set read-only & statement_timeout post-connect so Neon/PgBouncer poolers accept the connection.
+        with conn.cursor() as cur:
+            cur.execute("SET default_transaction_read_only = on")
+            cur.execute(f"SET statement_timeout = {COPILOT_STATEMENT_TIMEOUT_MS}")
         return conn
     except Exception:
         return None

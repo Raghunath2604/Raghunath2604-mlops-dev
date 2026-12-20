@@ -146,11 +146,11 @@ def _is_pgbouncer_transaction_pool(db_url: str) -> bool:
     if mode_env in ("session", "direct"):
         return False
     low = (db_url or "").lower()
-    return any(tok in low for tok in ("pgbouncer=true", "pooler.supabase.com", ":6543", ":6432", "pgbouncer"))
+    return any(tok in low for tok in ("pgbouncer=true", "pooler.supabase.com", "-pooler.", "-pooler", "pooler.", ":6543", ":6432", "pgbouncer"))
 
 
 def _get_pg_pool(db_url: str):
-    """Lazily initialize a thread-safe psycopg2 connection pool sized for PgBouncer/Supavisor or direct PG."""
+    """Lazily initialize a thread-safe psycopg2 connection pool sized for PgBouncer/Supavisor/Neon poolers."""
     global _pg_pool, _pg_pool_dsn, _pg_pooler_mode
     if not db_url:
         return None
@@ -161,15 +161,13 @@ def _get_pg_pool(db_url: str):
         minconn = max(1, int(os.environ.get("PG_POOL_MIN", "1")))
         maxconn = max(minconn, int(os.environ.get("PG_POOL_MAX", "10")))
         _pg_pooler_mode = "transaction" if _is_pgbouncer_transaction_pool(db_url) else "session"
-        connect_kwargs = {
-            "dsn": db_url,
-            "connect_timeout": max(2, int(os.environ.get("PG_CONNECT_TIMEOUT", "5"))),
-        }
-        # Disable client-side statement timeouts only if unset; apply short lock/statement safety on direct PG
-        if _pg_pooler_mode == "session" and "options=" not in db_url.lower():
-            stmt_ms = max(1000, int(os.environ.get("PG_STATEMENT_TIMEOUT_MS", "15000")))
-            connect_kwargs["options"] = f"-c statement_timeout={stmt_ms}"
-        _pg_pool = psycopg2.pool.ThreadedConnectionPool(minconn, maxconn, **connect_kwargs)
+        # Omit startup 'options' (e.g. statement_timeout): Neon/PgBouncer/Supavisor reject them in startup packets.
+        _pg_pool = psycopg2.pool.ThreadedConnectionPool(
+            minconn,
+            maxconn,
+            dsn=db_url,
+            connect_timeout=max(2, int(os.environ.get("PG_CONNECT_TIMEOUT", "5"))),
+        )
         _pg_pool_dsn = db_url
         return _pg_pool
 
@@ -1161,6 +1159,8 @@ def get_db():
             except Exception:
                 pass
             g.db = DBWrapper(conn, False)
+            if new_db:
+                _db_initialized = False
         if not _db_initialized:
             try:
                 init_db()
