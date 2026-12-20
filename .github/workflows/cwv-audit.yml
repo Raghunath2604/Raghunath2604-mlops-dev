@@ -9,6 +9,7 @@ on:
     paths:
       - 'mlops-dev/frontend/**'
       - 'frontend/**'
+      - '.github/workflows/cwv-audit.yml'
 
 permissions:
   contents: read
@@ -34,7 +35,10 @@ jobs:
           node frontend/scripts/cwv-server.mjs >/tmp/cwv-server.log 2>&1 &
           SERVER_PID=$!
           trap "kill $SERVER_PID 2>/dev/null || true" EXIT
-          sleep 2
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:4173/index.html >/dev/null 2>&1 && break
+            sleep 0.5
+          done
 
           npx lighthouse http://127.0.0.1:4173/index.html \
             --preset=desktop \
@@ -47,26 +51,34 @@ jobs:
             --only-categories=performance,accessibility \
             --output=json --output-path=cwv-reports/mobile.json
 
-          node -e "
-            const fs = require('fs');
-            for (const mode of ['desktop', 'mobile']) {
-              const r = JSON.parse(fs.readFileSync('cwv-reports/' + mode + '.json', 'utf8'));
-              const lcp = r.audits['largest-contentful-paint']?.numericValue ?? 99999;
-              const cls = r.audits['cumulative-layout-shift']?.numericValue ?? 9;
-              const tbt = r.audits['total-blocking-time']?.numericValue ?? 99999;
+          node -e '
+            const fs = require("fs");
+            let failed = false;
+            for (const mode of ["desktop", "mobile"]) {
+              const r = JSON.parse(fs.readFileSync("cwv-reports/" + mode + ".json", "utf8"));
+              const fcp = Math.round(r.audits["first-contentful-paint"]?.numericValue ?? 99999);
+              const lcp = Math.round(r.audits["largest-contentful-paint"]?.numericValue ?? 99999);
+              const cls = Number((r.audits["cumulative-layout-shift"]?.numericValue ?? 9).toFixed(4));
+              const tbt = Math.round(r.audits["total-blocking-time"]?.numericValue ?? 99999);
               const perf = Math.round((r.categories.performance?.score ?? 0) * 100);
               const a11y = Math.round((r.categories.accessibility?.score ?? 0) * 100);
-              console.log(mode.toUpperCase(), { perf, a11y, lcp_ms: Math.round(lcp), cls: Number(cls.toFixed(4)), tbt_ms: Math.round(tbt) });
-              if (mode === 'desktop' && (lcp > 2500 || cls > 0.1 || tbt > 200)) {
-                console.error('Desktop CWV budget exceeded!');
-                process.exit(1);
-              }
-              if (mode === 'mobile' && (lcp > 2500 || cls > 0.1)) {
-                console.error('Mobile CWV budget exceeded!');
-                process.exit(1);
+              const lcpItem = r.audits["largest-contentful-paint-element"]?.details?.items?.[0];
+              const lcpNode = lcpItem?.items?.[0]?.node?.snippet || lcpItem?.node?.snippet || "unknown";
+              const lcpClean = String(lcpNode).replace(/\s+/g, " ").slice(0, 140);
+              const runtimeErr = r.runtimeError ? (" runtimeError=" + r.runtimeError.code) : "";
+              const shifts = (r.audits["layout-shifts"]?.details?.items || []).slice(0, 2).map((s) => (s.score || 0).toFixed(3) + ":" + (s.node?.snippet || "").replace(/\s+/g, " ").slice(0, 50)).join(" | ");
+              const summary = mode.toUpperCase() + " perf=" + perf + " a11y=" + a11y + " fcp=" + fcp + "ms lcp=" + lcp + "ms cls=" + cls + " tbt=" + tbt + "ms lcpEl=" + lcpClean + (shifts ? " shifts=[" + shifts + "]" : "") + runtimeErr;
+              console.log(summary);
+              const bad = mode === "desktop" ? (lcp > 2500 || cls > 0.1 || tbt > 200) : (lcp > 2500 || cls > 0.1);
+              if (bad) {
+                console.log("::error title=CWV " + mode + " budget exceeded::" + summary);
+                failed = true;
+              } else {
+                console.log("::notice title=CWV " + mode + " passed::" + summary);
               }
             }
-          "
+            if (failed) process.exit(1);
+          '
 
       - name: Upload Lighthouse CWV reports
         if: always()
