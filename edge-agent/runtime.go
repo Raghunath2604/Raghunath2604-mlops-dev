@@ -517,7 +517,7 @@ func (rm *RuntimeManager) Handler() http.Handler {
 
 		if dec.ShouldRollback && aModel != "" {
 			rm.TriggerDeterministicRollback(aModel, dec.Reason, dec.KLScore)
-		} else if aModel != "" {
+		} else if aModel != "" && dec.CalibrationStatus != "warming_up" && dec.Status == "online" {
 			rm.slots.MarkHealthy(aModel)
 		}
 
