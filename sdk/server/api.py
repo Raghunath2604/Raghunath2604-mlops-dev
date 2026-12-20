@@ -1050,11 +1050,11 @@ def _emit_json_log(event: str, level: str = "INFO", **fields) -> None:
 
 _CSP = {
     "default-src": ["'self'"],
-    "script-src": ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net", "https://unpkg.com", "https://www.googletagmanager.com", "https://challenges.cloudflare.com"],
+    "script-src": ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net", "https://unpkg.com", "https://www.googletagmanager.com", "https://challenges.cloudflare.com", "https://plausible.io", "https://static.cloudflareinsights.com"],
     "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://unpkg.com"],
     "font-src": ["'self'", "https://fonts.gstatic.com", "data:"],
     "img-src": ["'self'", "data:", "blob:", "https:"],
-    "connect-src": ["'self'", "https://mlopsde.me", "https://www.mlopsde.me", "https://*.basemaps.cartocdn.com", "https://*.google-analytics.com", "https://analytics.google.com", "https://challenges.cloudflare.com"],
+    "connect-src": ["'self'", "https://mlopsde.me", "https://www.mlopsde.me", "https://*.basemaps.cartocdn.com", "https://*.google-analytics.com", "https://analytics.google.com", "https://challenges.cloudflare.com", "https://cloudflareinsights.com", "https://plausible.io", "https://app.posthog.com", "https://us.i.posthog.com", "https://eu.i.posthog.com"],
     "frame-src": ["'self'", "https://challenges.cloudflare.com"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
