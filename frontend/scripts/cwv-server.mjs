@@ -58,7 +58,7 @@ const server = http.createServer((req, res) => {
     if (!br) {
       const raw = fs.readFileSync(filePath);
       br = zlib.brotliCompressSync(raw, {
-        params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 },
+        params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 },
       });
       COMPRESS_CACHE.set(cacheKey, br);
     }

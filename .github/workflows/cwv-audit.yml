@@ -67,7 +67,9 @@ jobs:
               const lcpClean = String(lcpNode).replace(/\s+/g, " ").slice(0, 140);
               const runtimeErr = r.runtimeError ? (" runtimeError=" + r.runtimeError.code) : "";
               const shifts = (r.audits["layout-shifts"]?.details?.items || []).slice(0, 2).map((s) => (s.score || 0).toFixed(3) + ":" + (s.node?.snippet || "").replace(/\s+/g, " ").slice(0, 50)).join(" | ");
-              const summary = mode.toUpperCase() + " perf=" + perf + " a11y=" + a11y + " fcp=" + fcp + "ms lcp=" + lcp + "ms cls=" + cls + " tbt=" + tbt + "ms lcpEl=" + lcpClean + (shifts ? " shifts=[" + shifts + "]" : "") + runtimeErr;
+              const lcpPhases = (r.audits["largest-contentful-paint-element"]?.details?.items?.[1]?.items || []).map((i) => i.phase + "=" + Math.round(i.timing || 0) + "ms").join(",");
+              const topReqs = (r.audits["network-requests"]?.details?.items || []).filter((i) => i.transferSize > 10000).sort((a, b) => (b.endTime || 0) - (a.endTime || 0)).slice(0, 4).map((i) => (i.url || "").split("/").pop() + "(" + Math.round((i.transferSize || 0) / 1024) + "KB)").join(",");
+              const summary = mode.toUpperCase() + " perf=" + perf + " a11y=" + a11y + " fcp=" + fcp + "ms lcp=" + lcp + "ms cls=" + cls + " tbt=" + tbt + "ms lcpEl=" + lcpClean + (lcpPhases ? " phases=[" + lcpPhases + "]" : "") + (topReqs ? " bigReqs=[" + topReqs + "]" : "") + (shifts ? " shifts=[" + shifts + "]" : "") + runtimeErr;
               console.log(summary);
               const bad = mode === "desktop" ? (lcp > 2500 || cls > 0.1 || tbt > 200) : (lcp > 2500 || cls > 0.1);
               if (bad) {
