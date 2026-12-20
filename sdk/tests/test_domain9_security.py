@@ -165,6 +165,7 @@ def test_cors_allowlist_strict_in_production(monkeypatch):
 def test_turnstile_fails_closed_when_secret_configured(client, monkeypatch):
     monkeypatch.setenv("TURNSTILE_SECRET", "unit_test_turnstile_secret")
     monkeypatch.setenv("TURNSTILE_HOSTNAMES", "mlopsde.me")
+    monkeypatch.setenv("TURNSTILE_ENFORCE", "true")
     monkeypatch.setenv("TURNSTILE_ENFORCE_IN_TESTS", "1")
 
     # Missing token must fail closed on login, register, waitlist, and public copilot

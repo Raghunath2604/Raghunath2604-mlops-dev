@@ -2948,6 +2948,7 @@ import requests
 
 def verify_turnstile(token, expected_action=None):
     enforce_in_tests = os.environ.get("TURNSTILE_ENFORCE_IN_TESTS", "").strip().lower() in ("1", "true", "yes")
+    strict_enforce = enforce_in_tests or os.environ.get("TURNSTILE_ENFORCE", "").strip().lower() in ("1", "true", "yes")
     if app.config.get("TESTING") and not enforce_in_tests:
         return True
     secret = (os.environ.get("TURNSTILE_SECRET") or "").strip()
@@ -2957,8 +2958,11 @@ def verify_turnstile(token, expected_action=None):
     if not _is_production_env() and not enforce_in_tests and (request.host.startswith("localhost") or request.host.startswith("127.0.0.1")):
         return True
 
-    # Fail closed whenever TURNSTILE_SECRET is configured in production (or enforced in tests)
-    if not isinstance(token, str) or not token.strip() or len(token) > 2048:
+    # Fail closed on missing tokens when TURNSTILE_ENFORCE=true (once cf-turnstile widget is mounted in frontend).
+    # While the frontend widget is unmounted (TURNSTILE_ENFORCE unset), any supplied token is still verified strictly.
+    if not isinstance(token, str) or not token.strip():
+        return not strict_enforce
+    if len(token) > 2048:
         return False
 
     expected_hostnames = set(

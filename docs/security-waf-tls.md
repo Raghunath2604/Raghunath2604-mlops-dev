@@ -20,10 +20,10 @@ Supported `MLOPS_SIGNING_PROVIDER` modes:
 3. Add Rate-Limiting rules on:
    - `POST /v1/auth/login`, `POST /v1/auth/register` (20 req/min/IP)
    - `POST /api/waitlist`, `POST /v1/public/copilot` (10 req/min/IP)
-4. Create a Turnstile widget for `mlopsde.me` (do **not** add `localhost`/`127.0.0.1`), then set:
+4. Create a Turnstile widget for `mlopsde.me` (do **not** add `localhost`/`127.0.0.1`), mount the `cf-turnstile` widget with your site key on `login.html` / `index.html`, then set:
    - `TURNSTILE_SECRET` (secret env var on Vercel / Render)
    - `TURNSTILE_HOSTNAMES=mlopsde.me`
-   - Once `TURNSTILE_SECRET` is set, the backend **fails closed** (HTTP `400 TURNSTILE_REQUIRED`) when `turnstile_response` is missing or invalid on login, register, waitlist, and public copilot preview.
+   - `TURNSTILE_ENFORCE=true` (switches missing-token handling to strict fail-closed HTTP `400 TURNSTILE_REQUIRED`; any supplied token is always verified against Cloudflare `siteverify` even before `TURNSTILE_ENFORCE=true` is enabled).
 
 ## 3. Webhook Signing Secrets
 Configure these secrets to enforce constant-time HMAC verification (`401` on invalid/missing signatures):
