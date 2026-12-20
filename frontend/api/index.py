@@ -43,7 +43,7 @@ import atexit
 import signal
 import threading
 
-_api_dir_init = str(Path(__file__).resolve().parent) if "Path" in globals() else os.path.dirname(os.path.abspath(__file__))
+_api_dir_init = os.path.dirname(os.path.abspath(__file__))
 if _api_dir_init not in sys.path:
     sys.path.insert(0, _api_dir_init)
 from resilience import (
