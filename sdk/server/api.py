@@ -671,11 +671,13 @@ _CSRF_EXEMPT_PATHS = frozenset({
     "/v1/billing/webhook",
     "/v1/billing/razorpay/webhook",
     "/v1/webhooks/github",
+    "/v1/notifications/unsubscribe",
 })
 _INCOMING_WEBHOOK_PATHS = frozenset({
     "/v1/billing/webhook",
     "/v1/billing/razorpay/webhook",
     "/v1/webhooks/github",
+    "/v1/notifications/unsubscribe",
 })
 
 
@@ -920,7 +922,24 @@ def _clean_env(key: str, default: str = "") -> str:
     return val
 
 
-def send_email(to_email, subject, body) -> bool:
+def send_email(to_email, subject, body, html_body="", category="transactional", unsubscribe_url="") -> bool:
+    # Prefer dedicated transactional email provider (Resend / Postmark / AWS SES) when configured
+    try:
+        import email_service as _email_svc
+        if _email_svc.get_email_provider() != "unconfigured":
+            html_payload = html_body or f"<pre style='font-family:sans-serif;white-space:pre-wrap;'>{body}</pre>"
+            if _email_svc.send_transactional_email(
+                to_email,
+                subject,
+                html_payload,
+                text_body=body,
+                unsubscribe_url=unsubscribe_url,
+                category=category,
+            ):
+                return True
+    except Exception as _es_err:
+        print(f"Transactional email provider dispatch note: {_es_err}")
+
     smtp_server = _clean_env("SMTP_SERVER")
     try:
         smtp_port = int(_clean_env("SMTP_PORT", "587") or "587")
@@ -1486,12 +1505,68 @@ def _init_postgres(db_url):
             "ALTER TABLE models ADD COLUMN IF NOT EXISTS purge_after TIMESTAMP",
             "ALTER TABLE devices ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP",
             "ALTER TABLE devices ADD COLUMN IF NOT EXISTS purge_after TIMESTAMP",
+            "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS dunning_stage INTEGER DEFAULT 0",
+            "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS past_due_since TEXT",
+            "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS dunning_grace_until TEXT",
+            "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS quota_grace_until TEXT",
+            "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS quota_last_warned_pct INTEGER DEFAULT 0",
+            "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS billing_legal_name TEXT DEFAULT ''",
+            "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS billing_gstin TEXT DEFAULT ''",
+            "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS billing_country TEXT DEFAULT 'US'",
+            "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS razorpay_subscription_id TEXT DEFAULT ''",
         ]
         for m in migrations:
             try:
                 cursor.execute(m)
             except Exception as e:
                 pass
+
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS usage_records (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL,
+                usage_date TEXT NOT NULL,
+                active_devices INTEGER DEFAULT 0,
+                compilation_minutes REAL DEFAULT 0,
+                hard_example_bytes BIGINT DEFAULT 0,
+                storage_overage_usd REAL DEFAULT 0,
+                reconciled_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(tenant_id, usage_date)
+            );
+        ''')
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS billing_invoices (
+                id TEXT PRIMARY KEY,
+                invoice_number TEXT UNIQUE NOT NULL,
+                tenant_id TEXT NOT NULL,
+                gateway TEXT NOT NULL,
+                gateway_ref TEXT,
+                plan TEXT NOT NULL,
+                currency TEXT NOT NULL,
+                subtotal_minor INTEGER NOT NULL,
+                tax_minor INTEGER DEFAULT 0,
+                total_minor INTEGER NOT NULL,
+                gst_rate_pct REAL DEFAULT 0,
+                sac_code TEXT DEFAULT '998314',
+                customer_legal_name TEXT DEFAULT '',
+                customer_gstin TEXT DEFAULT '',
+                status TEXT DEFAULT 'paid',
+                period_label TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        ''')
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS notification_preferences (
+                tenant_id TEXT PRIMARY KEY,
+                drift_email BOOLEAN DEFAULT TRUE,
+                rollback_email BOOLEAN DEFAULT TRUE,
+                billing_email BOOLEAN DEFAULT TRUE,
+                slack_webhook BOOLEAN DEFAULT TRUE,
+                generic_webhook BOOLEAN DEFAULT TRUE,
+                marketing_email BOOLEAN DEFAULT FALSE,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        ''')
 
         # Domain 6 scale tables: stateless config, cross-replica token buckets, idempotency, job queue/DLQ, ring-buffer uploads
         cursor.execute('''
@@ -1568,6 +1643,9 @@ def _init_postgres(db_url):
             ("job_queue", "tenant_id"),
             ("idempotency_keys", "tenant_id"),
             ("ring_buffer_uploads", "tenant_id"),
+            ("usage_records", "tenant_id"),
+            ("billing_invoices", "tenant_id"),
+            ("notification_preferences", "tenant_id"),
         ):
             try:
                 cursor.execute(f"ALTER TABLE {tbl} ENABLE ROW LEVEL SECURITY")
@@ -1992,8 +2070,48 @@ def init_db():
                 status TEXT DEFAULT 'pending',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
+            CREATE TABLE IF NOT EXISTS usage_records (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL,
+                usage_date TEXT NOT NULL,
+                active_devices INTEGER DEFAULT 0,
+                compilation_minutes REAL DEFAULT 0,
+                hard_example_bytes INTEGER DEFAULT 0,
+                storage_overage_usd REAL DEFAULT 0,
+                reconciled_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(tenant_id, usage_date)
+            );
+            CREATE TABLE IF NOT EXISTS billing_invoices (
+                id TEXT PRIMARY KEY,
+                invoice_number TEXT UNIQUE NOT NULL,
+                tenant_id TEXT NOT NULL,
+                gateway TEXT NOT NULL,
+                gateway_ref TEXT,
+                plan TEXT NOT NULL,
+                currency TEXT NOT NULL,
+                subtotal_minor INTEGER NOT NULL,
+                tax_minor INTEGER DEFAULT 0,
+                total_minor INTEGER NOT NULL,
+                gst_rate_pct REAL DEFAULT 0,
+                sac_code TEXT DEFAULT '998314',
+                customer_legal_name TEXT DEFAULT '',
+                customer_gstin TEXT DEFAULT '',
+                status TEXT DEFAULT 'paid',
+                period_label TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS notification_preferences (
+                tenant_id TEXT PRIMARY KEY,
+                drift_email INTEGER DEFAULT 1,
+                rollback_email INTEGER DEFAULT 1,
+                billing_email INTEGER DEFAULT 1,
+                slack_webhook INTEGER DEFAULT 1,
+                generic_webhook INTEGER DEFAULT 1,
+                marketing_email INTEGER DEFAULT 0,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
         ''')
-        
+
         # Safely migrate columns onto existing tables
         safe_migrations = [
             "ALTER TABLE deployments ADD COLUMN owner_id TEXT DEFAULT 'admin'",
@@ -2023,6 +2141,15 @@ def init_db():
             "ALTER TABLE models ADD COLUMN purge_after TIMESTAMP",
             "ALTER TABLE devices ADD COLUMN deleted_at TIMESTAMP",
             "ALTER TABLE devices ADD COLUMN purge_after TIMESTAMP",
+            "ALTER TABLE api_keys ADD COLUMN dunning_stage INTEGER DEFAULT 0",
+            "ALTER TABLE api_keys ADD COLUMN past_due_since TEXT",
+            "ALTER TABLE api_keys ADD COLUMN dunning_grace_until TEXT",
+            "ALTER TABLE api_keys ADD COLUMN quota_grace_until TEXT",
+            "ALTER TABLE api_keys ADD COLUMN quota_last_warned_pct INTEGER DEFAULT 0",
+            "ALTER TABLE api_keys ADD COLUMN billing_legal_name TEXT DEFAULT ''",
+            "ALTER TABLE api_keys ADD COLUMN billing_gstin TEXT DEFAULT ''",
+            "ALTER TABLE api_keys ADD COLUMN billing_country TEXT DEFAULT 'US'",
+            "ALTER TABLE api_keys ADD COLUMN razorpay_subscription_id TEXT DEFAULT ''",
         ]
         for migration in safe_migrations:
             try:
@@ -3536,6 +3663,9 @@ def _attach_rate_limit_headers(response):
     if lim is not None and rem is not None and "X-RateLimit-Limit" not in response.headers:
         response.headers["X-RateLimit-Limit"] = str(lim)
         response.headers["X-RateLimit-Remaining"] = str(rem)
+    qw = getattr(g, "_quota_warning", None)
+    if qw:
+        response.headers["X-MLOps-Quota-Warning"] = str(qw)
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -3894,23 +4024,139 @@ def auth_oauth_github():
     user = _link_or_create_oauth_user("github", gh_id, email, name, avatar, email_verified=True)
     return _create_auth_response(user)
 
+def _record_usage_delta(db, tenant_id: str, compile_minutes: float = 0.0, hard_example_bytes: int = 0) -> None:
+    """Accumulate metered compilation minutes and hard-example storage bytes per tenant/day."""
+    if not tenant_id or tenant_id == "public":
+        return
+    try:
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        existing = db_query(
+            db,
+            "SELECT id, compilation_minutes, hard_example_bytes FROM usage_records WHERE tenant_id=? AND usage_date=?",
+            (tenant_id, today),
+            fetchone=True,
+        )
+        if existing:
+            prev_cm = float((existing.get("compilation_minutes") if isinstance(existing, dict) else existing[1]) or 0.0)
+            prev_hb = int((existing.get("hard_example_bytes") if isinstance(existing, dict) else existing[2]) or 0)
+            db_query(
+                db,
+                "UPDATE usage_records SET compilation_minutes=?, hard_example_bytes=?, reconciled_at=CURRENT_TIMESTAMP WHERE tenant_id=? AND usage_date=?",
+                (round(prev_cm + max(0.0, compile_minutes), 4), prev_hb + max(0, int(hard_example_bytes)), tenant_id, today),
+                commit=True,
+            )
+        else:
+            db_query(
+                db,
+                "INSERT INTO usage_records (id, tenant_id, usage_date, active_devices, compilation_minutes, hard_example_bytes, storage_overage_usd) VALUES (?, ?, ?, 0, ?, ?, 0)",
+                (f"ur_{uuid.uuid4().hex[:12]}", tenant_id, today, round(max(0.0, compile_minutes), 4), max(0, int(hard_example_bytes))),
+                commit=True,
+            )
+    except Exception as _u_err:
+        app.logger.warning(f"Usage metering record note: {_u_err}")
+
+
+def _get_notification_prefs(db, tenant_id: str) -> dict:
+    defaults = {
+        "tenant_id": tenant_id,
+        "drift_email": True,
+        "rollback_email": True,
+        "billing_email": True,
+        "slack_webhook": True,
+        "generic_webhook": True,
+        "marketing_email": False,
+    }
+    try:
+        row = db_query(db, "SELECT * FROM notification_preferences WHERE tenant_id=?", (tenant_id,), fetchone=True)
+        if row:
+            rd = dict(row) if isinstance(row, dict) else {}
+            for k in ("drift_email", "rollback_email", "billing_email", "slack_webhook", "generic_webhook", "marketing_email"):
+                if k in rd and rd[k] is not None:
+                    defaults[k] = bool(rd[k])
+    except Exception:
+        pass
+    return defaults
+
+
+def _send_tenant_alert_email(db, tenant_id: str, alert_kind: str, summary: str) -> bool:
+    prefs = _get_notification_prefs(db, tenant_id)
+    cat = "rollback_email" if ("rollback" in alert_kind.lower() or "canary" in alert_kind.lower()) else "drift_email"
+    if not prefs.get(cat, True):
+        return False
+    row = db_query(db, "SELECT name FROM api_keys WHERE id=?", (tenant_id,), fetchone=True)
+    email = str((row.get("name") if isinstance(row, dict) else (row[0] if row else "")) or "")
+    if "@" not in email:
+        return False
+    try:
+        import email_service as _email_svc
+        return _email_svc.send_alert_email(email, tenant_id, alert_kind, summary)
+    except Exception:
+        return False
+
+
 def _check_device_quota(db, tenant_id: str, lock_row: bool = False):
-    """Enforce plan device_limit atomically (uses FOR UPDATE row locking on PostgreSQL transactions)."""
+    """Soft quota warnings at 80%/100% with a 7-day grace window before enforcing hard 402 blocks."""
     if getattr(g, "is_admin", False):
         return None
     lock_sql = " FOR UPDATE" if (lock_row and getattr(db, "is_pg", False)) else ""
-    user_row = db_query(db, f"SELECT device_limit, subscription_tier FROM api_keys WHERE id=?{lock_sql}", (tenant_id,), fetchone=True)
-    limit = _safe_int(user_row.get("device_limit") if isinstance(user_row, dict) else (user_row[0] if user_row else 10), 10, 1, 100000) if user_row else 10
+    user_row = db_query(
+        db,
+        f"SELECT name, device_limit, subscription_tier, quota_grace_until, quota_last_warned_pct FROM api_keys WHERE id=?{lock_sql}",
+        (tenant_id,),
+        fetchone=True,
+    )
+    ud = dict(user_row) if isinstance(user_row, dict) else {}
+    limit = _safe_int(ud.get("device_limit") if ud else (user_row[1] if user_row else 10), 10, 1, 100000) if user_row else 10
+    tier_label = str(ud.get("subscription_tier") or "free")
+    owner_email = str(ud.get("name") or "")
+    grace_until = str(ud.get("quota_grace_until") or "").strip()
+    last_warn = _safe_int(ud.get("quota_last_warned_pct"), 0, 0, 200)
+
     cnt_row = db_query(db, "SELECT COUNT(*) AS cnt FROM devices WHERE owner_id=? AND deleted_at IS NULL", (tenant_id,), fetchone=True)
     current_count = int((cnt_row.get("cnt") if isinstance(cnt_row, dict) else cnt_row[0]) if cnt_row else 0)
+    projected_pct = int(((current_count + 1) * 100) / max(1, limit))
+
     if current_count >= limit:
-        tier_label = (user_row.get("subscription_tier") if isinstance(user_row, dict) else "starter") if user_row else "starter"
+        now_utc = datetime.now(timezone.utc)
+        grace_dt = None
+        if grace_until:
+            try:
+                grace_dt = datetime.fromisoformat(grace_until.replace("Z", "").split(".")[0]).replace(tzinfo=timezone.utc)
+            except Exception:
+                grace_dt = None
+        if not grace_dt:
+            # First 100% breach opens a 7-day grace window instead of abruptly bricking edge fleet enrollments
+            grace_until = (now_utc + timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%S")
+            db_query(db, "UPDATE api_keys SET quota_grace_until=?, quota_last_warned_pct=100 WHERE id=?", (grace_until, tenant_id), commit=True)
+            if "@" in owner_email:
+                try:
+                    import email_service as _email_svc
+                    _email_svc.send_quota_warning_email(owner_email, tenant_id, "devices", current_count, limit, 100, grace_until=grace_until)
+                except Exception:
+                    pass
+            g._quota_warning = f"100%-grace-until-{grace_until}"
+            return None
+        if now_utc <= grace_dt:
+            g._quota_warning = f"100%-grace-until-{grace_until}"
+            return None
         return jsonify({
-            "error": f"Device limit ({limit}) reached for your tier ({tier_label}). Upgrade at https://mlopsde.me/pricing to register additional hardware.",
+            "error": f"Device limit ({limit}) exceeded and 7-day grace window expired ({grace_until} UTC) for tier ({tier_label}). Upgrade at https://mlopsde.me/pricing.",
             "code": "DEVICE_QUOTA_EXCEEDED",
             "limit": limit,
             "current_count": current_count,
+            "grace_expired_at": grace_until,
         }), 402
+
+    if projected_pct >= 80:
+        g._quota_warning = f"{projected_pct}%"
+        if last_warn < 80:
+            db_query(db, "UPDATE api_keys SET quota_last_warned_pct=80 WHERE id=?", (tenant_id,), commit=True)
+            if "@" in owner_email:
+                try:
+                    import email_service as _email_svc
+                    _email_svc.send_quota_warning_email(owner_email, tenant_id, "devices", current_count + 1, limit, 80)
+                except Exception:
+                    pass
     return None
 
 # ── Devices ───────────────────────────────────────────────────────
@@ -5411,6 +5657,12 @@ def compiler_compile():
     compilation_id = f"cmp_{uuid.uuid4().hex[:10]}"
     timestamp = datetime.now(timezone.utc).isoformat()
     clean_stem = Path(filename).stem
+    try:
+        u_row, _ = _resolve_authenticated_user()
+        if u_row and u_row.get("id"):
+            _record_usage_delta(get_db(), str(u_row["id"]), compile_minutes=max(0.25, round(file_size / (100 * 1024 * 1024), 2)))
+    except Exception:
+        pass
 
     want_async = (request.args.get("async") in ("1", "true", "yes")) or (request.is_json and bool((request.get_json(silent=True) or {}).get("async")))
     if want_async:
@@ -6517,6 +6769,7 @@ def test_drift_alert():
     )
     send_discord_alert(device_id, 0.85, "defect-detector")
     trigger_webhooks(g.tenant_id, "drift_alert", {"msg": f"Drift threshold exceeded on {device_id} (KL=0.85)"})
+    _send_tenant_alert_email(db, g.tenant_id, "Drift Alert", f"Drift threshold exceeded on {device_id} (KL=0.85)")
     return jsonify({"status": "alert_triggered", "device_id": device_id, "webhook_sent": bool(os.environ.get("DISCORD_WEBHOOK_URL"))})
 
 @app.route("/v1/drift/baseline/reset-fleet", methods=["POST"])
@@ -7125,6 +7378,7 @@ def active_learning_complete():
         (sha256_hex, size_bytes, upload_id, g.tenant_id),
         commit=True,
     )
+    _record_usage_delta(db, g.tenant_id, hard_example_bytes=size_bytes)
     sample_id = f"he_{uuid.uuid4().hex[:10]}"
     scoped_phash = f"{g.tenant_id}:rb:{upload_id}"
     db_query(
@@ -7633,22 +7887,119 @@ import time
 def metering_task():
     while True:
         try:
-            # Run once a day
+            # Daily reconciliation of active devices, compile minutes, storage overage ($0.08/GB), quota warnings & expired dunning
             time.sleep(86400)
             with app.app_context():
-                db = get_db()
-                users = db_query(db, "SELECT id, stripe_customer_id, subscription_tier FROM api_keys WHERE subscription_tier != 'free' AND stripe_customer_id IS NOT NULL", fetchall=True)
-                for user in users:
-                    pass
+                import billing as _billing_mod
+                _billing_mod.reconcile_billing_and_dunning(get_db(), db_query)
         except Exception as e:
             print(f"Metering error: {e}")
 
+
+@app.route("/v1/admin/billing/reconcile", methods=["POST"])
+@require_auth
+def admin_billing_reconcile():
+    if not getattr(g, "is_admin", False):
+        return jsonify({"error": "Admin privileges required"}), 403
+    import billing as _billing_mod
+    result = _billing_mod.reconcile_billing_and_dunning(get_db(), db_query)
+    return jsonify({"success": True, **result})
+
+
+@app.route("/v1/notifications/preferences", methods=["GET", "PUT"])
+@require_auth
+def notification_preferences_route():
+    db = get_db()
+    if request.method == "GET":
+        return jsonify(_get_notification_prefs(db, g.tenant_id))
+    data = request.get_json(silent=True) or {}
+    cur = _get_notification_prefs(db, g.tenant_id)
+    for k in ("drift_email", "rollback_email", "billing_email", "slack_webhook", "generic_webhook", "marketing_email"):
+        if k in data:
+            cur[k] = bool(data[k])
+    vals = (
+        g.tenant_id,
+        cur["drift_email"] if getattr(db, "is_pg", False) else int(cur["drift_email"]),
+        cur["rollback_email"] if getattr(db, "is_pg", False) else int(cur["rollback_email"]),
+        cur["billing_email"] if getattr(db, "is_pg", False) else int(cur["billing_email"]),
+        cur["slack_webhook"] if getattr(db, "is_pg", False) else int(cur["slack_webhook"]),
+        cur["generic_webhook"] if getattr(db, "is_pg", False) else int(cur["generic_webhook"]),
+        cur["marketing_email"] if getattr(db, "is_pg", False) else int(cur["marketing_email"]),
+    )
+    db_query(
+        db,
+        """INSERT INTO notification_preferences
+           (tenant_id, drift_email, rollback_email, billing_email, slack_webhook, generic_webhook, marketing_email, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+           ON CONFLICT (tenant_id) DO UPDATE SET
+             drift_email=excluded.drift_email,
+             rollback_email=excluded.rollback_email,
+             billing_email=excluded.billing_email,
+             slack_webhook=excluded.slack_webhook,
+             generic_webhook=excluded.generic_webhook,
+             marketing_email=excluded.marketing_email,
+             updated_at=CURRENT_TIMESTAMP""",
+        vals,
+        commit=True,
+    )
+    return jsonify({"success": True, **cur})
+
+
+@app.route("/v1/notifications/unsubscribe", methods=["GET", "POST"])
+def notification_unsubscribe():
+    """RFC 8058 one-click HMAC-verified unsubscribe endpoint (independent per alert/marketing category)."""
+    allowed_cats = {"drift_email", "rollback_email", "billing_email", "marketing_email"}
+    tenant_id = str(request.args.get("tenant_id") or (request.get_json(silent=True) or {}).get("tenant_id") or "").strip()
+    category = str(request.args.get("category") or (request.get_json(silent=True) or {}).get("category") or "marketing_email").strip()
+    token = str(request.args.get("token") or (request.get_json(silent=True) or {}).get("token") or "").strip()
+    if category not in allowed_cats:
+        return jsonify({"error": "Invalid notification category"}), 400
+    import email_service as _email_svc
+    if not _email_svc.verify_unsubscribe_token(tenant_id, category, token):
+        return jsonify({"error": "Invalid or expired unsubscribe token", "code": "INVALID_UNSUBSCRIBE_TOKEN"}), 401
+    db = get_db()
+    cur = _get_notification_prefs(db, tenant_id)
+    cur[category] = False
+    vals = (
+        tenant_id,
+        cur["drift_email"] if getattr(db, "is_pg", False) else int(cur["drift_email"]),
+        cur["rollback_email"] if getattr(db, "is_pg", False) else int(cur["rollback_email"]),
+        cur["billing_email"] if getattr(db, "is_pg", False) else int(cur["billing_email"]),
+        cur["slack_webhook"] if getattr(db, "is_pg", False) else int(cur["slack_webhook"]),
+        cur["generic_webhook"] if getattr(db, "is_pg", False) else int(cur["generic_webhook"]),
+        cur["marketing_email"] if getattr(db, "is_pg", False) else int(cur["marketing_email"]),
+    )
+    db_query(
+        db,
+        """INSERT INTO notification_preferences
+           (tenant_id, drift_email, rollback_email, billing_email, slack_webhook, generic_webhook, marketing_email, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+           ON CONFLICT (tenant_id) DO UPDATE SET
+             drift_email=excluded.drift_email,
+             rollback_email=excluded.rollback_email,
+             billing_email=excluded.billing_email,
+             slack_webhook=excluded.slack_webhook,
+             generic_webhook=excluded.generic_webhook,
+             marketing_email=excluded.marketing_email,
+             updated_at=CURRENT_TIMESTAMP""",
+        vals,
+        commit=True,
+    )
+    return jsonify({"success": True, "unsubscribed": category, "tenant_id": tenant_id}), 200
+
+
 def trigger_webhooks(tenant_id, event_type, payload):
-    """Persist outbound webhook deliveries into the durable job queue (with exponential backoff & DLQ)."""
+    """Persist outbound webhook deliveries into the durable job queue (respecting tenant notification preferences)."""
     try:
         db = get_db()
+        prefs = _get_notification_prefs(db, tenant_id)
         webhooks = db_query(db, "SELECT id, url, type, events FROM webhooks WHERE tenant_id = ?", (tenant_id,), fetchall=True) or []
         for w in webhooks:
+            wh_type = str(w.get("type") or "generic").lower()
+            if wh_type == "slack" and not prefs.get("slack_webhook", True):
+                continue
+            if wh_type != "slack" and not prefs.get("generic_webhook", True):
+                continue
             events = safe_json(w.get("events") or '["*"]', default=["*"])
             if "*" in events or event_type in events:
                 _enqueue_job(

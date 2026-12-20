@@ -2521,12 +2521,33 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
                   <div id="bill-state-val" style="font-size:0.98rem; font-weight:700; color:#135D33;">Active</div>
                 </div>
               </div>
-              <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.85rem; align-items:center;">
+              <div id="bill-alert-banner" style="display:none; margin-bottom:0.85rem; padding:0.65rem 0.85rem; border-radius:6px; font-size:0.76rem; background:#FFF6F2; border:1px solid rgba(255,90,31,0.4); color:#A8200D;"></div>
+              <div id="bill-metering-row" style="font-family:var(--font-mono); font-size:0.71rem; color:#52565F; margin-bottom:0.85rem;">Compile: — min · Hard-Example Storage: — GB ($0.08/GB overage)</div>
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.65rem; align-items:center;">
                 <button type="button" class="action-btn" data-plan="starter_pro" onclick="startBillingCheckout('starter_pro')">Starter Pro · $49/mo</button>
                 <button type="button" class="action-btn" data-plan="growth" onclick="startBillingCheckout('growth')">Growth · $99/mo</button>
                 <button type="button" class="btn-primary" data-plan="team" onclick="startBillingCheckout('team')" style="width:auto; display:inline-flex; padding:0.45rem 0.95rem; font-size:0.76rem;">Upgrade to Team · $499/mo</button>
               </div>
-              <button type="button" class="action-btn" onclick="openBillingPortal()">Manage Subscription in Stripe Portal →</button>
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.85rem; align-items:center;">
+                <button type="button" class="action-btn" onclick="startRazorpayCheckout('starter_pro')">INR · ₹3,999 (Razorpay)</button>
+                <button type="button" class="action-btn" onclick="startRazorpayCheckout('growth')">INR · ₹7,999 (Razorpay)</button>
+                <button type="button" class="action-btn" onclick="openBillingPortal()">Manage Subscription in Stripe Portal →</button>
+              </div>
+              <div style="border-top:1px solid rgba(17,18,20,0.08); padding-top:0.75rem; margin-top:0.5rem;">
+                <div style="font-family:var(--font-mono); font-size:0.68rem; color:#52565F; text-transform:uppercase; margin-bottom:0.4rem;">GST / Tax Invoices</div>
+                <div id="billing-invoices-list" style="font-size:0.74rem; color:#6E727C;">No paid invoices yet.</div>
+              </div>
+              <div style="border-top:1px solid rgba(17,18,20,0.08); padding-top:0.75rem; margin-top:0.75rem;">
+                <div style="font-family:var(--font-mono); font-size:0.68rem; color:#52565F; text-transform:uppercase; margin-bottom:0.45rem;">Notification Preferences</div>
+                <div id="notif-prefs-grid" style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0.35rem 0.75rem; font-size:0.75rem; color:#111214;">
+                  <label><input type="checkbox" id="pref-drift-email" checked onchange="saveNotifPrefs()"/> Drift Alerts (Email)</label>
+                  <label><input type="checkbox" id="pref-rollback-email" checked onchange="saveNotifPrefs()"/> Rollback Alerts (Email)</label>
+                  <label><input type="checkbox" id="pref-billing-email" checked onchange="saveNotifPrefs()"/> Billing &amp; Quota (Email)</label>
+                  <label><input type="checkbox" id="pref-slack-webhook" checked onchange="saveNotifPrefs()"/> Slack Webhook Alerts</label>
+                  <label><input type="checkbox" id="pref-generic-webhook" checked onchange="saveNotifPrefs()"/> Generic Webhooks</label>
+                  <label><input type="checkbox" id="pref-marketing-email" onchange="saveNotifPrefs()"/> Product Updates / Marketing</label>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -3364,13 +3385,82 @@ async function loadBillingAndKeys() {
       if (document.getElementById('cw-quota')) document.getElementById('cw-quota').textContent = `${b.device_count ?? 0} / ${b.device_limit ?? 10} Nodes Used`;
       const subStatus = (b.subscription_status || b.status || 'active').toUpperCase();
       if (stateEl) stateEl.textContent = subStatus;
-      if (pill) pill.textContent = b.stripe_configured === false ? 'BILLING SANDBOX' : (b.tier === 'enterprise' ? 'ENTERPRISE' : 'SELF-SERVE ACTIVE');
+      if (pill) pill.textContent = (b.stripe_configured === false && b.razorpay_configured === false) ? 'BILLING SANDBOX' : (b.tier === 'enterprise' ? 'ENTERPRISE' : 'SELF-SERVE ACTIVE');
+      const meterEl = document.getElementById('bill-metering-row');
+      if (meterEl && b.usage) {
+        meterEl.textContent = `Compile: ${b.usage.compilation_minutes ?? 0} min · Hard-Example Storage: ${b.usage.hard_example_storage_gb ?? 0} GB ($0.08/GB overage: $${Number(b.usage.storage_overage_usd || 0).toFixed(2)})`;
+      }
+      const bannerEl = document.getElementById('bill-alert-banner');
+      if (bannerEl) {
+        if (b.dunning_stage > 0 && b.dunning_grace_until) {
+          bannerEl.style.display = 'block';
+          bannerEl.textContent = `Payment failed (attempt #${b.dunning_stage}). Fleet remains active until ${b.dunning_grace_until} UTC — update payment method to avoid downgrade.`;
+        } else if (b.quota_warning_level === 'grace_100' && b.quota_grace_until) {
+          bannerEl.style.display = 'block';
+          bannerEl.textContent = `Device quota reached (100%). 7-day grace window active until ${b.quota_grace_until} UTC before new enrollments pause.`;
+        } else if (b.quota_warning_level === 'warn_80') {
+          bannerEl.style.display = 'block';
+          bannerEl.textContent = `Soft quota warning: ${b.device_utilization_pct ?? 80}% of device allocation used.`;
+        } else {
+          bannerEl.style.display = 'none';
+        }
+      }
     } catch (e) {
       const pill = document.getElementById('billing-status-pill');
       if (pill) pill.textContent = 'STATUS UNAVAILABLE';
     }
   };
-  await Promise.all([fetchBilling(), loadScopedKeys()]);
+  await Promise.all([fetchBilling(), loadScopedKeys(), loadInvoicesAndPrefs()]);
+}
+
+async function startRazorpayCheckout(plan) {
+  try {
+    const res = await apiFetch('/billing/razorpay/checkout', { method: 'POST', body: JSON.stringify({ plan }) });
+    if (res.short_url) {
+      window.location.href = res.short_url;
+    } else {
+      showToast(res.message || `Razorpay ${plan} checkout logged`, 'ok');
+    }
+  } catch (e) {
+    showToast(e.message || 'Unable to start Razorpay checkout', 'err');
+  }
+}
+
+async function loadInvoicesAndPrefs() {
+  const invEl = document.getElementById('billing-invoices-list');
+  if (invEl) {
+    try {
+      const res = await apiFetch('/billing/invoices');
+      const items = res.invoices || [];
+      invEl.innerHTML = items.length
+        ? items.map(inv => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(17,18,20,0.06);"><span>${escapeHTML(inv.invoice_number)} · ${escapeHTML((inv.plan || '').toUpperCase())}</span><a href="/v1/billing/invoices/${encodeURIComponent(inv.invoice_number)}?format=html" target="_blank" rel="noopener" style="color:#FF5A1F;font-weight:600;">${escapeHTML(inv.currency)} ${(Number(inv.total_minor || 0)/100).toFixed(2)} (Tax Invoice)</a></div>`).join('')
+        : 'No paid invoices yet.';
+    } catch (e) {
+      invEl.textContent = 'Invoices unavailable.';
+    }
+  }
+  try {
+    const p = await apiFetch('/notifications/preferences');
+    const map = { 'pref-drift-email': 'drift_email', 'pref-rollback-email': 'rollback_email', 'pref-billing-email': 'billing_email', 'pref-slack-webhook': 'slack_webhook', 'pref-generic-webhook': 'generic_webhook', 'pref-marketing-email': 'marketing_email' };
+    Object.entries(map).forEach(([id, key]) => { const el = document.getElementById(id); if (el && typeof p[key] === 'boolean') el.checked = p[key]; });
+  } catch (e) {}
+}
+
+async function saveNotifPrefs() {
+  const payload = {
+    drift_email: !!document.getElementById('pref-drift-email')?.checked,
+    rollback_email: !!document.getElementById('pref-rollback-email')?.checked,
+    billing_email: !!document.getElementById('pref-billing-email')?.checked,
+    slack_webhook: !!document.getElementById('pref-slack-webhook')?.checked,
+    generic_webhook: !!document.getElementById('pref-generic-webhook')?.checked,
+    marketing_email: !!document.getElementById('pref-marketing-email')?.checked,
+  };
+  try {
+    await apiFetch('/notifications/preferences', { method: 'PUT', body: JSON.stringify(payload) });
+    showToast('Notification preferences saved', 'ok');
+  } catch (e) {
+    showToast('Unable to save notification preferences', 'err');
+  }
 }
 
 async function loadScopedKeys() {
