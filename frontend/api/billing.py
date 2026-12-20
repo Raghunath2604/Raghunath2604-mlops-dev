@@ -13,7 +13,22 @@ def _clean_env(key: str, default: str = "") -> str:
 billing_bp = Blueprint('billing', __name__)
 
 stripe.api_key = _clean_env("STRIPE_SECRET_KEY", "sk_test_mock") or "sk_test_mock"
+stripe.max_network_retries = 1
+try:
+    _stripe_timeout = max(2.0, min(20.0, float(_clean_env("STRIPE_TIMEOUT_S", "10"))))
+    if hasattr(stripe, "http_client") and hasattr(stripe.http_client, "RequestsClient"):
+        stripe.default_http_client = stripe.http_client.RequestsClient(timeout=_stripe_timeout)
+except Exception:
+    pass
 FRONTEND_URL = _clean_env("FRONTEND_URL", "https://mlopsde.me") or "https://mlopsde.me"
+
+
+def _get_stripe_breaker():
+    try:
+        from resilience import CircuitOpenError, get_breaker
+        return get_breaker("stripe", failure_threshold=3, reset_timeout_s=30.0), CircuitOpenError
+    except Exception:
+        return None, RuntimeError
 
 def _get_api_helpers():
     import sys
@@ -97,9 +112,15 @@ def create_checkout_session():
             else:
                 session_params["customer_email"] = user["name"]
 
-            checkout_session = stripe.checkout.Session.create(**session_params)
+            breaker, CircuitOpenError = _get_stripe_breaker()
+            if breaker is not None:
+                checkout_session = breaker.call(lambda: stripe.checkout.Session.create(**session_params))
+            else:
+                checkout_session = stripe.checkout.Session.create(**session_params)
             return jsonify({"url": checkout_session.url})
         except Exception as e:
+            if type(e).__name__ == "CircuitOpenError":
+                return jsonify({"error": "Billing provider temporarily unavailable. Please retry shortly.", "code": "UPSTREAM_UNAVAILABLE"}), 503
             print(f"[Billing] Checkout creation error: {e}")
             return jsonify({"error": "Unable to initiate Stripe checkout session"}), 500
 
@@ -123,12 +144,21 @@ def create_portal_session():
         if stripe.api_key == "sk_test_mock":
             return jsonify({"error": "Stripe billing portal is not enabled in this environment."}), 503
         try:
-            portalSession = stripe.billing_portal.Session.create(
-                customer=user["stripe_customer_id"],
-                return_url=f"{FRONTEND_URL}/dashboard",
-            )
+            breaker, CircuitOpenError = _get_stripe_breaker()
+            if breaker is not None:
+                portalSession = breaker.call(lambda: stripe.billing_portal.Session.create(
+                    customer=user["stripe_customer_id"],
+                    return_url=f"{FRONTEND_URL}/dashboard",
+                ))
+            else:
+                portalSession = stripe.billing_portal.Session.create(
+                    customer=user["stripe_customer_id"],
+                    return_url=f"{FRONTEND_URL}/dashboard",
+                )
             return jsonify({"url": portalSession.url})
         except Exception as e:
+            if type(e).__name__ == "CircuitOpenError":
+                return jsonify({"error": "Billing provider temporarily unavailable. Please retry shortly.", "code": "UPSTREAM_UNAVAILABLE"}), 503
             print(f"[Billing] Portal creation error: {e}")
             return jsonify({"error": "Unable to open Stripe billing portal"}), 500
 
@@ -152,6 +182,28 @@ def webhook():
 
     get_db, _, db_query = _get_api_helpers()
     db = get_db()
+
+    # Deduplicate Stripe webhook deliveries using idempotency_keys table
+    stripe_event_id = str(event.get("id") or "").strip()
+    if stripe_event_id:
+        try:
+            existing = db_query(
+                db,
+                "SELECT idem_key FROM idempotency_keys WHERE tenant_id=? AND path=? AND idem_key=?",
+                ("stripe_webhook", "/v1/billing/webhook", stripe_event_id),
+                fetchone=True,
+            )
+            if existing:
+                return jsonify({"status": "duplicate_ignored", "event_id": stripe_event_id}), 200
+            db_query(
+                db,
+                "INSERT INTO idempotency_keys (tenant_id, path, idem_key, method, status_code, response_body) VALUES (?, ?, ?, 'POST', 200, ?)",
+                ("stripe_webhook", "/v1/billing/webhook", stripe_event_id, '{"status":"success"}'),
+                commit=True,
+            )
+        except Exception as e:
+            if "unique" in str(e).lower() or "duplicate" in str(e).lower():
+                return jsonify({"status": "duplicate_ignored", "event_id": stripe_event_id}), 200
 
     if event['type'] == 'checkout.session.completed':
         session = event['data']['object']

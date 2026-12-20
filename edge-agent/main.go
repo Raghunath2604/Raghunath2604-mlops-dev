@@ -2,8 +2,11 @@ package main
 
 import (
 	"bytes"
+	"context"
+	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/hex"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -181,13 +184,17 @@ func newControlPlaneClient(cfg AgentConfig, timeout time.Duration) *http.Client 
 	}
 }
 
-// nextSyncBackoff computes exponential backoff with +/-20% jitter capped at 5 minutes.
+// nextSyncBackoff applies +/-18% randomized jitter on normal 30s polling to prevent
+// thundering-herd spikes after simultaneous fleet reboots, and exponential backoff (+/-20% jitter)
+// capped at 5 minutes during control-plane outages.
 func nextSyncBackoff(base time.Duration, failures int) time.Duration {
 	if base <= 0 {
 		base = 30 * time.Second
 	}
 	if failures <= 0 {
-		return base
+		jitterRange := float64(base) * 0.18
+		jitter := time.Duration((rand.Float64()*2 - 1) * jitterRange)
+		return base + jitter
 	}
 	shift := failures
 	if shift > 4 {
@@ -401,9 +408,11 @@ func main() {
 			}
 			timer.Reset(nextSyncBackoff(cfg.SyncInterval, consecFailures))
 		case sig := <-sigCh:
-			log.Printf("Received %v, flushing WAL state and shutting down...", sig)
+			log.Printf("Received %v, flushing WAL state and draining local HTTP server...", sig)
 			_ = notifier.Stopping()
-			_ = srv.Close()
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			_ = srv.Shutdown(ctx)
+			cancel()
 			return
 		}
 	}
@@ -451,14 +460,20 @@ func runSyncCycle(cfg *AgentConfig, profile SiliconProfile, cgCfg CgroupConfig, 
 		"event_iso":         now.Format(time.RFC3339),
 	}
 
-	if err := pushHeartbeat(cfg, payload, profile, slots, rm); err != nil {
+	lastManifestHash := ""
+	if lastManifestHash, _ = st.GetState("manifest_hash"); lastManifestHash != "" {
+		payload["manifest_hash"] = lastManifestHash
+	}
+	if err := pushHeartbeat(cfg, payload, profile, slots, rm, st); err != nil {
 		_ = st.QueueEvent("heartbeat", payload)
 		log.Printf("Control plane sync offline (queued in SQLite WAL): %v", err)
 		return false
 	}
 
 	// Pull pending manifest deltas and remote drift/sync config via /v1/sync as secondary safety net.
-	_ = pullSyncManifest(cfg, profile, slots, wd, rm)
+	if err := pullSyncManifest(cfg, profile, slots, wd, rm, st); err != nil {
+		_ = err
+	}
 
 	flushOfflineBuffer(cfg, st)
 	flushIncidents(cfg, st)
@@ -641,6 +656,16 @@ func postHeartbeatJSON(cfg *AgentConfig, payload map[string]interface{}) (*http.
 	req, _ := http.NewRequest("POST", fmt.Sprintf("%s/devices/%s/heartbeat", cfg.APIURL, cfg.DeviceID), bytes.NewBuffer(data))
 	req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
 	req.Header.Set("Content-Type", "application/json")
+	if evISO, ok := payload["event_iso"].(string); ok && evISO != "" {
+		if ts, ok2 := payload["event_ts"].(float64); ok2 {
+			req.Header.Set("Idempotency-Key", fmt.Sprintf("hb:%s:%.3f", cfg.DeviceID, ts))
+		} else {
+			req.Header.Set("Idempotency-Key", fmt.Sprintf("hb:%s:%s", cfg.DeviceID, evISO))
+		}
+	}
+	if mh, ok := payload["manifest_hash"].(string); ok && mh != "" {
+		req.Header.Set("If-None-Match", `"`+mh+`"`)
+	}
 	client := newControlPlaneClient(*cfg, 10*time.Second)
 	return client.Do(req)
 }
@@ -668,11 +693,21 @@ func confirmDeploymentHeartbeat(cfg *AgentConfig, profile SiliconProfile, rm *Ru
 	}
 }
 
-func pullSyncManifest(cfg *AgentConfig, profile SiliconProfile, slots *SlotManager, wd *DriftWatchdog, rm *RuntimeManager) error {
+func pullSyncManifest(cfg *AgentConfig, profile SiliconProfile, slots *SlotManager, wd *DriftWatchdog, rm *RuntimeManager, st *Store) error {
 	aModel, aTag, _, _, _, _ := rm.Snapshot()
 	syncURL := fmt.Sprintf("%s/sync?device_id=%s&model_name=%s&model_tag=%s", cfg.APIURL, cfg.DeviceID, aModel, aTag)
+	if st != nil {
+		if cachedHash, _ := st.GetState("manifest_hash"); cachedHash != "" {
+			syncURL += "&manifest_hash=" + cachedHash
+		}
+	}
 	req, _ := http.NewRequest("GET", syncURL, nil)
 	req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
+	if st != nil {
+		if cachedHash, _ := st.GetState("manifest_hash"); cachedHash != "" {
+			req.Header.Set("If-None-Match", `"`+cachedHash+`"`)
+		}
+	}
 	client := newControlPlaneClient(*cfg, 8*time.Second)
 	resp, err := client.Do(req)
 	if err != nil {
@@ -683,8 +718,10 @@ func pullSyncManifest(cfg *AgentConfig, profile SiliconProfile, slots *SlotManag
 		return nil
 	}
 	var syncRes struct {
-		Deployment *ArtifactManifest `json:"deployment"`
-		Config     struct {
+		Unchanged    bool              `json:"unchanged"`
+		ManifestHash string            `json:"manifest_hash"`
+		Deployment   *ArtifactManifest `json:"deployment"`
+		Config       struct {
 			DriftWarn       float64 `json:"drift_warn"`
 			DriftAlert      float64 `json:"drift_alert"`
 			SyncInterval    int     `json:"sync_interval"`
@@ -693,6 +730,12 @@ func pullSyncManifest(cfg *AgentConfig, profile SiliconProfile, slots *SlotManag
 		} `json:"config"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&syncRes); err != nil {
+		return nil
+	}
+	if st != nil && syncRes.ManifestHash != "" {
+		_ = st.SetState("manifest_hash", syncRes.ManifestHash)
+	}
+	if syncRes.Unchanged {
 		return nil
 	}
 	if wd != nil {
@@ -729,7 +772,7 @@ func pullSyncManifest(cfg *AgentConfig, profile SiliconProfile, slots *SlotManag
 	return nil
 }
 
-func pushHeartbeat(cfg *AgentConfig, payload map[string]interface{}, profile SiliconProfile, slots *SlotManager, rm *RuntimeManager) error {
+func pushHeartbeat(cfg *AgentConfig, payload map[string]interface{}, profile SiliconProfile, slots *SlotManager, rm *RuntimeManager, st *Store) error {
 	resp, err := postHeartbeatJSON(cfg, payload)
 	if err != nil {
 		return err
@@ -742,9 +785,16 @@ func pushHeartbeat(cfg *AgentConfig, payload map[string]interface{}, profile Sil
 	}
 
 	var result struct {
-		Deployment *ArtifactManifest `json:"deployment"`
+		ManifestHash string            `json:"manifest_hash"`
+		Deployment   *ArtifactManifest `json:"deployment"`
 	}
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil || result.Deployment == nil {
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return nil
+	}
+	if st != nil && result.ManifestHash != "" {
+		_ = st.SetState("manifest_hash", result.ManifestHash)
+	}
+	if result.Deployment == nil {
 		return nil
 	}
 
@@ -876,6 +926,7 @@ func flushOfflineBuffer(cfg *AgentConfig, st *Store) {
 		req, _ := http.NewRequest("POST", fmt.Sprintf("%s/devices/%s/heartbeat", cfg.APIURL, cfg.DeviceID), bytes.NewBuffer(b))
 		req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
 		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Idempotency-Key", fmt.Sprintf("wal-ev:%s:%d", cfg.DeviceID, e.ID))
 		resp, err := client.Do(req)
 		if err == nil {
 			resp.Body.Close()
@@ -897,6 +948,7 @@ func flushIncidents(cfg *AgentConfig, st *Store) {
 		req, _ := http.NewRequest("POST", fmt.Sprintf("%s/copilot/incidents", cfg.APIURL), bytes.NewBuffer(b))
 		req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
 		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Idempotency-Key", fmt.Sprintf("inc:%s:%d", cfg.DeviceID, inc.ID))
 		resp, err := client.Do(req)
 		if err == nil {
 			resp.Body.Close()
@@ -907,17 +959,97 @@ func flushIncidents(cfg *AgentConfig, st *Store) {
 	}
 }
 
+func uploadHardExamplePresigned(cfg *AgentConfig, sample HardExampleRecord, body []byte) (bool, error) {
+	sum := sha256.Sum256(body)
+	shaHex := hex.EncodeToString(sum[:])
+	presignReqBody, _ := json.Marshal(map[string]interface{}{
+		"device_id":    cfg.DeviceID,
+		"filename":     fmt.Sprintf("%s_%s.json", cfg.DeviceID, sample.PHash),
+		"content_type": "application/json",
+		"size_bytes":   len(body),
+	})
+	client := newControlPlaneClient(*cfg, 10*time.Second)
+	preReq, _ := http.NewRequest("POST", fmt.Sprintf("%s/active-learning/presign", cfg.APIURL), bytes.NewBuffer(presignReqBody))
+	preReq.Header.Set("Authorization", "Bearer "+cfg.APIKey)
+	preReq.Header.Set("Content-Type", "application/json")
+	preResp, err := client.Do(preReq)
+	if err != nil {
+		return false, err
+	}
+	defer preResp.Body.Close()
+	if preResp.StatusCode == 503 {
+		// Storage not configured: let caller fall back cleanly to inline JSON POST for small samples
+		return false, nil
+	}
+	if preResp.StatusCode >= 300 {
+		return false, fmt.Errorf("presign HTTP %d", preResp.StatusCode)
+	}
+	var preRes struct {
+		UploadID  string            `json:"upload_id"`
+		UploadURL string            `json:"upload_url"`
+		Headers   map[string]string `json:"headers"`
+	}
+	if err := json.NewDecoder(preResp.Body).Decode(&preRes); err != nil || preRes.UploadURL == "" {
+		return false, fmt.Errorf("invalid presign payload")
+	}
+	putClient := &http.Client{Timeout: 60 * time.Second}
+	putReq, _ := http.NewRequest("PUT", preRes.UploadURL, bytes.NewReader(body))
+	for k, v := range preRes.Headers {
+		putReq.Header.Set(k, v)
+	}
+	if putReq.Header.Get("Content-Type") == "" {
+		putReq.Header.Set("Content-Type", "application/json")
+	}
+	putResp, err := putClient.Do(putReq)
+	if err != nil {
+		return false, err
+	}
+	putResp.Body.Close()
+	if putResp.StatusCode >= 300 {
+		return false, fmt.Errorf("direct S3/R2 PUT HTTP %d", putResp.StatusCode)
+	}
+	compBody, _ := json.Marshal(map[string]interface{}{
+		"upload_id":  preRes.UploadID,
+		"sha256":     shaHex,
+		"size_bytes": len(body),
+		"model_name": sample.ModelName,
+		"model_tag":  sample.ModelTag,
+		"kl_score":   sample.KLScore,
+		"confidence": sample.Confidence,
+	})
+	compReq, _ := http.NewRequest("POST", fmt.Sprintf("%s/active-learning/complete", cfg.APIURL), bytes.NewBuffer(compBody))
+	compReq.Header.Set("Authorization", "Bearer "+cfg.APIKey)
+	compReq.Header.Set("Content-Type", "application/json")
+	compResp, err := client.Do(compReq)
+	if err != nil {
+		return false, err
+	}
+	compResp.Body.Close()
+	if compResp.StatusCode >= 300 {
+		return false, fmt.Errorf("presign complete HTTP %d", compResp.StatusCode)
+	}
+	return true, nil
+}
+
 func flushHardExamples(cfg *AgentConfig, st *Store) {
 	list, err := st.PendingHardExamples(15)
 	if err != nil {
 		return
 	}
+	usePresignEnv := strings.EqualFold(strings.TrimSpace(os.Getenv("MLOPS_USE_PRESIGNED_UPLOAD")), "true")
 	client := newControlPlaneClient(*cfg, 5*time.Second)
 	for _, sample := range list {
 		b, _ := json.Marshal(sample)
+		if usePresignEnv || len(b) >= 64*1024 {
+			if uploaded, uerr := uploadHardExamplePresigned(cfg, sample, b); uerr == nil && uploaded {
+				_ = st.MarkHardExampleUploaded(sample.ID)
+				continue
+			}
+		}
 		req, _ := http.NewRequest("POST", fmt.Sprintf("%s/active-learning/samples", cfg.APIURL), bytes.NewBuffer(b))
 		req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
 		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Idempotency-Key", fmt.Sprintf("he:%s:%s", cfg.DeviceID, sample.PHash))
 		resp, err := client.Do(req)
 		if err == nil {
 			resp.Body.Close()

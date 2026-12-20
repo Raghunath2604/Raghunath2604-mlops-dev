@@ -9,6 +9,27 @@ resend.api_key = os.environ.get("RESEND_API_KEY", "")
 # Use RESEND_API_KEY as the secret for HMAC if available, else a fallback
 HMAC_SECRET = resend.api_key.encode('utf-8') if resend.api_key else b"dev_secret_key"
 
+
+def _send_resend_with_breaker(params: dict):
+    """Send email via Resend guarded by an upstream circuit breaker and bounded timeout."""
+    try:
+        from resilience import get_breaker
+        breaker = get_breaker("email", failure_threshold=3, reset_timeout_s=60.0)
+    except Exception:
+        breaker = None
+
+    def _call():
+        if hasattr(resend, "http_client") and hasattr(resend.http_client, "RequestsClient"):
+            try:
+                resend.default_http_client = resend.http_client.RequestsClient(timeout=8)
+            except Exception:
+                pass
+        return resend.Emails.send(params)
+
+    if breaker is not None:
+        return breaker.call(_call)
+    return _call()
+
 def generate_approval_token(email: str) -> str:
     return hmac.new(HMAC_SECRET, email.encode('utf-8'), hashlib.sha256).hexdigest()
 
@@ -36,7 +57,7 @@ def send_waitlist_confirmation(email: str, name: str, position: int):
             "subject": f"You're #{position} on the mlopsde.me waitlist",
             "html": html,
         }
-        return resend.Emails.send(params)
+        return _send_resend_with_breaker(params)
     except Exception as e:
         print(f"Failed to send email to {email}: {e}")
 
@@ -74,7 +95,7 @@ def send_admin_approval_email(email: str, name: str, source: str, admin_email: s
             "subject": f"Access Request: {name} ({email})",
             "html": html,
         }
-        return resend.Emails.send(params)
+        return _send_resend_with_breaker(params)
     except Exception as e:
         print(f"Failed to send admin approval email for {email}: {e}")
 
@@ -110,6 +131,6 @@ def send_approval_success_email(email: str, name: str, new_api_key: str):
             "subject": "Your mlopsde.me Dashboard Access is Approved!",
             "html": html,
         }
-        return resend.Emails.send(params)
+        return _send_resend_with_breaker(params)
     except Exception as e:
         print(f"Failed to send success email to {email}: {e}")

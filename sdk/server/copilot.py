@@ -141,12 +141,23 @@ def generate_incident_postmortem(incident: Dict[str, Any], recent_hard_examples:
 
 
 def _optional_slm_completion(question: str, context_json: str) -> Optional[str]:
-    """Call optional control-plane 3B SLM (Ollama/OpenAI compatible) if SLM_ENDPOINT is set."""
+    """Call optional control-plane 3B SLM (Ollama/OpenAI compatible) with strict timeout & circuit breaker."""
     endpoint = os.environ.get("SLM_ENDPOINT", "").strip()
     if not endpoint:
         return None
     model = os.environ.get("SLM_MODEL", "qwen2.5:3b")
     try:
+        timeout_s = max(1.0, min(15.0, float(os.environ.get("SLM_TIMEOUT_S", "8.0"))))
+    except ValueError:
+        timeout_s = 8.0
+    try:
+        from resilience import CircuitOpenError, get_breaker
+        breaker = get_breaker("slm", failure_threshold=3, reset_timeout_s=30.0)
+    except Exception:
+        breaker = None
+        CircuitOpenError = RuntimeError
+
+    def _do_call() -> Optional[str]:
         import requests
 
         resp = requests.post(
@@ -168,17 +179,24 @@ def _optional_slm_completion(question: str, context_json: str) -> Optional[str]:
                 ],
                 "stream": False,
             },
-            timeout=12,
+            timeout=(min(3.0, timeout_s), timeout_s),
         )
+        if resp.status_code >= 500:
+            raise RuntimeError(f"SLM upstream HTTP {resp.status_code}")
         if resp.status_code == 200:
             data = resp.json()
             if "message" in data and isinstance(data["message"], dict):
                 return data["message"].get("content")
             if "choices" in data and data["choices"]:
                 return data["choices"][0].get("message", {}).get("content")
-    except Exception:
         return None
-    return None
+
+    try:
+        if breaker is not None:
+            return breaker.call(_do_call)
+        return _do_call()
+    except (CircuitOpenError, Exception):
+        return None
 
 
 def answer_copilot_query(db: Any, owner_id: str, is_admin: bool, question: str) -> Dict[str, Any]:

@@ -215,6 +215,7 @@ jobs:
             ("frontend/api/ota_crypto.py", "sdk/server/ota_crypto.py"),
             ("frontend/api/copilot.py", "sdk/server/copilot.py"),
             ("frontend/api/email_service.py", "sdk/server/email_service.py"),
+            ("frontend/api/resilience.py", "sdk/server/resilience.py"),
         ]
         for a, b in pairs:
             ha = hashlib.sha256(pathlib.Path(a).read_bytes()).hexdigest()

@@ -192,10 +192,21 @@ func TestWarmupCheckFailurePreservesActiveSlotAndPercentiles(t *testing.T) {
 	if dec.P50LatencyMs <= 0 || dec.P95LatencyMs < dec.P50LatencyMs || dec.P99LatencyMs < dec.P95LatencyMs || dec.FPS <= 0 {
 		t.Fatalf("invalid latency percentiles or FPS: %+v", dec)
 	}
-	d0 := nextSyncBackoff(30*time.Second, 0)
+	// Verify +/-18% jitter on normal 30s polling interval (prevents thundering-herd spikes on fleet reboot)
+	seen := map[time.Duration]bool{}
+	for i := 0; i < 40; i++ {
+		d0 := nextSyncBackoff(30*time.Second, 0)
+		if d0 < 24*time.Second || d0 > 36*time.Second {
+			t.Fatalf("normal poll jitter out of bounds [24s,36s]: d0=%v", d0)
+		}
+		seen[d0] = true
+	}
+	if len(seen) < 5 {
+		t.Fatalf("expected randomized jitter across normal 30s polling intervals, got only %d distinct values", len(seen))
+	}
 	d2 := nextSyncBackoff(30*time.Second, 2)
-	if d0 != 30*time.Second || d2 < 80*time.Second {
-		t.Fatalf("unexpected backoff durations d0=%v d2=%v", d0, d2)
+	if d2 < 80*time.Second {
+		t.Fatalf("unexpected backoff duration d2=%v", d2)
 	}
 }
 

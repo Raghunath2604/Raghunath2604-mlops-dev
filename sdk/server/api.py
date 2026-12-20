@@ -39,6 +39,264 @@ import secrets
 import ipaddress
 import socket
 import sqlite3
+import atexit
+import signal
+import threading
+
+_api_dir_init = str(Path(__file__).resolve().parent) if "Path" in globals() else os.path.dirname(os.path.abspath(__file__))
+if _api_dir_init not in sys.path:
+    sys.path.insert(0, _api_dir_init)
+from resilience import (
+    CircuitOpenError,
+    all_breaker_snapshots,
+    compute_backoff_seconds,
+    get_breaker,
+    presign_s3_url,
+    s3_configured,
+)
+
+# ── Domain 6: Scale, Pooling, Redis Cache, Rate Limits & Graceful Drain ──
+MAX_HEARTBEAT_BODY_BYTES = int(os.environ.get("MLOPS_MAX_HEARTBEAT_BYTES", str(256 * 1024)))  # 256 KB
+MAX_JSON_BODY_BYTES = int(os.environ.get("MLOPS_MAX_JSON_BYTES", str(1024 * 1024)))  # 1 MB
+MAX_ACTIVE_LEARNING_BODY_BYTES = int(os.environ.get("MLOPS_MAX_SAMPLE_BYTES", str(4 * 1024 * 1024)))  # 4 MB inline
+MAX_DIRECT_MODEL_BYTES = int(os.environ.get("MLOPS_MAX_CONTENT_LENGTH", str(64 * 1024 * 1024)))  # 64 MB direct
+MAX_PRESIGNED_RING_BUFFER_BYTES = 500 * 1024 * 1024  # 500 MB SQLite WAL flush via S3/R2
+MAX_PRESIGNED_MODEL_BYTES = 2 * 1024 * 1024 * 1024  # 2 GB ONNX/GGUF/TRT via S3/R2
+SHUTDOWN_DRAIN_SECONDS = max(1.0, min(60.0, float(os.environ.get("SHUTDOWN_DRAIN_SECONDS", "15"))))
+
+_shutdown_lock = threading.Lock()
+_shutdown_cond = threading.Condition(_shutdown_lock)
+_shutdown_event = threading.Event()
+_draining = False
+_inflight_requests = 0
+_signal_handlers_installed = False
+
+_redis_lock = threading.Lock()
+_redis_client = None
+_redis_url_bound = None
+
+_pg_pool_lock = threading.Lock()
+_pg_pool = None
+_pg_pool_dsn = None
+_pg_pooler_mode = "session"
+
+
+def _is_pgbouncer_transaction_pool(db_url: str) -> bool:
+    mode_env = (os.environ.get("PG_POOLER_MODE") or "").strip().lower()
+    if mode_env in ("transaction", "tx", "pgbouncer", "supavisor"):
+        return True
+    if mode_env in ("session", "direct"):
+        return False
+    low = (db_url or "").lower()
+    return any(tok in low for tok in ("pgbouncer=true", "pooler.supabase.com", ":6543", ":6432", "pgbouncer"))
+
+
+def _get_pg_pool(db_url: str):
+    """Lazily initialize a thread-safe psycopg2 connection pool sized for PgBouncer/Supavisor or direct PG."""
+    global _pg_pool, _pg_pool_dsn, _pg_pooler_mode
+    if not db_url:
+        return None
+    with _pg_pool_lock:
+        if _pg_pool is not None and _pg_pool_dsn == db_url and not getattr(_pg_pool, "closed", False):
+            return _pg_pool
+        import psycopg2.pool
+        minconn = max(1, int(os.environ.get("PG_POOL_MIN", "1")))
+        maxconn = max(minconn, int(os.environ.get("PG_POOL_MAX", "10")))
+        _pg_pooler_mode = "transaction" if _is_pgbouncer_transaction_pool(db_url) else "session"
+        connect_kwargs = {
+            "dsn": db_url,
+            "connect_timeout": max(2, int(os.environ.get("PG_CONNECT_TIMEOUT", "5"))),
+        }
+        # Disable client-side statement timeouts only if unset; apply short lock/statement safety on direct PG
+        if _pg_pooler_mode == "session" and "options=" not in db_url.lower():
+            stmt_ms = max(1000, int(os.environ.get("PG_STATEMENT_TIMEOUT_MS", "15000")))
+            connect_kwargs["options"] = f"-c statement_timeout={stmt_ms}"
+        _pg_pool = psycopg2.pool.ThreadedConnectionPool(minconn, maxconn, **connect_kwargs)
+        _pg_pool_dsn = db_url
+        return _pg_pool
+
+
+def _close_pg_pool():
+    global _pg_pool
+    with _pg_pool_lock:
+        if _pg_pool is not None:
+            try:
+                _pg_pool.closeall()
+            except Exception:
+                pass
+            _pg_pool = None
+
+
+def _get_redis_client():
+    """Return a short-timeout Redis client guarded by a circuit breaker, or None when unavailable."""
+    global _redis_client, _redis_url_bound
+    redis_url = (os.environ.get("REDIS_URL") or "").strip()
+    if not redis_url or not redis_url.startswith(("redis://", "rediss://")):
+        return None
+    br = get_breaker("redis", failure_threshold=3, reset_timeout_s=30.0)
+    if not br.allow():
+        return None
+    with _redis_lock:
+        if _redis_client is not None and _redis_url_bound == redis_url:
+            return _redis_client
+        try:
+            import redis as _redis_mod
+            timeout_s = max(0.3, min(3.0, float(os.environ.get("REDIS_TIMEOUT_S", "1.0"))))
+            _redis_client = _redis_mod.from_url(
+                redis_url,
+                decode_responses=True,
+                socket_connect_timeout=timeout_s,
+                socket_timeout=timeout_s,
+                retry_on_timeout=False,
+            )
+            _redis_url_bound = redis_url
+            return _redis_client
+        except Exception as e:
+            br.record_failure(e)
+            return None
+
+
+def _cache_get_json(key: str):
+    rc = _get_redis_client()
+    if rc is None:
+        return None
+    br = get_breaker("redis", failure_threshold=3, reset_timeout_s=30.0)
+    try:
+        raw = rc.get(key)
+        br.record_success()
+        return json.loads(raw) if raw is not None else None
+    except Exception as e:
+        br.record_failure(e)
+        return None
+
+
+def _cache_set_json(key: str, value, ttl_s: int = 45) -> bool:
+    rc = _get_redis_client()
+    if rc is None:
+        return False
+    br = get_breaker("redis", failure_threshold=3, reset_timeout_s=30.0)
+    try:
+        rc.setex(key, max(1, int(ttl_s)), json.dumps(value, default=str))
+        br.record_success()
+        return True
+    except Exception as e:
+        br.record_failure(e)
+        return False
+
+
+def _cache_delete(*keys: str) -> None:
+    rc = _get_redis_client()
+    if rc is None or not keys:
+        return
+    br = get_breaker("redis", failure_threshold=3, reset_timeout_s=30.0)
+    try:
+        rc.delete(*keys)
+        br.record_success()
+    except Exception as e:
+        br.record_failure(e)
+
+
+def _cache_delete_prefix(prefix: str) -> None:
+    rc = _get_redis_client()
+    if rc is None:
+        return
+    br = get_breaker("redis", failure_threshold=3, reset_timeout_s=30.0)
+    try:
+        batch = []
+        for k in rc.scan_iter(match=f"{prefix}*", count=100):
+            batch.append(k)
+            if len(batch) >= 100:
+                rc.delete(*batch)
+                batch.clear()
+        if batch:
+            rc.delete(*batch)
+        br.record_success()
+    except Exception as e:
+        br.record_failure(e)
+
+
+_TOKEN_BUCKET_LUA = """
+local key = KEYS[1]
+local capacity = tonumber(ARGV[1])
+local refill_per_sec = tonumber(ARGV[2])
+local now = tonumber(ARGV[3])
+local cost = tonumber(ARGV[4])
+local ttl = math.max(60, math.ceil((capacity / refill_per_sec) * 2))
+local data = redis.call('HMGET', key, 'tokens', 'ts')
+local tokens = tonumber(data[1])
+local ts = tonumber(data[2])
+if tokens == nil or ts == nil then
+  tokens = capacity
+  ts = now
+else
+  local elapsed = math.max(0, now - ts)
+  tokens = math.min(capacity, tokens + elapsed * refill_per_sec)
+  ts = now
+end
+local allowed = 0
+local retry_after = 0
+if tokens >= cost then
+  tokens = tokens - cost
+  allowed = 1
+else
+  retry_after = math.ceil((cost - tokens) / refill_per_sec)
+end
+redis.call('HMSET', key, 'tokens', tokens, 'ts', ts)
+redis.call('EXPIRE', key, ttl)
+return {allowed, math.floor(tokens), retry_after}
+"""
+
+
+def _consume_token_bucket(bucket_key: str, capacity: float, refill_per_sec: float, cost: float = 1.0, db=None):
+    """Cross-replica token-bucket rate limiter backed by Redis Lua script with DB fallback.
+
+    Returns (allowed: bool, remaining: int, retry_after_s: int).
+    """
+    now = time.time()
+    cap = max(1.0, float(capacity))
+    rate = max(0.01, float(refill_per_sec))
+    rc = _get_redis_client()
+    if rc is not None:
+        br = get_breaker("redis", failure_threshold=3, reset_timeout_s=30.0)
+        try:
+            res = rc.eval(_TOKEN_BUCKET_LUA, 1, f"tb:{bucket_key}", cap, rate, now, cost)
+            br.record_success()
+            return bool(int(res[0])), max(0, int(res[1])), max(0, int(res[2]))
+        except Exception as e:
+            br.record_failure(e)
+    # Stateless DB-backed fallback so multi-replica deployments share limits even without Redis
+    try:
+        conn = db if db is not None else get_db()
+        row = db_query(
+            conn,
+            "SELECT tokens, last_refill_ts FROM rate_limit_buckets WHERE bucket_key = ?",
+            (bucket_key,),
+            fetchone=True,
+        )
+        if row:
+            prev_tokens = float(row.get("tokens") if isinstance(row, dict) else row[0])
+            last_ts = float(row.get("last_refill_ts") if isinstance(row, dict) else row[1])
+            tokens = min(cap, prev_tokens + max(0.0, now - last_ts) * rate)
+        else:
+            tokens = cap
+        if tokens >= cost:
+            tokens -= cost
+            allowed = True
+            retry_after = 0
+        else:
+            allowed = False
+            retry_after = max(1, int((cost - tokens) / rate + 0.999))
+        db_query(
+            conn,
+            "INSERT INTO rate_limit_buckets (bucket_key, tokens, last_refill_ts) VALUES (?, ?, ?) "
+            "ON CONFLICT(bucket_key) DO UPDATE SET tokens=excluded.tokens, last_refill_ts=excluded.last_refill_ts",
+            (bucket_key, tokens, now),
+            commit=True,
+        )
+        return allowed, max(0, int(tokens)), retry_after
+    except Exception:
+        # Fail-open if rate-limit store itself is transiently unavailable
+        return True, int(cap), 0
 
 try:
     import bcrypt
@@ -431,7 +689,7 @@ def _required_device_scope(path: str, method: str):
         return "models:read"
     if m == "POST" and p == "/v1/copilot/incidents":
         return "incidents:write"
-    if m == "POST" and p == "/v1/active-learning/samples":
+    if m == "POST" and p in ("/v1/active-learning/samples", "/v1/active-learning/presign", "/v1/active-learning/complete"):
         return "samples:write"
     return None
 
@@ -649,8 +907,8 @@ Talisman(app, force_https=False, content_security_policy=_CSP)
 # Restrict CORS to specific frontend domains
 CORS(app, resources={r"/*": {"origins": ["https://mlopsde.me", "https://www.mlopsde.me", "http://localhost:8000", "http://127.0.0.1:8000", "http://localhost:8080", "http://127.0.0.1:8080"]}}, supports_credentials=True)
 
-# Set Max Content Length (16MB) to prevent large payload crash attacks
-app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024
+# Strict global cap for direct requests (64 MB); 2 GB models & 500 MB ring buffers use presigned S3/R2 URLs.
+app.config['MAX_CONTENT_LENGTH'] = MAX_DIRECT_MODEL_BYTES
 
 # Setup Global Rate Limiter
 limiter = Limiter(
@@ -761,9 +1019,12 @@ class DBCursorWrapper:
         return getattr(self.cursor, name)
 
 class DBWrapper:
-    def __init__(self, conn, is_pg):
+    def __init__(self, conn, is_pg, pool=None):
         self.conn = conn
         self.is_pg = is_pg
+        self._pool = pool
+        self.is_pooled = pool is not None
+        self._returned = False
     def execute(self, query, params=()):
         if self.is_pg:
             query = query.replace('?', '%s')
@@ -776,6 +1037,29 @@ class DBWrapper:
     def commit(self):
         if not self.is_pg:
             self.conn.commit()
+    def close(self):
+        if self._returned:
+            return
+        self._returned = True
+        if self._pool is not None:
+            try:
+                broken = bool(getattr(self.conn, "closed", 0))
+                if not broken and not getattr(self.conn, "autocommit", True):
+                    try:
+                        self.conn.rollback()
+                    except Exception:
+                        broken = True
+                self._pool.putconn(self.conn, close=broken)
+            except Exception:
+                try:
+                    self.conn.close()
+                except Exception:
+                    pass
+        else:
+            try:
+                self.conn.close()
+            except Exception:
+                pass
     def cursor(self, *args, **kwargs):
         return self.conn.cursor(*args, **kwargs)
     def executescript(self, script):
@@ -796,13 +1080,17 @@ def get_db():
         connected = False
         if db_url:
             try:
-                import psycopg2
-                conn = psycopg2.connect(db_url)
+                pool = _get_pg_pool(db_url)
+                conn = pool.getconn()
+                # Discard dead idle connections transparently (e.g., PgBouncer server recycle)
+                if getattr(conn, "closed", 0):
+                    pool.putconn(conn, close=True)
+                    conn = pool.getconn()
                 conn.autocommit = True
-                g.db = DBWrapper(conn, True)
+                g.db = DBWrapper(conn, True, pool=pool)
                 connected = True
             except Exception as e:
-                print(f"Warning: PostgreSQL connection failed: {e}. Falling back to SQLite.")
+                print(f"Warning: PostgreSQL pool connection failed: {e}. Falling back to SQLite.")
         if not connected:
             import sqlite3
             from pathlib import Path
@@ -1090,6 +1378,64 @@ def _init_postgres(db_url):
             except Exception as e:
                 pass
 
+        # Domain 6 scale tables: stateless config, cross-replica token buckets, idempotency, job queue/DLQ, ring-buffer uploads
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS system_config (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        ''')
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS rate_limit_buckets (
+                bucket_key TEXT PRIMARY KEY,
+                tokens DOUBLE PRECISION NOT NULL,
+                last_refill_ts DOUBLE PRECISION NOT NULL
+            );
+        ''')
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS idempotency_keys (
+                tenant_id TEXT NOT NULL,
+                path TEXT NOT NULL,
+                idem_key TEXT NOT NULL,
+                method TEXT NOT NULL,
+                status_code INTEGER NOT NULL,
+                response_body TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (tenant_id, path, idem_key)
+            );
+        ''')
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS job_queue (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL,
+                job_type TEXT NOT NULL,
+                payload TEXT NOT NULL,
+                status TEXT DEFAULT 'pending',
+                attempts INTEGER DEFAULT 0,
+                max_attempts INTEGER DEFAULT 5,
+                next_run_at DOUBLE PRECISION DEFAULT 0,
+                last_error TEXT,
+                result TEXT,
+                idempotency_key TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        ''')
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS ring_buffer_uploads (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL,
+                device_id TEXT NOT NULL,
+                object_key TEXT NOT NULL,
+                sha256 TEXT,
+                size_bytes BIGINT DEFAULT 0,
+                content_type TEXT,
+                status TEXT DEFAULT 'pending',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        ''')
+
         # Enable fail-closed PostgreSQL Row-Level Security (RLS) across tenant-scoped tables
         for tbl, col in (
             ("devices", "owner_id"),
@@ -1104,6 +1450,9 @@ def _init_postgres(db_url):
             ("team_invites", "tenant_id"),
             ("webhooks", "tenant_id"),
             ("tenant_api_keys", "tenant_id"),
+            ("job_queue", "tenant_id"),
+            ("idempotency_keys", "tenant_id"),
+            ("ring_buffer_uploads", "tenant_id"),
         ):
             try:
                 cursor.execute(f"ALTER TABLE {tbl} ENABLE ROW LEVEL SECURITY")
@@ -1433,6 +1782,52 @@ def init_db():
                 last_used_at TIMESTAMP,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
+            CREATE TABLE IF NOT EXISTS system_config (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS rate_limit_buckets (
+                bucket_key TEXT PRIMARY KEY,
+                tokens REAL NOT NULL,
+                last_refill_ts REAL NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS idempotency_keys (
+                tenant_id TEXT NOT NULL,
+                path TEXT NOT NULL,
+                idem_key TEXT NOT NULL,
+                method TEXT NOT NULL,
+                status_code INTEGER NOT NULL,
+                response_body TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (tenant_id, path, idem_key)
+            );
+            CREATE TABLE IF NOT EXISTS job_queue (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL,
+                job_type TEXT NOT NULL,
+                payload TEXT NOT NULL,
+                status TEXT DEFAULT 'pending',
+                attempts INTEGER DEFAULT 0,
+                max_attempts INTEGER DEFAULT 5,
+                next_run_at REAL DEFAULT 0,
+                last_error TEXT,
+                result TEXT,
+                idempotency_key TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS ring_buffer_uploads (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL,
+                device_id TEXT NOT NULL,
+                object_key TEXT NOT NULL,
+                sha256 TEXT,
+                size_bytes INTEGER DEFAULT 0,
+                content_type TEXT,
+                status TEXT DEFAULT 'pending',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
         ''')
         
         # Safely migrate columns onto existing tables
@@ -1760,6 +2155,9 @@ def require_auth(f):
         policy_err = _check_rbac_and_scope()
         if policy_err is not None:
             return policy_err
+        rl_err = _check_tenant_and_device_rate_limit()
+        if rl_err is not None:
+            return rl_err
         return f(*args, **kwargs)
     return decorated
 
@@ -1769,9 +2167,467 @@ def now_iso():
 def row_to_dict(row):
     return dict(row) if row else None
 
+
+def _get_system_config(db, key: str, default: str = "") -> str:
+    cached = _cache_get_json(f"sys_cfg:{key}")
+    if isinstance(cached, dict) and "v" in cached:
+        return str(cached["v"])
+    try:
+        row = db_query(db, "SELECT value FROM system_config WHERE key = ?", (key,), fetchone=True)
+        val = str((row.get("value") if isinstance(row, dict) else row[0])) if row else default
+        _cache_set_json(f"sys_cfg:{key}", {"v": val}, ttl_s=15)
+        return val
+    except Exception:
+        return default
+
+
+def _set_system_config(db, key: str, value: str) -> None:
+    db_query(
+        db,
+        "INSERT INTO system_config (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP) "
+        "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=CURRENT_TIMESTAMP",
+        (key, str(value)),
+        commit=True,
+    )
+    _cache_set_json(f"sys_cfg:{key}", {"v": str(value)}, ttl_s=15)
+
+
+def _get_maintenance_mode(db=None) -> bool:
+    try:
+        conn = db if db is not None else get_db()
+        return _get_system_config(conn, "maintenance_mode", "0") == "1"
+    except Exception:
+        return False
+
+
+def _set_maintenance_mode(db, enabled: bool) -> None:
+    _set_system_config(db, "maintenance_mode", "1" if enabled else "0")
+
+
+def _extract_request_device_id() -> str:
+    p = (request.path or "").strip("/")
+    parts = p.split("/")
+    if len(parts) >= 4 and parts[0] == "v1" and parts[1] == "devices" and parts[3] == "heartbeat":
+        return parts[2][:128]
+    if len(parts) >= 3 and parts[0] == "devices" and parts[2] == "heartbeat":
+        return parts[1][:128]
+    qid = (request.args.get("device_id") or "").strip()
+    if qid:
+        return qid[:128]
+    if request.is_json:
+        body = request.get_json(silent=True) or {}
+        if isinstance(body, dict) and body.get("device_id"):
+            return str(body["device_id"])[:128]
+    return ""
+
+
+def _check_tenant_and_device_rate_limit():
+    """Enforce per-tenant and per-device token-bucket limits backed by Redis/DB."""
+    enforce = app.config.get("ENFORCE_RATE_LIMITS")
+    if app.config.get("TESTING") and not enforce:
+        return None
+    if getattr(g, "is_sandbox_readonly", False):
+        return None
+    tenant_id = getattr(g, "tenant_id", "") or "anon"
+    tenant_rpm = max(10, int(os.environ.get("RATE_LIMIT_TENANT_PER_MIN", "600")))
+    tenant_burst = max(5, int(os.environ.get("RATE_LIMIT_TENANT_BURST", str(min(120, tenant_rpm)))))
+    ok_t, rem_t, retry_t = _consume_token_bucket(
+        f"tenant:{tenant_id}",
+        capacity=tenant_burst,
+        refill_per_sec=tenant_rpm / 60.0,
+    )
+    g._rl_limit = tenant_rpm
+    g._rl_remaining = rem_t
+    if not ok_t:
+        resp = jsonify({
+            "error": "Tenant rate limit exceeded. Back off and retry.",
+            "code": "RATE_LIMIT_EXCEEDED",
+            "scope": "tenant",
+            "retry_after_s": retry_t,
+        })
+        resp.headers["Retry-After"] = str(max(1, retry_t))
+        resp.headers["X-RateLimit-Limit"] = str(tenant_rpm)
+        resp.headers["X-RateLimit-Remaining"] = "0"
+        return resp, 429
+
+    p = (request.path or "").rstrip("/")
+    if p.endswith("/heartbeat") or p in ("/v1/sync", "/v1/agent/register"):
+        dev_id = _extract_request_device_id()
+        if dev_id:
+            dev_rpm = max(2, int(os.environ.get("RATE_LIMIT_DEVICE_PER_MIN", "60")))
+            dev_burst = max(2, int(os.environ.get("RATE_LIMIT_DEVICE_BURST", str(min(30, dev_rpm)))))
+            ok_d, rem_d, retry_d = _consume_token_bucket(
+                f"dev:{tenant_id}:{dev_id}",
+                capacity=dev_burst,
+                refill_per_sec=dev_rpm / 60.0,
+            )
+            g._rl_limit = dev_rpm
+            g._rl_remaining = min(rem_t, rem_d)
+            if not ok_d:
+                resp = jsonify({
+                    "error": f"Device '{dev_id}' rate limit exceeded. Verify polling jitter interval.",
+                    "code": "RATE_LIMIT_EXCEEDED",
+                    "scope": "device",
+                    "device_id": dev_id,
+                    "retry_after_s": retry_d,
+                })
+                resp.headers["Retry-After"] = str(max(1, retry_d))
+                resp.headers["X-RateLimit-Limit"] = str(dev_rpm)
+                resp.headers["X-RateLimit-Remaining"] = "0"
+                return resp, 429
+    return None
+
+
+def _check_idempotency(db, tenant_id: str, path: str, idem_key: str):
+    key = (idem_key or "").strip()[:160]
+    if not key:
+        return None
+    try:
+        row = db_query(
+            db,
+            "SELECT status_code, response_body FROM idempotency_keys WHERE tenant_id=? AND path=? AND idem_key=?",
+            (tenant_id, path, key),
+            fetchone=True,
+        )
+        if not row:
+            return None
+        sc = int(row.get("status_code") if isinstance(row, dict) else row[0])
+        body_raw = str(row.get("response_body") if isinstance(row, dict) else row[1])
+        resp = make_response(body_raw, sc)
+        resp.headers["Content-Type"] = "application/json"
+        resp.headers["X-Idempotency-Replayed"] = "true"
+        resp.headers["Idempotency-Key"] = key
+        return resp
+    except Exception:
+        return None
+
+
+def _store_idempotency(db, tenant_id: str, path: str, idem_key: str, status_code: int, body_obj):
+    key = (idem_key or "").strip()[:160]
+    if not key:
+        return
+    try:
+        body_str = json.dumps(body_obj, default=str) if not isinstance(body_obj, str) else body_obj
+        db_query(
+            db,
+            "INSERT INTO idempotency_keys (tenant_id, path, idem_key, method, status_code, response_body) "
+            "VALUES (?, ?, ?, 'POST', ?, ?) "
+            "ON CONFLICT(tenant_id, path, idem_key) DO NOTHING",
+            (tenant_id, path, key, int(status_code), body_str),
+            commit=True,
+        )
+    except Exception:
+        pass
+
+
+def _manifest_cache_key(tenant_id: str, dev_id: str) -> str:
+    return f"sync:manifest:{tenant_id}:{dev_id}"
+
+
+def _model_meta_cache_key(tenant_id: str, model_name: str) -> str:
+    return f"model:meta:{tenant_id}:{model_name}"
+
+
+def _invalidate_tenant_manifests(tenant_id: str) -> None:
+    _cache_delete_prefix(f"sync:manifest:{tenant_id}:")
+
+
+def _invalidate_model_cache(tenant_id: str, model_name: str = "") -> None:
+    if model_name:
+        _cache_delete(_model_meta_cache_key(tenant_id, model_name))
+    else:
+        _cache_delete_prefix(f"model:meta:{tenant_id}:")
+    _invalidate_tenant_manifests(tenant_id)
+
+
+def _compute_manifest_hash(deployment_info, cfg: dict) -> str:
+    raw = json.dumps({"deployment": deployment_info or None, "config": cfg or {}}, sort_keys=True, default=str)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+
+
+def _enqueue_job(db, tenant_id: str, job_type: str, payload: dict, max_attempts: int = 5, idempotency_key: str = "") -> str:
+    job_id = f"job_{uuid.uuid4().hex[:12]}"
+    if idempotency_key:
+        try:
+            ex = db_query(
+                db,
+                "SELECT id FROM job_queue WHERE tenant_id=? AND job_type=? AND idempotency_key=?",
+                (tenant_id, job_type, idempotency_key[:160]),
+                fetchone=True,
+            )
+            if ex:
+                return str(ex.get("id") if isinstance(ex, dict) else ex[0])
+        except Exception:
+            pass
+    db_query(
+        db,
+        "INSERT INTO job_queue (id, tenant_id, job_type, payload, status, attempts, max_attempts, next_run_at, idempotency_key) "
+        "VALUES (?, ?, ?, ?, 'pending', 0, ?, ?, ?)",
+        (job_id, tenant_id, job_type, json.dumps(payload, default=str), max(1, int(max_attempts)), 0.0, idempotency_key[:160] if idempotency_key else None),
+        commit=True,
+    )
+    rc = _get_redis_client()
+    if rc is not None:
+        try:
+            rc.lpush("mlops:jobs:wakeup", job_id)
+            rc.ltrim("mlops:jobs:wakeup", 0, 10000)
+        except Exception:
+            pass
+    return job_id
+
+
+def _execute_single_job(db, job_row: dict) -> dict:
+    jtype = str(job_row.get("job_type") or "")
+    tenant_id = str(job_row.get("tenant_id") or "")
+    payload = safe_json(job_row.get("payload"), default={})
+    if jtype == "webhook_delivery":
+        url = str(payload.get("url") or "").strip()
+        if not url or (not app.config.get("TESTING") and not _is_safe_webhook_url(url)):
+            raise ValueError("Webhook URL failed SSRF safety check")
+        event_type = str(payload.get("event_type") or "event")
+        wh_type = str(payload.get("webhook_type") or "generic")
+        event_payload = payload.get("payload") or {}
+        body = (
+            {"text": f"[{event_type.upper()}] {event_payload.get('msg', '')}"}
+            if wh_type == "slack"
+            else {"event": event_type, "payload": event_payload, "job_id": job_row.get("id")}
+        )
+        body_bytes = json.dumps(body, default=str).encode("utf-8")
+        sig = hmac.new(_get_session_secret(), body_bytes, hashlib.sha256).hexdigest()
+        import requests
+        br = get_breaker(f"webhook:{urlparse(url).netloc}", failure_threshold=3, reset_timeout_s=30.0)
+        def _post():
+            r = requests.post(
+                url,
+                data=body_bytes,
+                headers={
+                    "Content-Type": "application/json",
+                    "X-MLOps-Event": event_type,
+                    "X-MLOps-Signature": f"sha256={sig}",
+                    "Idempotency-Key": str(job_row.get("id") or ""),
+                },
+                timeout=(2.0, 5.0),
+            )
+            if r.status_code >= 500 or r.status_code == 429:
+                raise RuntimeError(f"Webhook upstream HTTP {r.status_code}")
+            return r.status_code
+        sc = br.call(_post)
+        return {"http_status": sc, "delivered": sc < 400}
+
+    if jtype == "delta_patch":
+        from ota_crypto import generate_bsdiff4_patch
+        from werkzeug.utils import secure_filename
+        model_name = secure_filename(str(payload.get("model_name") or ""))
+        tag = secure_filename(str(payload.get("tag") or ""))
+        prev_tag = secure_filename(str(payload.get("prev_tag") or ""))
+        variant = secure_filename(str(payload.get("variant") or "all"))
+        if not (model_name and tag and prev_tag):
+            raise ValueError("delta_patch job missing model_name/tag/prev_tag")
+        cur_name, cur_bytes = _load_model_blob(db, tenant_id, model_name, tag, variant, "model")
+        _, prev_bytes = _load_model_blob(db, tenant_id, model_name, prev_tag, variant, "model")
+        if not cur_bytes or not prev_bytes:
+            raise FileNotFoundError(f"Model blobs missing for delta {model_name}:{prev_tag}->{tag}")
+        patch_bytes = generate_bsdiff4_patch(prev_bytes, cur_bytes)
+        patch_fn = f"{cur_name or model_name}.patch"
+        _upsert_model_blob(db, tenant_id, model_name, tag, variant, "patch", patch_fn, patch_bytes)
+        row = db_query(
+            db,
+            "SELECT metadata FROM models WHERE owner_id=? AND name=? AND tag=? AND variant=?",
+            (tenant_id, model_name, tag, variant),
+            fetchone=True,
+        )
+        m_meta = safe_json((row or {}).get("metadata"))
+        m_meta["patch_from_tag"] = prev_tag
+        m_meta["patch_size"] = len(patch_bytes)
+        m_meta["patch_status"] = "ready"
+        db_query(
+            db,
+            "UPDATE models SET metadata=? WHERE owner_id=? AND name=? AND tag=? AND variant=?",
+            (json.dumps(m_meta), tenant_id, model_name, tag, variant),
+            commit=True,
+        )
+        _invalidate_model_cache(tenant_id, model_name)
+        return {"patch_size": len(patch_bytes), "from_tag": prev_tag, "to_tag": tag}
+
+    if jtype == "model_compile":
+        model_name = str(payload.get("model_name") or "model")
+        precision = str(payload.get("precision") or "fp16")
+        filename = str(payload.get("filename") or f"{model_name}.onnx")
+        file_size = int(payload.get("file_size") or 0)
+        sha256_hash = str(payload.get("sha256") or "")
+        return {
+            "compilation_id": payload.get("compilation_id") or f"cmp_{uuid.uuid4().hex[:10]}",
+            "model_name": model_name,
+            "precision": precision,
+            "filename": filename,
+            "size_bytes": file_size,
+            "sha256": sha256_hash,
+            "status": "manifest_ready",
+            "execution_mode": "target_manifest_profile",
+        }
+
+    if jtype == "email_digest":
+        from email_service import send_waitlist_confirmation, send_admin_approval_email, send_approval_success_email
+        kind = str(payload.get("kind") or "")
+        if kind == "waitlist":
+            send_waitlist_confirmation(payload["email"], payload.get("name", ""), int(payload.get("position", 1)))
+        elif kind == "admin_approval":
+            send_admin_approval_email(payload["email"], payload.get("name", ""), payload.get("source", ""))
+        elif kind == "approval_success":
+            send_approval_success_email(payload["email"], payload.get("name", ""), payload.get("api_key", ""))
+        else:
+            raise ValueError(f"Unsupported email_digest kind '{kind}'")
+        return {"sent": True, "kind": kind}
+
+    raise ValueError(f"Unsupported job_type '{jtype}'")
+
+
+def process_pending_jobs(max_jobs: int = 10, job_types=None) -> dict:
+    """Claim and process due async jobs with exponential backoff retries and DLQ promotion."""
+    now = time.time()
+    stats = {"processed": 0, "completed": 0, "retried": 0, "dead": 0}
+    with app.app_context():
+        db = get_db()
+        _set_pg_rls_context(db, "", bypass=True)
+        for _ in range(max(1, min(50, int(max_jobs)))):
+            if _shutdown_event.is_set():
+                break
+            where_extra = ""
+            params = [now]
+            if job_types:
+                ph = ",".join("?" for _ in job_types)
+                where_extra = f" AND job_type IN ({ph})"
+                params.extend(list(job_types))
+            row = db_query(
+                db,
+                f"SELECT * FROM job_queue WHERE status='pending' AND next_run_at <= ?{where_extra} "
+                f"ORDER BY created_at ASC LIMIT 1",
+                tuple(params),
+                fetchone=True,
+            )
+            if not row:
+                break
+            job = dict(row)
+            jid = job["id"]
+            cur = db_query(
+                db,
+                "UPDATE job_queue SET status='processing', attempts=attempts+1, updated_at=CURRENT_TIMESTAMP "
+                "WHERE id=? AND status='pending'",
+                (jid,),
+                commit=True,
+            )
+            try:
+                affected = getattr(cur, "rowcount", 1)
+            except Exception:
+                affected = 1
+            if affected == 0:
+                continue
+            attempts = int(job.get("attempts") or 0) + 1
+            max_attempts = max(1, int(job.get("max_attempts") or 5))
+            stats["processed"] += 1
+            try:
+                res = _execute_single_job(db, job)
+                db_query(
+                    db,
+                    "UPDATE job_queue SET status='completed', result=?, last_error=NULL, updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                    (json.dumps(res, default=str), jid),
+                    commit=True,
+                )
+                stats["completed"] += 1
+            except Exception as exc:
+                err_msg = str(exc)[:500]
+                if attempts >= max_attempts:
+                    db_query(
+                        db,
+                        "UPDATE job_queue SET status='dead', last_error=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                        (err_msg, jid),
+                        commit=True,
+                    )
+                    _append_audit_entry(
+                        db,
+                        str(job.get("tenant_id") or "system"),
+                        "job_dlq",
+                        device_id=jid,
+                        status="failed",
+                        msg=f"Job {job.get('job_type')} moved to DLQ after {attempts} attempts: {err_msg[:180]}",
+                    )
+                    stats["dead"] += 1
+                else:
+                    delay = compute_backoff_seconds(attempts, base=5.0, cap=300.0)
+                    db_query(
+                        db,
+                        "UPDATE job_queue SET status='pending', next_run_at=?, last_error=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                        (time.time() + delay, err_msg, jid),
+                        commit=True,
+                    )
+                    stats["retried"] += 1
+    return stats
+
+
+def run_job_worker_forever(poll_interval_s: float = 2.0):
+    """Dedicated background worker entrypoint (Render worker service / Docker Compose worker)."""
+    install_signal_handlers()
+    while not _shutdown_event.is_set():
+        try:
+            res = process_pending_jobs(max_jobs=20)
+            if res["processed"] == 0:
+                _shutdown_event.wait(timeout=max(0.5, poll_interval_s))
+        except Exception as exc:
+            app.logger.warning(f"Job worker loop error: {exc}")
+            _shutdown_event.wait(timeout=2.0)
+
+
+def _graceful_shutdown_handler(signum=None, frame=None):
+    global _draining
+    with _shutdown_cond:
+        if _draining:
+            return
+        _draining = True
+        _shutdown_event.set()
+        deadline = time.monotonic() + SHUTDOWN_DRAIN_SECONDS
+        while _inflight_requests > 0:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            _shutdown_cond.wait(timeout=min(0.5, remaining))
+    try:
+        _close_pg_pool()
+    except Exception:
+        pass
+
+
+def install_signal_handlers():
+    global _signal_handlers_installed
+    if _signal_handlers_installed:
+        return
+    if threading.current_thread() is threading.main_thread():
+        for sig_name in ("SIGTERM", "SIGINT"):
+            sig = getattr(signal, sig_name, None)
+            if sig is not None:
+                try:
+                    prev = signal.getsignal(sig)
+                    def _chained(s, f, _prev=prev):
+                        _graceful_shutdown_handler(s, f)
+                        if callable(_prev) and _prev not in (signal.SIG_DFL, signal.SIG_IGN, _graceful_shutdown_handler):
+                            _prev(s, f)
+                        elif _prev == signal.SIG_DFL:
+                            raise SystemExit(0)
+                    signal.signal(sig, _chained)
+                except Exception:
+                    pass
+    atexit.register(_close_pg_pool)
+    _signal_handlers_installed = True
+
+
+install_signal_handlers()
+
 # ── Health ────────────────────────────────────────────────────────
 @app.route("/v1/health")
 def health():
+    if _draining:
+        resp = jsonify({"status": "draining", "inflight_requests": _inflight_requests})
+        resp.headers["Cache-Control"] = "no-store, max-age=0"
+        return resp, 503
     t0 = time.perf_counter()
     db_ok = True
     db_kind = "postgres" if (os.environ.get("POSTGRES_URL") or os.environ.get("DATABASE_URL")) else "sqlite_wal"
@@ -1793,7 +2649,44 @@ def health():
     })
     resp.headers["Cache-Control"] = "no-store, max-age=0"
     resp.headers["Content-Type"] = "application/json"
-    return resp, 200
+    return resp, 200 if db_ok else 503
+
+
+@app.route("/v1/health/details", methods=["GET"])
+@require_admin
+def health_details():
+    """Admin diagnostics: DB pool mode, Redis cache status, DLQ depth, S3 presign readiness, circuit breakers."""
+    db = get_db()
+    dlq_ct = 0
+    pending_ct = 0
+    try:
+        r_dlq = db_query(db, "SELECT COUNT(*) FROM job_queue WHERE status='dead'", fetchone=True)
+        dlq_ct = int((list(r_dlq.values())[0] if isinstance(r_dlq, dict) else r_dlq[0]) if r_dlq else 0)
+        r_pend = db_query(db, "SELECT COUNT(*) FROM job_queue WHERE status='pending'", fetchone=True)
+        pending_ct = int((list(r_pend.values())[0] if isinstance(r_pend, dict) else r_pend[0]) if r_pend else 0)
+    except Exception:
+        pass
+    redis_configured = bool((os.environ.get("REDIS_URL") or "").strip().startswith(("redis://", "rediss://")))
+    return jsonify({
+        "status": "draining" if _draining else "ok",
+        "draining": _draining,
+        "inflight_requests": _inflight_requests,
+        "db_pooled": bool(getattr(db, "is_pooled", False)),
+        "pg_pooler_mode": _pg_pooler_mode if os.environ.get("DATABASE_URL") else "sqlite_wal",
+        "redis_configured": redis_configured,
+        "s3_presign_configured": s3_configured(),
+        "queue_pending": pending_ct,
+        "queue_dlq": dlq_ct,
+        "circuit_breakers": all_breaker_snapshots(),
+        "limits": {
+            "heartbeat_bytes": MAX_HEARTBEAT_BODY_BYTES,
+            "json_bytes": MAX_JSON_BODY_BYTES,
+            "active_learning_inline_bytes": MAX_ACTIVE_LEARNING_BODY_BYTES,
+            "direct_model_bytes": MAX_DIRECT_MODEL_BYTES,
+            "presigned_ring_buffer_bytes": MAX_PRESIGNED_RING_BUFFER_BYTES,
+            "presigned_model_bytes": MAX_PRESIGNED_MODEL_BYTES,
+        },
+    })
 
 # ── Status ────────────────────────────────────────────────────────
 def _clean_field(mapping, key, lower=False):
@@ -2391,7 +3284,6 @@ def _attach_request_id_header(response):
     return response
 
 
-_DEMO_IP_HITS = {}
 _DEMO_RATE_LIMIT_PER_MIN = int(os.environ.get("MLOPS_DEMO_RATE_LIMIT_PER_MIN", "20"))
 _DEMO_MUTATION_ALLOWLIST = frozenset({
     "/v1/auth/logout",
@@ -2408,25 +3300,71 @@ def _client_ip():
 
 
 def _check_demo_rate_limit():
-    """Strict sliding-window per-IP throttle for shared public 'demo' sandbox requests."""
-    now = time.time()
+    """Stateless cross-replica per-IP token-bucket throttle for public 'demo' sandbox requests."""
     ip = _client_ip()
-    cutoff = now - 60.0
-    hits = [ts for ts in _DEMO_IP_HITS.get(ip, []) if ts >= cutoff]
-    if len(hits) >= _DEMO_RATE_LIMIT_PER_MIN:
-        _DEMO_IP_HITS[ip] = hits
-        return False
-    hits.append(now)
-    _DEMO_IP_HITS[ip] = hits
-    if len(_DEMO_IP_HITS) > 2000:
-        stale = [k for k, v in _DEMO_IP_HITS.items() if not v or v[-1] < cutoff]
-        for k in stale:
-            _DEMO_IP_HITS.pop(k, None)
-    return True
+    limit = max(1, int(_DEMO_RATE_LIMIT_PER_MIN))
+    allowed, _, _ = _consume_token_bucket(
+        f"demo:ip:{ip}",
+        capacity=limit,
+        refill_per_sec=limit / 60.0,
+    )
+    return allowed
+
+
+def _body_size_limit_for_request() -> int:
+    p = (request.path or "").rstrip("/")
+    ctype = (request.content_type or "").lower()
+    if p in ("/v1/agent/heartbeat", "/agent/heartbeat", "/v1/agent/register") or p.endswith("/heartbeat"):
+        return MAX_HEARTBEAT_BODY_BYTES
+    if p == "/v1/active-learning/samples":
+        return MAX_ACTIVE_LEARNING_BODY_BYTES
+    if p in ("/v1/models", "/v1/compiler/compile") and "multipart/form-data" in ctype:
+        return MAX_DIRECT_MODEL_BYTES
+    if p.startswith(("/v1/", "/api/", "/auth/", "/agent/", "/devices/")):
+        return MAX_JSON_BODY_BYTES
+    return MAX_DIRECT_MODEL_BYTES
+
+
+@app.teardown_request
+def _track_inflight_end(_exc=None):
+    global _inflight_requests
+    if getattr(g, "_counted_inflight", False):
+        g._counted_inflight = False
+        with _shutdown_cond:
+            _inflight_requests = max(0, _inflight_requests - 1)
+            if _inflight_requests == 0:
+                _shutdown_cond.notify_all()
+
+
+@app.after_request
+def _attach_rate_limit_headers(response):
+    lim = getattr(g, "_rl_limit", None)
+    rem = getattr(g, "_rl_remaining", None)
+    if lim is not None and rem is not None and "X-RateLimit-Limit" not in response.headers:
+        response.headers["X-RateLimit-Limit"] = str(lim)
+        response.headers["X-RateLimit-Remaining"] = str(rem)
+    return response
 
 
 @app.before_request
 def _canonicalize_mlops_host():
+    global _inflight_requests
+    if _draining and (request.path or "").rstrip("/") != "/v1/health":
+        return jsonify({"error": "Server shutting down gracefully; retry against healthy replica.", "code": "SERVER_DRAINING"}), 503
+    with _shutdown_cond:
+        _inflight_requests += 1
+        g._counted_inflight = True
+
+    if request.method in ("POST", "PUT", "PATCH"):
+        clen = request.content_length
+        cap = _body_size_limit_for_request()
+        if clen is not None and clen > cap:
+            return jsonify({
+                "error": f"Request payload ({clen} bytes) exceeds maximum allowed limit ({cap} bytes) for {request.path}. Use presigned S3/R2 upload endpoints for large artifacts.",
+                "code": "PAYLOAD_TOO_LARGE",
+                "max_bytes": cap,
+            }), 413
+
     incoming_rid = (request.headers.get("X-Request-Id") or "").strip()
     if incoming_rid and len(incoming_rid) <= 64 and all(c.isalnum() or c in "-_" for c in incoming_rid):
         g.request_id = incoming_rid
@@ -2993,6 +3931,7 @@ def device_rollback(device_id):
     owner = dev_owner
     _append_audit_entry(db, owner, "ROLLBACK", device_id=device_id, model_name=baseline_model, model_tag=baseline_tag, status="RECOVERED", msg=f"Circuit Breaker Rollback: {name} queued rollback to {baseline_model}:{baseline_tag} ({rb_dep_id})", commit=True)
 
+    _invalidate_tenant_manifests(dev.get("owner_id") or g.tenant_id)
     return jsonify({
         "success": True,
         "device_id": device_id,
@@ -3095,6 +4034,7 @@ def device_ping(device_id):
             (meta_str, device_id,)
         )
     if hasattr(db, 'commit'): db.commit()
+    _invalidate_tenant_manifests(owner.get("owner_id") or g.tenant_id)
     return jsonify({"success": True})
 
 # ── Edge Agent Integration ─────────────────────────────────────────
@@ -3236,10 +4176,36 @@ def _resolve_pending_deployment_for_device(db, dev_owner, hw, dev_id, meta, acti
 @app.route("/v1/sync", methods=["GET"])
 @require_auth
 def device_pull_sync():
-    """Pull-based control-plane sync endpoint for firewall/air-gapped NAT edge daemons."""
+    """Pull-based control-plane sync endpoint with Redis hot-state caching (TTL 45s) & manifest_hash ETag."""
     dev_id = (request.args.get("device_id") or "").strip()
     if not dev_id:
         return jsonify({"error": "device_id query parameter is required"}), 400
+    reported_model = (request.args.get("model_name") or "").strip()
+    reported_tag = (request.args.get("model_tag") or "").strip()
+    quarantined_dep = (request.args.get("quarantined_deployment_id") or "").strip()
+    client_hash = (request.args.get("manifest_hash") or request.headers.get("If-None-Match") or "").strip().strip('"')
+
+    cache_key = _manifest_cache_key(g.tenant_id, dev_id)
+    cached = _cache_get_json(cache_key) if not g.is_admin else None
+    if isinstance(cached, dict) and cached.get("manifest_hash"):
+        c_dep = cached.get("deployment")
+        dep_matches_reported = (
+            not c_dep
+            or (c_dep.get("id") == quarantined_dep)
+            or (reported_model and reported_tag and c_dep.get("model_name") == reported_model and c_dep.get("model_tag") == reported_tag)
+        )
+        if dep_matches_reported and client_hash and client_hash == cached["manifest_hash"]:
+            resp = jsonify({
+                "status": "ok",
+                "device_id": dev_id,
+                "unchanged": True,
+                "manifest_hash": cached["manifest_hash"],
+                "cache_hit": True,
+                "server_time": now_iso(),
+            })
+            resp.headers["ETag"] = f'"{cached["manifest_hash"]}"'
+            return resp
+
     db = get_db()
     dev = db_query(db, "SELECT * FROM devices WHERE id=?", (dev_id,), fetchone=True)
     if not dev:
@@ -3247,30 +4213,53 @@ def device_pull_sync():
     if not g.is_admin and dev.get("owner_id") != g.tenant_id:
         return jsonify({"error": "Forbidden: device belongs to another tenant"}), 403
     meta = safe_json(dev.get("metadata"))
-    reported_model = (request.args.get("model_name") or "").strip() or (meta.get("reported_model") if meta.get("is_live_agent") else None) or dev.get("model_name")
-    reported_tag = (request.args.get("model_tag") or "").strip() or (meta.get("reported_tag") if meta.get("is_live_agent") else None) or dev.get("model_tag")
+    eff_model = reported_model or (meta.get("reported_model") if meta.get("is_live_agent") else None) or dev.get("model_name")
+    eff_tag = reported_tag or (meta.get("reported_tag") if meta.get("is_live_agent") else None) or dev.get("model_tag")
+    dev_owner = dev.get("owner_id") or g.tenant_id
     deployment_info = _resolve_pending_deployment_for_device(
         db,
-        dev.get("owner_id") or g.tenant_id,
+        dev_owner,
         dev.get("hw_class", ""),
         dev_id,
         meta,
-        reported_model,
-        reported_tag,
-        quarantined_dep=(request.args.get("quarantined_deployment_id") or "").strip(),
+        eff_model,
+        eff_tag,
+        quarantined_dep=quarantined_dep,
     )
     cfg = dict(meta.get("config", {}) or {})
     if meta.get("baseline_reset_at"):
         cfg["baseline_reset_at"] = meta.get("baseline_reset_at")
     if meta.get("pending_rollback_dep_id") and deployment_info and deployment_info.get("id") == meta.get("pending_rollback_dep_id"):
         cfg["force_rollback"] = True
-    return jsonify({
+    m_hash = _compute_manifest_hash(deployment_info, cfg)
+    _cache_set_json(
+        _manifest_cache_key(dev_owner, dev_id),
+        {"deployment": deployment_info, "config": cfg, "manifest_hash": m_hash},
+        ttl_s=45,
+    )
+    if client_hash and client_hash == m_hash:
+        resp = jsonify({
+            "status": "ok",
+            "device_id": dev_id,
+            "unchanged": True,
+            "manifest_hash": m_hash,
+            "cache_hit": False,
+            "server_time": now_iso(),
+        })
+        resp.headers["ETag"] = f'"{m_hash}"'
+        return resp
+    resp = jsonify({
         "status": "ok",
         "device_id": dev_id,
+        "unchanged": False,
+        "manifest_hash": m_hash,
         "deployment": deployment_info,
         "config": cfg,
+        "cache_hit": False,
         "server_time": now_iso(),
     })
+    resp.headers["ETag"] = f'"{m_hash}"'
+    return resp
 
 
 @app.route("/v1/agent/heartbeat", methods=["POST"])
@@ -3286,6 +4275,11 @@ def agent_heartbeat(device_id=None):
 
     owner = g.tenant_id
     db = get_db()
+    hb_idem_key = (request.headers.get("Idempotency-Key") or data.get("event_id") or "").strip()
+    if hb_idem_key:
+        replayed = _check_idempotency(db, owner, f"/v1/devices/{dev_id}/heartbeat", hb_idem_key)
+        if replayed is not None:
+            return replayed
     dev = db_query(db, "SELECT * FROM devices WHERE id=?", (dev_id,), fetchone=True)
     if dev:
         if not g.is_admin and dev.get("owner_id") != owner:
@@ -3417,6 +4411,7 @@ def agent_heartbeat(device_id=None):
         except Exception:
             pass
     quarantined_dep = str(data.get("quarantined_deployment_id") or "")
+    client_hash = str(data.get("manifest_hash") or request.headers.get("If-None-Match") or "").strip().strip('"')
     deployment_info = _resolve_pending_deployment_for_device(
         db,
         dev_owner,
@@ -3427,14 +4422,27 @@ def agent_heartbeat(device_id=None):
         reported_tag if meta.get("is_live_agent") else active_tag,
         quarantined_dep=quarantined_dep,
     )
-
-    return jsonify({
+    dev_cfg = dict(meta.get("config", {}) or {})
+    m_hash = _compute_manifest_hash(deployment_info, dev_cfg)
+    _cache_set_json(
+        _manifest_cache_key(dev_owner, dev_id),
+        {"deployment": deployment_info, "config": dev_cfg, "manifest_hash": m_hash},
+        ttl_s=45,
+    )
+    body_out = {
         "status": "ok",
         "device_id": dev_id,
         "device_status": status,
         "stale_replayed": is_stale_replay,
-        "deployment": deployment_info,
-    }), 200
+        "manifest_hash": m_hash,
+        "unchanged": bool(client_hash and client_hash == m_hash),
+        "deployment": None if (client_hash and client_hash == m_hash and not deployment_info) else deployment_info,
+    }
+    if hb_idem_key:
+        _store_idempotency(db, owner, f"/v1/devices/{dev_id}/heartbeat", hb_idem_key, 200, body_out)
+    resp = jsonify(body_out)
+    resp.headers["ETag"] = f'"{m_hash}"'
+    return resp, 200
 
 @app.route("/v1/devices")
 @require_auth
@@ -3893,6 +4901,13 @@ def models_list():
 @app.route("/v1/models/<name>")
 @require_auth
 def models_get(name):
+    cache_key = _model_meta_cache_key(g.tenant_id, name)
+    if not g.is_admin:
+        cached = _cache_get_json(cache_key)
+        if isinstance(cached, dict) and cached.get("data"):
+            resp = jsonify(cached)
+            resp.headers["X-Cache"] = "HIT"
+            return resp
     db = get_db()
     if g.is_admin:
         rows = db_query(db, "SELECT * FROM models WHERE name=? ORDER BY created_at DESC", (name,), fetchall=True)
@@ -3905,7 +4920,12 @@ def models_get(name):
         d = dict(row)
         d["metadata"] = safe_json(d.get("metadata"))
         versions.append(d)
-    return jsonify({"data": {"id": versions[0]["id"], "name": name, "versions": versions}})
+    payload_out = {"data": {"id": versions[0]["id"], "name": name, "versions": versions}}
+    if not g.is_admin:
+        _cache_set_json(cache_key, payload_out, ttl_s=60)
+    resp = jsonify(payload_out)
+    resp.headers["X-Cache"] = "MISS"
+    return resp
 
 @app.route("/v1/models/<name>/<tag>/download")
 @require_auth
@@ -4084,6 +5104,39 @@ def compiler_compile():
     compilation_id = f"cmp_{uuid.uuid4().hex[:10]}"
     timestamp = datetime.now(timezone.utc).isoformat()
     clean_stem = Path(filename).stem
+
+    want_async = (request.args.get("async") in ("1", "true", "yes")) or (request.is_json and bool((request.get_json(silent=True) or {}).get("async")))
+    if want_async:
+        db = get_db()
+        tenant_id = "public"
+        try:
+            u_row, _ = _resolve_authenticated_user()
+            if u_row:
+                tenant_id = str(u_row.get("id") or "public")
+        except Exception:
+            pass
+        job_id = _enqueue_job(
+            db,
+            tenant_id,
+            "model_compile",
+            {
+                "compilation_id": compilation_id,
+                "model_name": model_name,
+                "filename": filename,
+                "precision": target_precision,
+                "file_size": file_size,
+                "sha256": sha256_hash,
+            },
+            max_attempts=5,
+        )
+        return jsonify({
+            "success": True,
+            "queued": True,
+            "job_id": job_id,
+            "compilation_id": compilation_id,
+            "status_url": "/v1/jobs",
+            "created_at": timestamp,
+        }), 202
     
     return jsonify({
         "success": True,
@@ -4307,30 +5360,46 @@ def models_push():
     )
     
     patch_path = None
+    delta_job_id = None
+    async_delta_flag = request.form.get("async_delta", "").lower() in ("1", "true", "yes")
     if prev_model:
         prev_tag = prev_model["tag"] if isinstance(prev_model, dict) else prev_model[0]
         prev_owner = prev_model["owner_id"] if isinstance(prev_model, dict) else prev_model[1]
-        prev_clean_owner = secure_filename(str(prev_owner)) or "default"
-        prev_bytes = None
-        prev_model_dir = MODELS_DIR / prev_clean_owner / clean_name / secure_filename(prev_tag) / clean_variant
-        if prev_model_dir.exists():
-            prev_files = [f for f in prev_model_dir.iterdir() if f.is_file() and not f.name.endswith(".patch")]
-            if prev_files:
-                prev_bytes = prev_files[0].read_bytes()
-        if prev_bytes is None:
-            _, prev_bytes = _load_model_blob(db, prev_owner, clean_name, secure_filename(prev_tag), clean_variant, "model")
-        if prev_bytes is not None:
-            patch_path = model_dir / f"{clean_filename}.patch"
-            try:
-                patch_bytes = generate_bsdiff4_patch(prev_bytes, raw_bytes)
-                patch_path.write_bytes(patch_bytes)
-                _upsert_model_blob(db, g.tenant_id, clean_name, clean_tag, clean_variant, "patch", f"{clean_filename}.patch", patch_bytes)
-                meta_obj["patch_from_tag"] = prev_tag
-                meta_obj["patch_size"] = len(patch_bytes)
-            except Exception as e:
-                app.logger.warning(f"Failed to generate bsdiff4 delta patch: {e}")
-                if patch_path.exists():
-                    patch_path.unlink()
+        if async_delta_flag or size_bytes >= (4 * 1024 * 1024):
+            meta_obj["patch_from_tag"] = prev_tag
+            meta_obj["patch_status"] = "queued"
+            delta_job_id = _enqueue_job(
+                db,
+                g.tenant_id,
+                "delta_patch",
+                {"model_name": clean_name, "tag": clean_tag, "prev_tag": prev_tag, "variant": clean_variant},
+                max_attempts=5,
+                idempotency_key=f"delta:{clean_name}:{prev_tag}:{clean_tag}:{clean_variant}",
+            )
+            meta_obj["delta_job_id"] = delta_job_id
+        else:
+            prev_clean_owner = secure_filename(str(prev_owner)) or "default"
+            prev_bytes = None
+            prev_model_dir = MODELS_DIR / prev_clean_owner / clean_name / secure_filename(prev_tag) / clean_variant
+            if prev_model_dir.exists():
+                prev_files = [f for f in prev_model_dir.iterdir() if f.is_file() and not f.name.endswith(".patch")]
+                if prev_files:
+                    prev_bytes = prev_files[0].read_bytes()
+            if prev_bytes is None:
+                _, prev_bytes = _load_model_blob(db, prev_owner, clean_name, secure_filename(prev_tag), clean_variant, "model")
+            if prev_bytes is not None:
+                patch_path = model_dir / f"{clean_filename}.patch"
+                try:
+                    patch_bytes = generate_bsdiff4_patch(prev_bytes, raw_bytes)
+                    patch_path.write_bytes(patch_bytes)
+                    _upsert_model_blob(db, g.tenant_id, clean_name, clean_tag, clean_variant, "patch", f"{clean_filename}.patch", patch_bytes)
+                    meta_obj["patch_from_tag"] = prev_tag
+                    meta_obj["patch_size"] = len(patch_bytes)
+                    meta_obj["patch_status"] = "ready"
+                except Exception as e:
+                    app.logger.warning(f"Failed to generate bsdiff4 delta patch: {e}")
+                    if patch_path.exists():
+                        patch_path.unlink()
 
     metadata = json.dumps(meta_obj)
 
@@ -4358,9 +5427,10 @@ def models_push():
     if row:
         row["metadata"] = safe_json(row.get("metadata"))
 
+    _invalidate_model_cache(g.tenant_id, clean_name)
     _append_audit_entry(db, g.tenant_id, "model_push", "", clean_name, clean_tag, "success", f"Pushed model {clean_name}:{clean_tag} ({clean_variant}, {size_bytes//1024}KB)")
 
-    return jsonify({"data": row}), 201
+    return jsonify({"data": row, "delta_job_id": delta_job_id}), 201
 
 @app.route("/v1/models/<name>/<tag>", methods=["DELETE"])
 @require_auth
@@ -4385,6 +5455,7 @@ def models_delete(name, tag):
     else:
         db_query(db, "DELETE FROM models WHERE name=? AND tag=? AND owner_id=?", (name, tag, g.tenant_id), commit=True)
         db_query(db, "DELETE FROM model_blobs WHERE name=? AND tag=? AND owner_id=?", (name, tag, g.tenant_id), commit=True)
+    _invalidate_model_cache(g.tenant_id, name)
     return jsonify({"deleted": f"{name}:{tag}"})
 
 # ── Deployments ───────────────────────────────────────────────────
@@ -4402,6 +5473,11 @@ def deployments_create():
         return jsonify({"error": "model_name is required"}), 400
 
     db    = get_db()
+    dep_idem_key = (request.headers.get("Idempotency-Key") or data.get("idempotency_key") or "").strip()
+    if dep_idem_key:
+        replayed = _check_idempotency(db, g.tenant_id, "/v1/deployments", dep_idem_key)
+        if replayed is not None:
+            return replayed
     dep_id = f"dep_{uuid.uuid4().hex[:8]}"
     
     # Ownership verification
@@ -4535,7 +5611,11 @@ def deployments_create():
     row["health_gate"] = json.loads(row.get("health_gate") or "{}")
     row["device_count"] = len(updated_devices)
     if hasattr(db, 'commit'): db.commit()
-    return jsonify({"data": row}), 201
+    _invalidate_tenant_manifests(g.tenant_id)
+    out_body = {"data": row}
+    if dep_idem_key:
+        _store_idempotency(db, g.tenant_id, "/v1/deployments", dep_idem_key, 201, out_body)
+    return jsonify(out_body), 201
 
 @app.route("/v1/deployments/<dep_id>/advance", methods=["POST"])
 @require_auth
@@ -4575,6 +5655,7 @@ def deployments_advance(dep_id):
     _append_audit_entry(db, d["owner_id"], "deployment", d["target"], d["model_name"], d["model_tag"], "completed", f"Approved canary rollout to remaining {len(pending_devices)} devices", commit=False)
     
     if hasattr(db, 'commit'): db.commit()
+    _invalidate_tenant_manifests(d["owner_id"])
     return jsonify({"success": True})
 
 @app.route("/v1/deployments")
@@ -4769,6 +5850,7 @@ def deployments_rollback():
                 )
         model_name, model_tag = first_m, first_t
 
+    _invalidate_tenant_manifests(g.tenant_id)
     _append_audit_entry(db, g.tenant_id, "rollback", device_id or "fleet", model_name, model_tag, "queued", f"Rollback queued for {device_id or 'fleet'} ({', '.join(queued_deps) or 'no_active_devices'})")
     return jsonify({
         "status": "queued",
@@ -4790,6 +5872,7 @@ def deployment_rollback(dep_id):
     if not row:
         return jsonify({"error": "Deployment not found or access denied"}), 404
     db_query(db, "UPDATE deployments SET status='rolled_back' WHERE id=?", (dep_id,), commit=True)
+    _invalidate_tenant_manifests(row.get("owner_id") or g.tenant_id)
     owner = row.get("owner_id") or g.tenant_id
     target = row.get("target") or "all"
     m_name, m_tag = _resolve_rollback_target(db, owner, None if target == "all" else target, row.get("model_name"), row.get("model_tag"))
@@ -4951,7 +6034,8 @@ def send_discord_alert(device_id, kl_score, model_name):
     }
     try:
         import requests
-        requests.post(webhook_url, json=payload, timeout=2)
+        br = get_breaker("discord_webhook", failure_threshold=3, reset_timeout_s=60.0)
+        br.call(lambda: requests.post(webhook_url, json=payload, timeout=(2.0, 4.0)))
     except Exception:
         pass
 
@@ -5415,6 +6499,11 @@ def active_learning_ingest():
         return jsonify({"error": "device_id and phash are required"}), 400
 
     db = get_db()
+    al_idem = (request.headers.get("Idempotency-Key") or data.get("event_id") or "").strip()
+    if al_idem:
+        replayed = _check_idempotency(db, g.tenant_id, "/v1/active-learning/samples", al_idem)
+        if replayed is not None:
+            return replayed
     if not g.is_admin:
         dev_owned = db_query(db, "SELECT id FROM devices WHERE id=? AND owner_id=?", (device_id, g.tenant_id), fetchone=True)
         if not dev_owned:
@@ -5446,7 +6535,10 @@ def active_learning_ingest():
     scoped_phash = f"{g.tenant_id}:{phash}"
     existing = db_query(db, "SELECT id FROM hard_examples WHERE owner_id=? AND (phash=? OR phash=?)", (g.tenant_id, phash, scoped_phash), fetchone=True)
     if existing:
-        return jsonify({"success": True, "deduplicated": True, "phash": phash}), 200
+        dup_out = {"success": True, "deduplicated": True, "phash": phash}
+        if al_idem:
+            _store_idempotency(db, g.tenant_id, "/v1/active-learning/samples", al_idem, 200, dup_out)
+        return jsonify(dup_out), 200
 
     db_query(
         db,
@@ -5455,7 +6547,283 @@ def active_learning_ingest():
         (sample_id, g.tenant_id, device_id, model_name, model_tag, scoped_phash, kl_score, confidence, metadata_str, sample_b64),
         commit=True,
     )
-    return jsonify({"success": True, "deduplicated": False, "id": sample_id, "phash": phash}), 201
+    ok_out = {"success": True, "deduplicated": False, "id": sample_id, "phash": phash}
+    if al_idem:
+        _store_idempotency(db, g.tenant_id, "/v1/active-learning/samples", al_idem, 201, ok_out)
+    return jsonify(ok_out), 201
+
+
+@app.route("/v1/active-learning/presign", methods=["POST"])
+@require_auth
+def active_learning_presign():
+    """Issue short-lived SigV4 PUT presigned URL for 500 MB SQLite WAL ring-buffer flushes (bypasses API servers)."""
+    from werkzeug.utils import secure_filename
+    data = request.get_json(silent=True) or {}
+    device_id = str(data.get("device_id") or "").strip()
+    filename = secure_filename(str(data.get("filename") or f"ring_buffer_{uuid.uuid4().hex[:8]}.tar.gz")) or "ring_buffer.tar.gz"
+    content_type = str(data.get("content_type") or "application/octet-stream").strip()
+    size_bytes = _safe_int(data.get("size_bytes", 0), 0, lo=0)
+    if not device_id:
+        return jsonify({"error": "device_id is required"}), 400
+    if size_bytes > MAX_PRESIGNED_RING_BUFFER_BYTES:
+        return jsonify({
+            "error": f"Ring-buffer upload ({size_bytes} bytes) exceeds 500 MB limit.",
+            "code": "PAYLOAD_TOO_LARGE",
+            "max_bytes": MAX_PRESIGNED_RING_BUFFER_BYTES,
+        }), 413
+    db = get_db()
+    if not g.is_admin:
+        dev_owned = db_query(db, "SELECT id FROM devices WHERE id=? AND owner_id=?", (device_id, g.tenant_id), fetchone=True)
+        if not dev_owned:
+            return jsonify({"error": "Device not found or access denied"}), 404
+    upload_id = f"rb_{uuid.uuid4().hex[:12]}"
+    object_key = f"ring-buffers/{secure_filename(g.tenant_id) or 'tenant'}/{secure_filename(device_id) or 'dev'}/{upload_id}_{filename}"
+    signed = presign_s3_url(object_key, method="PUT", expires_in=900, content_type=content_type)
+    if not signed:
+        return jsonify({
+            "error": "Direct S3/R2 presigned uploads are not configured (set S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_ENDPOINT_URL).",
+            "code": "STORAGE_NOT_CONFIGURED",
+            "max_bytes": MAX_PRESIGNED_RING_BUFFER_BYTES,
+        }), 503
+    db_query(
+        db,
+        "INSERT INTO ring_buffer_uploads (id, tenant_id, device_id, object_key, size_bytes, content_type, status) "
+        "VALUES (?, ?, ?, ?, ?, ?, 'pending')",
+        (upload_id, g.tenant_id, device_id, object_key, size_bytes, content_type),
+        commit=True,
+    )
+    return jsonify({
+        "success": True,
+        "upload_id": upload_id,
+        "max_bytes": MAX_PRESIGNED_RING_BUFFER_BYTES,
+        **signed,
+    }), 200
+
+
+@app.route("/v1/active-learning/complete", methods=["POST"])
+@require_auth
+def active_learning_complete():
+    """Confirm completion of a presigned S3/R2 ring-buffer flush and register metadata for active learning."""
+    data = request.get_json(silent=True) or {}
+    upload_id = str(data.get("upload_id") or "").strip()
+    sha256_hex = str(data.get("sha256") or "").strip()[:128]
+    size_bytes = _safe_int(data.get("size_bytes", 0), 0, lo=0)
+    if not upload_id:
+        return jsonify({"error": "upload_id is required"}), 400
+    db = get_db()
+    row = db_query(
+        db,
+        "SELECT id, tenant_id, device_id, object_key FROM ring_buffer_uploads WHERE id=? AND tenant_id=?",
+        (upload_id, g.tenant_id),
+        fetchone=True,
+    )
+    if not row:
+        return jsonify({"error": "Upload record not found"}), 404
+    db_query(
+        db,
+        "UPDATE ring_buffer_uploads SET status='completed', sha256=?, size_bytes=? WHERE id=? AND tenant_id=?",
+        (sha256_hex, size_bytes, upload_id, g.tenant_id),
+        commit=True,
+    )
+    sample_id = f"he_{uuid.uuid4().hex[:10]}"
+    scoped_phash = f"{g.tenant_id}:rb:{upload_id}"
+    db_query(
+        db,
+        "INSERT INTO hard_examples (id, owner_id, device_id, model_name, model_tag, phash, kl_score, confidence, metadata, sample_b64, status) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '', 'uploaded_s3')",
+        (
+            sample_id,
+            g.tenant_id,
+            row["device_id"],
+            str(data.get("model_name") or "ring-buffer"),
+            str(data.get("model_tag") or "wal"),
+            scoped_phash,
+            _safe_float(data.get("kl_score"), 0.0, 0.0, 100.0),
+            _safe_float(data.get("confidence"), 0.0, 0.0, 1.0),
+            json.dumps({"object_key": row["object_key"], "sha256": sha256_hex, "size_bytes": size_bytes, "upload_id": upload_id}),
+        ),
+        commit=True,
+    )
+    return jsonify({"success": True, "upload_id": upload_id, "sample_id": sample_id, "object_key": row["object_key"]}), 201
+
+
+@app.route("/v1/models/presign", methods=["POST"])
+@require_auth
+def models_presign():
+    """Issue short-lived SigV4 PUT presigned URL for large model uploads up to 2 GB."""
+    from werkzeug.utils import secure_filename
+    data = request.get_json(silent=True) or {}
+    model_name = secure_filename(str(data.get("name") or "").strip())
+    tag = secure_filename(str(data.get("tag") or "latest").strip()) or "latest"
+    variant = secure_filename(str(data.get("variant") or "all").strip()) or "all"
+    filename = secure_filename(str(data.get("filename") or f"{model_name}.onnx").strip()) or "model.onnx"
+    size_bytes = _safe_int(data.get("size_bytes", 0), 0, lo=0)
+    content_type = str(data.get("content_type") or "application/octet-stream").strip()
+    if not model_name:
+        return jsonify({"error": "name is required"}), 400
+    ext = Path(filename).suffix.lower()
+    if ext not in ALLOWED_COMPILER_EXTENSIONS:
+        return jsonify({"error": f"Invalid model extension '{ext}'"}), 400
+    if size_bytes > MAX_PRESIGNED_MODEL_BYTES:
+        return jsonify({
+            "error": f"Model size ({size_bytes} bytes) exceeds 2 GB presigned upload cap.",
+            "code": "PAYLOAD_TOO_LARGE",
+            "max_bytes": MAX_PRESIGNED_MODEL_BYTES,
+        }), 413
+    object_key = f"models/{secure_filename(g.tenant_id) or 'tenant'}/{model_name}/{tag}/{variant}/{filename}"
+    signed = presign_s3_url(object_key, method="PUT", expires_in=900, content_type=content_type)
+    if not signed:
+        return jsonify({
+            "error": "Direct S3/R2 presigned uploads are not configured (set S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_ENDPOINT_URL).",
+            "code": "STORAGE_NOT_CONFIGURED",
+            "max_bytes": MAX_PRESIGNED_MODEL_BYTES,
+        }), 503
+    return jsonify({
+        "success": True,
+        "name": model_name,
+        "tag": tag,
+        "variant": variant,
+        "max_bytes": MAX_PRESIGNED_MODEL_BYTES,
+        **signed,
+    }), 200
+
+
+@app.route("/v1/models/complete", methods=["POST"])
+@require_auth
+def models_complete():
+    """Finalize a presigned S3/R2 model upload (up to 2 GB) and enqueue async delta-patch generation."""
+    from werkzeug.utils import secure_filename
+    from ota_crypto import sign_artifact
+    data = request.get_json(silent=True) or {}
+    clean_name = secure_filename(str(data.get("name") or "").strip())
+    clean_tag = secure_filename(str(data.get("tag") or "latest").strip()) or "latest"
+    clean_variant = secure_filename(str(data.get("variant") or "all").strip()) or "all"
+    object_key = str(data.get("object_key") or "").strip()
+    fmt = str(data.get("format") or "onnx").strip()
+    sha256_hex = str(data.get("sha256") or "").strip()
+    size_bytes = _safe_int(data.get("size_bytes", 0), 0, lo=0)
+    if not (clean_name and object_key and sha256_hex):
+        return jsonify({"error": "name, object_key, and sha256 are required"}), 400
+    expected_prefix = f"models/{secure_filename(g.tenant_id) or 'tenant'}/{clean_name}/"
+    if not g.is_admin and not object_key.startswith(expected_prefix):
+        return jsonify({"error": "Invalid object_key for tenant namespace"}), 403
+    if size_bytes > MAX_PRESIGNED_MODEL_BYTES:
+        return jsonify({"error": "size_bytes exceeds 2 GB limit", "code": "PAYLOAD_TOO_LARGE"}), 413
+    meta_obj = {"storage": "s3_presigned", "object_key": object_key}
+    try:
+        sig_b64, pub_b64 = sign_artifact(clean_name, clean_tag, clean_variant, sha256_hex, size_bytes)
+        meta_obj["signature_ed25519"] = sig_b64
+        meta_obj["public_key_ed25519"] = pub_b64
+    except Exception:
+        pass
+    db = get_db()
+    prev_model = db_query(
+        db,
+        "SELECT tag FROM models WHERE name=? AND variant=? AND tag!=? AND owner_id=? ORDER BY created_at DESC LIMIT 1",
+        (clean_name, clean_variant, clean_tag, g.tenant_id),
+        fetchone=True,
+    )
+    delta_job_id = None
+    if prev_model:
+        prev_tag = prev_model["tag"] if isinstance(prev_model, dict) else prev_model[0]
+        meta_obj["patch_from_tag"] = prev_tag
+        meta_obj["patch_status"] = "queued"
+        delta_job_id = _enqueue_job(
+            db,
+            g.tenant_id,
+            "delta_patch",
+            {"model_name": clean_name, "tag": clean_tag, "prev_tag": prev_tag, "variant": clean_variant},
+            max_attempts=5,
+            idempotency_key=f"delta:{clean_name}:{prev_tag}:{clean_tag}:{clean_variant}",
+        )
+        meta_obj["delta_job_id"] = delta_job_id
+    mv_id = f"mv_{uuid.uuid4().hex[:8]}"
+    db_query(
+        db,
+        "INSERT INTO models (id, owner_id, name, tag, format, variant, size_bytes, sha256, metadata) "
+        "VALUES (?,?,?,?,?,?,?,?,?) "
+        "ON CONFLICT(owner_id, name, tag, variant) DO UPDATE SET "
+        "size_bytes=excluded.size_bytes, sha256=excluded.sha256, metadata=excluded.metadata, created_at=CURRENT_TIMESTAMP",
+        (mv_id, g.tenant_id, clean_name, clean_tag, fmt, clean_variant, size_bytes, sha256_hex, json.dumps(meta_obj)),
+        commit=True,
+    )
+    _invalidate_model_cache(g.tenant_id, clean_name)
+    return jsonify({"success": True, "id": mv_id, "name": clean_name, "tag": clean_tag, "variant": clean_variant, "delta_job_id": delta_job_id}), 201
+
+
+@app.route("/v1/jobs", methods=["GET"])
+@require_auth
+def jobs_list():
+    db = get_db()
+    status_filter = (request.args.get("status") or "").strip().lower()
+    type_filter = (request.args.get("job_type") or "").strip()
+    limit = _safe_int(request.args.get("limit", 50), 50, 1, 200)
+    where = [] if g.is_admin else ["tenant_id = ?"]
+    params = [] if g.is_admin else [g.tenant_id]
+    if status_filter in ("pending", "processing", "completed", "dead"):
+        where.append("status = ?")
+        params.append(status_filter)
+    if type_filter:
+        where.append("job_type = ?")
+        params.append(type_filter)
+    where_sql = ("WHERE " + " AND ".join(where)) if where else ""
+    params.append(limit)
+    rows = db_query(db, f"SELECT * FROM job_queue {where_sql} ORDER BY created_at DESC LIMIT ?", tuple(params), fetchall=True) or []
+    out = []
+    for r in rows:
+        d = dict(r)
+        d["payload"] = safe_json(d.get("payload"), default={})
+        d["result"] = safe_json(d.get("result"), default=None)
+        out.append(d)
+    return jsonify({"jobs": out, "count": len(out)})
+
+
+@app.route("/v1/jobs/dlq", methods=["GET"])
+@require_auth
+def jobs_dlq_list():
+    db = get_db()
+    if g.is_admin:
+        rows = db_query(db, "SELECT * FROM job_queue WHERE status='dead' ORDER BY updated_at DESC LIMIT 100", fetchall=True) or []
+    else:
+        rows = db_query(db, "SELECT * FROM job_queue WHERE tenant_id=? AND status='dead' ORDER BY updated_at DESC LIMIT 100", (g.tenant_id,), fetchall=True) or []
+    out = []
+    for r in rows:
+        d = dict(r)
+        d["payload"] = safe_json(d.get("payload"), default={})
+        out.append(d)
+    return jsonify({"dlq": out, "count": len(out)})
+
+
+@app.route("/v1/jobs/<job_id>/retry", methods=["POST"])
+@require_auth
+def jobs_retry(job_id):
+    if not g.is_admin and getattr(g, "tenant_role", "viewer") not in ("owner", "admin"):
+        return jsonify({"error": "Forbidden — Owner or Admin role required to retry DLQ jobs.", "code": "FORBIDDEN_ROLE"}), 403
+    db = get_db()
+    if g.is_admin:
+        row = db_query(db, "SELECT id FROM job_queue WHERE id=?", (job_id,), fetchone=True)
+    else:
+        row = db_query(db, "SELECT id FROM job_queue WHERE id=? AND tenant_id=?", (job_id, g.tenant_id), fetchone=True)
+    if not row:
+        return jsonify({"error": "Job not found"}), 404
+    db_query(
+        db,
+        "UPDATE job_queue SET status='pending', attempts=0, next_run_at=0, last_error=NULL, updated_at=CURRENT_TIMESTAMP WHERE id=?",
+        (job_id,),
+        commit=True,
+    )
+    return jsonify({"success": True, "job_id": job_id, "status": "pending"})
+
+
+@app.route("/v1/jobs/process", methods=["POST"])
+@require_auth
+def jobs_process_now():
+    if not g.is_admin and getattr(g, "tenant_role", "viewer") not in ("owner", "admin"):
+        return jsonify({"error": "Forbidden — Owner or Admin role required to trigger job processing.", "code": "FORBIDDEN_ROLE"}), 403
+    data = request.get_json(silent=True) or {}
+    max_jobs = _safe_int(data.get("max_jobs", 10), 10, 1, 50)
+    stats = process_pending_jobs(max_jobs=max_jobs)
+    return jsonify({"success": True, **stats})
 
 
 @app.route("/v1/active-learning/samples", methods=["GET"])
@@ -5770,22 +7138,28 @@ def metering_task():
             print(f"Metering error: {e}")
 
 def trigger_webhooks(tenant_id, event_type, payload):
-    def run_webhook():
-        with app.app_context():
-            db = get_db()
-            webhooks = db_query(db, "SELECT * FROM webhooks WHERE tenant_id = ?", (tenant_id,), fetchall=True)
-            for w in webhooks:
-                events = json.loads(w['events'] or '["*"]')
-                if '*' in events or event_type in events:
-                    try:
-                        import requests
-                        if w['type'] == 'slack':
-                            requests.post(w['url'], json={"text": f"[{event_type.upper()}] {payload.get('msg', '')}"}, timeout=5)
-                        else:
-                            requests.post(w['url'], json={"event": event_type, "payload": payload}, timeout=5)
-                    except Exception as e:
-                        print(f"Webhook failed: {e}")
-    threading.Thread(target=run_webhook, daemon=True).start()
+    """Persist outbound webhook deliveries into the durable job queue (with exponential backoff & DLQ)."""
+    try:
+        db = get_db()
+        webhooks = db_query(db, "SELECT id, url, type, events FROM webhooks WHERE tenant_id = ?", (tenant_id,), fetchall=True) or []
+        for w in webhooks:
+            events = safe_json(w.get("events") or '["*"]', default=["*"])
+            if "*" in events or event_type in events:
+                _enqueue_job(
+                    db,
+                    tenant_id,
+                    "webhook_delivery",
+                    {
+                        "webhook_id": w.get("id"),
+                        "url": w.get("url"),
+                        "webhook_type": w.get("type") or "generic",
+                        "event_type": event_type,
+                        "payload": payload,
+                    },
+                    max_attempts=5,
+                )
+    except Exception as e:
+        app.logger.warning(f"Webhook enqueue failed: {e}")
 
 init_db()
 # ── Phase 3: Teams & Integrations ─────────────────────────────────
@@ -6075,8 +7449,6 @@ def register():
     return _create_auth_response(new_user or {"id": user_id, "name": email, "role": role, "subscription_tier": tier, "avatar_url": "", "session_version": 1})
 
 # ── Enhanced Admin Management Control Suite ───────────────────────────
-_maintenance_mode = False
-
 def _record_audit(event_type, target_id, message, status="SUCCESS"):
     try:
         db = get_db()
@@ -6127,7 +7499,7 @@ def admin_overview():
             "total_deployments": deploys_count,
             "oauth_connections": oauth_count,
             "database_type": db_type,
-            "maintenance_mode": _maintenance_mode,
+            "maintenance_mode": _get_maintenance_mode(db),
             "system_status": "OPERATIONAL",
             "api_version": "2.6.0"
         }
@@ -6352,15 +7724,13 @@ def admin_deploy_rollback():
 @app.route('/v1/admin/maintenance', methods=['POST'])
 @require_admin
 def admin_toggle_maintenance():
-    global _maintenance_mode
+    db = get_db()
     data = request.get_json(silent=True) or {}
     enable = data.get("enabled")
-    if enable is None:
-        _maintenance_mode = not _maintenance_mode
-    else:
-        _maintenance_mode = bool(enable)
-    _record_audit("maintenance_mode_toggled", "system", f"Maintenance mode set to {_maintenance_mode}")
-    return jsonify({"success": True, "maintenance_mode": _maintenance_mode})
+    new_val = (not _get_maintenance_mode(db)) if enable is None else bool(enable)
+    _set_maintenance_mode(db, new_val)
+    _record_audit("maintenance_mode_toggled", "system", f"Maintenance mode set to {new_val}")
+    return jsonify({"success": True, "maintenance_mode": new_val})
 
 @app.route('/v1/admin/audit-logs', methods=['GET'])
 @require_admin
@@ -6463,8 +7833,8 @@ def simulation_status():
         devices = db_query(db, "SELECT id, name, hw_class, status, drift_score, latency_ms, last_seen, metadata FROM devices WHERE owner_id=? ORDER BY id ASC", (g.tenant_id,), fetchall=True) or []
     device_list = [dict(d) if hasattr(d, 'keys') else d for d in devices]
 
-    running = False
-    if sim and hasattr(sim, 'nodes'):
+    running = _get_system_config(db, "sim_running", "0") == "1"
+    if not running and sim and hasattr(sim, 'nodes'):
         running = any(getattr(n, 'running', False) for n in sim.nodes.values())
 
     return jsonify({
@@ -6529,6 +7899,7 @@ def simulation_start():
             )
             count += 1
         node.running = True
+    _set_system_config(db, "sim_running", "1")
     if _clean_env("MLOPS_SIM_API_KEY"):
         sim.start_continuous_heartbeats(interval_s=interval)
     return jsonify({
@@ -6544,6 +7915,8 @@ def simulation_stop():
     deny = _require_demo_or_admin_sim()
     if deny is not None:
         return deny
+    db = get_db()
+    _set_system_config(db, "sim_running", "0")
     sim = _get_or_create_simulator()
     if sim and hasattr(sim, 'nodes'):
         for n in sim.nodes.values():
@@ -6679,8 +8052,11 @@ if __name__ == "__main__":
     print("=" * 55)
     init_db()
     
-    # Start background metering thread
+    # Start background metering & optional durable job worker threads (gracefully stopped on SIGTERM)
     t = threading.Thread(target=metering_task, daemon=True)
     t.start()
+    if os.environ.get("MLOPS_EMBED_WORKER", "true").lower() not in ("0", "false", "no") and not os.environ.get("VERCEL"):
+        wt = threading.Thread(target=run_job_worker_forever, daemon=True)
+        wt.start()
     
     app.run(host="0.0.0.0", port=8000, debug=False)

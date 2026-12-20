@@ -250,11 +250,15 @@ def test_demo_token_is_readonly_and_rate_limited(sec_client, monkeypatch):
     assert sec_client.post("/v1/deployments", headers=demo_hdrs, json={"model_name": "m", "model_tag": "v1"}).status_code == 403
     assert sec_client.post("/v1/webhooks", headers=demo_hdrs, json={"url": "https://example.com/hook"}).status_code == 403
     assert sec_client.delete("/v1/devices/dev_tenant_a", headers=demo_hdrs).status_code == 403
-    # Per-IP sliding-window limit returns 429 outside TESTING
+    # Per-IP stateless token-bucket limit returns 429 outside TESTING
     orig_testing = app.config.get("TESTING", True)
     try:
         app.config["TESTING"] = False
-        index._DEMO_IP_HITS.clear()
+        with app.app_context():
+            db = get_db()
+            db.execute("DELETE FROM rate_limit_buckets WHERE bucket_key LIKE 'demo:ip:%'")
+            if hasattr(db, "commit"):
+                db.commit()
         monkeypatch.setattr(index, "_DEMO_RATE_LIMIT_PER_MIN", 2)
         assert sec_client.get("/v1/devices", headers=demo_hdrs).status_code == 200
         assert sec_client.get("/v1/devices", headers=demo_hdrs).status_code == 200
@@ -263,7 +267,11 @@ def test_demo_token_is_readonly_and_rate_limited(sec_client, monkeypatch):
         assert r429.headers.get("Retry-After") == "60"
     finally:
         app.config["TESTING"] = orig_testing
-        index._DEMO_IP_HITS.clear()
+        with app.app_context():
+            db = get_db()
+            db.execute("DELETE FROM rate_limit_buckets WHERE bucket_key LIKE 'demo:ip:%'")
+            if hasattr(db, "commit"):
+                db.commit()
 
 
 def test_www_canonical_301_redirect_and_health_no_store(sec_client):
