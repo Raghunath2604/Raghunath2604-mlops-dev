@@ -114,7 +114,7 @@ export function RealHardwareFleet({ onSelectBoard }) {
               >
                 <div>
                   <div className="px-4 py-2 border-b border-black/8 flex items-center justify-between bg-[#FAF9F6]">
-                    <span className="refero-index text-[#FF5A1F]">[0{idx + 1}]</span>
+                    <span className="refero-index text-[#B9380D]">[0{idx + 1}]</span>
                     <span className="refero-index">{dev.shortTag}</span>
                   </div>
                   <div className="relative aspect-[4/3] bg-[#EAE8E3] overflow-hidden border-b border-black/8">
@@ -130,7 +130,7 @@ export function RealHardwareFleet({ onSelectBoard }) {
                   </div>
 
                   <div className="p-5 space-y-2.5">
-                    <div className="font-mono-tech text-[10.5px] font-semibold tracking-[0.06em] uppercase text-[#FF5A1F]">
+                    <div className="font-mono-tech text-[10.5px] font-semibold tracking-[0.06em] uppercase text-[#B9380D]">
                       {dev.tag}
                     </div>
                     <h3 className="font-display font-bold text-[17.5px] leading-snug tracking-[-0.02em] text-[#111214]">

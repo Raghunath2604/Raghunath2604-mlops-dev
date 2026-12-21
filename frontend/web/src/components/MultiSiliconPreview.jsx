@@ -281,7 +281,7 @@ export function MultiSiliconPreview({ standalone = false }) {
                   <span className="text-[#565A63]">
                     {t.lora_delta_mb ? 'LoRA Delta' : 'Artifact'}
                   </span>
-                  <span className="font-semibold text-[#FF5A1F]">
+                  <span className="font-semibold text-[#B9380D]">
                     {t.lora_delta_mb ? `${t.lora_delta_mb} MB vs 2.5 GB` : `${t.size_mb} MB`}
                   </span>
                 </div>

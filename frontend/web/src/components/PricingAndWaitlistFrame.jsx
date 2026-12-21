@@ -104,13 +104,13 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-black/8 min-h-[34px]">
-                      <span className="refero-index text-[#FF5A1F]">[0{tierIdx + 1}]</span>
+                      <span className="refero-index text-[#B9380D]">[0{tierIdx + 1}]</span>
                       {isCurrent ? (
                         <span className="px-2 py-0.5 bg-[#EAF6EE] border border-[#135D33]/25 text-[#135D33] font-mono-tech text-[10px] font-bold">
                           Current Plan
                         </span>
                       ) : tier.badge ? (
-                        <span className="px-2 py-0.5 bg-[#FDF2EE] border border-[#FF5A1F]/25 text-[#FF5A1F] font-mono-tech text-[10px] font-semibold">
+                        <span className="px-2 py-0.5 bg-[#FDF2EE] border border-[#FF5A1F]/25 text-[#B9380D] font-mono-tech text-[10px] font-semibold">
                           Most Popular
                         </span>
                       ) : (
@@ -131,7 +131,7 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
                       </span>
                     </div>
 
-                    <div className="mt-1.5 font-mono-tech text-xs font-semibold text-[#FF5A1F]">
+                    <div className="mt-1.5 font-mono-tech text-xs font-semibold text-[#B9380D]">
                       {tier.devices}
                     </div>
 
@@ -170,7 +170,7 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
 
           <div className="rounded-2xl bg-[#FAF9F6] border border-black/10 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <div className="font-mono-tech text-[11px] font-bold uppercase tracking-wider text-[#FF5A1F]">
+              <div className="font-mono-tech text-[11px] font-bold uppercase tracking-wider text-[#B9380D]">
                 USAGE ADD-ON OPTIONS
               </div>
               <div className="text-xs text-[#4D515A] mt-0.5">
@@ -238,7 +238,7 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
 
           <div className="lg:col-span-6 rounded-3xl bg-white p-7 md:p-9 flex flex-col justify-between space-y-5 border border-black/8">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="font-mono-tech text-xs font-semibold text-[#FF5A1F]">
+              <div className="font-mono-tech text-xs font-semibold text-[#B9380D]">
                 CUSTOM SILICON &amp; AIR-GAPPED PILOT
               </div>
               <a
@@ -253,6 +253,7 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input
                   type="text"
+                  aria-label="Engineer or company name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Engineer / Company name"
@@ -261,6 +262,7 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
                 <div>
                   <input
                     type="email"
+                    aria-label="Work email address"
                     required
                     value={email}
                     onChange={(e) => {

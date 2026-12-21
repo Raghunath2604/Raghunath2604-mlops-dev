@@ -47,6 +47,7 @@ export function BenchmarksPage() {
                 </div>
                 <input
                   type="range"
+                  aria-label="Fleet Device Count"
                   min="5"
                   max="500"
                   step="5"
@@ -62,6 +63,7 @@ export function BenchmarksPage() {
                 </div>
                 <input
                   type="range"
+                  aria-label="Monthly LoRA or model iterations"
                   min="1"
                   max="30"
                   value={deploysPerMonth}
@@ -76,6 +78,7 @@ export function BenchmarksPage() {
                 </div>
                 <input
                   type="range"
+                  aria-label="Unpatched artifact weight size in megabytes"
                   min="25"
                   max="4096"
                   step="25"

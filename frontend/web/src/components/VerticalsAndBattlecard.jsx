@@ -86,7 +86,7 @@ export function VerticalsAndBattlecard() {
                 </div>
                 <div className="p-8 md:p-9 flex flex-col justify-between flex-1 space-y-6">
                   <div className="space-y-3">
-                    <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#FF5A1F]">
+                    <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#B9380D]">
                       [01] &middot; Factory Lines
                     </div>
                     <h3 className="font-display font-bold text-2xl text-[#111214]">
@@ -126,7 +126,7 @@ export function VerticalsAndBattlecard() {
                 </div>
                 <div className="p-8 md:p-9 flex flex-col justify-between flex-1 space-y-6">
                   <div className="space-y-3">
-                    <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#FF5A1F]">
+                    <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#B9380D]">
                       [02] &middot; UAV &amp; Field Robotics
                     </div>
                     <h3 className="font-display font-bold text-2xl text-[#111214]">
@@ -168,7 +168,7 @@ export function VerticalsAndBattlecard() {
                   />
                 </div>
                 <div className="p-6 flex flex-col justify-between gap-2">
-                  <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#FF5A1F]">
+                  <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#B9380D]">
                     [03] &middot; Clinical Edge
                   </div>
                   <h3 className="font-display font-bold text-lg text-[#111214]">
@@ -199,7 +199,7 @@ export function VerticalsAndBattlecard() {
                   />
                 </div>
                 <div className="p-6 flex flex-col justify-between gap-2">
-                  <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#FF5A1F]">
+                  <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#B9380D]">
                     [04] &middot; Store Fleets
                   </div>
                   <h3 className="font-display font-bold text-lg text-[#111214]">

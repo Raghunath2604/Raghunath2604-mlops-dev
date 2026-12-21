@@ -206,7 +206,7 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  background-color: var(--signal-orange);
+  background-color: #C2410C;
   color: #FFFFFF;
   font-family: 'Archivo', 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   font-weight: 600;
@@ -221,9 +221,9 @@
 }
 
 .cta-primary:hover {
-  background-color: #EB4C12;
+  background-color: #9A3412;
   transform: translateY(-1px);
-  box-shadow: 0 12px 26px -10px rgba(255, 90, 31, 0.5);
+  box-shadow: 0 12px 26px -10px rgba(194, 65, 12, 0.5);
 }
 
 .cta-ink {

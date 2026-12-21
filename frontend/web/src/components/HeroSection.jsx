@@ -162,7 +162,7 @@ export function HeroSection({ preview, sessionUser = null }) {
           <h1 className="hero-h font-display font-bold text-[clamp(2.35rem,4vw,3.45rem)] leading-[1.07] tracking-[-0.02em] text-[#111214]">
             Compile once.{' '}
             <span className="block text-[#111214]">
-              Never <span className="text-[#FF5A1F]">brick</span> the edge.
+              Never <span className="text-[#C2410C]">brick</span> the edge.
             </span>
           </h1>
 

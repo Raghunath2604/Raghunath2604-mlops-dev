@@ -50,7 +50,7 @@ const LANDING_HERO_SHELL = `
           <div class="lg:col-span-6 space-y-6">
             <div class="kicker-index">01 — Edge AI Control Plane</div>
             <h1 class="hero-h font-display font-bold text-[clamp(2.35rem,4vw,3.45rem)] leading-[1.07] tracking-[-0.02em] text-[#111214]">
-              Compile once. <span class="block text-[#111214]">Never <span class="text-[#FF5A1F]">brick</span> the edge.</span>
+              Compile once. <span class="block text-[#111214]">Never <span class="text-[#C2410C]">brick</span> the edge.</span>
             </h1>
             <p class="text-[16px] text-[#4D515A] max-w-[500px] leading-[1.6]">
               Deploy models once across NVIDIA Jetson, Hailo-8, Rockchip RK3588, OpenVINO, CoreML,

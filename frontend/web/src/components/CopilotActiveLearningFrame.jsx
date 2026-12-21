@@ -124,6 +124,7 @@ export function CopilotActiveLearningFrame({ preview }) {
               >
                 <input
                   type="text"
+                  aria-label="Ask fleet SQL copilot"
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
                   placeholder="Ask fleet SQL copilot..."

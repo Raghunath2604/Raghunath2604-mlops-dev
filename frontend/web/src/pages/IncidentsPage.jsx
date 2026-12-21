@@ -59,7 +59,7 @@ export function IncidentsPage({ preview }) {
                   }`}
                 >
                   <div className="flex items-center justify-between font-mono-tech text-[11px]">
-                    <span className="text-[#FF5A1F] font-semibold flex items-center gap-1.5">
+                    <span className="text-[#B9380D] font-semibold flex items-center gap-1.5">
                       <AlertTriangle size={12} /> {inc.trigger_reason}
                     </span>
                     <span>{inc.rollback_ms}ms</span>
@@ -101,7 +101,7 @@ export function IncidentsPage({ preview }) {
                     </div>
                     <div className="rounded-xl bg-[#FAF9F6] p-3 border border-black/6">
                       <div className="font-mono-tech text-[10px] text-[#565A63] uppercase">Die Thermal</div>
-                      <div className="font-display font-bold text-lg text-[#FF5A1F]">{selected.temp_peak_c}&deg;C</div>
+                      <div className="font-display font-bold text-lg text-[#B9380D]">{selected.temp_peak_c}&deg;C</div>
                     </div>
                   </div>
                   <div className="space-y-2 border-t border-black/8 pt-4">
@@ -130,6 +130,7 @@ export function IncidentsPage({ preview }) {
               <form onSubmit={handleAnalyze} className="flex gap-2">
                 <input
                   type="text"
+                  aria-label="Ask read-only SQL Copilot"
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
                   className="flex-1 px-3.5 py-2.5 rounded-xl bg-white font-mono-tech text-xs text-[#111214]"

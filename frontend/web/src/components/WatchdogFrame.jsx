@@ -169,6 +169,7 @@ export function WatchdogFrame({ preview }) {
                 </div>
                 <input
                   type="range"
+                  aria-label="Unified Memory Pressure percentage"
                   min="40"
                   max="96"
                   step="0.5"
@@ -191,6 +192,7 @@ export function WatchdogFrame({ preview }) {
                 </div>
                 <input
                   type="range"
+                  aria-label="SoC Die Temperature in Celsius"
                   min="42"
                   max="92"
                   step="0.5"
@@ -213,6 +215,7 @@ export function WatchdogFrame({ preview }) {
                 </div>
                 <input
                   type="range"
+                  aria-label="Optical Sensor KL Divergence"
                   min="0.01"
                   max="0.75"
                   step="0.01"
@@ -235,7 +238,7 @@ export function WatchdogFrame({ preview }) {
               <div className="grid grid-cols-3 gap-3 pt-1 border-t border-black/8">
                 <div>
                   <div className="text-[#565A63] text-[10px]">BATCH SIZE</div>
-                  <div className="text-lg font-bold text-[#FF5A1F] pt-0.5">
+                  <div className="text-lg font-bold text-[#B9380D] pt-0.5">
                     {evalResp.recommended_batch_size}
                   </div>
                 </div>
