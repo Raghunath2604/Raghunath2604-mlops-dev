@@ -47,12 +47,12 @@ test.describe('Landing Page UI', () => {
     await expect(page.locator('#compiler')).toContainText('CoreML', { timeout: 10000 });
   });
 
-  test('Primary CTA buttons exist and use Swiss Hardware Atelier orange accent', async ({ page }) => {
+  test('Primary CTA buttons exist and use WCAG AA Hardware Atelier orange accent', async ({ page }) => {
     const primaryBtn = page.locator('.cta-primary').first();
     await expect(primaryBtn).toBeVisible();
 
     const bg = await primaryBtn.evaluate((el) => window.getComputedStyle(el).backgroundColor);
-    expect(bg).toBe('rgb(255, 90, 31)');
+    expect(bg).toBe('rgb(194, 65, 12)');
   });
 
   test('Competitor Battlecard displays head-to-head architectural advantages', async ({ page }) => {
