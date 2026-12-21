@@ -270,7 +270,7 @@ export function HeroSection({ preview, sessionUser = null }) {
                   <span className="w-1.5 h-1.5 rounded-full bg-[#FF5A1F]" />
                   <span>REEL 01 · PBR 3D FILM (40s)</span>
                 </span>
-                <span className="text-white/45">{edAlgo} · 24FPS</span>
+                <span className="text-white/70">{edAlgo} · 24FPS</span>
               </div>
 
               <div className="relative aspect-[16/11] bg-[#090B0E] overflow-hidden flex items-center justify-center">

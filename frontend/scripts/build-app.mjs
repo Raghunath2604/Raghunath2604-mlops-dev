@@ -72,7 +72,7 @@ const LANDING_HERO_SHELL = `
               <div class="relative z-10 overflow-hidden bg-[#090B0E] border border-black/20 shadow-[0_30px_70px_-34px_rgba(17,18,20,0.42)]">
                 <div class="px-3.5 py-1.5 bg-[#0F1116] border-b border-white/10 flex items-center justify-between font-mono-tech text-[10px] tracking-[0.08em] uppercase text-white/65">
                   <span class="inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-[#FF5A1F]"></span><span>REEL 01 · PBR 3D FILM (40s)</span></span>
-                  <span class="text-white/45">Ed25519 · 24FPS</span>
+                  <span class="text-white/70">Ed25519 · 24FPS</span>
                 </div>
                 <div class="relative aspect-[16/11] bg-[#090B0E] overflow-hidden flex items-center justify-center">
                   <img src="/hero-hardware.webp" srcset="/hero-hardware-640.webp 640w, /hero-hardware-800.webp 800w, /hero-hardware.webp 1280w" sizes="(max-width: 1023px) calc(100vw - 40px), 640px" alt="Real-world hardware workflow film demonstrating multi-silicon compilation, bsdiff4 delta OTA, and 294ms rollback" width="1280" height="880" fetchpriority="high" decoding="sync" class="w-full h-full object-cover block" />
