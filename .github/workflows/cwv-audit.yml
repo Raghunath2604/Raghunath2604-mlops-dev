@@ -43,12 +43,12 @@ jobs:
           npx lighthouse http://127.0.0.1:4173/index.html \
             --preset=desktop \
             --chrome-flags="--headless=new --no-sandbox" \
-            --only-categories=performance,accessibility \
+            --only-categories=performance,accessibility,seo,best-practices \
             --output=json --output-path=cwv-reports/desktop.json
 
           npx lighthouse http://127.0.0.1:4173/index.html \
             --chrome-flags="--headless=new --no-sandbox" \
-            --only-categories=performance,accessibility \
+            --only-categories=performance,accessibility,seo,best-practices \
             --output=json --output-path=cwv-reports/mobile.json
 
           node -e '
@@ -62,6 +62,8 @@ jobs:
               const tbt = Math.round(r.audits["total-blocking-time"]?.numericValue ?? 99999);
               const perf = Math.round((r.categories.performance?.score ?? 0) * 100);
               const a11y = Math.round((r.categories.accessibility?.score ?? 0) * 100);
+              const seo = Math.round((r.categories.seo?.score ?? 0) * 100);
+              const bp = Math.round((r.categories["best-practices"]?.score ?? 0) * 100);
               const lcpItem = r.audits["largest-contentful-paint-element"]?.details?.items?.[0];
               const lcpNode = lcpItem?.items?.[0]?.node?.snippet || lcpItem?.node?.snippet || "unknown";
               const lcpClean = String(lcpNode).replace(/\s+/g, " ").slice(0, 140);
@@ -70,9 +72,11 @@ jobs:
               const lcpPhases = (r.audits["largest-contentful-paint-element"]?.details?.items?.[1]?.items || []).map((i) => i.phase + "=" + Math.round(i.timing || 0) + "ms").join(",");
               const topReqs = (r.audits["network-requests"]?.details?.items || []).filter((i) => i.transferSize > 10000).sort((a, b) => (b.endTime || 0) - (a.endTime || 0)).slice(0, 4).map((i) => (i.url || "").split("/").pop() + "(" + Math.round((i.transferSize || 0) / 1024) + "KB)").join(",");
               const a11yFails = (r.categories.accessibility?.auditRefs || []).filter((ref) => { const a = r.audits[ref.id]; return a && a.score !== null && a.score < 1 && ref.weight > 0; }).map((ref) => ref.id).slice(0, 6).join(",");
-              const summary = mode.toUpperCase() + " perf=" + perf + " a11y=" + a11y + (a11yFails ? " a11yFails=[" + a11yFails + "]" : "") + " fcp=" + fcp + "ms lcp=" + lcp + "ms cls=" + cls + " tbt=" + tbt + "ms lcpEl=" + lcpClean + (lcpPhases ? " phases=[" + lcpPhases + "]" : "") + (topReqs ? " bigReqs=[" + topReqs + "]" : "") + (shifts ? " shifts=[" + shifts + "]" : "") + runtimeErr;
+              const seoFails = (r.categories.seo?.auditRefs || []).filter((ref) => { const a = r.audits[ref.id]; return a && a.score !== null && a.score < 1 && ref.weight > 0; }).map((ref) => ref.id).slice(0, 6).join(",");
+              const bpFails = (r.categories["best-practices"]?.auditRefs || []).filter((ref) => { const a = r.audits[ref.id]; return a && a.score !== null && a.score < 1 && ref.weight > 0; }).map((ref) => ref.id).slice(0, 6).join(",");
+              const summary = mode.toUpperCase() + " perf=" + perf + " a11y=" + a11y + " seo=" + seo + " bp=" + bp + (a11yFails ? " a11yFails=[" + a11yFails + "]" : "") + (seoFails ? " seoFails=[" + seoFails + "]" : "") + (bpFails ? " bpFails=[" + bpFails + "]" : "") + " fcp=" + fcp + "ms lcp=" + lcp + "ms cls=" + cls + " tbt=" + tbt + "ms lcpEl=" + lcpClean + (lcpPhases ? " phases=[" + lcpPhases + "]" : "") + (topReqs ? " bigReqs=[" + topReqs + "]" : "") + (shifts ? " shifts=[" + shifts + "]" : "") + runtimeErr;
               console.log(summary);
-              const bad = mode === "desktop" ? (lcp > 2500 || cls > 0.1 || tbt > 200) : (lcp > 2500 || cls > 0.1);
+              const bad = mode === "desktop" ? (lcp > 2500 || cls > 0.1 || tbt > 200 || a11y < 95) : (lcp > 2500 || cls > 0.1 || a11y < 95);
               if (bad) {
                 console.log("::error title=CWV " + mode + " budget exceeded::" + summary);
                 failed = true;

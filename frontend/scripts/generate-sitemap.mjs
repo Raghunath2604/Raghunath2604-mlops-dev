@@ -13,6 +13,7 @@ const EXCLUDED_FILES = new Set([
   'login.html',
   'console.html',
   'docs-redirect.html',
+  'roadmap-redirect.html',
   'thankyou.html',
   '404.html',
   '500.html',
