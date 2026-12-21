@@ -4,7 +4,7 @@ services:
     env: python
     region: ohio
     plan: starter
-    healthCheckPath: /v1/health
+    healthCheckPath: /readyz
     buildCommand: "pip install -r requirements.txt && pip install -e ./sdk"
     startCommand: "gunicorn --chdir sdk/server -k gevent -w 2 --graceful-timeout 30 --timeout 60 --keep-alive 5 -b 0.0.0.0:$PORT api:app"
     envVars:
@@ -38,6 +38,28 @@ services:
         generateValue: true
       - key: STRIPE_SECRET_KEY
         sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_PRICE_STARTER_PRO
+        sync: false
+      - key: STRIPE_PRICE_GROWTH
+        sync: false
+      - key: STRIPE_PRICE_TEAM
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: UNSUBSCRIBE_SECRET
+        generateValue: true
+      - key: TURNSTILE_SECRET
+        sync: false
+      - key: TURNSTILE_HOSTNAMES
+        value: "mlopsde.me"
       - key: FRONTEND_URL
         value: "https://mlopsde.me"
 
