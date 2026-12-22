@@ -208,13 +208,8 @@ async function main() {
     const cssTag = htmlFile === 'index.html'
       ? `<style>${optimizedCss}</style>`
       : `<link rel="stylesheet" href="/assets/${cssFileName}" />`;
-    const styleTags = `${cssTag}\n${fontsCssInline}`;
-    const viewportAnchor = '<meta name="viewport" content="width=device-width, initial-scale=1.0" />';
-    if (rawHtml.includes(viewportAnchor)) {
-      rawHtml = rawHtml.replace(viewportAnchor, `${viewportAnchor}\n${styleTags}`);
-    } else {
-      rawHtml = rawHtml.replace('</head>', `${styleTags}\n</head>`);
-    }
+    const styleTags = `${fontsCssInline}\n${cssTag}`;
+    rawHtml = rawHtml.replace('</head>', `${styleTags}\n</head>`);
     let builtHtml = rawHtml.replace(
       '<script type="module" src="/src/main.jsx"></script>',
       `<script type="module" src="/assets/${jsFileName}"></script>`
