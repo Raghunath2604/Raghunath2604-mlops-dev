@@ -1,180 +1,90 @@
-# MLOps.dev — Investor Pitch & Technical Showcase Guide
-**Target: Y-Combinator (YC) & Seed Venture Capital**  
-**Founder:** Raghunathareddy GR  
-**Category:** Edge AI Infrastructure / MLOps Control Plane  
+# mlopsde.me — Investor Pitch & Technical Architecture Guide
+
+**Founder:** Raghunathareddy GR (launching initially as Individual / Unregistered Business in India)  
+**Live Platform:** https://mlopsde.me · **Release:** `v0.8.0`  
+**Pitch Deck (Canva):** https://www.canva.com/d/b7qYYzoJZzfkmkt  
+**Category:** Edge AI Infrastructure / Offline-First MLOps Control Plane
 
 ---
 
-## 1. Executive Summary: What is MLOps.dev?
+## 1. Executive Summary
 
-> **"The Datadog + ArgoCD for Edge AI."**
+> **"Compile once. Never brick the edge. 97.1% smaller Ed25519-signed deltas with 294ms local rollback."**
 
-Deploying machine learning models to cloud instances (AWS, GCP) is solved. But deploying, monitoring, and rolling back models on **hundreds of thousands of edge devices** (NVIDIA Jetson, Raspberry Pi, industrial robotic arms, drones, smart cameras) is broken.
+Cloud model serving is solved. Deploying, verifying, monitoring, and safely rolling back models across heterogeneous **physical edge AI hardware** (NVIDIA Jetson, Hailo-8, Rockchip RK3588, OpenVINO, Apple CoreML, and GGUF + LoRA runtimes) over cellular or intermittent links is still fragile.
 
-### The 3 Core Industry Problems:
-1. **Silent Drift in the Wild:** Camera lenses get scratched, industrial lighting shifts, environmental noise occurs. Models silently degrade without warning.
-2. **Bricking Hardware on Bad Updates:** A corrupted TensorRT or TFLite model can crash edge runtime loops, requiring manual field technicians to physically re-flash units.
-3. **Bandwidth & Connectivity Constraints:** Edge devices operate on intermittent 4G/5G/satellite connections. Standard container pulls (2GB-5GB) fail regularly.
+### Three Core Problems
+1. **Fragile OTA updates:** Multi-gigabyte container pulls fail over cellular links and brick remote hardware.
+2. **Silent drift:** Glare, dust, and sensor shifts degrade field accuracy unnoticed.
+3. **Expensive field recovery:** Dispatching technicians to re-flash remote units is slow and costly.
 
-### The MLOps.dev Solution:
-- **Zero-Dependency Edge Agent:** Ultra-lightweight Go / Python agent that runs on any ARM64/x86 device, consuming <15MB RAM.
-- **Statistical Drift Detection (KL Divergence):** Runs local inference confidence distribution analysis without sending raw images/video to the cloud (complete privacy and zero network costs).
-- **Automated Canary Rollouts with Health Gating:** Stage rollouts (1 pilot device → 20% hardware class → 100% fleet). If drift spikes or latency degrades, it automatically rolls back immediately.
-- **Unified Control Plane & Developer SDK:** Python SDK, CLI (`mlops`), REST API, and single-pane-of-glass Web Dashboard.
+### The `mlopsde.me` Solution (`v0.8.0`)
+- **Multi-Silicon Auto-Compiler:** Targets NVIDIA TensorRT, Hailo-8 HEF, Rockchip RK3588, OpenVINO IR, Apple CoreML, and GGUF + LoRA.
+- **Ed25519-Signed `bsdiff4` Delta OTA:** `97.1%` smaller updates with SHA-256 verification and atomic A/B symlink swaps (`slots/{A,B}`).
+- **Local Watchdog & SQL Copilot:** `<300ms` local rollback (`294ms` median on Jetson Orin) plus read-only tenant-scoped SQL Copilot (`SELECT`-only, `LIMIT 100`, `2000ms` statement timeout).
+- **Static CGO-Free Go Agent:** Go 1.26 binaries (`linux/arm64`, `linux/amd64`, `darwin/arm64`) with CycloneDX 1.5 SBOM and `SHA256SUMS.txt`.
 
 ---
 
-## 2. High-Level Architecture
+## 2. System Architecture
 
 ```mermaid
 graph TD
-    subgraph Edge Hardware Fleet
-        HW1["NVIDIA Jetson Orin<br/>(TensorRT Engine)"]
-        HW2["Raspberry Pi 5<br/>(TFLite Engine)"]
-        HW3["Industrial IPC<br/>(ONNX Runtime)"]
+    subgraph Edge["Edge Hardware Fleet (Go 1.26 Agent v0.8.0)"]
+        HW1["NVIDIA Jetson Orin / Nano"]
+        HW2["Hailo-8 / Rockchip RK3588"]
+        HW3["OpenVINO / CoreML / RPi 5"]
+        AGENT["mlops-agent\nEd25519 + SHA-256 + A/B Slots\nSQLite WAL Ring Buffer"]
+        HW1 --- AGENT
+        HW2 --- AGENT
+        HW3 --- AGENT
     end
 
-    subgraph MLOps.dev Agent
-        AGENT["Edge Agent Daemon<br/>(Go / Python)"]
-        AGENT -->|Telemetry & Heartbeat| API
-        AGENT -->|Local KL Drift Scoring| API
+    subgraph Plane["Control Plane (https://mlopsde.me)"]
+        CF["Cloudflare Full (strict)\nTLS 1.2/1.3 + Brotli + HTTP/3 + Turnstile"]
+        API["Flask + Gunicorn/Gevent API\n(8/8 parity: sdk/server ↔ frontend/api)"]
+        DB[("Neon PostgreSQL\n~1.1–2.5ms warm")]
+        SENTRY["Sentry Errors + 60s /readyz Monitor"]
+        CF --> API
+        API --- DB
+        API --- SENTRY
     end
 
-    HW1 --- AGENT
-    HW2 --- AGENT
-    HW3 --- AGENT
-
-    subgraph Cloud Control Plane [Port 8000]
-        API["MLOps.dev Unified API<br/>(/v1/*)"]
-        DB[("Database<br/>SQLite WAL / PostgreSQL")]
-        DASH["Web Dashboard<br/>(/dashboard.html)"]
-        AUTH["RBAC & API Key Gating<br/>(HttpOnly Sessions)"]
-    end
-
-    subgraph Developers & Operations
-        SDK["Python SDK<br/>(mlops_dev)"]
-        CLI["CLI Tool<br/>(mlops devices / deploy)"]
-        BROWSER["Web Browser<br/>(Admin / Engineer / Viewer)"]
-    end
-
-    API --- DB
-    DASH --- API
-    AUTH --- API
-    SDK -->|REST / Bearer Key| API
-    CLI -->|REST / Bearer Key| API
-    BROWSER -->|Interactive Session| DASH
+    AGENT -->|"Heartbeats, Telemetry & Delta Pull"| CF
 ```
 
 ---
 
-## 3. The 3-Minute Live YC Investor Demo Script
+## 3. Pricing Ladder & Computed Unit Economics
 
-Run this live during your pitch demo. Every single component runs on real code with real HTTP requests and real persistence.
+Live `PLAN_CATALOG` (USD & INR):
 
-### Step 1: Launch the Platform
-Ensure your local backend is running (or hosted live on your domain):
-```powershell
-# In terminal:
-python -u app.py
-```
-Open your browser to: **`http://localhost:8000/dashboard.html`**
+| Plan | USD / mo | INR / mo | Devices | Compile Min | Storage |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **Free** | `$0` | `₹0` | `10` | `30` | `2 GB` |
+| **Starter Pro** | `$49` | `₹3,999` | `25` | `200` | `20 GB` |
+| **Growth** | `$99` | `₹7,999` | `50` | `500` | `50 GB` |
+| **Fleet / Team** | `$499` | `₹41,999` | `500` | `3000` | `500 GB` |
 
-### Step 2: Show the Fleet Dashboard
-1. Log in with Demo Admin credentials:
-   - **Email:** `demo@nodepilot.dev` (or leave default)
-   - **Password:** `demo`
-2. **What the investor sees:**
-   - **Overview:** 7 hardware devices connected in real-time.
-   - **Hardware Diversity:** NVIDIA Jetson Orin, Jetson Nano, Raspberry Pi 5.
-   - **Telemetry Cards:** CPU usage, RAM utilization, temperature (°C), latency (ms), and active models.
-   - **Interactive World Map:** Leaflet geolocation of distributed edge devices.
+Growth (`$99/mo`) baseline from [founder/numbers.json](founder/numbers.json) (compiled in [founder/business-plan.md](founder/business-plan.md), **`Verdict: Profitable`**):
+- **Contribution margin:** **`$84.83`** per `$99.00` subscription-month (**`86%`**).
+- **Fixed costs (estimate):** `$101/mo` · **Break-even:** `1` subscription-month/day.
+- **Year 1 operating profit (at plan `2/day`):** **`$31,872`** on **`$38,610`** revenue (`84%` margin).
+- **Estimated startup spend:** `$750` (payback **Month 3**).
 
-### Step 3: Trigger a Zero-Downtime Canary Rollout
-Open a terminal side-by-side with your browser and run:
-```bash
-python -c "
-import mlops_dev
-client = mlops_dev.Client(api_key='demo', api_url='http://localhost:8000/v1')
-dep = client.deploy('defect-detector:v1.0', target='all', stages=[
-    {'hw_class': 'jetson_orin', 'count': 1},
-    {'hw_class': 'all', 'pct': 100}
-])
-print('Canary deployment started:', dep.id)
-"
-```
-- In the dashboard, click the **Deployments** tab.
-- Show the live progress bar advancing through Stage 1 (pilot hardware verification) before promoting to the remaining fleet.
-
-### Step 4: Show Statistical Drift Detection & Auto-Rollback
-1. Click the **Drift Monitor** tab in the dashboard.
-2. Show `jetson-nano-02` flagged in **RED** with a KL divergence score of `0.720` (threshold: `0.500`).
-3. Point out that the edge agent detected real distribution shift on the device without streaming sensitive raw video frames to the cloud.
-4. Demonstrate instantaneous 1-click rollback:
-```bash
-python -c "
-import mlops_dev
-client = mlops_dev.Client(api_key='demo', api_url='http://localhost:8000/v1')
-client.deployments.rollback(device_id='jetson-nano-02', model_name='defect-detector', model_tag='v0.9')
-print('Device rolled back to stable baseline v0.9')
-"
-```
-5. Refresh or watch the dashboard instantly update `jetson-nano-02` back to stable baseline!
+*(Note: Earlier simulated board/panel artifacts in `founder/board.md` and `founder/panel/results.json` evaluated the prior `$149/mo` draft pitch — projections only, pending live pilot validation.)*
 
 ---
 
-## 4. Connecting Real Edge Hardware (Raspberry Pi / NVIDIA Jetson)
+## 4. Verified Production & Engineering Evidence
 
-To connect any real hardware device directly to your dashboard:
-
-### Method A: Python Edge Agent (Zero Compilation Needed)
-On your Raspberry Pi or Jetson terminal:
-```bash
-# Set your server URL and API key
-export MLOPS_SERVER_URL="http://<YOUR_IP_OR_DOMAIN>:8000"
-export MLOPS_API_KEY="demo"
-
-# Run the edge agent daemon
-python edge_device.py --name "Jetson-Production-Edge" --hw "jetson_orin"
-```
-The device registers automatically, reports hardware metrics (CPU, RAM, Temp), receives model updates pushed from the dashboard, and streams live telemetry.
-
-### Method B: Compiled Go Binary
-```bash
-cd edge-agent
-go build -o mlops-agent main.go
-./mlops-agent --server http://<YOUR_IP_OR_DOMAIN>:8000 --key demo
-```
+- **Production:** Live at `https://mlopsde.me` (Vercel + Neon PostgreSQL `~1.1–2.5ms` warm), Cloudflare `Full (strict)` TLS 1.2/1.3, `_dmarc`, Email 2FA, Brotli, HTTP/3, Turnstile, Sentry + 60s external uptime monitor (`100%` across `584` checks), live SMTP email.
+- **Release `v0.8.0`:** Published on [GitHub Releases](https://github.com/Raghunath2604/Raghunath2604-mlops-dev/releases/tag/v0.8.0) with 3 cross-compiled Go 1.26 binaries, `.sha256` digests, `sbom.cdx.json`, and `SHA256SUMS.txt`.
+- **Quality & Performance:** `8/8` server SHA-256 parity, `67/67` SDK pytest passing, `9/9` Playwright E2E smoke tests, `0` npm audit vulnerabilities, Lighthouse **`a11y=100`**, **`seo=100`**, **`perf=98–100`** (Desktop `perf=100`, `tbt=5ms`).
 
 ---
 
-## 5. Verification & Test Evidence (100% Passing)
-
-### 1. Pytest Full Integration Suite
-All unit, integration, RBAC, and browser UI tests pass with zero errors:
-```
-frontend\api\tests\test_api.py .....                                     [ 26%]
-sdk\tests\test_sdk.py ............                                       [ 89%]
-test_rbac.py .                                                           [ 94%]
-test_ui.py .                                                             [100%]
-============================= 19 passed in 23.83s =============================
-```
-
-### 2. Python SDK 16-Step Live Demo (`sdk/demo.py`)
-```
-1.  Health Check: OK (http://localhost:8000/v1)
-2.  Fleet Status: OK (7 devices, live SQLite WAL persistence)
-3.  All Devices: OK (jetson-prod-01, rpi5-edge-01, jetson-nano-01, etc.)
-4.  Device Detail: OK (Architecture, RAM, Temp, Status)
-5.  Model Registry: OK (ONNX, TensorRT, TFLite multi-arch variants)
-6.  Model Push: OK (Uploaded ONNX artifact with SHA256 checksum)
-7.  Single Device Deploy: OK (Deployed to rpi5-edge-01)
-8.  Staged Canary Rollout: OK (3 stages with health gate)
-9.  Drift Monitoring: OK (KL Divergence alerts reported)
-10. Device Logs: OK (Live query)
-11. Reset Drift Baseline: OK (Calibrated baseline reset)
-12. Device Config Update: OK (Heartbeat interval & thresholds updated)
-13. Single Device Rollback: OK (rpi5-edge-01 reverted to v0.9)
-14. Fleet-Wide Rollback: OK (Fleet rollback executed)
-15. Audit Log: OK (Immutable cryptographic trail)
-16. Cleanup: OK (Model deletion verified)
-```
+## 5. Immediate Execution Roadmap
+1. Activate live billing keys directly in Vercel Production (Stripe + Razorpay Individual KYC).
+2. Verify Cloudflare Email Routing (`security@`, `dmarc@`, `hello@mlopsde.me`) and resolve stale `api.mlopsde.me` Render CNAME.
+3. Run the 14-day **5-device hardware pilot** ([founder/pilot-playbook.md](founder/pilot-playbook.md)) to convert first paying design partners.
