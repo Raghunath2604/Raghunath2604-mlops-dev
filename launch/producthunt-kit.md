@@ -1,162 +1,119 @@
-# MLOps.dev — ProductHunt Launch Kit
-**Launch date: This week | Raghunathareddy GR, CEO & Founder**
+# mlopsde.me — Product Hunt Launch Kit (`v0.8.0`)
+
+**Founder:** Raghunathareddy GR (`hello@mlopsde.me`)  
+**Live URL:** https://mlopsde.me · **Release:** `v0.8.0`  
+**Canva Pitch Deck:** https://www.canva.com/d/b7qYYzoJZzfkmkt  
+**Canva 1-Page Leave-Behind:** https://www.canva.com/d/cntyQdM-IfaL_RU
 
 ---
 
-## TAGLINE (60 chars max)
+## Tagline (60 chars max)
 ```
-Deploy ML models to edge devices — offline-first, drift-aware
+Compile once. Never brick the edge.
 ```
 
 **Alternatives (A/B test with your hunter):**
 ```
-The MLOps platform built for the real world, not the cloud
-Edge ML deployment without SSH scripts or silent failures
-Manage 10,000 Jetson boards like you manage 10 cloud VMs
+Ed25519-signed delta OTA + <300ms rollback for edge AI
+Deploy TensorRT, Hailo & RK3588 models without bricking
 ```
 
 ---
 
-## SHORT DESCRIPTION (260 chars)
+## Short Description (260 chars)
 ```
-MLOps.dev deploys, monitors, and heals ML models on Jetson boards,
-Raspberry Pis, and custom ARM hardware — even when offline. Drift
-detection, canary rollouts, and one-click rollback. Open-source agent.
-Free for fleets under 10 devices.
+mlopsde.me compiles models for Jetson, Hailo-8, RK3588, OpenVINO, CoreML &
+GGUF+LoRA, ships 97.1% smaller Ed25519-signed bsdiff4 deltas, and rolls
+back faults locally in <300ms (294ms median on Jetson Orin). Free for 10
+devices.
 ```
 
 ---
 
-## FULL DESCRIPTION (ProductHunt "About" section)
+## Full Description (Product Hunt "About")
 
 **The problem:**
-You trained a 94% accurate model. You deployed it to 800 factory cameras. Three weeks later, six of them were running a stale version. Drift had crept in. Nobody had an alert. Nobody even knew to look.
+1. **Fragile OTA updates:** Multi-gigabyte container pulls stall over cellular links and brick remote hardware.
+2. **Silent drift:** Glare, dust, and sensor shifts degrade field accuracy unnoticed.
+3. **Expensive field recovery:** Dispatching technicians to re-flash remote boards is slow and costly.
 
-That's the edge MLOps problem. Standard CI/CD tools assume reliable network access. Edge devices don't have it. Devices go offline, models drift, updates fail silently — and you find out when a quality audit fails or a customer calls.
-
-**What MLOps.dev does:**
-- **Offline-first sync** — 6-hour outage tested on 2G. Telemetry buffers locally. Models queue. On reconnect, everything reconciles with zero data loss.
-- **Drift detection on-device** — KL divergence runs locally every 100 inferences. Catches lighting changes, product line switches, and camera fouling in under 4 minutes.
-- **Canary deployments** — Stage by hardware class (Jetson Orin → Jetson Nano → full fleet). Health gates roll back automatically if accuracy drops.
-- **7.4MB agent binary** — One curl command installs it. Runs on any Linux ARM device with 256MB RAM.
-- **Open-source** — Apache 2.0. Audit every line before trusting it on your devices.
-
-**Who it's for:**
-ML engineers deploying models to industrial cameras, medical imaging devices, retail shelf cameras, agricultural sensors, or any ARM hardware that doesn't live in a data centre.
-
-**Free forever for fleets under 10 devices.**
+**What `mlopsde.me` (`v0.8.0`) ships:**
+- **Multi-Silicon Auto-Compiler:** NVIDIA TensorRT, Hailo-8 HEF, Rockchip RK3588, OpenVINO IR, Apple CoreML, and GGUF + LoRA.
+- **Ed25519-Signed `bsdiff4` Delta OTA:** `97.1%` smaller updates, SHA-256 verification, and atomic A/B slot swaps (`slots/{A,B}`).
+- **Local Watchdog & SQL Copilot:** `<300ms` local rollback (`294ms` median on Jetson Orin) plus read-only tenant-scoped SQL Copilot (`SELECT`-only, `LIMIT 100`, `2000ms` timeout).
+- **Static CGO-Free Go 1.26 Agent:** `linux/arm64`, `linux/amd64`, and `darwin/arm64` binaries with CycloneDX 1.5 SBOM and `SHA256SUMS.txt`.
+- **Transparent Pricing:** Free `$0` (`10` devices) · Starter Pro `$49` / `₹3,999` (`25`) · Growth `$99` / `₹7,999` (`50`) · Fleet/Team `$499` / `₹41,999` (`500`).
 
 ---
 
-## FIRST COMMENT (post this yourself within 5 mins of going live)
+## First Comment (post within 5 min of going live)
 
-```
-Hey PH! Raghunath here, founder of MLOps.dev.
+```text
+Hey Product Hunt! Raghunath here, founder of mlopsde.me.
 
-I built this after watching a Bengaluru factory spend 3 weeks
-running a stale defect-detection model on 6 cameras with no
-alert, no visibility, and no rollback. They found out during
-a quality audit.
+Shipping ML models to cloud APIs is easy. Shipping updated models to
+Jetson, Hailo-8, or RK3588 boxes over patchy cellular links without
+bricking them is still painful.
 
-The problem is architectural: standard CI/CD tools push to devices
-and assume they're online. At the edge, that assumption breaks.
-We flipped it — the agent pulls desired state, reconciles
-idempotently, and buffers everything locally during outages.
+With mlopsde.me v0.8.0 we flipped the update model:
+- Static CGO-free Go 1.26 agent (Apache 2.0) with CycloneDX 1.5 SBOM
+- Ed25519-signed bsdiff4 deltas (97.1% smaller in our benchmarks)
+- SHA-256 check + atomic A/B symlink swap
+- Automatic local watchdog rollback in <300ms (294ms median on Jetson Orin)
+- Offline-first SQLite WAL ring buffer
 
-The agent is 7.4MB, open-source (Apache 2.0), and installs with:
-curl -fsSL get.mlops.dev | sh
+Try it free for up to 10 devices:
+curl -fsSL https://mlopsde.me/install.sh | sh
 
-Happy to answer anything about edge ML deployment, the drift
-detection implementation, or how we got the binary under 8MB.
+Source & release artifacts:
+https://github.com/Raghunath2604/Raghunath2604-mlops-dev/releases/tag/v0.8.0
+
+Happy to answer questions on Ed25519 OTA signing, bsdiff4 deltas,
+multi-silicon builds, or our 5-device hardware pilot!
 
 — Raghunath
 ```
 
 ---
 
-## HUNTER NOTES (send to your hunter before launch)
+## Hunter Notes
 
-```
+```text
 Hi [Hunter name],
 
-Thank you for hunting MLOps.dev. A few things to know:
+Thanks for hunting mlopsde.me (v0.8.0).
 
-WHAT IT IS: Infrastructure tooling for ML engineers deploying models
-to edge devices (Jetson boards, Raspberry Pis, industrial cameras).
-Think "Vercel for edge ML" — but with offline-first sync and
-statistical drift detection built in.
+WHAT IT IS: Offline-first Edge AI control plane + static Go 1.26 agent
+for deploying models safely to NVIDIA Jetson, Hailo-8, Rockchip RK3588,
+OpenVINO, CoreML, and GGUF + LoRA hardware.
 
-WHO WILL LOVE IT: ML engineers, MLOps teams, anyone who has ever
-SSH-ed into a fleet of cameras to update a model manually.
-
-SUGGESTED TIMING: Tuesday or Wednesday, 12:01am PST.
-
-DEMO: https://www.mlops.dev/demo (live, interactive, 3 minutes)
-DASHBOARD: https://www.mlops.dev/dashboard (real JWT auth, live data)
+LIVE SITE: https://mlopsde.me
+INTERACTIVE DEMO: https://mlopsde.me/demo
+BENCHMARKS: https://mlopsde.me/benchmarks
+STATUS: https://mlopsde.me/status
 GITHUB: https://github.com/Raghunath2604/Raghunath2604-mlops-dev
 
-The open-source angle is real — the agent is Apache 2.0 and
-engineers can audit every line. That's important for industrial
-and medical device deployments.
-
-I'll be online all day to respond to comments.
+SUGGESTED TIMING: Tuesday or Wednesday, 12:01am PST.
+I'll be online all day answering technical questions.
 
 — Raghunathareddy GR
-hello@mlops.dev | www.mlops.dev
+hello@mlopsde.me | https://mlopsde.me
 ```
 
 ---
 
-## GALLERY SCREENSHOTS (5 images, what to capture)
+## Gallery Screenshots (5 Images)
+1. **Hero (`1270×952`):** `https://mlopsde.me` — Swiss Hardware Atelier hero + install command + hardware reel frame.
+2. **Compiler (`1270×952`):** `https://mlopsde.me/compiler` — 6 hardware targets.
+3. **Pricing (`1270×952`):** `https://mlopsde.me/pricing` — transparent `$0/$49/$99/$499` & INR ladder.
+4. **Benchmarks (`1270×952`):** `https://mlopsde.me/benchmarks` — measured delta reduction & rollback latency.
+5. **Mobile (`390×844`):** `https://mlopsde.me` — mobile layout (`perf=98`, `a11y=100`, `cls=0`).
 
-1. **Hero** — www.mlops.dev full-page screenshot. The mesh gradient hero with live fleet window visible. 1270×952px.
+## Topics
+- Artificial Intelligence · Developer Tools · Open Source · DevOps · Internet of Things
 
-2. **Fleet Dashboard** — www.mlops.dev/dashboard after logging in with demo@nodepilot.dev / demo1234. Show the Overview page with devices online. 1270×952px.
-
-3. **Drift Monitor** — Dashboard → Drift tab. Shows the KL divergence chart. 1270×952px.
-
-4. **Blog — Technical depth** — www.mlops.dev/blog → open "Why your MLOps pipeline fails silently." Shows code blocks and real technical content. 1270×952px.
-
-5. **Mobile** — www.mlops.dev on iPhone 14 Pro frame. Shows the hero and fleet window. 390×844px.
-
-**How to capture:** Chrome DevTools → Cmd+Shift+P → "Capture full size screenshot"
-
----
-
-## TOPICS TO SELECT ON PRODUCTHUNT
-- Artificial Intelligence
-- Developer Tools
-- Open Source
-- DevOps
-- IoT
-
----
-
-## WHERE TO SHARE ON LAUNCH DAY (in order)
-
-**Morning (before 9am PST):**
-- Post in r/MachineLearning: "Show r/ML: I built MLOps.dev after watching a factory run a stale model for 3 weeks"
-- Post in r/mlops: same angle
-- Tweet from personal account with PH link + demo GIF
-
-**During the day:**
-- LinkedIn post: personal story, factory floor angle, link to PH
-- Post in Hugging Face Discord #projects channel
-- Post in MLOps Community Slack (mlops.community)
-- Post in Weights & Biases community
-- Email your customer discovery contacts directly: "We launched today — would mean a lot if you upvoted"
-
-**Do NOT:**
-- Ask friends/family who aren't in tech to upvote (PH detects this)
-- Post in generic startup groups
-- Upvote your own product from the same IP/account
-
----
-
-## SUCCESS METRICS FOR LAUNCH DAY
-- Top 5 of the day: exceptional
-- Top 10: great — usually drives 200–500 signups
-- Top 20: good — usually drives 50–150 signups
-- Any position: you get the "Featured on Product Hunt" badge permanently
-
-The badge alone is worth it for credibility on the site.
+## Launch-Day Distribution Order
+- `r/mlops` and `r/MachineLearning` technical write-up + GitHub release link
+- LinkedIn & X announcement with Canva launch card + one-liner install command
+- MLOps Community Slack, Hugging Face Discord, and Weights & Biases community
+- Direct outreach from [pilot-playbook.md](../founder/pilot-playbook.md)

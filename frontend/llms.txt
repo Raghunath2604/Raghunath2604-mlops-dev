@@ -1,0 +1,52 @@
+# mlopsde.me
+
+> Offline-first Edge AI control plane, Python SDK/CLI, and static Go runtime (`v0.8.0`). Compile once across heterogeneous edge silicon, ship Ed25519-signed `bsdiff4` deltas (97.1% smaller), verify SHA-256 checksums, and roll back locally in <300ms (294ms median measured on Jetson Orin).
+
+## Quick Install
+
+- Edge agent (`v0.8.0`, static CGO-free Go 1.26, `linux/arm64`, `linux/amd64`, `darwin/arm64`): `curl -fsSL https://mlopsde.me/install.sh | sh`
+- Python SDK & CLI: `pip install mlops-dev`
+- GitHub Releases & CycloneDX 1.5 SBOM: https://github.com/Raghunath2604/Raghunath2604-mlops-dev/releases/tag/v0.8.0
+
+## Supported Hardware Targets
+
+- NVIDIA Jetson (Orin / Nano) — TensorRT
+- Hailo-8 — HEF
+- Rockchip RK3588 — RKNN
+- Intel — OpenVINO IR
+- Apple — CoreML
+- Quantized local LLMs — GGUF + LoRA
+
+## Pricing (USD & INR / month)
+
+- Free: $0 / ₹0 — 10 devices, 30 compile min, 2 GB storage
+- Starter Pro: $49 / ₹3,999 — 25 devices, 200 compile min, 20 GB storage
+- Growth: $99 / ₹7,999 — 50 devices, 500 compile min, 50 GB storage
+- Fleet / Team: $499 / ₹41,999 — 500 devices, 3000 compile min, 500 GB storage
+
+## Key Pages & Specs
+
+- [Home](https://mlopsde.me/): Product overview and live hero preview
+- [Documentation](https://mlopsde.me/docs): Quickstart, CLI, SDK, and architecture guides
+- [API Reference](https://mlopsde.me/api-reference): Control-plane REST API docs
+- [OpenAPI Spec](https://mlopsde.me/openapi.json): Machine-readable OpenAPI schema
+- [Pricing](https://mlopsde.me/pricing): USD & INR tiers and quotas
+- [Benchmarks](https://mlopsde.me/benchmarks): Hardware latency and delta-size measurements
+- [Compiler](https://mlopsde.me/compiler): Multi-silicon compilation targets
+- [Incidents](https://mlopsde.me/incidents): Rollback and fault recovery behavior
+- [Status](https://mlopsde.me/status): Live component health probes
+- [Security Policy](https://mlopsde.me/.well-known/security.txt): Vulnerability disclosure (`security@mlopsde.me`)
+- [Privacy](https://mlopsde.me/privacy) | [Terms](https://mlopsde.me/terms) | [Refunds](https://mlopsde.me/refunds)
+
+## Security & Reliability
+
+- Ed25519 signature + SHA-256 verification before atomic A/B slot swap (`slots/{A,B}`)
+- SQLite WAL offline ring buffer for disconnected edge resilience
+- Read-only SQL Copilot guardrails (`SELECT`-only, `LIMIT 100`, `2000ms` statement timeout)
+- `HttpOnly`, `Secure`, `SameSite=Lax` cookies, RBAC, scoped device tokens (`mlops_dev_...`), and append-only SHA-256 audit chain
+
+## Contact
+
+- General: `hello@mlopsde.me`
+- Security: `security@mlopsde.me`
+- Repository: https://github.com/Raghunath2604/Raghunath2604-mlops-dev
