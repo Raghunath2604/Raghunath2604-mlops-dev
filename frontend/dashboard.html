@@ -2694,7 +2694,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
           <div class="panel" id="panel-sdk-ref">
             <div class="panel-header">
               <h2 class="panel-title">Python SDK Quick Reference</h2>
-              <span class="panel-tag">mlops-dev v0.7.0</span>
+              <span class="panel-tag">mlops-dev v0.8.0</span>
             </div>
             <div class="panel-body">
               <pre id="settings-sdk-snippet" style="background:#111214; color:#F4F3EE; padding:0.85rem 1rem; border-radius:8px; font-family:var(--font-mono); font-size:0.72rem; line-height:1.55; overflow-x:auto;">pip install mlops-dev
@@ -3940,7 +3940,7 @@ function renderOvTable() {
           <span class="td-mono" style="font-size:0.72rem;">${(d.drift_score || 0).toFixed(2)}</span>
         </div>
       </td>
-      <td class="td-mono">${escapeHTML(d.agent_version || 'v0.7.0')}</td>
+      <td class="td-mono">${escapeHTML(d.agent_version || 'v0.8.0')}</td>
     </tr>`;
   }).join('');
   if (!tb._delegated) {
@@ -3990,7 +3990,7 @@ function renderDevTable() {
           <span class="td-mono" style="font-size:0.72rem;">${(d.drift_score || 0).toFixed(2)}</span>
         </div>
       </td>
-      <td class="td-mono">${escapeHTML(d.agent_version || 'v0.7.0')}</td>
+      <td class="td-mono">${escapeHTML(d.agent_version || 'v0.8.0')}</td>
       <td class="td-mono" style="font-size:0.72rem;">${d.last_seen ? escapeHTML(String(d.last_seen).split('T')[0]) : 'Just now'}</td>
       <td><button class="action-btn" style="padding:0.2rem 0.5rem; font-size:0.72rem; color:var(--rose);" data-del-id="${safeId}" data-del-name="${safeName}">Delete</button></td>
     </tr>`;

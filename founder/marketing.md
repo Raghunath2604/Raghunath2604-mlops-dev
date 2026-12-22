@@ -1,39 +1,34 @@
-# MLOps.dev — Marketing & Acquisition Strategy
+# mlopsde.me — Marketing & Acquisition Strategy
 
 ## 1. Positioning & Value Proposition
-- **Positioning Statement:** For computer vision engineers and robotics operators managing distributed hardware, MLOps.dev is the autonomous edge fleet platform that prevents silent model failures and eliminates technician truck rolls through delta OTA updates and mathematical KL-divergence circuit breakers.
+- **Positioning Statement:** For computer vision, robotics, and industrial AI teams managing distributed hardware, `mlopsde.me` is the offline-first Edge AI control plane that ships `97.1%` smaller Ed25519-signed `bsdiff4` deltas and rolls back failing models locally in `294ms`.
 - **Category:** Edge AI Fleet Operations (Edge MLOps).
-- **Core Hook:** *"Deploy neural networks to 50 Jetson devices over cellular without bricking a single camera."*
+- **Core Hook:** *"Compile once. Never brick the edge."*
 
 ---
 
-## 2. Customer Acquisition Channels & CAC Ceiling
-- **Average Customer Lifetime Value (LTV):** $149/mo $\times$ 14-month average B2B retention = **$2,086 gross LTV** ($1,822 net contribution).
-- **Target CAC Ceiling (3:1 LTV:CAC):** **$600 per paid customer**.
-- **Primary Organic & Developer Channels (Blended CAC: <$85):**
-  1. **Bottom-Up Developer Wedge (PLG):** Free tier (up to 10 nodes) via `pip install mlops-dev` and GitHub open-source agent.
-  2. **Technical Deep Dives (Hacker News / Reddit):** Engineering teardowns: *"How we reduced a 500MB YOLOv8 OTA update to 12MB on 4G cellular using binary diffing"*.
-  3. **Hardware Ecosystem Listings:** NVIDIA Jetson Partner Network, Raspberry Pi Approved Software directory, and Google Coral developer showcase.
-  4. **Direct Outreach to Seed-Stage Robotics & CV Startups:** Outreach to technical founders who have raised seed capital for camera AI or autonomous mobile robots (AMRs).
+## 2. Unit-Economics Guardrails (Growth Tier `$99/mo` Baseline)
+- Contribution per Growth subscription-month: **`$84.83`** (`86%`, per `founder/cfo.md`).
+- Example LTV ceiling (estimate — validate retention with real cohorts): `12 months × $84.83 = $1,017.96` net contribution → target blended CAC `< $340` (`3:1`).
+- Primary low-CAC developer channels:
+  1. **Self-serve PLG wedge:** Free tier (`10` nodes), `curl -fsSL https://mlopsde.me/install.sh | sh`, and `v0.8.0` GitHub Release.
+  2. **Technical deep dives (HN / Reddit / Dev.to):** binary delta patching, Ed25519 OTA safety, and multi-silicon benchmarks (`/benchmarks`).
+  3. **Hardware communities:** NVIDIA Jetson, Hailo-8, Rockchip RK3588, and ROS ecosystems.
+  4. **Direct founder outreach:** seed-stage robotics, warehouse vision, and inspection teams.
 
 ---
 
-## 3. Ten High-Conversion Tested Hooks
-1. *"You spent 6 months training your defect detection model. A lighting change in month 7 just made it useless."*
-2. *"The most expensive part of edge AI is not GPUs. It is paying an engineer to drive 4 hours to re-flash an SD card."*
-3. *"Why pulling a 2GB Docker container on an IoT cellular modem is a recipe for disaster."*
-4. *"Zero-Downtime Canaries for Silicon: Deploy to 1 pilot camera before updating the whole plant."*
-5. *"Air-gapped by design: Run local model rollbacks in under 300ms even when the factory internet is cut."*
-6. *"How to monitor input distribution drift on Jetson Orin with less than 2% CPU overhead."*
-7. *"Kubernetes is overkill for 25 edge cameras. Here is a 15MB Go daemon that just works."*
-8. *"Never SSH into a customer's production hardware again."*
-9. *"Automated rollback circuit breakers: What airlines teach us about edge machine learning."*
-10. *"From model.onnx to 50 production robots in one command: client.deploy('yolo:v2.0', target='all')."*
+## 3. Launch Hooks
+1. *"Compile once across 6 edge silicons, ship 97.1% smaller Ed25519-signed deltas, roll back in 294ms."*
+2. *"Why pulling a multi-GB Docker image over 4G LTE breaks remote cameras."*
+3. *"A `<4 MB` static Linux Go agent with CycloneDX SBOM and atomic A/B model slots."*
+4. *"Offline-first telemetry buffering with a hard 500 MB SQLite WAL quota."*
+5. *"Read-only SQL Copilot over your edge fleet — `SELECT`-only, `LIMIT 100`, `2000ms` timeout."*
 
 ---
 
-## 4. Dated 30-Day Launch Sprint
-- **Day 1–7:** Soft launch on r/MachineLearning, r/embedded, and Robot Operating System (ROS) Discourse with live interactive Silicon Twins simulator link.
-- **Day 8–14:** "Show HN: MLOps.dev — An edge AI control plane with mathematical drift rollback circuit breakers."
-- **Day 15–21:** Product Hunt launch kit deployment; target #1 Developer Tool of the Day.
-- **Day 22–30:** Direct outreach to 100 computer vision and robotics founders offering free silicon migration concierge.
+## 4. First 30 Days Sequence
+- **Days 1–7:** Activate Stripe/Razorpay Test webhooks, complete Razorpay Live KYC, and publish 5-device pilot benchmark notes.
+- **Days 8–14:** Soft share on r/embedded, r/MachineLearning, and ROS Discourse linking `/benchmarks` and `/demo`.
+- **Days 15–21:** Launch Show HN & Product Hunt pointing to `https://mlopsde.me` + `v0.8.0` GitHub Release.
+- **Days 22–30:** Direct outreach to early CV/robotics teams converting Free (`10` nodes) → Starter Pro (`$49`/`₹3,999`) & Growth (`$99`/`₹7,999`).

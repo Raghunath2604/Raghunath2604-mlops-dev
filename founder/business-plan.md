@@ -74,71 +74,34 @@ The board envisions MLOps.dev not as a generic MLOps platform, but as **"The Dat
 
 ## The competition
 
-### 1. Competitor Table
+### 1. Competitor Comparison
 
-| Competitor | Type | Comparable Item Price | Core Product | Positioning Line | Rating |
-|---|---|---|---|---|---|
-| **BalenaCloud** | Direct | $299/mo (Production 50 devices) | Linux container orchestration for embedded | "A complete set of tools to build, deploy, and manage IoT fleets" | 4.6 (185) |
-| **AWS IoT Greengrass** | Direct | $0.16/dev/mo + IoT Core + S3 + Bandwidth | AWS IoT runtime & Lambda/component runner | "Build intelligent IoT devices faster" | 4.1 (280) |
-| **Azure IoT Edge** | Direct | Free agent + IoT Hub ($25–$500/mo) | Azure IoT container module execution | "Deploy cloud intelligence directly on IoT edge devices" | 4.0 (210) |
-| **Edge Impulse** | Direct | Custom Enterprise ($2,500+/mo) | Embedded ML model building & firmware flashing | "The industry-leading edge AI platform" | 4.5 (140) |
-| **Weights & Biases** | Indirect | $50/user/mo | Cloud model registry & experiment tracking | "The developer-first MLOps platform" | 4.6 (320) |
-| **In-House SSH / Ansible** | Substitute | $0 (Hidden: $8k+/mo dev time + downtime) | DIY Bash scripts, SCP/rsync, and cron jobs | "We just scp model weights over VPN" | 2.1 (95) |
+| Competitor | Type | Representative Pricing | Focus |
+|---|---|---|---|
+| **BalenaCloud** | Direct | Multi-tier per-device Linux fleet plans | Container orchestration for embedded Linux |
+| **AWS IoT Greengrass** | Direct | Per-device + IoT Core/S3/egress | AWS-coupled edge runtime & components |
+| **Azure IoT Edge** | Direct | Free agent + IoT Hub tiers | Azure-coupled container execution |
+| **Edge Impulse** | Direct | Developer / Enterprise tiers | Embedded ML training & firmware flashing |
+| **Weights & Biases** | Indirect | Per-seat cloud MLOps tiers | Experiment tracking & cloud registry |
+| **DIY SSH / Ansible** | Substitute | `$0` license (high ops/downtime cost) | Manual scripts, SCP/rsync, cron jobs |
 
----
-
-### 2. Price Range (50 Devices Fleet)
-- **Lowest:** $0 (In-house DIY scripts, excluding human engineering cost)
-- **Median:** $199/month (Balena / Azure IoT Hub mid-tier)
-- **Highest:** $2,500+/month (Edge Impulse Enterprise tier)
-- **MLOps.dev Plan:** **$149/month** for 50 devices ($2.98/device/mo) $\to$ Highly competitive sweet spot.
+*(Competitor prices and feature tiers change frequently — verify live pricing pages before citing external quotes publicly.)*
 
 ---
 
-### 3. Positioning Map
-
-```
-                     HIGH AI/MODEL-SPECIFIC CAPABILITIES (Drift, Canaries, TensorRT)
-                                              ▲
-                                              │               [ MLOps.dev ]
-                                              │      (Air-gapped, delta weights,
-                                              │       KL-drift circuit breaker)
-                  [ Edge Impulse ]            │
-             (Microcontroller focus)          │
-                                              │
-    LOW CLOUD DEPENDENCY                      │                      HIGH CLOUD LOCK-IN
-    ◄─────────────────────────────────────────┼────────────────────────────────────────►
-     (Air-gapped, offline-first)              │                      (Requires AWS/Azure)
-                                              │
-           [ DIY SSH / Ansible ]              │         [ AWS Greengrass ]
-           (High bricking risk)               │         [ Azure IoT Edge ]
-                                              │         (Heavyweight Docker runtime)
-                                              │   [ BalenaCloud ]
-                                              ▼
-                        GENERIC LINUX / CONTAINER FLEET MANAGEMENT
-```
+### 2. Where `mlopsde.me` Sits (Live `PLAN_CATALOG`)
+- **Free:** `$0` (`10` devices)
+- **Starter Pro:** `$49/mo` / `₹3,999/mo` (`25` devices)
+- **Growth:** `$99/mo` / `₹7,999/mo` (`50` devices — `$1.98/device/mo`)
+- **Fleet / Team:** `$499/mo` / `₹41,999/mo` (`500` devices — `$1.00/device/mo`)
 
 ---
 
-### 4. Ranked Customer Complaints on Existing Solutions
-1. **Multi-Gigabyte Container Deployments on Cellular IoT:**
-   - *Complaint:* "Pulling 2GB Docker images on 4G cellular modems in the field blows past data budgets and fails mid-download." ([Balena Forums](https://forums.balena.io))
-2. **Zero In-Field Drift Detection:**
-   - *Complaint:* "Greengrass told us our edge module was 'Healthy', but the computer vision model had degraded to 40% accuracy due to camera glare. We produced 3 hours of scrap before someone noticed manually." ([Reddit r/MachineLearning](https://reddit.com/r/MachineLearning))
-3. **Complex Enterprise Cloud Lock-in & Setup Complexity:**
-   - *Complaint:* "Setting up AWS Greengrass V2 with certificates, IAM roles, and IoT Core took our team 3 weeks of DevOps just to run one Python inference script." ([Hacker News](https://news.ycombinator.com))
-
----
-
-### 5. The Gap MLOps.dev Owns
-**The Edge AI Drift & Delta Gap:**  
-Balena and Greengrass are built for generic Linux containers, not neural networks. They do not understand ONNX/TensorRT, they do not compute input tensor divergence, and they cannot autonomously rollback when accuracy drops. MLOps.dev fills this exact gap: **Lightweight delta binary updates (10–50x smaller than Docker pulls) + Real mathematical KL-divergence drift circuit breakers (<300ms autonomous rollback).**
-
----
-
-### 6. Competitive Threat
-- **Who could copy fastest:** BalenaCloud (if they add an AI-specific model registry plugin) or Weights & Biases (if they build an embedded device daemon).
-- **Defense:** Deep silicon-level compilation integrations (Jetson Orin DLA/TensorRT, Coral EdgeTPU compiler) and sticky historical drift telemetry matrices that make switching friction high.
+### 3. Core Differentiation
+Generic Linux fleet managers pull large container images and have no ML-aware drift or canary rollback layer; cloud ML trackers don't ship signed, atomic OTA updates to physical boards. `mlopsde.me` owns the narrow gap in between:
+- **Multi-silicon compilation** (TensorRT, Hailo-8 HEF, RK3588, OpenVINO, CoreML, GGUF + LoRA)
+- **`97.1%` smaller Ed25519-signed `bsdiff4` delta OTA** with SHA-256 verification
+- **Offline-first `<4 MB` static Linux Go agent (`v0.8.0`)** with atomic A/B slots and `<300ms` local rollback (`294ms` median on Jetson Orin)
 
 ## The buyer panel
 
@@ -218,42 +181,37 @@ The earlier 20-buyer simulated Van Westendorp run in `founder/panel/results.json
 
 ## The offer
 
-### 1. The Core Problem List (Derived from Panel & Competitors)
-1. "Over-the-air updates fail halfway over flaky 4G/LTE cellular connections and brick remote hardware."
-2. "Models degrade silently from changing real-world conditions (lighting, glare, dust), producing hours of bad inference."
-3. "Pulling 2GB Docker images blows past IoT cellular data quotas."
-4. "Setting up AWS Greengrass takes 3 weeks of IAM certificates and DevOps bureaucracy."
-5. "Plant managers refuse to connect sensitive factory video feeds to multi-tenant public clouds."
-6. "Small robotics teams can't afford $2,500/mo enterprise platforms."
+### 1. Core Problems Solved
+1. Over-the-air updates fail halfway over flaky cellular connections and brick remote hardware.
+2. Models degrade silently from real-world sensor/lighting drift.
+3. Multi-gigabyte container pulls blow past metered IoT data quotas.
+4. Generic cloud IoT stacks take weeks of IAM/certificate setup.
+5. Teams want verifiable signatures, read-only diagnostics, and clear tenant isolation.
+6. Small robotics and CV teams cannot justify `$2,500+/mo` enterprise contracts.
 
 ---
 
-### 2. The Offer Stack ("The Edge AI Zero-Downtime Flight Pack")
+### 2. Offer Stack
 
-#### The Core Deliverable
-- **Autonomous Fleet Control Plane ($149/mo):** Deploy, monitor, and rollback models across up to 50 edge silicon devices (Jetson, Raspberry Pi 5, Google Coral). Delta binary patching reduces updates from 500MB to 12MB.
+#### Core Tiers (`sdk/server/billing.py` & `https://mlopsde.me/pricing`)
+- **Free (`$0/mo`):** Up to `10` devices, `2 GB` storage, `30` compile mins/mo.
+- **Starter Pro (`$49/mo` / `₹3,999/mo`):** Up to `25` devices, `25 GB` storage, `200` compile mins/mo.
+- **Growth (`$99/mo` / `₹7,999/mo`):** Up to `50` devices, `100 GB` storage, `600` compile mins/mo.
+- **Fleet / Team (`$499/mo` / `₹41,999/mo`):** Up to `500` devices, `500 GB` storage, `3,000` compile mins/mo.
+- **Storage Overage:** `$0.08/GB` with 7-day soft-quota grace window at 80%/100% alerts.
 
-#### Stack Bonuses (High Value, Low Marginal Cost)
-1. **Bonus 1: Silicon Accelerator Compiler Suite (Value $1,200):** One-click optimization for NVIDIA TensorRT 10, Google Coral INT8, and Hailo-8 HEF binaries with cryptographic SLSA provenance.
-2. **Bonus 2: Air-Gapped Local Cluster License (Value $2,500):** Deployable on-premise container for local factory subnet operation without requiring external internet routing.
-3. **Bonus 3: Founder Migration Concierge (Value $1,500):** Founder Raghunathareddy GR directly migrates your first model and edge fleet during onboarding.
+#### Built-In Technical Differentiators
+1. **Multi-Silicon Compiler Profiles:** TensorRT, Hailo-8 HEF, Rockchip RK3588, OpenVINO IR, CoreML, and GGUF + LoRA.
+2. **Cryptographic OTA & Reproducible Agent (`v0.8.0`):** Ed25519 signing, SHA-256 verification, atomic A/B symlink swaps, CycloneDX 1.5 SBOM.
+3. **Read-Only SQL Copilot:** Sandboxed `SELECT`-only views with `LIMIT 100` and `2000ms` statement timeout.
 
-#### The Irresistible Guarantee
-- **The "Zero-Brick, 1-Second Rollback" Guarantee:** If an automated canary rollout or model deployment ever takes down a device or fails to roll back within 1 second of a drift circuit breaker trigger, MLOps.dev refunds 100% of the entire quarter's subscription, no questions asked.
-
-#### Honest Scarcity & Urgency
-- **Launch Cohort Lock:** The first 50 production teams lock in $149/mo with 100 devices (double the standard 50-device quota) for the lifetime of their account.
+#### Proposed Pilot Guarantee (To Confirm Before Publishing on Site)
+- Before publishing a public refund guarantee on `/pricing`, confirm financial exposure and add legal wording aligned with `/refunds`.
 
 ---
 
-### 3. Value Equation Scoring
-
-| Dimension | Before (DIY / Generic IoT) | After (MLOps.dev Offer Stack) | Impact Driver |
-|---|:---:|:---:|---|
-| **Dream Outcome** | 5 / 10 | **9.5 / 10** | Autonomous zero-downtime fleet deployments with continuous drift protection. |
-| **Perceived Likelihood** | 4 / 10 | **9.0 / 10** | Mathematical KL-divergence circuit breakers + Zero-brick SLA guarantee. |
-| **Time Delay** | 3 / 10 (weeks of setup) | **9.5 / 10** | 1-line installation (`curl -fsSL ... | bash`) in under 15 seconds. |
-| **Effort & Sacrifice** | 3 / 10 (writing Bash scripts) | **9.5 / 10** | Zero DevOps maintenance, pre-compiled hardware binaries, single dashboard. |
+### 3. Historical Simulated Notes
+Earlier `founder/board/` and `founder/panel/` artifacts evaluated the prior `$149/mo` draft pitch and remain unchanged for traceability.
 
 ## The numbers
 
@@ -314,42 +272,37 @@ No red flags in these numbers. They are only as good as the inputs: check every 
 ## Marketing
 
 ### 1. Positioning & Value Proposition
-- **Positioning Statement:** For computer vision engineers and robotics operators managing distributed hardware, MLOps.dev is the autonomous edge fleet platform that prevents silent model failures and eliminates technician truck rolls through delta OTA updates and mathematical KL-divergence circuit breakers.
+- **Positioning Statement:** For computer vision, robotics, and industrial AI teams managing distributed hardware, `mlopsde.me` is the offline-first Edge AI control plane that ships `97.1%` smaller Ed25519-signed `bsdiff4` deltas and rolls back failing models locally in `294ms`.
 - **Category:** Edge AI Fleet Operations (Edge MLOps).
-- **Core Hook:** *"Deploy neural networks to 50 Jetson devices over cellular without bricking a single camera."*
+- **Core Hook:** *"Compile once. Never brick the edge."*
 
 ---
 
-### 2. Customer Acquisition Channels & CAC Ceiling
-- **Average Customer Lifetime Value (LTV):** $149/mo $\times$ 14-month average B2B retention = **$2,086 gross LTV** ($1,822 net contribution).
-- **Target CAC Ceiling (3:1 LTV:CAC):** **$600 per paid customer**.
-- **Primary Organic & Developer Channels (Blended CAC: <$85):**
-  1. **Bottom-Up Developer Wedge (PLG):** Free tier (up to 10 nodes) via `pip install mlops-dev` and GitHub open-source agent.
-  2. **Technical Deep Dives (Hacker News / Reddit):** Engineering teardowns: *"How we reduced a 500MB YOLOv8 OTA update to 12MB on 4G cellular using binary diffing"*.
-  3. **Hardware Ecosystem Listings:** NVIDIA Jetson Partner Network, Raspberry Pi Approved Software directory, and Google Coral developer showcase.
-  4. **Direct Outreach to Seed-Stage Robotics & CV Startups:** Outreach to technical founders who have raised seed capital for camera AI or autonomous mobile robots (AMRs).
+### 2. Unit-Economics Guardrails (Growth Tier `$99/mo` Baseline)
+- Contribution per Growth subscription-month: **`$84.83`** (`86%`, per `founder/cfo.md`).
+- Example LTV ceiling (estimate — validate retention with real cohorts): `12 months × $84.83 = $1,017.96` net contribution → target blended CAC `< $340` (`3:1`).
+- Primary low-CAC developer channels:
+  1. **Self-serve PLG wedge:** Free tier (`10` nodes), `curl -fsSL https://mlopsde.me/install.sh | sh`, and `v0.8.0` GitHub Release.
+  2. **Technical deep dives (HN / Reddit / Dev.to):** binary delta patching, Ed25519 OTA safety, and multi-silicon benchmarks (`/benchmarks`).
+  3. **Hardware communities:** NVIDIA Jetson, Hailo-8, Rockchip RK3588, and ROS ecosystems.
+  4. **Direct founder outreach:** seed-stage robotics, warehouse vision, and inspection teams.
 
 ---
 
-### 3. Ten High-Conversion Tested Hooks
-1. *"You spent 6 months training your defect detection model. A lighting change in month 7 just made it useless."*
-2. *"The most expensive part of edge AI is not GPUs. It is paying an engineer to drive 4 hours to re-flash an SD card."*
-3. *"Why pulling a 2GB Docker container on an IoT cellular modem is a recipe for disaster."*
-4. *"Zero-Downtime Canaries for Silicon: Deploy to 1 pilot camera before updating the whole plant."*
-5. *"Air-gapped by design: Run local model rollbacks in under 300ms even when the factory internet is cut."*
-6. *"How to monitor input distribution drift on Jetson Orin with less than 2% CPU overhead."*
-7. *"Kubernetes is overkill for 25 edge cameras. Here is a 15MB Go daemon that just works."*
-8. *"Never SSH into a customer's production hardware again."*
-9. *"Automated rollback circuit breakers: What airlines teach us about edge machine learning."*
-10. *"From model.onnx to 50 production robots in one command: client.deploy('yolo:v2.0', target='all')."*
+### 3. Launch Hooks
+1. *"Compile once across 6 edge silicons, ship 97.1% smaller Ed25519-signed deltas, roll back in 294ms."*
+2. *"Why pulling a multi-GB Docker image over 4G LTE breaks remote cameras."*
+3. *"A `<4 MB` static Linux Go agent with CycloneDX SBOM and atomic A/B model slots."*
+4. *"Offline-first telemetry buffering with a hard 500 MB SQLite WAL quota."*
+5. *"Read-only SQL Copilot over your edge fleet — `SELECT`-only, `LIMIT 100`, `2000ms` timeout."*
 
 ---
 
-### 4. Dated 30-Day Launch Sprint
-- **Day 1–7:** Soft launch on r/MachineLearning, r/embedded, and Robot Operating System (ROS) Discourse with live interactive Silicon Twins simulator link.
-- **Day 8–14:** "Show HN: MLOps.dev — An edge AI control plane with mathematical drift rollback circuit breakers."
-- **Day 15–21:** Product Hunt launch kit deployment; target #1 Developer Tool of the Day.
-- **Day 22–30:** Direct outreach to 100 computer vision and robotics founders offering free silicon migration concierge.
+### 4. First 30 Days Sequence
+- **Days 1–7:** Activate Stripe/Razorpay Test webhooks, complete Razorpay Live KYC, and publish 5-device pilot benchmark notes.
+- **Days 8–14:** Soft share on r/embedded, r/MachineLearning, and ROS Discourse linking `/benchmarks` and `/demo`.
+- **Days 15–21:** Launch Show HN & Product Hunt pointing to `https://mlopsde.me` + `v0.8.0` GitHub Release.
+- **Days 22–30:** Direct outreach to early CV/robotics teams converting Free (`10` nodes) → Starter Pro (`$49`/`₹3,999`) & Growth (`$99`/`₹7,999`).
 
 ## Brand
 

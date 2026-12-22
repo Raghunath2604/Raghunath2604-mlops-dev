@@ -1,38 +1,33 @@
-# MLOps.dev — Grand Slam Offer Architecture
+# mlopsde.me — Offer Architecture (Synced to Live `PLAN_CATALOG`)
 
-## 1. The Core Problem List (Derived from Panel & Competitors)
-1. "Over-the-air updates fail halfway over flaky 4G/LTE cellular connections and brick remote hardware."
-2. "Models degrade silently from changing real-world conditions (lighting, glare, dust), producing hours of bad inference."
-3. "Pulling 2GB Docker images blows past IoT cellular data quotas."
-4. "Setting up AWS Greengrass takes 3 weeks of IAM certificates and DevOps bureaucracy."
-5. "Plant managers refuse to connect sensitive factory video feeds to multi-tenant public clouds."
-6. "Small robotics teams can't afford $2,500/mo enterprise platforms."
-
----
-
-## 2. The Offer Stack ("The Edge AI Zero-Downtime Flight Pack")
-
-### The Core Deliverable
-- **Autonomous Fleet Control Plane ($149/mo):** Deploy, monitor, and rollback models across up to 50 edge silicon devices (Jetson, Raspberry Pi 5, Google Coral). Delta binary patching reduces updates from 500MB to 12MB.
-
-### Stack Bonuses (High Value, Low Marginal Cost)
-1. **Bonus 1: Silicon Accelerator Compiler Suite (Value $1,200):** One-click optimization for NVIDIA TensorRT 10, Google Coral INT8, and Hailo-8 HEF binaries with cryptographic SLSA provenance.
-2. **Bonus 2: Air-Gapped Local Cluster License (Value $2,500):** Deployable on-premise container for local factory subnet operation without requiring external internet routing.
-3. **Bonus 3: Founder Migration Concierge (Value $1,500):** Founder Raghunathareddy GR directly migrates your first model and edge fleet during onboarding.
-
-### The Irresistible Guarantee
-- **The "Zero-Brick, 1-Second Rollback" Guarantee:** If an automated canary rollout or model deployment ever takes down a device or fails to roll back within 1 second of a drift circuit breaker trigger, MLOps.dev refunds 100% of the entire quarter's subscription, no questions asked.
-
-### Honest Scarcity & Urgency
-- **Launch Cohort Lock:** The first 50 production teams lock in $149/mo with 100 devices (double the standard 50-device quota) for the lifetime of their account.
+## 1. Core Problems Solved
+1. Over-the-air updates fail halfway over flaky cellular connections and brick remote hardware.
+2. Models degrade silently from real-world sensor/lighting drift.
+3. Multi-gigabyte container pulls blow past metered IoT data quotas.
+4. Generic cloud IoT stacks take weeks of IAM/certificate setup.
+5. Teams want verifiable signatures, read-only diagnostics, and clear tenant isolation.
+6. Small robotics and CV teams cannot justify `$2,500+/mo` enterprise contracts.
 
 ---
 
-## 3. Value Equation Scoring
+## 2. Offer Stack
 
-| Dimension | Before (DIY / Generic IoT) | After (MLOps.dev Offer Stack) | Impact Driver |
-|---|:---:|:---:|---|
-| **Dream Outcome** | 5 / 10 | **9.5 / 10** | Autonomous zero-downtime fleet deployments with continuous drift protection. |
-| **Perceived Likelihood** | 4 / 10 | **9.0 / 10** | Mathematical KL-divergence circuit breakers + Zero-brick SLA guarantee. |
-| **Time Delay** | 3 / 10 (weeks of setup) | **9.5 / 10** | 1-line installation (`curl -fsSL ... | bash`) in under 15 seconds. |
-| **Effort & Sacrifice** | 3 / 10 (writing Bash scripts) | **9.5 / 10** | Zero DevOps maintenance, pre-compiled hardware binaries, single dashboard. |
+### Core Tiers (`sdk/server/billing.py` & `https://mlopsde.me/pricing`)
+- **Free (`$0/mo`):** Up to `10` devices, `2 GB` storage, `30` compile mins/mo.
+- **Starter Pro (`$49/mo` / `₹3,999/mo`):** Up to `25` devices, `25 GB` storage, `200` compile mins/mo.
+- **Growth (`$99/mo` / `₹7,999/mo`):** Up to `50` devices, `100 GB` storage, `600` compile mins/mo.
+- **Fleet / Team (`$499/mo` / `₹41,999/mo`):** Up to `500` devices, `500 GB` storage, `3,000` compile mins/mo.
+- **Storage Overage:** `$0.08/GB` with 7-day soft-quota grace window at 80%/100% alerts.
+
+### Built-In Technical Differentiators
+1. **Multi-Silicon Compiler Profiles:** TensorRT, Hailo-8 HEF, Rockchip RK3588, OpenVINO IR, CoreML, and GGUF + LoRA.
+2. **Cryptographic OTA & Reproducible Agent (`v0.8.0`):** Ed25519 signing, SHA-256 verification, atomic A/B symlink swaps, CycloneDX 1.5 SBOM.
+3. **Read-Only SQL Copilot:** Sandboxed `SELECT`-only views with `LIMIT 100` and `2000ms` statement timeout.
+
+### Proposed Pilot Guarantee (To Confirm Before Publishing on Site)
+- Before publishing a public refund guarantee on `/pricing`, confirm financial exposure and add legal wording aligned with `/refunds`.
+
+---
+
+## 3. Historical Simulated Notes
+Earlier `founder/board/` and `founder/panel/` artifacts evaluated the prior `$149/mo` draft pitch and remain unchanged for traceability.

@@ -1,7 +1,7 @@
 {
-  "business": "MLOps.dev — Edge AI Fleet Operations & Drift Control Plane",
-  "target": "Edge ML Engineers, Robotics Technical Leads, and IoT Operations Directors deploying AI models to hardware",
-  "where": "Global B2B SaaS (https://www.mlopsde.me)",
+  "business": "mlopsde.me — Offline-First Edge AI Control Plane & OTA Runtime",
+  "target": "Edge ML Engineers, Robotics Technical Leads, and Industrial Vision teams deploying AI models to physical silicon",
+  "where": "Global B2B SaaS (https://mlopsde.me)",
   "age": [26, 52],
   "segments": [
     {"name": "Robotics & Drone Startup Lead", "share": 0.35, "income": [90000, 160000]},
@@ -11,22 +11,22 @@
   "behaviours": [
     {"name": "Burned by Bad OTA", "share": 0.25, "how": "Has bricked remote hardware in production using custom Bash/SSH scripts."},
     {"name": "Data Transfer Hawk", "share": 0.20, "how": "Manages devices over metered 4G/LTE cellular connections; audits every MB."},
-    {"name": "Security & Air-Gap Auditor", "share": 0.20, "how": "Demands strict on-premise local verification and zero cloud model leaks."},
-    {"name": "PLG Self-Server", "share": 0.20, "how": "Refuses sales calls; wants to pip install or curl in 2 minutes and test locally."},
-    {"name": "ROI Pragmatist", "share": 0.15, "how": "Calculates cost against technician travel & truck rolls ($1500 per visit)."}
+    {"name": "Security & Air-Gap Auditor", "share": 0.20, "how": "Demands cryptographic signing, strict tenant isolation, and offline resilience."},
+    {"name": "PLG Self-Server", "share": 0.20, "how": "Refuses sales calls; wants to curl install.sh in 2 minutes and test locally."},
+    {"name": "ROI Pragmatist", "share": 0.15, "how": "Calculates cost against field technician dispatches and model downtime."}
   ],
   "objections": [
-    "Will this agent consume too much RAM or CPU on constrained edge silicon?",
-    "Is my neural network weights IP protected from leaking to third parties?",
-    "Can we run this fully air-gapped on our factory local network without WAN access?",
-    "What happens if the cellular connection drops mid-download of a model binary?",
-    "Is $149/mo too expensive when our fleet is only 15 devices right now?",
-    "Does it support our specific hardware acceleration (TensorRT / Hailo / Coral)?"
+    "Will the Go agent stay lightweight on constrained edge silicon?",
+    "How are OTA artifacts signed and verified before swapping slots?",
+    "Does inference keep running if WAN drops for days?",
+    "What happens if a model update degrades latency or accuracy on a canary?",
+    "Is $49/mo (25 devs) or $99/mo (50 devs) worth it over DIY scripts?",
+    "Does it support our silicon (Jetson / Hailo-8 / RK3588 / OpenVINO / CoreML)?"
   ],
   "habits": [
     "you manage 25 NVIDIA Jetson Orin cameras across 3 manufacturing facilities",
-    "you monitor device telemetry via Prometheus and Grafana dashboards daily",
+    "you monitor device telemetry via Prometheus and Sentry dashboards daily",
     "you deploy updated defect detection vision models every two weeks",
-    "you dread getting paged on weekends because a remote retail camera stopped responding"
+    "you dread getting paged on weekends because a remote camera stopped responding"
   ]
 }
