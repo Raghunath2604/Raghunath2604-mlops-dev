@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { resolve } from 'path';
 
 export default defineConfig({
-  root: resolve(__dirname, 'web'),
+  root: resolve(import.meta.dirname, 'web'),
   base: '/',
   plugins: [react(), tailwindcss()],
   server: {
@@ -16,15 +16,15 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: resolve(__dirname, 'dist'),
+    outDir: resolve(import.meta.dirname, 'dist'),
     emptyOutDir: true,
     rollupOptions: {
       input: {
-        main: resolve(__dirname, 'web/index.html'),
-        compiler: resolve(__dirname, 'web/compiler.html'),
-        pricing: resolve(__dirname, 'web/pricing.html'),
-        benchmarks: resolve(__dirname, 'web/benchmarks.html'),
-        incidents: resolve(__dirname, 'web/incidents.html'),
+        main: resolve(import.meta.dirname, 'web/index.html'),
+        compiler: resolve(import.meta.dirname, 'web/compiler.html'),
+        pricing: resolve(import.meta.dirname, 'web/pricing.html'),
+        benchmarks: resolve(import.meta.dirname, 'web/benchmarks.html'),
+        incidents: resolve(import.meta.dirname, 'web/incidents.html'),
       },
     },
   },
