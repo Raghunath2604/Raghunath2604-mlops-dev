@@ -1,35 +1,32 @@
-# MLOps.dev — One-Page Investment & Commercial Teaser
+# mlopsde.me — One-Page Overview
 
-**Founder:** Raghunathareddy GR (CEO & Founder)  
-**Company:** MLOps.dev Technologies Pvt. Ltd.  
-**Production Platform:** [https://mlops.dev](https://mlops.dev) · **Python SDK:** `pip install mlops-dev`
+**Founder:** Raghunathareddy GR (launching initially as Individual / Unregistered Business in India)
+**Live Platform:** https://mlopsde.me · **Release:** `v0.8.0` (Go agent + CycloneDX 1.5 SBOM + SHA-256 digests)
 
 ---
 
-### The Problem
-Deploying AI to remote cameras, robotics, and edge gateways is a nightmare:
-1. **Flaky OTA Updates:** Multi-gigabyte container downloads fail over cellular IoT and brick remote hardware.
-2. **Silent Model Drift:** Environmental shifts (glare, dust, lens degradation) cause undetected real-world accuracy loss.
-3. **Expensive Truck Rolls:** A single technician dispatch to re-flash a bricked factory camera costs $1,500+.
+### Problem
+1. **Fragile OTA updates:** multi-gigabyte container pulls fail over cellular links and brick remote hardware.
+2. **Silent drift:** glare, dust, and sensor shifts degrade field accuracy unnoticed.
+3. **Expensive field recovery:** dispatching technicians to re-flash remote devices is slow and costly.
 
-### The Solution: MLOps.dev
-An autonomous edge fleet control plane engineered specifically for physical silicon (Jetson Orin, RPi5, Coral, Intel NUC):
-- **Delta Binary Patching:** Reduces 500MB neural network updates down to 12MB.
-- **KL-Divergence Drift Engine:** Detects input tensor distribution shifts and trips autonomous rollback in $<300$ms.
-- **Autonomous Canary Gates:** Phased hardware rollouts gated by live accuracy and latency budgets.
+### Solution (`mlopsde.me`)
+- **Multi-Silicon Auto-Compiler:** NVIDIA TensorRT, Hailo-8 HEF, Rockchip RK3588, OpenVINO IR, Apple CoreML, and GGUF + LoRA.
+- **Ed25519-Signed `bsdiff4` Delta OTA:** `97.1%` smaller updates with SHA-256 verification and atomic A/B symlink swaps.
+- **Local Watchdog & SQL Copilot:** `<300ms` rollback (`294ms` median on Jetson Orin) plus read-only tenant-scoped SQL Copilot (`LIMIT 100`, `2000ms` timeout).
 
-### The Business & Unit Economics
-- **Pricing:** Starter ($0/mo, up to 10 nodes) · Team ($149/mo, up to 50 nodes) · Enterprise ($999/mo, unlimited).
-- **Contribution Margin:** **87%** ($130.18 profit on each $149 subscription).
-- **Break-Even:** 1 subscription/day (3 active customers pays all monthly server infrastructure).
-- **Year 1 Operating Profit:** **$70,212** on $84,483 revenue.
-- **Capital Required to Start:** **$750** (Earned back in Month 2).
+### Pricing & Unit Economics (Growth Tier `$99/mo` Baseline, Computed)
+| Metric | Value |
+| --- | ---: |
+| Live Ladder | Free `$0` (10 devs) · Starter Pro `$49`/`₹3,999` (25) · Growth `$99`/`₹7,999` (50) · Fleet/Team `$499`/`₹41,999` (500) |
+| Contribution Margin | **$84.83** per `$99.00` Growth subscription-month (**86%**) |
+| Fixed Costs (estimate) | `$101/mo` · Break-even: **1 subscription-month/day** |
+| Year 1 Operating Profit | **$31,872** on **$38,610** revenue (profit margin at plan `2/day`: **84%**) |
+| Startup Spend (estimate) | **`$750`** (cash needed before payback: **`$750`**, earned back **month 3**) |
 
-### Evidence & Validation
-- **Board Vote:** 3 FUND IF (Consensus score: 8.2 / 10).
-- **Consumer Buyer Panel:** **85% Buy Rate** (17 buy, 3 pass across 20 robotics, industrial, and retail leads).
-- **Pricing Sensitivity Meter:** Current $149/mo sits precisely on the Indifference Price Point ($150.00).
-- **Production Architecture:** 100% test pass rate across 6 Core Pillars, Python SDK (16/16), and Playwright E2E browser tests (6/6).
+### Verified Evidence (2026-12-22)
+- Production live on Vercel + Neon PostgreSQL (`~1.1–2.5ms` warm), Cloudflare `Full (strict)` + `_dmarc` + Email 2FA + Brotli + HTTP/3 + Turnstile, Sentry error tracking + 60s uptime monitor (`100%` across `584` checks), live SMTP email, `67/67` SDK tests, `9/9` Playwright E2E, Lighthouse `a11y=100` / `seo=100` / `perf=98–100`.
+- Earlier simulated board/panel (`founder/board.md`, `founder/panel/results.json`): 3 `FUND IF` (8.2/10), 17/20 buy (85%) against the prior `$149/mo` draft pitch — projections only, pending real pilot validation.
 
-### The Ask & Immediate Focus
-Bootstrapped launch with $750 startup deployment. Currently executing the 5-camera pilot proof-of-concept on Jetson Orin to publish verified benchmark data for the Product Hunt and Show HN launch.
+### Immediate Focus
+Finish external billing activation (Stripe/Razorpay keys in Vercel + Razorpay Individual KYC), verify Cloudflare Email Routing (`security@`/`dmarc@`/`hello@mlopsde.me`), clean up stale `api.mlopsde.me` Render CNAME, and execute a 5-device hardware pilot.

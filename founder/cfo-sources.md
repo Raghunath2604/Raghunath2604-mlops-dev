@@ -1,21 +1,16 @@
-# MLOps.dev — CFO Sources & Cost Assumptions
+# mlopsde.me — CFO Sources & Assumptions
 
-Every input in `founder/numbers.json` is traced to a verifiable quote or benchmark:
+Every number in `founder/numbers.json` is either a published fee/price or an explicit estimate to replace with actual invoices once live traffic grows:
 
-## Variable Unit Costs (per active Team subscription / month)
-1. **Cloudflare & Edge Bandwidth ($4.50):** Cloudflare Workers Paid Plan ($5/mo baseline + $0.30 per million requests). Covers API edge caching and CDN delivery for 50 devices sending 1-minute telemetry heartbeats.
-2. **Managed PostgreSQL & Redis ($6.20):** Render PostgreSQL ($7/mo standard tier pro-rated across active tenants) and Upstash Serverless Redis for real-time drift pub/sub caching.
-3. **Stripe Payment Processing ($4.62):** 2.9% + $0.30 standard transaction fee on $149/mo = $4.621.
-4. **Telemetry & Log Storage ($3.50):** Cloudflare R2 object storage ($0.015/GB-month, zero egress fees) for historical model binary artifacts and telemetry drift matrices.
+| Input | Value | Basis |
+| --- | ---: | --- |
+| `price` (Growth tier) | `$99.00/mo` | Published live pricing in `sdk/server/billing.py` (`PLAN_CATALOG["growth"]`) & `https://mlopsde.me/pricing` (`₹7,999/mo` India, GST 18% SAC `998314` extra on INR) |
+| Stripe processing fee | `$3.17` | Published US standard card pricing (`2.9% + $0.30` on `$99.00`); international/FX or Razorpay INR fees differ |
+| Cloudflare & edge bandwidth | `$3.50/unit` | **Estimate** (currently on Free plan; accounts for future R2/egress usage at scale) |
+| Managed Postgres & cache share | `$5.00/unit` | **Estimate** (amortized Neon PostgreSQL + Redis hot-state cache cost) |
+| Telemetry & ring-buffer storage | `$2.50/unit` | **Estimate** (amortized object storage; overages billed at `$0.08/GB`) |
+| Fixed monthly costs | `$101.00/mo` | **Estimate** (Vercel/Render baseline `$45`, Sentry/logs `$26`, domain/mail `$10`, CI/security `$20`) |
+| Startup spend | `$750.00` | **Estimate** (domain/setup `$150`, pilot test boards `$400`, launch prep `$200`) |
+| Ramp (`0.1` to `2.0/day`) | 12 months | **Estimate** — replace with actual signup-to-paid conversion rates after launch |
 
-## Fixed Monthly Costs
-1. **WSGI Backend Infrastructure ($120.00):** Render 2x Starter / Standard instance running Gunicorn Flask application cluster with auto-restart.
-2. **Logging & Monitoring ($60.00):** Sentry performance monitoring and BetterStack uptime synthetic probes.
-3. **DNS, Domains & Certificates ($25.00):** Cloudflare Pro DNS zone and dedicated SSL/TLS edge certificates.
-4. **Tooling & Security Automation ($95.00):** GitHub Team / Actions CI/CD runner compute minutes and automated dependency scanning.
-
-## Startup Capital ($750.00 Total)
-- Initial staging environment provisioning: $250.00
-- Domain acquisition & trademark filings: $180.00
-- Playwright E2E testing runner setup: $120.00
-- Launch assets & ProductHunt kit: $200.00
+*Not financial, legal, or tax advice. Have an accountant verify GST/tax treatment, payment fees, and entity transition (Individual → Pvt Ltd) before scaling revenue.*

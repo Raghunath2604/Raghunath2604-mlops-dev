@@ -1,43 +1,45 @@
-# MLOps.dev · Business plan
+# mlopsde.me · Business plan
 
 **Verdict: Profitable**
 
-- ✓ Each subscription_month earns $130.18 before fixed costs (87% contribution).
-- ✓ Year 1 operating profit: $70,212.
+- ✓ Each subscription_month earns $84.83 before fixed costs (86% contribution).
+- ✓ Year 1 operating profit: $31,872.
 - ✓ Break-even is 1 subscription_months a day against a capacity of 50.
 - ✓ 17 of 20 simulated buyers buy (85%, the bar is 25%).
 
 | key number | |
 | --- | ---: |
-| Price | $149.00 a subscription_month |
-| Profit margin at plan | 85% per subscription_month |
+| Price | $99.00 a subscription_month |
+| Profit margin at plan | 84% per subscription_month |
 | Break-even | 1 subscription_months a day |
-| Year 1 operating profit | $70,212 |
+| Year 1 operating profit | $31,872 |
 | Startup spend | $750 |
 | Cash needed before it pays for itself | $750 |
-| Startup money earned back | month 2 |
+| Startup money earned back | month 3 |
 | Buyer panel | 17 buy · 3 pass |
 
 ## The idea
 
-- **What it is:** Autonomous edge AI deployment and fleet operations platform designed for real-world silicon (NVIDIA Jetson, Raspberry Pi 5, Google Coral, Intel NUC) with offline-first sync, delta binary updates, and mathematical KL-divergence drift circuit breakers.
-- **Who it is for:** AI/ML Engineering Leads, Computer Vision Founders, Robotics Architects, and Industrial IoT Directors who deploy machine learning models to physical hardware outside the data center.
+- **What it is:** Offline-first Edge AI control plane, static Go agent (`v0.8.0`), multi-silicon compiler, Ed25519-signed `bsdiff4` delta OTA (`97.1%` smaller updates), and local `<300ms` rollback runtime (`294ms` measured median on Jetson Orin) for NVIDIA Jetson, Hailo-8, Rockchip RK3588, OpenVINO, CoreML, and quantized GGUF + LoRA runtimes.
+- **Who it is for:** AI/ML Engineering Leads, Computer Vision Founders, Robotics Architects, and Industrial IoT teams deploying models onto physical hardware outside the data center.
 - **What it sells, at what price:**
-  - Starter: $0/month (up to 10 devices, community support, 100MB model registry).
-  - Team / Pro: $149/month (up to 50 devices, automated canary rollouts, drift circuit breakers, 10GB storage, email support).
-  - Enterprise: $999/month (unlimited devices, air-gapped on-premise control plane, private VPC, 99.9% SLA, dedicated support).
-- **Where and how:** Global cloud control plane at https://mlops.dev, one-line device agent installation (`curl -fsSL https://mlops.dev/install.sh | sudo bash`), Python SDK (`pip install mlops-dev`), REST API, and WebSocket/SSE telemetry streams.
-- **Budget and constraints:** Bootstrapped by Founder Raghunathareddy GR; ultra-lean infrastructure footprint on Cloudflare edge and Render WSGI; high-margin B2B SaaS with zero inventory; strict 3-color brand design constraint (#0B0B0C, #FFFFFF, #C6F432).
+  - **Free:** `$0/month` (up to `10` devices, `2 GB` storage, `30` compile mins/mo).
+  - **Starter Pro:** `$49/month` / `₹3,999/month` (up to `25` devices, `25 GB` storage, `200` compile mins/mo).
+  - **Growth:** `$99/month` / `₹7,999/month` (up to `50` devices, `100 GB` storage, `600` compile mins/mo).
+  - **Fleet / Team:** `$499/month` / `₹41,999/month` (up to `500` devices, `500 GB` storage, `3,000` compile mins/mo).
+  - **Usage Add-On:** `$0.08/GB` hard-example ring-buffer storage overage.
+- **Where and how:** Live control plane at `https://mlopsde.me`, one-line installer (`curl -fsSL https://mlopsde.me/install.sh | sh` and `install.ps1`), reproducible Go agent release (`v0.8.0` on GitHub Releases with CycloneDX 1.5 SBOM + SHA-256 checksums), Python SDK (`pip install mlops-dev`), and REST API.
+- **Budget and constraints:** Bootstrapped by Founder Raghunathareddy GR (launching initially as Individual / Unregistered Business in India, upgrading to organization later); lean stack on Cloudflare Free + Vercel + Neon PostgreSQL + Sentry Developer; Swiss Hardware Atelier design system (`#EAE8E3`, `#111214`, `#FF5A1F` / WCAG AA `#C2410C` & `#B9380D`).
 
 ## Summary
 
-MLOps.dev is an autonomous edge AI fleet operations and drift control plane designed for computer vision and robotics engineering teams deploying machine learning models to physical silicon. It replaces brittle SSH scripts and multi-gigabyte Docker pulls with 12MB delta binary OTA updates, continuous input distribution drift monitoring, and autonomous 300ms rollback circuit breakers.
+mlopsde.me is an offline-first Edge AI control plane, static Go agent (`v0.8.0`), multi-silicon compiler, and Ed25519-signed `bsdiff4` delta OTA runtime built for computer vision, robotics, and industrial teams deploying models to NVIDIA Jetson, Hailo-8, Rockchip RK3588, OpenVINO, CoreML, and quantized GGUF + LoRA hardware.
 
-The computed verdict from the founder suite is **Profitable**. The unit economics demonstrate an **87% contribution margin** ($130.18 per $149/mo subscription), a break-even threshold of only **1 subscription/day**, and projected **Year 1 operating profit of $70,212** on an initial cash requirement of just **$750**.
+The computed verdict from `founder-plan/compile.py` is **Profitable** (using the live **$99/mo Growth tier** baseline and clearly labeled infrastructure cost estimates). Each Growth subscription-month earns **$84.83 before fixed costs (86% contribution margin)**, breaks even at **1 subscription-month/day** against `$101/mo` estimated fixed costs, and projects **Year 1 operating profit of $31,872** on **$38,610** revenue (`$750` estimated startup spend earned back in **month 3**).
 
-The board of directors and the 20-member simulated buyer panel strongly converged on demand and value: the buyer panel delivered an **85% buy rate** (17 buy, 3 pass), praising the 12MB delta updates and instant rollback. The only points of hesitation came from enterprise air-gap compliance requirements, which are addressed through our self-hosted on-premise local cluster offering. The biggest operational risk is unverified multi-tenant cloud connectivity in industrial plants, mitigated by our air-gapped local container architecture and strict zero-leak model encryption.
+**Historical validation note:** the earlier simulated 20-buyer panel in `founder/panel/results.json` (`17 buy / 3 pass`, 85% buy rate) and board review in `founder/board.md` evaluated the prior `$149/mo` draft pitch; they remain unmodified as directional inputs and should be confirmed by real pilot customers at the live `$49 / $99 / $499` (`₹3,999 / ₹7,999 / ₹41,999`) ladder. *Simulated buyers and cost estimates are projections — not financial, legal, or tax advice.*
 
-To launch commercial operations, Founder Raghunathareddy GR requires only $750 in startup capital to fund staging infrastructure, domain registrations, and launch kits. **The single most important milestone this week is deploying the 5-camera pilot proof-of-concept on Jetson Orin hardware to publish verified benchmark reports.**
+**Immediate priority this week:** paste the Stripe/Razorpay Test keys into Vercel to enable live checkout testing, verify Cloudflare Email Routing for `security@` / `dmarc@` / `hello@mlopsde.me`, resolve Razorpay Live Mode bank-name vs PAN KYC, and run a 5-device pilot on physical hardware with the published `v0.8.0` Go agent.
 
 ## What the board said
 
@@ -197,29 +199,22 @@ Buyers say they would buy **1.0 times** in the first month on average.
 
 ## Pricing
 
-### 1. Quantitative Price Sensitivity Meter (PSM)
+### 1. Live Pricing Ladder (`sdk/server/billing.py` & `https://mlopsde.me/pricing`)
 
-Based on 20 panel respondent price sensitivity responses:
+| Plan | USD / mo | INR / mo (India) | Devices | Storage Included | Compile Mins / mo |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **Free** | `$0` | `₹0` | 10 | 2 GB | 30 |
+| **Starter Pro** | `$49` | `₹3,999` | 25 | 25 GB | 200 |
+| **Growth** | `$99` | `₹7,999` | 50 | 100 GB | 600 |
+| **Fleet / Team** | `$499` | `₹41,999` | 500 | 500 GB | 3,000 |
 
-| Metric | Computed Value | Strategic Meaning |
-|---|---|---|
-| **Point of Marginal Cheapness (PMC)** | **$50.78** | Below this, enterprise buyers suspect low quality or lack of security. |
-| **Optimal Price Point (OPP)** | **$50.78** | Equal proportion of "too cheap" vs "too expensive". |
-| **Indifference Price Point (IPP)** | **$150.00** | Equal proportion of "bargain" vs "expensive" — highest volume equilibrium. |
-| **Point of Marginal Expensiveness (PME)** | **$399.26** | Above this, resistance accelerates sharply for mid-market teams. |
-
-- **Acceptable Price Band:** **$50.78 — $399.26 / month**
-- **Median Answers:** Too cheap: $39.00 · Bargain: $120.00 · Getting expensive: $299.00 · Too expensive: $599.00.
+- **Storage Overage Add-On:** `$0.08/GB` for hard-example ring-buffer storage (tracked via daily metering reconciliation).
+- **Billing Rules:** 7-day soft-quota grace window at 80%/100% alerts; tiers unlock strictly upon verified Stripe or Razorpay backend webhooks (GST 18% on INR / SAC `998314`, 0% export on USD).
 
 ---
 
-### 2. Pricing Architecture & Recommendation
-
-The planned **$149.00/month** for the Team tier sits almost exactly on the **Indifference Price Point ($150.00)**, capturing the sweet spot where buyers perceive high commercial value without triggering procurement friction:
-
-1. **Starter ($0/mo):** Free for up to 10 edge nodes. Drives self-serve bottom-up adoption.
-2. **Team / Pro ($149/mo):** Up to 50 edge nodes ($2.98/node/mo). Includes automated canary deployments, KL-divergence drift circuit breakers, and Slack/webhook alerts.
-3. **Enterprise ($999/mo or $12,000/yr):** Unlimited fleet nodes, air-gapped on-premise control plane, private VPC, 99.9% uptime SLA, and dedicated engineering onboarding. (Directly flips the 3 panel "no" votes who required strict air-gapped on-premise execution).
+### 2. Historical Simulated Panel Note
+The earlier 20-buyer simulated Van Westendorp run in `founder/panel/results.json` tested the previous `$149/mo` draft pitch (`PMC/OPP: $50.78`, `IPP: $150.00`, `PME: $399.26`, acceptable band `$50.78–$399.26/mo`). Current **Starter Pro (`$49`)**, **Growth (`$99`)**, and **Fleet / Team (`$499`)** should be re-validated against real pilot customers (or a fresh `/founder-consumer` panel run).
 
 ## The offer
 
@@ -268,51 +263,51 @@ Every number below comes from the input file. Nothing is looked up or guessed.
 
 | line | per subscription_month |
 | --- | ---: |
-| Price | $149.00 |
-| Cloudflare & Edge Bandwidth | -$4.50 |
-| Managed Database & Cache | -$6.20 |
-| Payment Processing (2.9% + $0.30) | -$4.62 |
-| Telemetry & Log Storage | -$3.50 |
-| **Contribution** (what each subscription_month leaves to pay the fixed costs) | **$130.18** (87%) |
+| Price | $99.00 |
+| Cloudflare & Edge Bandwidth (estimate) | -$3.50 |
+| Managed PostgreSQL & Cache Share (estimate) | -$5.00 |
+| Payment Processing (Stripe 2.9% + $0.30) | -$3.17 |
+| Telemetry & Ring-Buffer Storage (estimate) | -$2.50 |
+| **Contribution** (what each subscription_month leaves to pay the fixed costs) | **$84.83** (86%) |
 
 ### The margin that matters
 
-Fixed costs: $300 a month (WSGI Backend Infrastructure $120, Logging & Monitoring $60, DNS, Domains & Certificates $25, Tooling & Security Automation $95).
+Fixed costs: $101 a month (Hosting (Vercel Pro / Render baseline, estimate) $45, Observability & Monitoring (Sentry / logs, estimate) $26, Domain & Mail Routing (mlopsde.me, estimate) $10, CI/CD & Security Tooling (estimate) $20).
 
 - **Break-even: 1 subscription_months a day.** Below that you lose money every month.
-- **Profit margin at your plan** (2 a day): **85%** of every sale, after every cost.
+- **Profit margin at your plan** (2 a day): **84%** of every sale, after every cost.
 - Capacity: 50 a day.
 
 ### Year 1, month by month
 
 | month | subscription_months a day | revenue | profit | cumulative (after $750 startup) |
 | ---: | ---: | ---: | ---: | ---: |
-| 1 | 0 | $894 | $481 | -$269 |
-| 2 | 0 | $1,788 | $1,262 | $993 |
-| 3 | 1 | $3,129 | $2,434 | $3,427 |
-| 4 | 1 | $4,470 | $3,605 | $7,032 |
-| 5 | 1 | $5,811 | $4,777 | $11,809 |
-| 6 | 2 | $7,152 | $5,949 | $17,758 |
-| 7 | 2 | $8,493 | $7,120 | $24,878 |
-| 8 | 2 | $9,387 | $7,901 | $32,780 |
-| 9 | 2 | $10,281 | $8,682 | $41,462 |
-| 10 | 2 | $10,728 | $9,073 | $50,535 |
-| 11 | 2 | $11,175 | $9,464 | $59,999 |
-| 12 | 2 | $11,175 | $9,464 | $69,462 |
+| 1 | 0 | $297 | $153 | -$597 |
+| 2 | 0 | $594 | $408 | -$189 |
+| 3 | 0 | $1,188 | $917 | $728 |
+| 4 | 1 | $1,782 | $1,426 | $2,154 |
+| 5 | 1 | $2,376 | $1,935 | $4,089 |
+| 6 | 1 | $2,970 | $2,444 | $6,533 |
+| 7 | 1 | $3,564 | $2,953 | $9,486 |
+| 8 | 1 | $4,158 | $3,462 | $12,948 |
+| 9 | 2 | $4,752 | $3,971 | $16,919 |
+| 10 | 2 | $5,346 | $4,480 | $21,399 |
+| 11 | 2 | $5,643 | $4,734 | $26,133 |
+| 12 | 2 | $5,940 | $4,989 | $31,122 |
 
-- **Year 1 operating profit: $70,212** on $84,483 of revenue.
-- After the $750 startup spend: $69,462.
-- Startup money earned back: month 2.
+- **Year 1 operating profit: $31,872** on $38,610 of revenue.
+- After the $750 startup spend: $31,122.
+- Startup money earned back: month 3.
 - Cash you need before it pays for itself: **$750**.
 
 ### What if
 
 | scenario | margin at plan | break-even a day | year 1 profit |
 | --- | ---: | ---: | ---: |
-| Base plan | 85% | 1 | $70,212 |
-| Price -10% | 83% | 1 | $61,764 |
-| Volume -20% | 84% | 1 | $55,450 |
-| Unit costs +15% | 83% | 1 | $68,611 |
+| Base plan | 84% | 1 | $31,872 |
+| Price -10% | 82% | 1 | $28,011 |
+| Volume -20% | 84% | 1 | $25,255 |
+| Unit costs +15% | 82% | 1 | $31,043 |
 
 No red flags in these numbers. They are only as good as the inputs: check every cost against a real quote.
 
@@ -359,90 +354,97 @@ No red flags in these numbers. They are only as good as the inputs: check every 
 ## Brand
 
 ### 1. Brand Core & Promise
-- **Brand Name:** MLOps.dev (MLOps.dev Technologies Pvt. Ltd.)
-- **Founder:** Raghunathareddy GR (CEO & Founder)
-- **Brand Promise:** *"Zero downtime. Zero bricked silicon. Mathematical rollback in under 300ms."*
-- **Voice & Tone:** Aerospace-grade precision, developer-direct, high-craft, zero marketing fluff. We speak like the flight software engineers who built Apollo guidance computers and modern robotics telemetry suites.
+- **Brand Name:** mlopsde.me
+- **Founder:** Raghunathareddy GR (Founder)
+- **Legal Launch Entity:** Individual / Unregistered Business initially (planned upgrade to Pvt Ltd / organization post-validation).
+- **Brand Promise:** *"Compile once. Never brick the edge. 97.1% smaller Ed25519-signed deltas with 294ms local rollback."*
+- **Voice & Tone:** Direct, concrete, builder-to-builder, grounded in real silicon benchmarks and reproducible artifacts.
 
 ---
 
-### 2. Visual Identity & Strict 3-Color Constraint
-The brand strictly enforces a 3-color cyber-aerospace palette:
+### 2. Visual Identity (Swiss Hardware Atelier)
 
 | Color Token | Hex Code | Visual Role |
 |---|---|---|
-| **Base Obsidian** | `#0B0B0C` | Deep aerospace void background; eliminates visual eye strain for operators monitoring fleet telemetry 24/7. |
-| **Pure White** | `#FFFFFF` | Crisp typography, primary data labels, mathematical formulas, and terminal commands. |
-| **Cyber Lime** | `#C6F432` | High-energy telemetry pulse, live status beacons, circuit breaker trip indicators, and primary CTAs. |
+| **Stone Canvas** | `#EAE8E3` | Warm architectural canvas across marketing and console surfaces. |
+| **Paper White** | `#FFFFFF` | Card, grid cell, and telemetry container surface. |
+| **Ink Primary** | `#111214` | Primary typography, borders, and dark terminal frames. |
+| **Signal Orange** | `#FF5A1F` | Brand marks, icons, accent dots, and focus indicators. |
+| **WCAG AA Burnt Orange** | `#C2410C` / `#B9380D` | Primary `.cta-primary` buttons (`5.18:1` on white) and small accent text (`5.78:1` on white, `4.72:1` on `#EAE8E3`). |
 
-- **Typography:** Space Grotesk (geometric display headings), Plus Jakarta Sans (clean UI prose), and JetBrains Mono (cryptographic hashes, CLI inputs, and JSON payloads).
-- **Iconography:** Monoline aerospace wireframes, radar sweeps, and real-time silicon coordinate pins.
+- **Typography:** Self-hosted subsetted variable WOFF2 fonts: `Archivo` (headings, `wght 500–700`), `IBM Plex Sans` (body, `wght 400–700`), and `Chivo Mono` / `IBM Plex Mono` (code, indices, tabular telemetry).
+- **Accessibility:** Lighthouse **`a11y=100`** on both Desktop and Mobile (strictly enforced `>= 95` in CI).
 
 ---
 
-### 3. Trademarks, Domains & Digital Handles
-- **Production Web Domain:** `https://mlops.dev` (Secured via Cloudflare edge SSL/TLS with DDoS protection).
-- **Python Package Index (PyPI):** `mlops-dev` (`pip install mlops-dev`).
-- **GitHub Repository:** `github.com/Raghunath2604/Raghunath2604-mlops-dev`.
-- **Discord Community:** `discord.gg/Tb47N9NaPk`.
+### 3. Domains, Releases & Digital Handles
+- **Production Domain:** `https://mlopsde.me` (Cloudflare Free + `Full (strict)` TLS 1.2/1.3 + `_dmarc` + Email 2FA + Brotli + HTTP/3 + Turnstile).
+- **GitHub Repository:** `https://github.com/Raghunath2604/Raghunath2604-mlops-dev`
+- **Edge Agent Release:** `v0.8.0` (static CGO-free Go binaries, CycloneDX 1.5 SBOM, SHA-256 digests).
+- **Security & Legal Contact:** `security@mlopsde.me` (`/.well-known/security.txt`, expires `2027-12-31`), `hello@mlopsde.me`.
 
 ## Operations
 
-### 1. Daily Operating Routines
-1. **08:00 UTC — Synthetic Fleet Health Check:** Automated GitHub Actions cron (`health-probe.yml`) executes end-to-end probes against production API endpoints (`/v1/health`, `/v1/status`, `/v1/summary`) and sends alerts if latency exceeds 500ms.
-2. **12:00 UTC — Model Registry & Storage Audit:** Verify database integrity and verify that temporary build artifacts are cleaned up.
-3. **16:00 UTC — User Onboarding Review:** Check new Starter tier registrations, review access requests in `/admin.html`, and dispatch onboarding assistance.
+### 1. Automated Monitoring & Operating Routines
+1. **Every 60 seconds — External Uptime Probe:** Sentry Uptime Monitor (`2933956`, `mlops-backend`) probes `GET https://mlopsde.me/readyz` (`15s` timeout, `100%` uptime across `584` recorded checks, avg `296ms`).
+2. **Every 6 hours — Synthetic CI Probe:** GitHub Actions `health-probe.yml` verifies `/`, `/status`, `/api/healthz`, `/readyz`, 6 Pillars, and SDK tests.
+3. **Daily 04:00 UTC — Live E2E Smoke:** GitHub Actions `playwright-smoke.yml` verifies signup/login, pricing, `/status`, `/v1/public/copilot`, and `/v1/compiler/compile`.
+4. **Incident Response:** 5-minute runbooks live at `docs/runbooks/README.md` (DB Pool Exhaustion, Compiler Queue Backlog, Bad OTA Rollout, Signing Key Rotation) + `docs/runbooks/postmortem-template.md`.
 
 ---
 
-### 2. Infrastructure Suppliers & Stack
-- **Edge CDN & WAF:** Cloudflare Enterprise Edge (DDoS protection, SSL/TLS termination, zero-egress R2 artifact caching).
-- **Backend Application Cluster:** Render Gunicorn WSGI Python 3.12 cluster with automatic zero-downtime rolling deploys.
-- **Relational & Telemetry Database:** PostgreSQL 16 with automatic connection pooling and local SQLite air-gapped device store.
-- **Email & Notification Service:** Resend API integration for one-time verification tokens and drift incident dispatches.
+### 2. Live Infrastructure Stack
+- **Edge CDN, DNS & Security:** Cloudflare Free plan (`_dmarc`, SPF, DKIM, `Full (strict)` SSL/TLS, Always Use HTTPS, TLS 1.2 min / TLS 1.3 On, CT Monitoring alerts → `r25604423@gmail.com`, Email 2FA Active, Brotli, HTTP/3, Turnstile Managed widget).
+- **Control Plane & Frontend Hosting:** Vercel (`mlops-dev`, Python `3.12` pinned, `psycopg2-binary==2.9.13`, `sentry-sdk==3.1.0`) + Render Blueprint (`render.yaml` / `sdk/server/render.yaml` aligned to `/readyz`; note `api.mlopsde.me` CNAME still points to a stale Render host).
+- **Database:** Pooled Neon PostgreSQL (`~1.14–3.27ms` warm latency on `/readyz`, RLS policies enabled, append-only SHA-256 audit chain) + SQLite WAL ring-buffer on edge devices.
+- **Error Tracking:** Sentry (`building-mlopsdeme`, EU `de.sentry.io`, `mlops-backend` + `mlops-frontend`, high-priority email alerts).
+- **Transactional Email:** Live SMTP configured in Vercel Production (`email_provider: "smtp"`, `UNSUBSCRIBE_SECRET` active, RFC 8058 unsubscribe headers).
+- **Billing Gateways (Test Mode prepared):** Stripe Sandbox webhook (`we_1UopWxCwhseAOU5tfeLXCskg`) + 3 USD monthly `STRIPE_PRICE_*` IDs and Razorpay Test Mode (`acc_UEQUpL0AfWfM2o`) + 3 INR monthly `RAZORPAY_PLAN_*` IDs saved in Vercel Production; secret keys & Razorpay Live Mode bank-name/PAN KYC still pending.
 
 ---
 
 ### 3. Operational Risk Register
 
-| Risk | Severity | Probability | Mitigation Strategy |
+| Risk | Severity | Probability | Mitigation |
 |---|:---:|:---:|---|
-| **Intermittent Edge Disconnects** | High | High | Agent uses SQLite local append-only journal; buffers telemetry offline and flushes idempotently on reconnection. |
-| **Cellular OTA Download Failure** | High | Medium | Chunked HTTP downloads with SHA-256 block verification; agent verifies full file before executing model swap. |
-| **Silent Model Performance Degradation** | High | High | Mathematical KL-divergence drift engine detects shift in input tensor distribution and trips autonomous rollback in $<300$ms. |
-| **Multi-Tenant Data Bleed** | Critical | Low | Strict server-side RBAC enforced at the database query layer (`WHERE owner_id = g.user_id`). |
-| **Cloud Control Plane Outage** | Medium | Low | Edge agent is completely autonomous; existing deployed models continue running locally without cloud dependence. |
+| **Intermittent Edge Disconnects** | High | High | Local SQLite WAL ring-buffer with hard disk quota and offline-first sync. |
+| **Cellular OTA Download Failure** | High | Medium | Ed25519 signature + SHA-256 checksum verification prior to atomic A/B symlink swap. |
+| **Silent Model Drift** | High | High | Baseline sample-size validation + KL-divergence monitoring + `<300ms` local rollback. |
+| **Cross-Tenant Data Leak** | Critical | Low | Server-side auth enforcement, PostgreSQL RLS, `org_id` scoping, read-only SQL Copilot role (`LIMIT 100`, `2000ms` timeout). |
+| **Payment Gateway Activation Delay** | Medium | High | Dual-gateway architecture (Stripe USD + Razorpay INR/UPI Individual) prepared so either gateway can go live independently. |
+| **Unrouted DMARC / Security Mail** | Medium | Medium | Verify Cloudflare Email Routing forwards `security@`, `dmarc@`, and `hello@mlopsde.me` to a monitored inbox. |
 
 ## Launch plan
 
-### 1. Cheap Real-World Test First (Proof-of-Concept Pilot)
-Before spending on paid developer acquisition, execute a 5-device pilot test with an industrial automation partner:
-- **Pilot Hardware:** 5 NVIDIA Jetson Orin Nano camera nodes deployed across a logistics sorting facility.
-- **Test Metric:** Deploy updated YOLOv8 defect detector model via `client.deploy()`. Artificially inject camera glare to induce drift.
-- **Pass Criteria:**
-  1. Delta model binary update completes in under 30 seconds over 4G LTE.
-  2. Injected glare triggers KL-divergence alert within 3 inference batches.
-  3. Agent autonomously reverts to baseline checkpoint in under 300ms without manual intervention.
+### 1. Cheap Real-World Test First (5-Device Pilot)
+Before spending on paid acquisition, run a 5-node pilot on physical hardware (e.g., Jetson Orin Nano / RPi5 + Hailo-8):
+- **Pass criteria:**
+  1. `curl -fsSL https://mlopsde.me/install.sh | sh` installs the signed `v0.8.0` static Go agent cleanly.
+  2. `bsdiff4` delta OTA update verifies Ed25519 + SHA-256 and swaps atomically.
+  3. Simulated fault triggers local rollback in `<300ms` without manual intervention.
 
 ---
 
-### 2. Launch Countdown (T-14 Days to T-0)
-- **T-14 Days:** Finalize and freeze PyPI SDK release (`mlops-dev v0.7.0`). Run 100% green verification suites (6 Pillars, SDK 16/16, Playwright 6/6).
-- **T-7 Days:** Pre-launch outreach to 25 edge AI engineers in personal network for early feedback on the 17 Silicon Twins simulator.
-- **T-3 Days:** Stage Product Hunt launch kit, YouTube walkthrough video, and Show HN draft post.
-- **T-1 Day:** Execute end-to-end dry run: register user account $\to$ generate API key $\to$ curl install on hardware node $\to$ verify telemetry stream.
-- **T-0 (Launch Day):**
-  - 07:01 UTC: Publish Show HN: *"Show HN: MLOps.dev — We built an edge AI control plane with mathematical drift rollback circuit breakers"*.
-  - 08:00 UTC: Launch on Product Hunt.
-  - 09:00 UTC: Post technical breakdown on r/MachineLearning and r/embedded.
-  - Throughout Day: Founder active in comments addressing technical questions.
+### 2. Launch Readiness Checklist (Updated 2026-12-22)
+- [x] Production site & control plane live at `https://mlopsde.me` (28 clean sitemap URLs, `a11y=100`, `seo=100`, `perf=98–100`).
+- [x] Reproducible `v0.8.0` Go edge-agent GitHub Release published (3 binaries, CycloneDX 1.5 SBOM, SHA-256 digests).
+- [x] All `67/67` SDK tests, `9/9` Playwright E2E tests, `8/8` parity checks, and Node 24 CI workflows verified.
+- [x] Cloudflare `_dmarc`, `Full (strict)`, Always Use HTTPS, TLS 1.2 min, CT alerts, Email 2FA, Brotli, HTTP/3, and Turnstile widget live.
+- [x] Sentry error tracking (`mlops-backend` + `mlops-frontend`) and 60s external uptime monitor (`2933956`) live.
+- [x] Live SMTP transactional email active (`UNSUBSCRIBE_SECRET` configured).
+- [x] Stripe Sandbox (`STRIPE_PRICE_*`) and Razorpay Test Mode (`RAZORPAY_PLAN_*`) recurring plans created and saved in Vercel.
+- [ ] Paste `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` directly into Vercel (`Production`, Sensitive) and redeploy.
+- [ ] Complete Razorpay Live Mode Individual KYC (resolve bank-account name mismatch vs personal PAN).
+- [ ] Verify Cloudflare Email Routing forwards `security@`, `dmarc@`, and `hello@mlopsde.me`.
+- [ ] Redeploy `mlops-dev-server` on the correct Render account (`RENDER_DEPLOY_HOOK`) or repoint/remove the stale `api.mlopsde.me` CNAME.
+- [ ] Optional: add Better Stack secondary monitor across `/`, `/status`, `/api/healthz`, `/readyz`, and flip `TURNSTILE_ENFORCE=true` after verifying interactive login.
 
 ---
 
-### 3. First 30 Days Milestones
-- **User Registrations:** 250 developers on Starter tier.
-- **Connected Edge Silicon:** 500+ physical hardware nodes sending heartbeats.
-- **Paid Conversions:** 15 teams converting to $149/mo Team tier ($2,235 MRR).
-- **Zero Bricked Hardware:** 100% success rate on automated OTA updates and canaries.
+### 3. Public Launch Day & First 30 Days
+- **T-0:** Publish Show HN, Product Hunt, and technical write-up linking `https://mlopsde.me`, `/benchmarks`, and `v0.8.0` GitHub Release.
+- **Days 7 / 14 / 30 review targets (estimates to calibrate against real traffic):**
+  - Funnel: `landing_view → install_copied → signup → first_node_connected → first_deploy` (tracked in `analytics.js`).
+  - Watch: 0 bricked devices, `<300ms` rollback median, `/readyz` uptime `>= 99.9%`, first paying teams on Starter Pro (`$49`/`₹3,999`) and Growth (`$99`/`₹7,999`).
 
 _The panel is simulated buyers and the numbers are projections from your inputs. Confirm demand with real customers and costs with real quotes before you spend. Not financial, legal or tax advice._

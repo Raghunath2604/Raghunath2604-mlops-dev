@@ -1,25 +1,18 @@
-# MLOps.dev — Van Westendorp Pricing Sensitivity Analysis
+# mlopsde.me — Pricing Architecture (Synced to Live `PLAN_CATALOG`)
 
-## 1. Quantitative Price Sensitivity Meter (PSM)
+## 1. Live Pricing Ladder (`sdk/server/billing.py` & `https://mlopsde.me/pricing`)
 
-Based on 20 panel respondent price sensitivity responses:
+| Plan | USD / mo | INR / mo (India) | Devices | Storage Included | Compile Mins / mo |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **Free** | `$0` | `₹0` | 10 | 2 GB | 30 |
+| **Starter Pro** | `$49` | `₹3,999` | 25 | 25 GB | 200 |
+| **Growth** | `$99` | `₹7,999` | 50 | 100 GB | 600 |
+| **Fleet / Team** | `$499` | `₹41,999` | 500 | 500 GB | 3,000 |
 
-| Metric | Computed Value | Strategic Meaning |
-|---|---|---|
-| **Point of Marginal Cheapness (PMC)** | **$50.78** | Below this, enterprise buyers suspect low quality or lack of security. |
-| **Optimal Price Point (OPP)** | **$50.78** | Equal proportion of "too cheap" vs "too expensive". |
-| **Indifference Price Point (IPP)** | **$150.00** | Equal proportion of "bargain" vs "expensive" — highest volume equilibrium. |
-| **Point of Marginal Expensiveness (PME)** | **$399.26** | Above this, resistance accelerates sharply for mid-market teams. |
-
-- **Acceptable Price Band:** **$50.78 — $399.26 / month**
-- **Median Answers:** Too cheap: $39.00 · Bargain: $120.00 · Getting expensive: $299.00 · Too expensive: $599.00.
+- **Storage Overage Add-On:** `$0.08/GB` for hard-example ring-buffer storage (tracked via daily metering reconciliation).
+- **Billing Rules:** 7-day soft-quota grace window at 80%/100% alerts; tiers unlock strictly upon verified Stripe or Razorpay backend webhooks (GST 18% on INR / SAC `998314`, 0% export on USD).
 
 ---
 
-## 2. Pricing Architecture & Recommendation
-
-The planned **$149.00/month** for the Team tier sits almost exactly on the **Indifference Price Point ($150.00)**, capturing the sweet spot where buyers perceive high commercial value without triggering procurement friction:
-
-1. **Starter ($0/mo):** Free for up to 10 edge nodes. Drives self-serve bottom-up adoption.
-2. **Team / Pro ($149/mo):** Up to 50 edge nodes ($2.98/node/mo). Includes automated canary deployments, KL-divergence drift circuit breakers, and Slack/webhook alerts.
-3. **Enterprise ($999/mo or $12,000/yr):** Unlimited fleet nodes, air-gapped on-premise control plane, private VPC, 99.9% uptime SLA, and dedicated engineering onboarding. (Directly flips the 3 panel "no" votes who required strict air-gapped on-premise execution).
+## 2. Historical Simulated Panel Note
+The earlier 20-buyer simulated Van Westendorp run in `founder/panel/results.json` tested the previous `$149/mo` draft pitch (`PMC/OPP: $50.78`, `IPP: $150.00`, `PME: $399.26`, acceptable band `$50.78–$399.26/mo`). Current **Starter Pro (`$49`)**, **Growth (`$99`)**, and **Fleet / Team (`$499`)** should be re-validated against real pilot customers (or a fresh `/founder-consumer` panel run).
