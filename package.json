@@ -19,6 +19,6 @@
   },
   "homepage": "https://github.com/Raghunath2604/Raghunath2604-mlops-dev#readme",
   "devDependencies": {
-    "@playwright/test": "^1.62.1"
+    "@playwright/test": "^1.66.0"
   }
 }
