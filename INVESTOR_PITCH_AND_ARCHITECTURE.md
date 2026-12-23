@@ -62,9 +62,9 @@ Live `PLAN_CATALOG` (USD & INR):
 | Plan | USD / mo | INR / mo | Devices | Compile Min | Storage |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | **Free** | `$0` | `₹0` | `10` | `30` | `2 GB` |
-| **Starter Pro** | `$49` | `₹3,999` | `25` | `200` | `20 GB` |
-| **Growth** | `$99` | `₹7,999` | `50` | `500` | `50 GB` |
-| **Fleet / Team** | `$499` | `₹41,999` | `500` | `3000` | `500 GB` |
+| **Starter Pro** | `$49` | `₹3,999` | `25` | `200` | `25 GB` |
+| **Growth** | `$99` | `₹7,999` | `50` | `600` | `100 GB` |
+| **Fleet / Team** | `$499` | `₹41,999` | `500` | `3,000` | `500 GB` |
 
 Growth (`$99/mo`) baseline from [founder/numbers.json](founder/numbers.json) (compiled in [founder/business-plan.md](founder/business-plan.md), **`Verdict: Profitable`**):
 - **Contribution margin:** **`$84.83`** per `$99.00` subscription-month (**`86%`**).

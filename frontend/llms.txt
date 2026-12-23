@@ -20,9 +20,9 @@
 ## Pricing (USD & INR / month)
 
 - Free: $0 / ₹0 — 10 devices, 30 compile min, 2 GB storage
-- Starter Pro: $49 / ₹3,999 — 25 devices, 200 compile min, 20 GB storage
-- Growth: $99 / ₹7,999 — 50 devices, 500 compile min, 50 GB storage
-- Fleet / Team: $499 / ₹41,999 — 500 devices, 3000 compile min, 500 GB storage
+- Starter Pro: $49 / ₹3,999 — 25 devices, 200 compile min, 25 GB storage
+- Growth: $99 / ₹7,999 — 50 devices, 600 compile min, 100 GB storage
+- Fleet / Team: $499 / ₹41,999 — 500 devices, 3,000 compile min, 500 GB storage
 
 ## Key Pages & Specs
 
