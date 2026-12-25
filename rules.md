@@ -89,6 +89,6 @@ Because MLOps.dev supports both **PostgreSQL** (production cloud) and **SQLite**
 
 ## 5. CI/CD & Deployment Directives
 
-1. **Local Pre-Flight Checks:** Run test suite (`python test_login.py`, `python test_rbac.py`) before pushing code.
+1. **Local Pre-Flight Checks:** Run test suite (`python -m pytest sdk/tests/ frontend/api/tests/ -q` and `go test -race ./...` in `edge-agent/`) before pushing code.
 2. **Vercel Sandbox Bypass:** On Windows host environments, commands executing Node.js binaries (`npx vercel --prod`) must specify `BypassSandbox: true` due to Windows AppContainer ACL boundaries.
 3. **Smoke Testing Post-Deploy:** Every production promotion must execute an automated curl health check (`curl -s https://www.mlopsde.me/v1/health`) before declaring complete.
