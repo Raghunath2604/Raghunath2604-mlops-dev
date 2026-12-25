@@ -75,7 +75,7 @@ export function VerticalsAndBattlecard() {
               <div className="refero-cell overflow-hidden flex flex-col justify-between">
                 <div className="aspect-[16/9] bg-[#EAE8E3] border-b border-black/8 overflow-hidden">
                   <img
-                    src="/use-cases/manufacturing-real.webp"
+                    src="/use-cases/manufacturing-real.webp?v=2"
                     alt="SMT PCB inspection camera wired to a fanless industrial AI edge controller"
                     width="1200"
                     height="800"
@@ -158,7 +158,7 @@ export function VerticalsAndBattlecard() {
               >
                 <div className="sm:w-48 aspect-[16/10] sm:aspect-auto shrink-0 bg-[#EAE8E3] overflow-hidden border-b sm:border-b-0 sm:border-r border-black/8">
                   <img
-                    src="/use-cases/medical-real.webp"
+                    src="/use-cases/medical-real.webp?v=2"
                     alt="Hospital diagnostic imaging cart powered by an embedded edge inference unit"
                     width="1200"
                     height="800"
@@ -189,7 +189,7 @@ export function VerticalsAndBattlecard() {
               >
                 <div className="sm:w-48 aspect-[16/10] sm:aspect-auto shrink-0 bg-[#EAE8E3] overflow-hidden border-b sm:border-b-0 sm:border-r border-black/8">
                   <img
-                    src="/use-cases/retail-real.webp"
+                    src="/use-cases/retail-real.webp?v=2"
                     alt="Retail aisle and self-checkout POS vision counter with PoE ceiling camera"
                     width="1200"
                     height="800"
