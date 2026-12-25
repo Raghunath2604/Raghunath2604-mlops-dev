@@ -231,12 +231,17 @@ async function loadFleetTargets() {
     const fetchFn = (window.mlopsUI && typeof window.mlopsUI.swrFetch === 'function')
       ? (u, o) => window.mlopsUI.swrFetch(u, Object.assign({ staleTimeMs: 8000, timeoutMs: 10000 }, o || {}))
       : fetch;
-    const res = await fetchFn('/v1/devices', { headers: getAuthHeaders(), credentials: 'include' });
     let list = [];
-    if (res.ok) {
-      const j = await res.json().catch(() => ({}));
-      list = j.data || [];
-    } else {
+    const sessRes = await fetchFn('/v1/auth/session', { credentials: 'include' });
+    const sessJson = sessRes.ok ? await sessRes.json().catch(() => ({})) : {};
+    if (sessJson && sessJson.authenticated) {
+      const res = await fetchFn('/v1/devices', { headers: getAuthHeaders(), credentials: 'include' });
+      if (res.ok) {
+        const j = await res.json().catch(() => ({}));
+        list = j.data || [];
+      }
+    }
+    if (!list.length) {
       const p = await fetchFn('/v1/public/preview');
       const pj = await p.json().catch(() => ({}));
       list = pj.devices || [];
