@@ -14,6 +14,7 @@ permissions:
 jobs:
   daily-backup:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 3 * * *'
     steps:
       - uses: actions/checkout@v7
@@ -34,6 +35,7 @@ jobs:
 
   monthly-restore-drill:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 4 1 * *'
     steps:
       - uses: actions/checkout@v7

@@ -19,6 +19,7 @@ jobs:
   deploy:
     name: Trigger Render Deploy Hook
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     steps:
     - name: Trigger deploy
