@@ -262,7 +262,6 @@ class ModelsAPI:
 
         # Compute local SHA-256 for integrity verification
         sha256 = hashlib.sha256()
-        file_size = p.stat().st_size
         with open(p, "rb") as f:
             for chunk in iter(lambda: f.read(65536), b""):
                 sha256.update(chunk)

@@ -141,10 +141,14 @@ def _apply_bsdiff4_patch(old_data: bytes, patch_data: bytes) -> bytes:
     e_pos = 0
 
     while new_pos < new_size:
+        if c_pos + 24 > len(ctrl_raw):
+            raise ValueError("Truncated BSDIFF40 control stream")
         x = _offtin(ctrl_raw, c_pos)
         y = _offtin(ctrl_raw, c_pos + 8)
         z = _offtin(ctrl_raw, c_pos + 16)
         c_pos += 24
+        if x < 0 or y < 0 or new_pos + x > new_size:
+            raise ValueError("Invalid BSDIFF40 block bounds")
         for i in range(x):
             old_b = old_data[old_pos + i] if 0 <= (old_pos + i) < len(old_data) else 0
             out[new_pos + i] = (diff_raw[d_pos + i] + old_b) & 0xFF
@@ -152,6 +156,8 @@ def _apply_bsdiff4_patch(old_data: bytes, patch_data: bytes) -> bytes:
         old_pos += x
         d_pos += x
         if y > 0:
+            if new_pos + y > new_size or e_pos + y > len(extra_raw):
+                raise ValueError("Invalid BSDIFF40 extra bounds")
             out[new_pos : new_pos + y] = extra_raw[e_pos : e_pos + y]
             new_pos += y
             e_pos += y

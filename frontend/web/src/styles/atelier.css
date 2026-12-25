@@ -74,6 +74,10 @@
   em, i, cite, dfn, address, var, blockquote, q {
     font-style: normal;
   }
+
+  h1, h2 {
+    text-wrap: balance;
+  }
 }
 
 .font-display {

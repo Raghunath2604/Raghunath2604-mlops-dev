@@ -197,12 +197,16 @@ export function HeroSection({ preview, sessionUser = null }) {
           </div>
 
           {/* Grounded Single-Line Installer Control (Linux / macOS / Windows) */}
-          <div className="pt-2 space-y-2 max-w-[520px]">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 font-mono-tech text-[11px] text-[#52565F]">
-              <div className="flex items-center gap-2 whitespace-nowrap">
-                <Terminal size={12} className="text-[#FF5A1F]" />
-                <span>Go daemon ({PRODUCT_CONFIG.agent.compressedShort} / {PRODUCT_CONFIG.agent.uncompressedShort})</span>
-                <span className="inline-flex rounded-md bg-black/5 p-0.5 text-[10px]">
+          <div className="pt-2 space-y-2 w-full max-w-[540px] min-w-0">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 font-mono-tech text-[11px] text-[#52565F] min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 min-w-0">
+                <span className="inline-flex items-center gap-1.5 min-w-0">
+                  <Terminal size={12} className="text-[#FF5A1F] shrink-0" />
+                  <span className="leading-snug">
+                    Go daemon ({PRODUCT_CONFIG.agent.compressedShort} / {PRODUCT_CONFIG.agent.uncompressedShort})
+                  </span>
+                </span>
+                <span className="inline-flex rounded-md bg-black/5 p-0.5 text-[10px] shrink-0">
                   {[
                     { id: 'posix', label: 'Linux / macOS' },
                     { id: 'win', label: 'Windows' },
@@ -211,7 +215,7 @@ export function HeroSection({ preview, sessionUser = null }) {
                       key={p.id}
                       type="button"
                       onClick={() => setOsTab(p.id)}
-                      className={`px-2 py-0.5 rounded cursor-pointer transition-colors ${
+                      className={`px-2 py-0.5 rounded cursor-pointer transition-colors whitespace-nowrap ${
                         osTab === p.id ? 'bg-white text-[#111214] font-semibold shadow-2xs' : 'text-[#52565F] hover:text-[#111214]'
                       }`}
                     >
@@ -220,7 +224,7 @@ export function HeroSection({ preview, sessionUser = null }) {
                   ))}
                 </span>
               </div>
-              <div className="flex gap-3 whitespace-nowrap">
+              <div className="flex flex-wrap gap-3 shrink-0">
                 {[
                   { id: 'standard', label: 'install' },
                   { id: 'dryrun', label: osTab === 'win' ? '-DryRun' : '--dry-run' },
@@ -230,7 +234,7 @@ export function HeroSection({ preview, sessionUser = null }) {
                     key={m.id}
                     type="button"
                     onClick={() => setInstallMode(m.id)}
-                    className={`cursor-pointer transition-colors ${
+                    className={`cursor-pointer transition-colors whitespace-nowrap ${
                       installMode === m.id ? 'text-[#111214] underline underline-offset-4 font-semibold' : 'hover:text-[#111214]'
                     }`}
                   >
@@ -240,8 +244,8 @@ export function HeroSection({ preview, sessionUser = null }) {
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2 bg-white rounded-[10px] px-3.5 py-2.5 border border-black/10 shadow-[0_2px_10px_-6px_rgba(17,18,20,0.12)]">
-              <code className="font-mono-tech text-[12px] text-[#111214] truncate">
+            <div className="flex items-center justify-between gap-2 bg-white rounded-[10px] px-3.5 py-2.5 border border-black/10 shadow-[0_2px_10px_-6px_rgba(17,18,20,0.12)] min-w-0">
+              <code className="font-mono-tech text-[11.5px] sm:text-[12px] text-[#111214] overflow-x-auto whitespace-nowrap min-w-0 flex-1 pb-0.5">
                 {activeCommand}
               </code>
               <button

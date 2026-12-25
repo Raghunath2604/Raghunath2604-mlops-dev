@@ -142,7 +142,7 @@ export async function safeReadJson(res) {
 const _getCache = new Map();
 const _getInflight = new Map();
 
-async function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
+export async function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
   if (options.signal) {
     return fetch(url, options);
   }

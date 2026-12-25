@@ -19,6 +19,7 @@ import {
   compileModel,
   evaluateWatchdogStep,
   fetchPublicPreview,
+  fetchWithTimeout,
   runCopilotQuery,
   safeReadJson,
 } from '../lib/api';
@@ -133,13 +134,13 @@ export function LiveWorkflowShowcase({ standalone = false }) {
       let data = null;
       let summary = '';
       if (stepId === 'health') {
-        const res = await fetch('/readyz', { headers: { Accept: 'application/json' } });
+        const res = await fetchWithTimeout('/readyz', { headers: { Accept: 'application/json' } }, 12000);
         data = await safeReadJson(res);
         summary = data?.ready
           ? `HTTP ${res.status} · ${data.database} ${data.database_latency_ms}ms · Ed25519=${data.ed25519_signing} · Sentry=${data.sentry_enabled}`
           : `HTTP ${res.status} · readyz check complete`;
       } else if (stepId === 'pubkey') {
-        const res = await fetch('/v1/keys/public', { headers: { Accept: 'application/json' } });
+        const res = await fetchWithTimeout('/v1/keys/public', { headers: { Accept: 'application/json' } }, 12000);
         data = await safeReadJson(res);
         const pk = String(data?.public_key_ed25519 || '');
         summary = data?.key_id
@@ -316,9 +317,9 @@ export function LiveWorkflowShowcase({ standalone = false }) {
               <div className="inline-flex items-center gap-2 font-mono-tech text-[10.5px] uppercase tracking-wider text-[#B9380D] font-semibold">
                 <ShieldCheck size={14} /> Real Live API Execution Runner
               </div>
-              <h3 className="font-display font-bold text-xl text-[#111214]">
+              <h2 className="font-display font-bold text-xl text-[#111214]">
                 Test the complete 6-step control-plane flow live
-              </h3>
+              </h2>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
@@ -469,7 +470,7 @@ export function LiveWorkflowShowcase({ standalone = false }) {
                 <span className={`inline-block font-mono-tech text-[10px] font-bold tracking-wider px-2.5 py-1 rounded-full border ${badgeCls}`}>
                   {col.phase}
                 </span>
-                <h3 className="font-display font-bold text-lg text-[#111214] leading-snug">{col.title}</h3>
+                <h2 className="font-display font-bold text-lg text-[#111214] leading-snug">{col.title}</h2>
                 <ul className="space-y-2.5 text-sm text-[#4D515A]">
                   {col.items.map((item) => (
                     <li key={item} className="flex items-start gap-2.5 leading-relaxed">

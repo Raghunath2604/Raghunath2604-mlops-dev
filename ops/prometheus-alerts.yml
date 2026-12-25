@@ -2,6 +2,17 @@ groups:
   - name: mlops_control_plane_slo
     interval: 30s
     rules:
+      - alert: MlopsApiP95LatencyHigh
+        expr: mlops_http_request_duration_ms{quantile="0.95"} > 150
+        for: 5m
+        labels:
+          severity: warning
+          service: mlops-control-plane
+        annotations:
+          summary: "Control plane p95 API latency exceeded 150ms"
+          description: "Observed p95 latency is {{ $value }}ms (>150ms warning SLO) for 5m."
+          runbook: "docs/runbooks/README.md#1-db-pool-exhaustion"
+
       - alert: MlopsApiP99LatencyHigh
         expr: mlops_http_request_duration_ms{quantile="0.99"} > 300
         for: 5m

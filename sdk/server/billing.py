@@ -18,13 +18,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import stripe
 from flask import Blueprint, jsonify, make_response, request
-
-
-def _clean_env(key: str, default: str = "") -> str:
-    val = (os.environ.get(key) or default).strip()
-    if len(val) >= 2 and ((val.startswith('"') and val.endswith('"')) or (val.startswith("'") and val.endswith("'"))):
-        val = val[1:-1].strip()
-    return val
+from validators import clean_env as _clean_env
 
 
 billing_bp = Blueprint("billing", __name__)

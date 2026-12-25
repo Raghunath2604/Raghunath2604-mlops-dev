@@ -167,7 +167,7 @@ class HTTPClient:
             )
         if resp.status_code == 404:
             try:    detail = resp.json().get("error", "not found")
-            except: detail = "not found"
+            except Exception: detail = "not found"
             raise MLOpsError(f"Not found ({path}): {detail}")
         if resp.status_code in (400, 422):
             try:
@@ -196,7 +196,7 @@ class HTTPClient:
             )
         if not resp.ok:
             try:    detail = resp.json().get("error", resp.text[:120])
-            except: detail = resp.text[:120]
+            except Exception: detail = resp.text[:120]
             raise MLOpsError(f"API error {resp.status_code}: {detail}")
 
         return _json_mod.loads(resp.text) if hasattr(resp, "text") and not callable(resp.json) else resp.json()

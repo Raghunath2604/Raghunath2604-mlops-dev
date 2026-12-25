@@ -17,11 +17,7 @@ from typing import Any, Callable, Dict, Optional, Tuple
 from urllib.parse import quote, urlsplit
 
 
-def _clean_env(key: str, default: str = "") -> str:
-    val = (os.environ.get(key) or default).strip()
-    if len(val) >= 2 and ((val.startswith('"') and val.endswith('"')) or (val.startswith("'") and val.endswith("'"))):
-        val = val[1:-1].strip()
-    return val
+from validators import clean_env as _clean_env
 
 
 class CircuitOpenError(RuntimeError):

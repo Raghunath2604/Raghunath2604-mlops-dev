@@ -3443,23 +3443,37 @@ async function loadInvoicesAndPrefs() {
     const p = await apiFetch('/notifications/preferences');
     const map = { 'pref-drift-email': 'drift_email', 'pref-rollback-email': 'rollback_email', 'pref-billing-email': 'billing_email', 'pref-slack-webhook': 'slack_webhook', 'pref-generic-webhook': 'generic_webhook', 'pref-marketing-email': 'marketing_email' };
     Object.entries(map).forEach(([id, key]) => { const el = document.getElementById(id); if (el && typeof p[key] === 'boolean') el.checked = p[key]; });
+    ST._lastNotifPrefs = Object.fromEntries(Object.entries(map).map(([id, key]) => {
+      const el = document.getElementById(id);
+      return [key, el ? !!el.checked : false];
+    }));
   } catch (e) {}
 }
 
 async function saveNotifPrefs() {
-  const payload = {
-    drift_email: !!document.getElementById('pref-drift-email')?.checked,
-    rollback_email: !!document.getElementById('pref-rollback-email')?.checked,
-    billing_email: !!document.getElementById('pref-billing-email')?.checked,
-    slack_webhook: !!document.getElementById('pref-slack-webhook')?.checked,
-    generic_webhook: !!document.getElementById('pref-generic-webhook')?.checked,
-    marketing_email: !!document.getElementById('pref-marketing-email')?.checked,
-  };
+  const map = { 'pref-drift-email': 'drift_email', 'pref-rollback-email': 'rollback_email', 'pref-billing-email': 'billing_email', 'pref-slack-webhook': 'slack_webhook', 'pref-generic-webhook': 'generic_webhook', 'pref-marketing-email': 'marketing_email' };
+  const prevPrefs = ST._lastNotifPrefs ? { ...ST._lastNotifPrefs } : null;
+  const payload = {};
+  Object.entries(map).forEach(([id, key]) => {
+    payload[key] = !!document.getElementById(id)?.checked;
+  });
+  // Optimistic UI update: reflect new preference immediately, revert cleanly on server failure.
+  ST._lastNotifPrefs = { ...payload };
+  const seq = (ST._notifPrefSeq = (ST._notifPrefSeq || 0) + 1);
   try {
     await apiFetch('/notifications/preferences', { method: 'PUT', body: JSON.stringify(payload) });
-    showToast('Notification preferences saved', 'ok');
+    if (ST._notifPrefSeq === seq) {
+      showToast('Notification preferences saved', 'ok');
+    }
   } catch (e) {
-    showToast('Unable to save notification preferences', 'err');
+    if (ST._notifPrefSeq === seq && prevPrefs) {
+      ST._lastNotifPrefs = { ...prevPrefs };
+      Object.entries(map).forEach(([id, key]) => {
+        const el = document.getElementById(id);
+        if (el && typeof prevPrefs[key] === 'boolean') el.checked = prevPrefs[key];
+      });
+    }
+    showToast('Unable to save notification preferences — reverted to previous state', 'err');
   }
 }
 

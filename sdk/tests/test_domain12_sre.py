@@ -109,3 +109,71 @@ def test_structured_json_logging_emits_request_id(client, monkeypatch, capsys):
     assert parsed["path"] == "/v1/billing/plans"
     assert parsed["status"] == 200
     assert isinstance(parsed["latency_ms"], (int, float))
+    assert isinstance(parsed.get("trace_id"), str) and len(parsed["trace_id"]) == 32
+
+
+def test_w3c_traceparent_and_cap6_error_contract(client):
+    incoming_trace = "4bf92f3577b34da6a3ce929d0e0e4736"
+    r_404 = client.get(
+        "/v1/does-not-exist-check",
+        headers={"traceparent": f"00-{incoming_trace}-00f067aa0ba902b7-01"},
+    )
+    assert r_404.status_code == 404
+    assert r_404.headers.get("X-Trace-Id") == incoming_trace
+    assert r_404.headers.get("traceparent", "").startswith(f"00-{incoming_trace}-")
+    b404 = r_404.get_json()
+    for field in ("code", "error", "request_id", "trace_id", "fix", "doc_url"):
+        assert b404.get(field), f"Missing {field} in 404 payload: {b404}"
+    assert b404["trace_id"] == incoming_trace
+
+    r_401 = client.get("/v1/devices")
+    assert r_401.status_code == 401
+    b401 = r_401.get_json()
+    for field in ("code", "error", "request_id", "trace_id", "fix", "doc_url"):
+        assert b401.get(field), f"Missing {field} in 401 payload: {b401}"
+    assert b401["code"] == "AUTH_REQUIRED"
+    assert r_401.headers.get("X-Trace-Id") == b401["trace_id"]
+
+
+def test_validators_clean_env_and_agent_bsdiff4_bounds(monkeypatch):
+    import bz2
+    import struct
+    from validators import clean_env
+
+    monkeypatch.setenv("MLOPS_CLEAN_ENV_TEST", '  "quoted-val"  ')
+    assert clean_env("MLOPS_CLEAN_ENV_TEST") == "quoted-val"
+    monkeypatch.setenv("MLOPS_CLEAN_ENV_TEST", " 'single' ")
+    assert clean_env("MLOPS_CLEAN_ENV_TEST") == "single"
+
+    sdk_root = Path(__file__).resolve().parents[1]
+    if str(sdk_root) not in sys.path:
+        sys.path.insert(0, str(sdk_root))
+    from mlops_dev import agent as agent_mod
+
+    def _offtout(v: int) -> bytes:
+        sign = 0x8000000000000000 if v < 0 else 0
+        return struct.pack("<Q", abs(v) | sign)
+
+    # Craft BSDIFF40 patch with truncated control block (< 24 bytes) to trigger bounds guard
+    ctrl = bz2.compress(b"\x00" * 8)
+    diff = bz2.compress(b"")
+    extra = bz2.compress(b"")
+    corrupt_patch = (
+        b"BSDIFF40"
+        + _offtout(len(ctrl))
+        + _offtout(len(diff))
+        + _offtout(4)
+        + ctrl
+        + diff
+        + extra
+    )
+    # Bypass C bsdiff4 extension if installed to exercise pure-Python fallback directly
+    import builtins
+    real_import = builtins.__import__
+    def _block_bsdiff4(name, *args, **kwargs):
+        if name == "bsdiff4":
+            raise ImportError("blocked for fallback test")
+        return real_import(name, *args, **kwargs)
+    monkeypatch.setattr(builtins, "__import__", _block_bsdiff4)
+    with pytest.raises(ValueError, match="Truncated BSDIFF40"):
+        agent_mod._apply_bsdiff4_patch(b"abcd", corrupt_patch)

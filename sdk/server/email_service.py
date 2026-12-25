@@ -16,16 +16,10 @@ from typing import Any, Dict, Optional
 from urllib.parse import quote
 
 import resend
+from validators import clean_env as _clean_env
 
 resend.api_key = os.environ.get("RESEND_API_KEY", "")
 HMAC_SECRET = (resend.api_key or os.environ.get("SESSION_SECRET") or "dev_secret_key").encode("utf-8")
-
-
-def _clean_env(key: str, default: str = "") -> str:
-    val = (os.environ.get(key) or default).strip()
-    if len(val) >= 2 and ((val.startswith('"') and val.endswith('"')) or (val.startswith("'") and val.endswith("'"))):
-        val = val[1:-1].strip()
-    return val
 
 
 def get_email_provider() -> str:

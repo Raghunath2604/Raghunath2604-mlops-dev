@@ -198,10 +198,10 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
               <ShieldCheck size={15} className="text-[#135D33]" />
               APACHE 2.0 AUDITABILITY
             </div>
-            <h3 className="font-display font-bold text-2xl md:text-3xl text-[#111214]">
+            <h2 className="font-display font-bold text-2xl md:text-3xl text-[#111214]">
               Inspect every byte before running{' '}
               <code className="font-mono-tech text-xl bg-white px-2 py-0.5 rounded">curl | sh</code>.
-            </h3>
+            </h2>
             <p className="text-sm text-[#4D515A] leading-relaxed max-w-[520px]">
               Our ~4.5 MB compressed static Go daemon (<code className="font-mono-tech text-xs">mlopsd</code>), <code className="font-mono-tech text-xs">bsdiff4</code> patcher,
               and hardware probes are open source under Apache 2.0 with SHA-256 verified installs.

@@ -61,6 +61,7 @@ from model_safety import (
     validate_model_artifact,
 )
 from validators import (
+    clean_env as _clean_env,
     decode_cursor,
     encode_cursor,
     validate_copilot_query,
@@ -358,6 +359,12 @@ try:
     import bcrypt
 except ImportError:
     bcrypt = None
+
+try:
+    from argon2 import PasswordHasher as _Argon2PasswordHasher  # type: ignore
+    _argon2_hasher = _Argon2PasswordHasher()
+except ImportError:
+    _argon2_hasher = None
 
 _EPHEMERAL_SESSION_SECRET = None
 
@@ -842,6 +849,8 @@ def _check_rbac_and_scope():
 
 def _hash_password(password: str) -> str:
     pw_bytes = (password or "").encode("utf-8")
+    if _argon2_hasher is not None:
+        return _argon2_hasher.hash(password or "")
     if bcrypt is not None:
         return bcrypt.hashpw(pw_bytes, bcrypt.gensalt(rounds=10)).decode("utf-8")
     salt = secrets.token_hex(16)
@@ -852,6 +861,11 @@ def _verify_password(password: str, stored_hash: str, email: str = "") -> bool:
     if not password or not stored_hash:
         return False
     stored = str(stored_hash).strip()
+    if stored.startswith("$argon2") and _argon2_hasher is not None:
+        try:
+            return bool(_argon2_hasher.verify(stored, password))
+        except Exception:
+            return False
     if stored.startswith(("$2a$", "$2b$", "$2y$")) and bcrypt is not None:
         try:
             return bcrypt.checkpw(password.encode("utf-8"), stored.encode("utf-8"))
@@ -914,12 +928,6 @@ from flask_cors import CORS
 from flask_talisman import Talisman
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
-
-def _clean_env(key: str, default: str = "") -> str:
-    val = (os.environ.get(key) or default).strip()
-    if len(val) >= 2 and ((val.startswith('"') and val.endswith('"')) or (val.startswith("'") and val.endswith("'"))):
-        val = val[1:-1].strip()
-    return val
 
 
 def send_email(to_email, subject, body, html_body="", category="transactional", unsubscribe_url="") -> bool:
@@ -1108,40 +1116,73 @@ def _wants_html_error():
     accept = (request.headers.get("Accept") or "").lower()
     return "text/html" in accept
 
+def _not_found_json():
+    return jsonify({
+        "error": "Resource not found",
+        "code": "NOT_FOUND",
+        "request_id": getattr(g, "request_id", None),
+        "trace_id": getattr(g, "trace_id", None),
+        "fix": "Verify the endpoint path and HTTP method against the API reference.",
+        "doc_url": "https://mlopsde.me/api-reference#errors",
+    }), 404
+
+
 @app.errorhandler(404)
 def not_found_error(error):
-    rid = getattr(g, "request_id", None)
     if _wants_html_error() and (FRONTEND_DIR / "404.html").is_file():
         resp = make_response(send_from_directory(FRONTEND_DIR, "404.html"), 404)
         resp.headers["Cache-Control"] = "no-store"
         return resp
-    return jsonify({"error": "Resource not found", "code": "NOT_FOUND", "request_id": rid}), 404
+    return _not_found_json()
 
 @app.errorhandler(500)
 def internal_error(error):
     rid = getattr(g, "request_id", None)
+    tid = getattr(g, "trace_id", None)
     if _wants_html_error() and (FRONTEND_DIR / "500.html").is_file():
         resp = make_response(send_from_directory(FRONTEND_DIR, "500.html"), 500)
         resp.headers["Cache-Control"] = "no-store"
         return resp
-    return jsonify({"error": "Internal server error", "code": "INTERNAL", "request_id": rid}), 500
+    return jsonify({
+        "error": "Internal server error",
+        "code": "INTERNAL",
+        "request_id": rid,
+        "trace_id": tid,
+        "fix": "Retry once with exponential backoff; if persistent, include request_id when contacting hello@mlopsde.me.",
+        "doc_url": "https://mlopsde.me/status",
+    }), 500
 
 @app.errorhandler(Exception)
 def unhandled_exception(e):
     from werkzeug.exceptions import HTTPException
     rid = getattr(g, "request_id", None)
+    tid = getattr(g, "trace_id", None)
     if isinstance(e, HTTPException):
         if e.code == 404 and _wants_html_error() and (FRONTEND_DIR / "404.html").is_file():
             return make_response(send_from_directory(FRONTEND_DIR, "404.html"), 404)
-        return jsonify({"error": e.description, "code": f"HTTP_{e.code}", "request_id": rid}), e.code
+        return jsonify({
+            "error": e.description,
+            "code": f"HTTP_{e.code}",
+            "request_id": rid,
+            "trace_id": tid,
+            "fix": "Verify request method, headers, and payload against the API reference.",
+            "doc_url": "https://mlopsde.me/api-reference#errors",
+        }), e.code
     import traceback
     import sys
-    print(f"EXCEPTION CAUGHT [request_id={rid}]:", file=sys.stderr)
+    print(f"EXCEPTION CAUGHT [request_id={rid} trace_id={tid}]:", file=sys.stderr)
     traceback.print_exc(file=sys.stderr)
     sys.stderr.flush()
     if _wants_html_error() and (FRONTEND_DIR / "500.html").is_file():
         return make_response(send_from_directory(FRONTEND_DIR, "500.html"), 500)
-    return jsonify({"error": "An internal server error occurred", "code": "INTERNAL", "request_id": rid}), 500
+    return jsonify({
+        "error": "An internal server error occurred",
+        "code": "INTERNAL",
+        "request_id": rid,
+        "trace_id": tid,
+        "fix": "Retry once with exponential backoff; if persistent, include request_id when contacting hello@mlopsde.me.",
+        "doc_url": "https://mlopsde.me/status",
+    }), 500
 
 # Ensure current directory is in sys.path for sibling imports
 _api_dir = str(Path(__file__).resolve().parent)
@@ -1561,7 +1602,7 @@ def _init_postgres(db_url):
         for m in migrations:
             try:
                 cursor.execute(m)
-            except Exception as e:
+            except Exception:
                 pass
 
         cursor.execute('''
@@ -2501,7 +2542,14 @@ def require_admin(f):
     def decorated(*args, **kwargs):
         row, _ = _resolve_authenticated_user()
         if not row:
-            return jsonify({"error": "Admin Authentication Required"}), 401
+            return jsonify({
+                "error": "Admin Authentication Required",
+                "code": "AUTH_REQUIRED",
+                "request_id": getattr(g, "request_id", None),
+                "trace_id": getattr(g, "trace_id", None),
+                "fix": "Sign in as an Admin or pass an admin Bearer API key in the Authorization header.",
+                "doc_url": "https://mlopsde.me/api-reference#authentication",
+            }), 401
         _populate_request_context(row)
         if getattr(g, "auth_mode", "") == "device_token":
             return jsonify({"error": "Device tokens cannot access administrator routes.", "code": "INSUFFICIENT_SCOPE"}), 403
@@ -2516,7 +2564,14 @@ def require_auth(f):
     def decorated(*args, **kwargs):
         row, auth_mode = _resolve_authenticated_user()
         if not row:
-            return jsonify({"error": "Missing or Invalid Authentication (Signed Cookie or Bearer API Key)"}), 401
+            return jsonify({
+                "error": "Missing or Invalid Authentication (Signed Cookie or Bearer API Key)",
+                "code": "AUTH_REQUIRED",
+                "request_id": getattr(g, "request_id", None),
+                "trace_id": getattr(g, "trace_id", None),
+                "fix": "Pass 'Authorization: Bearer <MLOPS_API_KEY>' or sign in at https://mlopsde.me/login to establish an HttpOnly session cookie.",
+                "doc_url": "https://mlopsde.me/api-reference#authentication",
+            }), 401
         if row.get("approval_status") not in (None, "approved") and row.get("id") != "key_demo":
             return jsonify({"error": "Account approval required"}), 403
         _populate_request_context(row)
@@ -3749,11 +3804,41 @@ def _get_base_url():
     return "https://mlopsde.me"
 
 
+def _init_trace_context(incoming_tp: str):
+    """Parse or mint W3C Trace Context (traceparent) for distributed tracing across edge/control-plane."""
+    raw = (incoming_tp or "").strip().lower()
+    parts = raw.split("-")
+    trace_id = ""
+    flags = "01"
+    if len(parts) == 4 and parts[0] == "00":
+        cand_tid, cand_pid, cand_flags = parts[1], parts[2], parts[3]
+        if (
+            len(cand_tid) == 32
+            and len(cand_pid) == 16
+            and len(cand_flags) == 2
+            and all(c in "0123456789abcdef" for c in cand_tid + cand_pid + cand_flags)
+            and cand_tid != "0" * 32
+            and cand_pid != "0" * 16
+        ):
+            trace_id = cand_tid
+            flags = cand_flags
+    if not trace_id:
+        trace_id = secrets.token_hex(16)
+    span_id = secrets.token_hex(8)
+    return trace_id, span_id, f"00-{trace_id}-{span_id}-{flags}"
+
+
 @app.after_request
 def _attach_request_id_header(response):
     rid = getattr(g, "request_id", None)
     if rid:
         response.headers["X-Request-Id"] = rid
+    tp = getattr(g, "traceparent", None)
+    tid = getattr(g, "trace_id", None)
+    if tp:
+        response.headers["traceparent"] = tp
+    if tid:
+        response.headers["X-Trace-Id"] = tid
     return response
 
 
@@ -3841,6 +3926,8 @@ def _attach_rate_limit_headers(response):
                 "http_request",
                 level="ERROR" if response.status_code >= 500 else "INFO",
                 request_id=getattr(g, "request_id", None),
+                trace_id=getattr(g, "trace_id", None),
+                span_id=getattr(g, "span_id", None),
                 tenant_id=getattr(g, "tenant_id", None),
                 device_id=getattr(g, "device_id", None) or request.headers.get("X-Device-Id"),
                 method=request.method,
@@ -3876,6 +3963,7 @@ def _canonicalize_mlops_host():
         g.request_id = incoming_rid
     else:
         g.request_id = f"req_{secrets.token_hex(6)}"
+    g.trace_id, g.span_id, g.traceparent = _init_trace_context(request.headers.get("traceparent", ""))
 
     host = (request.headers.get("X-Forwarded-Host") or request.headers.get("Host") or "").split(":")[0].lower()
     if host == "www.mlopsde.me" and request.method in ("GET", "HEAD"):
@@ -6036,12 +6124,6 @@ def models_push():
 
     file     = request.files["model"]
     
-    # Import bsdiff4 if available
-    try:
-        import bsdiff4
-    except ImportError:
-        bsdiff4 = None
-
     name     = request.form.get("name", "")
     tag      = request.form.get("tag",  "latest")
     fmt      = request.form.get("format", "onnx")
@@ -8062,7 +8144,6 @@ def public_watchdog_step():
 
 # ── Main ──────────────────────────────────────────────────────────
 import threading
-import time
 
 def metering_task():
     while True:
@@ -8523,7 +8604,6 @@ def register():
     data = request.get_json(silent=True) or {}
     email = _clean_field(data, "email", lower=True)
     password = _clean_field(data, "password")
-    name = _clean_field(data, "name") or (email.split('@')[0] if '@' in email else "operator")
     turnstile_token = _clean_field(data, "turnstile_response")
     
     # Verify Turnstile (fail-closed whenever TURNSTILE_SECRET is configured)
@@ -9123,10 +9203,10 @@ def serve_static_frontend(filename):
     blocked_prefixes = ("v1", "agent", "api", "scripts", "web")
     blocked_exts = (".py", ".pyc", ".db", ".sqlite", ".key", ".env", ".lock", ".log", ".bak")
     if not segments or ".." in segments or any(s.startswith(".") for s in segments) or segments[0].lower() in blocked_prefixes or norm.lower().endswith(blocked_exts):
-        return jsonify({"error": "Resource not found", "code": "NOT_FOUND", "request_id": getattr(g, "request_id", None)}), 404
+        return _not_found_json()
     file_path = (FRONTEND_DIR / norm).resolve()
     if not str(file_path).startswith(str(FRONTEND_DIR.resolve())):
-        return jsonify({"error": "Resource not found", "code": "NOT_FOUND", "request_id": getattr(g, "request_id", None)}), 404
+        return _not_found_json()
     if file_path.is_file():
         resp = make_response(send_from_directory(FRONTEND_DIR, norm))
         resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
@@ -9140,7 +9220,7 @@ def serve_static_frontend(filename):
         resp = make_response(send_from_directory(FRONTEND_DIR, "404.html"), 404)
         resp.headers["Cache-Control"] = "no-store"
         return resp
-    return jsonify({"error": "Resource not found", "code": "NOT_FOUND", "request_id": getattr(g, "request_id", None)}), 404
+    return _not_found_json()
 
 @app.route("/_vercel/insights/script.js", methods=["GET"])
 @limiter.exempt

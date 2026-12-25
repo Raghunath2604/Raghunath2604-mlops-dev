@@ -4,8 +4,17 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import re
 from typing import Any, Dict, List, Optional, Tuple
+
+
+def clean_env(key: str, default: str = "") -> str:
+    """Read an env var stripped of surrounding whitespace and matching quotes."""
+    val = (os.environ.get(key) or default).strip()
+    if len(val) >= 2 and ((val.startswith('"') and val.endswith('"')) or (val.startswith("'") and val.endswith("'"))):
+        val = val[1:-1].strip()
+    return val
 
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 _MODEL_TAG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")

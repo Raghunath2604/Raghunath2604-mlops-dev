@@ -1,68 +1,46 @@
-# Design System & Aesthetics Guide
+# mlopsde.me Design System — Swiss Hardware Atelier (`v3`)
 
-This document outlines the core design language for our project, heavily inspired by modern, premium web aesthetics (e.g., Vercel, Stripe). The goal is to create a UI that feels responsive, alive, minimalist, and incredibly polished.
+This document reflects the **live production design tokens** shipped in [atelier.css](frontend/web/src/styles/atelier.css) and [fonts.css](frontend/fonts/fonts.css).
 
-## Core Philosophy
-1. **Premium Minimalism**: Remove visual clutter. Let typography and spacing do the heavy lifting.
-2. **High Contrast**: Use stark contrasts (deep black backgrounds, bright white text) for dark mode.
-3. **Subtle Details**: Borders should be extremely faint. Shadows should be soft and diffuse.
-4. **Dynamic Interaction**: Every interactive element should provide immediate, smooth visual feedback.
+## Core Principles
+1. **Swiss Hardware Atelier Aesthetic:** Warm architectural stone canvas, crisp 1px hairlines, restrained signal-orange accents, and zero AI-slop neon gradients or glassmorphism clutter.
+2. **Evidence-First Typography:** Editorial display contrast paired with tabular monospace numbers for telemetry, hashes, and benchmarks.
+3. **Performance & Accessibility:** Variable subsetted self-hosted WOFF2 fonts (`?v=3`, `font-display: swap`), `CLS = 0`, WCAG AA contrast (`a11y = 100` in CI), and `prefers-reduced-motion` support across animations and SVGs.
 
-## 1. Typography
-We prioritize sans-serif fonts that look incredibly crisp on high-DPI screens.
-- **Primary Font**: [Geist](https://vercel.com/font), Inter, or system-ui.
-- **Headers**: Tightly tracked (negative letter-spacing like `-0.02em`), heavy font weights (600-700).
-- **Body Text**: Readable line height (1.6), medium weights (400-500). Font size typically `14px` or `15px` for a sleek dashboard feel.
+## 1. Typography (`?v=3` Self-Hosted WOFF2)
+| Role | Family | Token / Class | Notes |
+| --- | --- | --- | --- |
+| Display / Headings | `Space Grotesk` | `--font-display` / `.font-display` | Tight tracking (`-0.028em`), `text-wrap: balance` on `h1, h2` |
+| Body / UI | `Inter` | `--font-sans` | `16px` base (`line-height: 1.5–1.6`), `-0.011em` tracking |
+| Code / Telemetry | `JetBrains Mono` | `--font-mono` / `.font-mono-tech` | `font-variant-numeric: tabular-nums` |
 
-## 2. Color Palette (Dark Mode First)
-- **Background**: `#000000` (Pure Black)
-- **Foreground (Text)**: `#EDEDED` (Soft White)
-- **Muted Text**: `#A1A1AA` (Zinc 400)
-- **Borders/Lines**: `#333333` (Subtle Dark Gray) or `rgba(255, 255, 255, 0.1)`
-- **Accents**: 
-  - *Primary*: A vibrant, highly saturated color (e.g., `#0070F3` Vercel Blue)
-  - *Success*: `#17C964`
-  - *Error*: `#F31260`
+Legacy CSS font names (`Archivo`, `IBM Plex Sans`, `Chivo Mono`, `IBM Plex Mono`) on secondary static HTML pages map to the same v3 WOFF2 assets via `@font-face` aliases in `frontend/fonts/fonts.css`.
 
-## 3. UI Components & Layout
-### Glassmorphism
-Use subtle frosted glass effects for fixed headers, tooltips, and floating menus.
-```css
-.glass-panel {
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-```
+## 2. Color Tokens (Warm Stone Light Palette)
+| Token | Hex | Usage |
+| --- | --- | --- |
+| `--stone-canvas` | `#EAE8E3` | Primary page canvas (`band-stone`) |
+| `--paper-white` | `#FFFFFF` | Cards, elevated panels, interactive controls |
+| `--bone-surface` | `#F4F3EE` | Secondary alternating band (`band-bone`) |
+| `--ash-well` | `#DFDDD6` | Subtle wells and secondary CTA backgrounds |
+| `--ink-primary` | `#111214` | Primary text and high-contrast buttons |
+| `--ink-secondary` | `#4D515A` | Body copy and descriptions |
+| `--ink-muted` | `#565A63` | Captions, metadata, kickers (WCAG AA on stone) |
+| `--signal-orange` | `#FF5A1F` | Brand marks, indicators, hairline ticks |
+| Accent text (AA) | `#C2410C` / `#B9380D` | Inline accent words and eyebrows on light surfaces |
+| `--status-healthy` | `#135D33` on `#DFF3E4` | Ready / online / verified states |
+| `--status-degraded` | `#8C4706` on `#FEF1D8` | Thermal / drift warning states |
+| `--status-rolled-back` | `#223B7C` on `#E3EAFC` | Rollback / slate KPI states |
+| `--status-offline` | `#A8200D` on `#FDE2DD` | Critical / failed / offline states |
 
-### Cards
-Cards should not have harsh dropshadows in dark mode. Instead, they rely on a faint `1px` border or a very subtle gradient border.
-```css
-.card {
-  background-color: #111;
-  border: 1px solid #333;
-  border-radius: 8px;
-  transition: border-color 0.2s ease, transform 0.2s ease;
-}
-.card:hover {
-  border-color: #555;
-}
-```
+## 3. Spacing, Elevation & Borders
+- **Scale:** `4px` / `8px` rhythm (`--space-1: 4px`, `--space-2: 8px`, `--space-3: 12px`, `--space-4: 16px`, `--space-5: 24px`, `--space-6: 32px`, `--space-8: 48px`).
+- **Hairlines:** `--hairline: rgba(17, 18, 20, 0.11)`, `--hairline-strong: rgba(17, 18, 20, 0.22)`.
+- **Elevation:** `--elev-1: 0 2px 10px -4px rgba(17, 18, 20, 0.08)`, `--elev-2: 0 20px 50px -24px rgba(17, 18, 20, 0.18)`.
+- **Controls:** Explicit `aspect-*` containers on all media, `min-w-0` wrapping inside mobile installer bars (`375px`), skeleton shimmer loaders (`.mlops-skeleton`), and `.mlops-empty-state` templates.
 
-### Buttons
-Buttons should feel tactile. Primary buttons should invert the color scheme.
-- **Primary**: White background, black text. On hover: slightly dimmer white.
-- **Secondary**: Transparent background, faint border, white text. On hover: light gray background.
-
-## 4. Micro-Animations & Interactivity
-- **Hover Effects**: All buttons and links must have a smooth `transition: all 0.2s ease-out;`.
-- **Loading States**: Use skeleton screens with a subtle shimmer effect instead of basic spinners where possible.
-- **Focus Rings**: Ensure active elements have a high-contrast focus ring (e.g., `outline: 2px solid #0070F3; outline-offset: 2px;`) for accessibility.
-
-> [!TIP]
-> **Vercel Trick**: Use a subtle radial gradient mask over cards on hover to simulate a "flashlight" effect revealing the border. It adds an immense premium feel to the UI.
-
-## 5. Implementation Rules
-1. **No generic colors**: Never use `red`, `blue`, or `green`. Always use specific hex/HSL values tailored to the palette.
-2. **Spacing**: Use a strict 4px/8px grid system (`gap-4`, `p-8`).
-3. **Icons**: Use minimal, thin-stroke icons (e.g., Lucide or Radix Icons).
+## 4. Layout & Accessibility Rules
+- Zero horizontal scroll (`overflowX: false`) at `375×812`, `768×1024`, and `1440×900`.
+- Strict heading order (no `h1 → h3` skips).
+- Inline accent text never drops below `4.5:1` contrast against its surface.
+- Dark code/terminal panels (`#090B0E` / `#111214`) use high-contrast text and copy-to-clipboard feedback.
