@@ -1,7 +1,7 @@
 export const PRODUCT_CONFIG = {
   brand: {
     name: 'mlopsde.me',
-    legalEntity: 'mlopsde.me Technologies Pvt. Ltd.',
+    legalEntity: 'mlopsde.me (operated by Raghunathareddy GR)',
     founder: 'Raghunathareddy GR',
     location: 'Bengaluru, Karnataka, India',
     domain: 'https://mlopsde.me',
