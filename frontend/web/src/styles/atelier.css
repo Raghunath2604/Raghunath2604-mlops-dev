@@ -19,9 +19,9 @@
   --kpi-amber-ink: #8C4706;
 
   /* ── Unified Typography, Spacing, Elevation & Status Tokens ── */
-  --font-display: 'Archivo', 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'Chivo Mono', 'IBM Plex Mono', ui-monospace, monospace;
+  --font-display: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -56,8 +56,8 @@
     scroll-behavior: smooth;
     background-color: var(--stone-canvas);
     color: var(--ink-primary);
-    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    letter-spacing: -0.004em;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    letter-spacing: -0.011em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -77,12 +77,12 @@
 }
 
 .font-display {
-  font-family: 'Archivo', 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  letter-spacing: -0.018em;
+  font-family: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  letter-spacing: -0.028em;
 }
 
 .font-mono-tech {
-  font-family: 'Chivo Mono', 'IBM Plex Mono', ui-monospace, monospace;
+  font-family: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
   font-variant-numeric: tabular-nums;
 }
 
@@ -91,7 +91,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-family: 'Chivo Mono', 'IBM Plex Mono', ui-monospace, monospace;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.08em;
@@ -129,7 +129,7 @@
 .refero-frame::after {
   content: '+';
   position: absolute;
-  font-family: 'Chivo Mono', 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 11px;
   line-height: 1;
   color: rgba(17, 18, 20, 0.36);
@@ -173,7 +173,7 @@
 }
 
 .refero-index {
-  font-family: 'Chivo Mono', 'IBM Plex Mono', ui-monospace, monospace;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -208,10 +208,10 @@
   gap: 10px;
   background-color: #C2410C;
   color: #FFFFFF;
-  font-family: 'Archivo', 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   font-weight: 600;
   font-size: 0.875rem;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.012em;
   border-radius: 10px;
   padding: 0.78rem 1.35rem;
   border: none;
@@ -232,10 +232,10 @@
   gap: 8px;
   background-color: var(--ink-primary);
   color: #FFFFFF;
-  font-family: 'Archivo', 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   font-weight: 600;
   font-size: 0.84rem;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.012em;
   border-radius: 10px;
   padding: 0.7rem 1.25rem;
   border: 1px solid var(--ink-primary);
@@ -255,10 +255,10 @@
   gap: 8px;
   background-color: #D8D5CD;
   color: var(--ink-primary);
-  font-family: 'Archivo', 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   font-weight: 600;
   font-size: 0.84rem;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.012em;
   border-radius: 10px;
   padding: 0.78rem 1.25rem;
   border: none;

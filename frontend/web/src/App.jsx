@@ -21,6 +21,9 @@ const PricingAndWaitlistFrame = lazy(() =>
 const Footer = lazy(() =>
   import('./components/BelowFoldLanding').then((m) => ({ default: m.Footer }))
 );
+const LiveWorkflowShowcase = lazy(() =>
+  import('./components/BelowFoldLanding').then((m) => ({ default: m.LiveWorkflowShowcase }))
+);
 const BenchmarksPage = lazy(() =>
   import('./pages/BenchmarksPage').then((m) => ({ default: m.BenchmarksPage }))
 );
@@ -119,6 +122,13 @@ export function App({ initialPage = 'landing' }) {
             <ErrorBoundary name="Incidents & Post-Mortems">
               <Suspense fallback={<SectionSkeleton height="420px" />}>
                 <IncidentsPage preview={preview} />
+              </Suspense>
+            </ErrorBoundary>
+          )}
+          {initialPage === 'workflow' && (
+            <ErrorBoundary name="Live Architecture & Working Flow">
+              <Suspense fallback={<SectionSkeleton height="520px" />}>
+                <LiveWorkflowShowcase standalone />
               </Suspense>
             </ErrorBoundary>
           )}

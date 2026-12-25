@@ -25,6 +25,7 @@ export default defineConfig({
         pricing: resolve(import.meta.dirname, 'web/pricing.html'),
         benchmarks: resolve(import.meta.dirname, 'web/benchmarks.html'),
         incidents: resolve(import.meta.dirname, 'web/incidents.html'),
+        workflow: resolve(import.meta.dirname, 'web/workflow.html'),
       },
     },
   },

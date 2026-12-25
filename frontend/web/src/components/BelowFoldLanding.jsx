@@ -7,15 +7,19 @@ import { WatchdogFrame } from './WatchdogFrame';
 import { CopilotActiveLearningFrame } from './CopilotActiveLearningFrame';
 import { VerticalsAndBattlecard } from './VerticalsAndBattlecard';
 import { PricingAndWaitlistFrame } from './PricingAndWaitlistFrame';
+import { LiveWorkflowShowcase } from './LiveWorkflowShowcase';
 import { Footer } from './Footer';
 
-export { MultiSiliconPreview, PricingAndWaitlistFrame, Footer };
+export { MultiSiliconPreview, PricingAndWaitlistFrame, LiveWorkflowShowcase, Footer };
 
 export function BelowFoldLanding({ preview, sessionUser }) {
   return (
     <>
       <ErrorBoundary name="Hardware Fleet Showcase" compact>
         <RealHardwareFleet />
+      </ErrorBoundary>
+      <ErrorBoundary name="Live Architecture & Working Flow" compact>
+        <LiveWorkflowShowcase />
       </ErrorBoundary>
       <ErrorBoundary name="Scroll Shader Interlude" compact>
         <ScrollShaderInterlude />

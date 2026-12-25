@@ -29,6 +29,19 @@ pip install mlops-dev
 
 ---
 
+## Live Architecture & Working Flow
+
+<p align="center">
+  <a href="https://mlopsde.me/workflow">
+    <img src="docs/assets/architecture-dynamic.svg" alt="mlopsde.me v0.8.0 dynamic system architecture" width="100%" />
+  </a>
+</p>
+
+- **Interactive 6-Step Live Flow Runner:** [https://mlopsde.me/workflow](https://mlopsde.me/workflow)
+- **Animated GIF / Retina PNG:** [architecture-flow.gif](docs/assets/architecture-flow.gif) · [architecture.png](docs/assets/architecture.png) · [canary-workflow.png](docs/assets/canary-workflow.png)
+
+---
+
 ## Overview
 
 `mlopsde.me` separates model training from edge fleet operations across heterogeneous hardware targets (**NVIDIA Jetson**, **Hailo-8**, **Rockchip RK3588**, **Intel OpenVINO**, **Apple CoreML**, and **GGUF + LoRA** runtimes). It pairs a Python SDK and multi-tenant control plane with a statically compiled Go daemon (`edge-agent`) that verifies Ed25519 signatures and manages atomic A/B model slots locally.

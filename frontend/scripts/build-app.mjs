@@ -30,6 +30,7 @@ const LANDING_HERO_SHELL = `
         <span class="font-display font-bold text-[16.5px] tracking-tight text-[#111214]">mlopsde.me</span>
       </a>
       <nav class="hidden lg:flex items-center gap-7">
+        <a href="/workflow" class="text-[13.5px] font-medium text-[#52565F] hover:text-[#111214]">Flow</a>
         <a href="/compiler" class="text-[13.5px] font-medium text-[#52565F] hover:text-[#111214]">Compiler</a>
         <a href="/benchmarks" class="text-[13.5px] font-medium text-[#52565F] hover:text-[#111214]">Benchmarks</a>
         <a href="/incidents" class="text-[13.5px] font-medium text-[#52565F] hover:text-[#111214]">Incidents</a>
@@ -201,7 +202,7 @@ async function main() {
   });
 
   // 3. Emit entry HTML pages cleanly into frontend/
-  const entryHtmlFiles = ['index.html', 'compiler.html', 'pricing.html', 'benchmarks.html', 'incidents.html'];
+  const entryHtmlFiles = ['index.html', 'compiler.html', 'pricing.html', 'benchmarks.html', 'incidents.html', 'workflow.html'];
   for (const htmlFile of entryHtmlFiles) {
     let rawHtml = fs.readFileSync(path.join(webDir, htmlFile), 'utf8');
     rawHtml = rawHtml.replace('<link rel="stylesheet" href="/fonts/fonts.css" />', '');

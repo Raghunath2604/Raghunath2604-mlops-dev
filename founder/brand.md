@@ -19,7 +19,7 @@
 | **Signal Orange** | `#FF5A1F` | Brand marks, icons, accent dots, and focus indicators. |
 | **WCAG AA Burnt Orange** | `#C2410C` / `#B9380D` | Primary `.cta-primary` buttons (`5.18:1` on white) and small accent text (`5.78:1` on white, `4.72:1` on `#EAE8E3`). |
 
-- **Typography:** Self-hosted subsetted variable WOFF2 fonts: `Archivo` (headings, `wght 500–700`), `IBM Plex Sans` (body, `wght 400–700`), and `Chivo Mono` / `IBM Plex Mono` (code, indices, tabular telemetry).
+- **Typography:** Self-hosted subsetted variable WOFF2 fonts: `Space Grotesk` (headings, `wght 500–700`), `Inter` (body, `wght 400–700`), and `JetBrains Mono` (code, indices, tabular telemetry).
 - **Accessibility:** Lighthouse **`a11y=100`** on both Desktop and Mobile (strictly enforced `>= 95` in CI).
 
 ---

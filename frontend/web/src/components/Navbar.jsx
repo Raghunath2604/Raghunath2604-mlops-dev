@@ -65,6 +65,7 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
   }, [mobileOpen]);
 
   const navItems = [
+    { label: 'Flow', href: '/workflow', key: 'workflow' },
     { label: 'Compiler', href: '/compiler', key: 'compiler' },
     { label: 'Benchmarks', href: '/benchmarks', key: 'benchmarks' },
     { label: 'Incidents', href: '/incidents', key: 'incidents' },
@@ -73,6 +74,7 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
   ];
 
   const mobileNavItems = [
+    { label: 'Live Flow', href: '/workflow' },
     { label: 'Docs', href: '/docs' },
     { label: 'Benchmarks', href: '/benchmarks' },
     { label: 'Pricing', href: '/pricing' },

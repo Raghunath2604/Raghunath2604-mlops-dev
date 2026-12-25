@@ -26,6 +26,7 @@ const ROUTE_META = {
   '/pricing': { changefreq: 'weekly', priority: '0.9' },
   '/demo': { changefreq: 'weekly', priority: '0.9' },
   '/compiler': { changefreq: 'weekly', priority: '0.9' },
+  '/workflow': { changefreq: 'weekly', priority: '0.9' },
   '/api-reference': { changefreq: 'weekly', priority: '0.9' },
   '/blog': { changefreq: 'weekly', priority: '0.8' },
   '/about': { changefreq: 'weekly', priority: '0.8' },
