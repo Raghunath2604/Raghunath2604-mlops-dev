@@ -412,7 +412,7 @@ export function LiveWorkflowShowcase({ standalone = false }) {
                     </div>
                     <div className="flex items-center gap-2">
                       <Icon size={15} className="text-[#111214] shrink-0" />
-                      <h4 className="font-display font-bold text-[15px] text-[#111214]">{step.title}</h4>
+                      <h3 className="font-display font-bold text-[15px] text-[#111214]">{step.title}</h3>
                     </div>
                     <code className="block font-mono-tech text-[10.5px] text-[#52565F] bg-white border border-black/8 px-2 py-1 rounded">
                       {step.method}

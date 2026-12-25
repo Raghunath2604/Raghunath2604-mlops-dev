@@ -198,8 +198,8 @@ export function HeroSection({ preview, sessionUser = null }) {
 
           {/* Grounded Single-Line Installer Control (Linux / macOS / Windows) */}
           <div className="pt-2 space-y-2 w-full max-w-[540px] min-w-0">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 font-mono-tech text-[11px] text-[#52565F] min-w-0">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 min-w-0">
+            <div className="flex flex-col gap-1.5 font-mono-tech text-[11px] text-[#52565F] min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 min-w-0">
                 <span className="inline-flex items-center gap-1.5 min-w-0">
                   <Terminal size={12} className="text-[#FF5A1F] shrink-0" />
                   <span className="leading-snug">
