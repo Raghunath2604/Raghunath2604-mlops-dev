@@ -55,7 +55,7 @@ const LANDING_HERO_SHELL = `
             </h1>
             <div class="flex flex-wrap items-center gap-x-8 gap-y-4 pt-2">
               <a href="/login" class="arrow-link text-[#F1EFE8]"><span>Deploy first node</span><span class="arrow-line" aria-hidden="true"></span></a>
-              <a href="#architecture" class="text-[13.5px] text-[#F1EFE8]/70">Inspect architecture</a>
+              <a href="#film" class="text-[13.5px] text-[#F1EFE8]/78">Watch product film</a>
             </div>
           </div>
           <a href="#silicon" class="hidden md:inline-flex items-center gap-4 font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#F1EFE8]/70 shrink-0 pb-1" aria-label="Scroll to supported hardware">

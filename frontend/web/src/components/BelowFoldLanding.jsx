@@ -1,6 +1,7 @@
 import React from 'react';
 import { ErrorBoundary } from './ErrorBoundary';
 import { RealHardwareFleet } from './RealHardwareFleet';
+import { PromoReelBand } from './PromoReelBand';
 import { MultiSiliconPreview } from './MultiSiliconPreview';
 import { WatchdogFrame } from './WatchdogFrame';
 import { CopilotActiveLearningFrame } from './CopilotActiveLearningFrame';
@@ -16,6 +17,9 @@ export function BelowFoldLanding({ preview, sessionUser }) {
     <>
       <ErrorBoundary name="Silicon Platforms" compact>
         <RealHardwareFleet />
+      </ErrorBoundary>
+      <ErrorBoundary name="Product Promo Reel" compact>
+        <PromoReelBand />
       </ErrorBoundary>
       <ErrorBoundary name="Architecture Schematic" compact>
         <LiveWorkflowShowcase />

@@ -63,10 +63,10 @@ export function HeroSection({ sessionUser = null }) {
                 <span className="arrow-line" aria-hidden="true" />
               </a>
               <a
-                href="#architecture"
-                className="text-[13.5px] text-[#F1EFE8]/70 hover:text-[#F1EFE8] transition-colors"
+                href="#film"
+                className="text-[13.5px] text-[#F1EFE8]/78 hover:text-[#F1EFE8] transition-colors"
               >
-                Inspect architecture
+                Watch product film
               </a>
             </div>
           </div>
