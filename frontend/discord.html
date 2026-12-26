@@ -10,28 +10,28 @@
 <meta name="author" content="Raghunathareddy GR"/>
 <!-- Google Analytics 4 | mlopsde.me | G-T4N00SB1DN -->
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{'analytics_storage':'denied','wait_for_update':500});gtag('js',new Date());gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
-(function(){var d=false;function l(){if(d)return;if(localStorage.getItem('cookie_consent')==='declined')return;d=true;['pointerdown','scroll','keydown','touchstart'].forEach(function(e){window.removeEventListener(e,l);});var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-T4N00SB1DN';document.head.appendChild(s);}['pointerdown','scroll','keydown','touchstart'].forEach(function(e){window.addEventListener(e,l,{once:true,passive:true});});window.addEventListener('load',function(){setTimeout(l,4000);},{once:true});})();</script>
+(function(){var d=false;function l(){if(d)return;try{if(localStorage.getItem('cookie_consent')!=='accepted')return;}catch(e){return;}d=true;var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-T4N00SB1DN';document.head.appendChild(s);}l();window.addEventListener('mlops:consent-accepted',l,{once:true});})();</script>
 <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2?v=4" crossorigin />
 <link rel="stylesheet" href="/fonts/fonts.css" />
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#F1EFE8;--bg1:#FFFFFF;--bg2:#F1EFE8;--blue:#0D0F12;--green:#0D0F12;--snow:#111214;--muted:#5C5F66;--dim:#8E929B;--border:rgba(17, 18, 20, .09);--border2:rgba(17, 18, 20, .18);--discord:#0D0F12}
 html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased}
-body{background:var(--bg);color:var(--snow);font-family:'IBM Plex Sans',sans-serif;line-height:1.65;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem}
+body{background:var(--bg);color:var(--snow);font-family:'Inter',sans-serif;line-height:1.65;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem}
 .bg-grid{position:fixed;inset:0;background-image:linear-gradient(rgba(13, 15, 18, .04)1px,transparent 1px),linear-gradient(90deg,rgba(13, 15, 18, .04)1px,transparent 1px);background-size:52px 52px;pointer-events:none}
 .card{position:relative;z-index:1;background:var(--bg1);border:1px solid var(--border);border-radius:16px;padding:3rem 2.5rem;max-width:520px;width:100%;text-align:center}
 .card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--discord),transparent);border-radius:16px 16px 0 0}
 .discord-icon{width:72px;height:72px;background:var(--discord);border-radius:16px;display:grid;place-items:center;margin:0 auto 1.5rem}
 .discord-icon svg{width:40px;height:40px;fill:#FFFFFF}
-.ey{font-family:'Chivo Mono','IBM Plex Mono',monospace;font-size:.68rem;color:var(--discord);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.7rem;display:block}
+.ey{font-family:'JetBrains Mono','JetBrains Mono',monospace;font-size:.68rem;color:var(--discord);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.7rem;display:block}
 .card h1{font-size:1.85rem;font-weight:700;letter-spacing:-0.018em;color:#111214;margin-bottom:.6rem;line-height:1.1}
 .card p{font-size:.92rem;color:var(--muted);line-height:1.72;margin-bottom:2rem;font-weight:400}
-.join-btn{display:inline-flex;align-items:center;gap:.6rem;background:var(--discord);border:none;border-radius:8px;color:#FFFFFF;font-size:1rem;font-weight:700;padding:.85rem 2rem;cursor:pointer;text-decoration:none;transition:all .25s;font-family:'IBM Plex Sans',sans-serif;width:100%;justify-content:center}
+.join-btn{display:inline-flex;align-items:center;gap:.6rem;background:var(--discord);border:none;border-radius:8px;color:#FFFFFF;font-size:1rem;font-weight:700;padding:.85rem 2rem;cursor:pointer;text-decoration:none;transition:all .25s;font-family:'Inter',sans-serif;width:100%;justify-content:center}
 .join-btn:hover{background:#0D0F12;transform:translateY(-2px);box-shadow:0 8px 32px rgba(13, 15, 18, .3)}
 .join-btn svg{width:20px;height:20px;fill:currentColor}
 .channels{display:flex;flex-direction:column;gap:.5rem;margin:2rem 0;text-align:left}
 .channel{display:flex;align-items:center;gap:.7rem;padding:.6rem .8rem;background:rgba(255, 255, 255, .03);border:1px solid var(--border);border-radius:7px;font-size:.84rem;color:var(--muted);font-weight:400}
-.channel-hash{font-family:'Chivo Mono','IBM Plex Mono',monospace;font-size:1.1rem;color:var(--dim);flex-shrink:0}
+.channel-hash{font-family:'JetBrains Mono','JetBrains Mono',monospace;font-size:1.1rem;color:var(--dim);flex-shrink:0}
 .channel-name{font-weight:500;color:#0D0F12;margin-right:.4rem}
 .divider{height:1px;background:var(--border);margin:1.5rem 0}
 .alt-links{display:flex;gap:.7rem;justify-content:center;flex-wrap:wrap}
@@ -47,7 +47,7 @@ body{background:var(--bg);color:var(--snow);font-family:'IBM Plex Sans',sans-ser
 .cb-decline{background:none;border:1px solid rgba(255, 255, 255, .1);border-radius:6px;color:#94A3B8;font-family:inherit;font-size:.78rem;padding:.38rem .9rem;cursor:pointer}
 </style>
   <link rel="stylesheet" href="/tokens.css?v=6" />
-  <link rel="stylesheet" href="/atelier-theme.css?v=6" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=7" />
 <link rel="icon" type="image/svg+xml" href="/icon.svg?v=6" />
 <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
@@ -61,7 +61,7 @@ body{background:var(--bg);color:var(--snow);font-family:'IBM Plex Sans',sans-ser
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://mlopsde.me/og-image.png" />
-<script src="/analytics.js?v=6" defer></script>
+<script src="/analytics.js?v=8" defer></script>
 </head>
 <body data-page-role="editorial">
 <div class="bg-grid"></div>

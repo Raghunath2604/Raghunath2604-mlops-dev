@@ -32,7 +32,7 @@ html, body {
   overflow: hidden;
   background: var(--bg-base);
   color: var(--text-main);
-  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 /* TOP NAVIGATION */
@@ -121,7 +121,7 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 0.7rem;
   color: var(--neon-green);
 }
@@ -180,7 +180,7 @@ html, body {
   padding: 6px 10px;
 }
 .stat-box-lbl { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; }
-.stat-box-val { font-family: 'IBM Plex Mono', monospace; font-size: 1.1rem; font-weight:700; color: #FFFFFF; margin-top: 2px; }
+.stat-box-val { font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; font-weight:700; color: #FFFFFF; margin-top: 2px; }
 
 /* DRAWER / INSPECTOR */
 .inspector-drawer {
@@ -247,7 +247,7 @@ html, body {
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 8px;
   padding: 10px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 0.7rem;
   color: #0D0F12;
   height: 120px;
@@ -256,7 +256,7 @@ html, body {
   margin-top: 1rem;
 }
 </style>
-  <link rel="stylesheet" href="/atelier-theme.css?v=6" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=7" />
   <style>
     .top-nav .console-pill-btn { background: #0D0F12; color: #0B0B0C !important; font-weight: 700; text-decoration: none; padding: 7px 14px; border-radius: 9999px; font-size: 0.78rem; transition: opacity 0.15s; }
     .top-nav .console-pill-btn:hover { opacity: 0.9; }
@@ -290,7 +290,7 @@ html, body {
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://mlopsde.me/og-demo.png" />
-<script src="/analytics.js?v=6" defer></script>
+<script src="/analytics.js?v=8" defer></script>
 </head>
 <body data-page-role="console">
 
@@ -366,12 +366,12 @@ html, body {
   <button class="drawer-close" aria-label="Close device details drawer" onclick="closeDrawer()">×</button>
   
   <div style="display:flex; align-items:center; gap:10px; margin-bottom:1rem;">
-    <div style="width:36px; height:36px; border-radius:8px; background:rgba(13, 15, 18, 0.12); border:1px solid rgba(13, 15, 18, 0.28); display:grid; place-items:center; font-family:'IBM Plex Mono',monospace; font-size:0.72rem; font-weight:700; color:#0D0F12;" id="drawer-icon">
+    <div style="width:36px; height:36px; border-radius:8px; background:rgba(13, 15, 18, 0.12); border:1px solid rgba(13, 15, 18, 0.28); display:grid; place-items:center; font-family:'JetBrains Mono',monospace; font-size:0.72rem; font-weight:700; color:#0D0F12;" id="drawer-icon">
       NODE
     </div>
     <div>
       <div style="font-size:1rem; font-weight:700; color:#FFFFFF;" id="drawer-title">Hub Name</div>
-      <div style="font-size:0.72rem; color:var(--text-muted); font-family:'IBM Plex Mono',monospace;" id="drawer-loc">Location</div>
+      <div style="font-size:0.72rem; color:var(--text-muted); font-family:'JetBrains Mono',monospace;" id="drawer-loc">Location</div>
     </div>
   </div>
 
@@ -510,7 +510,7 @@ function initMap() {
     const mapEl = document.getElementById('map');
     if (mapEl) {
       mapEl.innerHTML = `
-        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; color:#0D0F12; font-family:'IBM Plex Mono',monospace; text-align:center; padding:2rem;">
+        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; color:#0D0F12; font-family:'JetBrains Mono',monospace; text-align:center; padding:2rem;">
           <div style="font-size:0.75rem; font-weight:700; letter-spacing:0.12em; padding:4px 10px; border:1px solid rgba(13, 15, 18,0.4); border-radius:4px; margin-bottom:1rem;">MESH ACTIVE</div>
           <div style="font-size:1rem; font-weight:700; color:#FFFFFF; margin-bottom:0.5rem;">GLOBAL FLEET TOPOLOGY MAP</div>
           <div style="font-size:0.8rem; color:#CBD5E1; max-width:400px;">Offline telemetry active · 17 Silicon nodes reporting healthy.</div>

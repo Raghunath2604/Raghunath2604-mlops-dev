@@ -9,7 +9,7 @@ function gtag(){dataLayer.push(arguments);}
 gtag('consent','default',{'analytics_storage':'denied','wait_for_update':500});
 gtag('js',new Date());
 gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
-(function(){var d=false;function l(){if(d)return;if(localStorage.getItem('cookie_consent')==='declined')return;d=true;['pointerdown','scroll','keydown','touchstart'].forEach(function(e){window.removeEventListener(e,l);});var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-T4N00SB1DN';document.head.appendChild(s);}['pointerdown','scroll','keydown','touchstart'].forEach(function(e){window.addEventListener(e,l,{once:true,passive:true});});window.addEventListener('load',function(){setTimeout(l,4000);},{once:true});})();
+(function(){var d=false;function l(){if(d)return;try{if(localStorage.getItem('cookie_consent')!=='accepted')return;}catch(e){return;}d=true;var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-T4N00SB1DN';document.head.appendChild(s);}l();window.addEventListener('mlops:consent-accepted',l,{once:true});})();
 </script>
 
 
@@ -22,7 +22,7 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180"/>
 <link rel="manifest" href="/site.webmanifest"/>
 <script src="/ui-core.js" defer></script>
-<script src="/analytics.js?v=6" defer></script>
+<script src="/analytics.js?v=8" defer></script>
 <meta name="description" content="Watch a live demo of mlopsde.me — see real-time fleet management, model rollouts, drift detection, and OTA updates for edge AI devices."/>
 <title>mlopsde.me — Interactive Demo</title>
 <meta property="og:title" content="mlopsde.me by Raghunathareddy GR — Interactive Demo"/>
@@ -43,7 +43,7 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
   --blue:#0D0F12;--blue2:#0D0F12;--green:#135D33;--red:#A8200D;--amber:#8C4706;
   --snow:#111214;--muted:#5C5F66;--dim:#6E727C;
   --border:rgba(17, 18, 20, .09);--border2:rgba(17, 18, 20, .18);
-  --fh:'Archivo','IBM Plex Sans',sans-serif;--fm:'Chivo Mono','IBM Plex Mono',monospace;--fb:'IBM Plex Sans',sans-serif;
+  --fh:'Inter','Inter',sans-serif;--fm:'JetBrains Mono','JetBrains Mono',monospace;--fb:'Inter',sans-serif;
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;overflow-x:hidden}
@@ -303,7 +303,7 @@ body{animation:pgInD .45s ease both}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="apple-mobile-web-app-title" content="mlopsde.me"/>
   <link rel="stylesheet" href="/tokens.css?v=6" />
-  <link rel="stylesheet" href="/atelier-theme.css?v=6" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=7" />
 </head>
 <div id="scroll-prog-d" style="position:fixed;top:0;left:0;height:2px;width:0%;z-index:9999;background:linear-gradient(90deg,#0D0F12,#0D0F12);pointer-events:none;transition:width .06s linear;" aria-hidden="true"></div>
 <body data-page-role="showcase">
@@ -1204,17 +1204,17 @@ document.addEventListener('DOMContentLoaded',()=>{
         <button aria-label="Close modal" onclick="document.getElementById('sf-modal').style.display='none';document.body.style.overflow=''"
           style="position:absolute;top:.9rem;right:.9rem;background:none;border:none;color:#0D0F12;font-size:1.2rem;cursor:pointer;padding:.2rem .4rem;border-radius:4px;transition:color .2s;font-family:inherit"
           onmouseover="this.style.color='#FFFFFF'" onmouseout="this.style.color='#0D0F12'">×</button>
-        <div id="sf-modal-title" style="font-family:'IBM Plex Sans',sans-serif;font-size:1rem;font-weight:600;color:#FFFFFF;margin-bottom:.45rem"></div>
+        <div id="sf-modal-title" style="font-family:'Inter',sans-serif;font-size:1rem;font-weight:600;color:#FFFFFF;margin-bottom:.45rem"></div>
         <div id="sf-modal-body" style="font-size:.88rem;color:#94A3B8;margin-bottom:1rem;font-weight:400;line-height:1.65"></div>
         <a id="sf-modal-url" href="https://mlopsde.me" target="_blank" rel="noopener"
-          style="font-family:'IBM Plex Mono',monospace;font-size:.78rem;color:#0D0F12;background:rgba(13, 15, 18, .07);border:1px solid rgba(13, 15, 18, .2);border-radius:5px;padding:.45rem .8rem;display:block;margin-bottom:1.1rem;word-break:break-all;text-decoration:none;transition:background .2s"
+          style="font-family:'JetBrains Mono',monospace;font-size:.78rem;color:#0D0F12;background:rgba(13, 15, 18, .07);border:1px solid rgba(13, 15, 18, .2);border-radius:5px;padding:.45rem .8rem;display:block;margin-bottom:1.1rem;word-break:break-all;text-decoration:none;transition:background .2s"
           onmouseover="this.style.background='rgba(13, 15, 18, .14)'" onmouseout="this.style.background='rgba(13, 15, 18, .07)'"></a>
         <div style="display:flex;gap:.7rem;flex-wrap:wrap">
           <button aria-label="Close modal" onclick="document.getElementById('sf-modal').style.display='none';document.body.style.overflow=''"
-            style="background:#0D0F12;border:none;border-radius:6px;color:#F1EFE8;font-family:'IBM Plex Sans',sans-serif;font-size:.84rem;font-weight:700;padding:.52rem 1.1rem;cursor:pointer;transition:all .2s"
+            style="background:#0D0F12;border:none;border-radius:6px;color:#F1EFE8;font-family:'Inter',sans-serif;font-size:.84rem;font-weight:700;padding:.52rem 1.1rem;cursor:pointer;transition:all .2s"
             onmouseover="this.style.background='#0D0F12'" onmouseout="this.style.background='#0D0F12'">Close</button>
           <button id="sf-modal-wl-btn"
-            style="background:none;border:1px solid rgba(13, 15, 18, .3);border-radius:6px;color:#FFFFFF;font-family:'IBM Plex Sans',sans-serif;font-size:.84rem;font-weight:500;padding:.52rem 1.1rem;cursor:pointer;transition:all .2s"
+            style="background:none;border:1px solid rgba(13, 15, 18, .3);border-radius:6px;color:#FFFFFF;font-family:'Inter',sans-serif;font-size:.84rem;font-weight:500;padding:.52rem 1.1rem;cursor:pointer;transition:all .2s"
             onmouseover="this.style.background='rgba(13, 15, 18, .1)'" onmouseout="this.style.background='none'">Join waitlist</button>
         </div>
       </div>`;

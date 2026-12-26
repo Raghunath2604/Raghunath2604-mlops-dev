@@ -78,7 +78,7 @@ window.addEventListener('load',function(){
   --rose: #C6F432;
   --rose-dim: rgba(198, 244, 50, 0.12);
 
-  --font-ui: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
   --sidebar-w: 240px;
@@ -1055,7 +1055,7 @@ body.sandbox-mode .client-workspace-ribbon {
   padding: 6px 24px;
   background: rgba(11, 11, 12, 0.95);
   border-bottom: 1px solid rgba(198, 244, 50, 0.2);
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 0.68rem;
   color: #C6F432;
   z-index: 100;
@@ -1101,7 +1101,7 @@ body.sandbox-mode .client-workspace-ribbon {
   background: rgba(198, 244, 50, 0.15);
   border: 1px solid rgba(198, 244, 50, 0.5);
   color: #C6F432;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 0.68rem;
   font-weight: 700;
   padding: 3px 10px;
@@ -1156,7 +1156,7 @@ body.sandbox-mode .client-workspace-ribbon {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 12px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 0.72rem;
 }
 .radar-stage-flex {
@@ -1185,7 +1185,7 @@ body.sandbox-mode .client-workspace-ribbon {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 0.72rem;
 }
 .hud-data-row {
@@ -1216,7 +1216,7 @@ body.sandbox-mode .client-workspace-ribbon {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 12px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 0.74rem;
 }
 .diode-queue-stream {
@@ -1233,7 +1233,7 @@ body.sandbox-mode .client-workspace-ribbon {
   background: rgba(11, 11, 12, 0.85);
   border: 1px solid rgba(198, 244, 50, 0.16);
   border-radius: 4px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 0.68rem;
 }
 .canary-splitter-box {
@@ -1263,7 +1263,7 @@ body.sandbox-mode .client-workspace-ribbon {
 .canary-labels-row {
   display: flex;
   justify-content: space-between;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 0.68rem;
 }
 /* ── Mobile & Tablet Responsive Architecture ── */
@@ -1357,7 +1357,7 @@ body.sandbox-mode .client-workspace-ribbon {
   }
 }
 </style>
-  <link rel="stylesheet" href="/atelier-theme.css?v=6" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=7" />
 </head>
 <body data-page-role="console">
 
@@ -5399,11 +5399,11 @@ function initMissionControlFX() {
 
         // Node Label
         ctx.fillStyle = '#111214';
-        ctx.font = '600 10px "IBM Plex Mono", monospace';
+        ctx.font = '600 10px "JetBrains Mono", monospace';
         ctx.fillText(n.label, nx - 40, ny - 14);
 
         ctx.fillStyle = '#52565F';
-        ctx.font = '9px "IBM Plex Mono", monospace';
+        ctx.font = '9px "JetBrains Mono", monospace';
         ctx.fillText(n.ping, nx - 12, ny + 20);
       });
 
@@ -5452,7 +5452,7 @@ async function handleVisionImageUpload(input) {
           const tagText = `${String(det.class || 'detection').toUpperCase()} [${(Number(det.confidence || 0) * 100).toFixed(1)}%]`;
           ctx.fillRect(bx, Math.max(0, by - 22), Math.max(150, tagText.length * 7.5), 22);
           ctx.fillStyle = '#FFFFFF';
-          ctx.font = '700 11px "IBM Plex Mono", monospace';
+          ctx.font = '700 11px "JetBrains Mono", monospace';
           ctx.fillText(tagText, bx + 6, Math.max(15, by - 6));
         });
 
@@ -5646,13 +5646,13 @@ window.addEventListener('DOMContentLoaded', checkAuth);
     <div style="display:inline-block; font-size:0.72rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#0D0F12; background:rgba(13, 15, 18, 0.1); border:1px solid rgba(13, 15, 18, 0.25); border-radius:999px; padding:0.25rem 0.85rem; margin-bottom:1rem;">
       Air-Gapped Control Plane
     </div>
-    <h2 style="font-family:'Archivo','IBM Plex Sans',sans-serif; font-size:1.6rem; font-weight:700; color:#111214; margin-bottom:0.75rem;">
+    <h2 style="font-family:'Inter','Inter',sans-serif; font-size:1.6rem; font-weight:700; color:#111214; margin-bottom:0.75rem;">
       Administrator Clearance Required
     </h2>
     <p style="color:#4D515A; font-size:0.9rem; line-height:1.55; margin-bottom:1.5rem;">
       Real-time fleet control, silicon edge telemetry, and model rollouts are restricted exclusively to the primary administrator. Sign in with your administrator credentials to access this dashboard.
     </p>
-    <div style="background:#F4F3EE; border:1px solid rgba(17, 18, 20, 0.08); border-radius:10px; padding:0.85rem 1rem; margin-bottom:1.75rem; text-align:left; font-size:0.8rem; color:#111214; font-family:'IBM Plex Mono',monospace;">
+    <div style="background:#F4F3EE; border:1px solid rgba(17, 18, 20, 0.08); border-radius:10px; padding:0.85rem 1rem; margin-bottom:1.75rem; text-align:left; font-size:0.8rem; color:#111214; font-family:'JetBrains Mono',monospace;">
       <div>Authenticated As: <span id="restricted-current-email" style="color:#0D0F12; font-weight:600;">None</span></div>
       <div>Access Role: <span id="restricted-current-role" style="color:#223B7C; font-weight:600;">Public Visitor</span></div>
       <div style="margin-top:4px; font-size:0.72rem; color:#8C4706;">Clearance Status: DENIED (Code 403)</div>

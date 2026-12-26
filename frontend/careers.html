@@ -9,7 +9,7 @@ function gtag(){dataLayer.push(arguments);}
 gtag('consent','default',{'analytics_storage':'denied','wait_for_update':500});
 gtag('js',new Date());
 gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
-(function(){var d=false;function l(){if(d)return;if(localStorage.getItem('cookie_consent')==='declined')return;d=true;['pointerdown','scroll','keydown','touchstart'].forEach(function(e){window.removeEventListener(e,l);});var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-T4N00SB1DN';document.head.appendChild(s);}['pointerdown','scroll','keydown','touchstart'].forEach(function(e){window.addEventListener(e,l,{once:true,passive:true});});window.addEventListener('load',function(){setTimeout(l,4000);},{once:true});})();
+(function(){var d=false;function l(){if(d)return;try{if(localStorage.getItem('cookie_consent')!=='accepted')return;}catch(e){return;}d=true;var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-T4N00SB1DN';document.head.appendChild(s);}l();window.addEventListener('mlops:consent-accepted',l,{once:true});})();
 </script>
 
 
@@ -28,7 +28,7 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
 <link rel="stylesheet" href="/fonts/fonts.css" />
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#F1EFE8;--bg1:#FFFFFF;--bg2:#F1EFE8;--bg3:#EAE8E1;--blue:#0D0F12;--green:#0D0F12;--red:#0D0F12;--amber:#0D0F12;--snow:#111214;--muted:#5C5F66;--dim:#6E727C;--border:rgba(17, 18, 20, .09);--border2:rgba(17, 18, 20, .18);--fh:'Archivo','IBM Plex Sans',sans-serif;--fm:'IBM Plex Mono',monospace;--fb:'IBM Plex Sans',sans-serif;}
+:root{--bg:#F1EFE8;--bg1:#FFFFFF;--bg2:#F1EFE8;--bg3:#EAE8E1;--blue:#0D0F12;--green:#0D0F12;--red:#0D0F12;--amber:#0D0F12;--snow:#111214;--muted:#5C5F66;--dim:#6E727C;--border:rgba(17, 18, 20, .09);--border2:rgba(17, 18, 20, .18);--fh:'Inter','Inter',sans-serif;--fm:'JetBrains Mono',monospace;--fb:'Inter',sans-serif;}
 html{scroll-behavior:smooth;overflow-x:hidden}
 body{background:var(--bg);color:var(--snow);font-family:var(--fb);line-height:1.65;animation:pgIn .5s ease both}
 @keyframes pgIn{from{opacity:0}to{opacity:1}}
@@ -165,7 +165,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="apple-mobile-web-app-title" content="mlopsde.me"/>
   <link rel="stylesheet" href="/tokens.css?v=6" />
-  <link rel="stylesheet" href="/atelier-theme.css?v=6" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=7" />
 <link rel="icon" type="image/svg+xml" href="/icon.svg?v=6" />
 <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
@@ -179,7 +179,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://mlopsde.me/og-image.png" />
-<script src="/analytics.js?v=6" defer></script>
+<script src="/analytics.js?v=8" defer></script>
 </head>
 <body data-page-role="editorial">
 <div id="cookie-banner" role="dialog" aria-label="Cookie consent">

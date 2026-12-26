@@ -11,14 +11,14 @@
 <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2?v=4" crossorigin />
 <link rel="stylesheet" href="/fonts/fonts.css" />
 <link rel="stylesheet" href="/tokens.css?v=6"/>
-<link rel="stylesheet" href="/atelier-theme.css?v=6"/>
+<link rel="stylesheet" href="/atelier-theme.css?v=7"/>
 
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 body {
   background-color: #F1EFE8;
   color: #111214;
-  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   line-height: 1.6;
   min-height: 100vh;
   overflow-x: hidden;
@@ -61,8 +61,8 @@ body {
   background: #ECFDF5;
   border: 1px solid rgba(19, 93, 51, 0.25);
   padding: 10px 22px;
-  border-radius: 999px;
-  font-family: 'IBM Plex Mono', monospace;
+  border-radius:0px;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 0.86rem;
   font-weight: 700;
   color: #135D33;
@@ -110,7 +110,7 @@ body {
 .probe-card {
   background: #FFFFFF;
   border: 1px solid rgba(17, 18, 20, 0.09);
-  border-radius: 12px;
+  border-radius:0px;
   padding: 1.25rem;
   box-shadow: 0 12px 30px -24px rgba(17, 18, 20, 0.25);
 }
@@ -123,13 +123,13 @@ body {
   margin-bottom: 6px;
 }
 .probe-value {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 1.4rem;
   font-weight: 700;
   color: #111214;
 }
 .probe-sub {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 0.72rem;
   color: #135D33;
   margin-top: 6px;
@@ -138,7 +138,7 @@ body {
 .service-card {
   background: #FFFFFF;
   border: 1px solid rgba(17, 18, 20, 0.09);
-  border-radius: 12px;
+  border-radius:0px;
   padding: 1.3rem 1.5rem;
   margin-bottom: 0.9rem;
   display: flex;
@@ -158,13 +158,13 @@ body {
   margin-top: 2px;
 }
 .service-status-pill {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 0.74rem;
   font-weight: 700;
   color: #135D33;
   background: #EAF6EE;
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius:0px;
   border: 1px solid rgba(19, 93, 51, 0.2);
   display: inline-flex;
   align-items: center;
@@ -203,14 +203,14 @@ body {
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://mlopsde.me/og-image.png" />
-<script src="/analytics.js?v=6" defer></script>
+<script src="/analytics.js?v=8" defer></script>
 </head>
 <body data-page-role="docs">
 
 <nav class="status-nav">
   <a href="/" class="brand-link">
     <img src="/logo.svg?v=6" alt="mlopsde.me" style="width:28px;height:28px;display:block;flex-shrink:0;border-radius:6px;" width="28" height="28" />
-    <span>mlopsde<span style="color:#0D0F12;font-family:'Newsreader',Georgia,serif;">.me</span></span>
+    <span>mlopsde<span style="color:#C9CDD4;font-family:'Newsreader',Georgia,serif;">.me</span></span>
   </a>
   <div class="nav-actions">
     <a href="/investors" style="color:#4D515A; text-decoration:none; font-size:0.82rem; font-weight:600;">Investors</a>
@@ -259,7 +259,7 @@ body {
   <div class="service-card">
     <div>
       <div class="service-name">Control Plane REST &amp; SSE Fleet Stream</div>
-      <div class="service-meta">Multi-tenant REST API (<code style="font-family:'IBM Plex Mono',monospace;">/v1/devices</code>, <code style="font-family:'IBM Plex Mono',monospace;">/v1/sync</code>, <code style="font-family:'IBM Plex Mono',monospace;">/v1/fleet/stream</code>)</div>
+      <div class="service-meta">Multi-tenant REST API (<code style="font-family:'JetBrains Mono',monospace;">/v1/devices</code>, <code style="font-family:'JetBrains Mono',monospace;">/v1/sync</code>, <code style="font-family:'JetBrains Mono',monospace;">/v1/fleet/stream</code>)</div>
     </div>
     <span class="service-status-pill" id="svc-api-pill"><span class="pulse-dot"></span> Checking…</span>
   </div>
@@ -267,7 +267,7 @@ body {
   <div class="service-card">
     <div>
       <div class="service-name">Database Persistence Layer</div>
-      <div class="service-meta">Live connectivity probe (<code style="font-family:'IBM Plex Mono',monospace;">SELECT 1</code>) and WAL / PostgreSQL store</div>
+      <div class="service-meta">Live connectivity probe (<code style="font-family:'JetBrains Mono',monospace;">SELECT 1</code>) and WAL / PostgreSQL store</div>
     </div>
     <span class="service-status-pill" id="svc-db-pill"><span class="pulse-dot"></span> Checking…</span>
   </div>
@@ -283,7 +283,7 @@ body {
   <div class="service-card">
     <div>
       <div class="service-name">Tamper-Evident Audit Log Chain</div>
-      <div class="service-meta">Append-only hash-chained ledger verifiable via <code style="font-family:'IBM Plex Mono',monospace;">GET /v1/audit/verify</code></div>
+      <div class="service-meta">Append-only hash-chained ledger verifiable via <code style="font-family:'JetBrains Mono',monospace;">GET /v1/audit/verify</code></div>
     </div>
     <span class="service-status-pill" id="svc-audit-pill"><span class="pulse-dot"></span> Checking…</span>
   </div>
@@ -291,12 +291,12 @@ body {
     <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
       <div>
         <div class="service-name">90-Day Recorded Uptime History</div>
-        <div class="service-meta">Powered exclusively by persisted <code style="font-family:'IBM Plex Mono',monospace;">GET /v1/status/history</code> probes (unrecorded days show neutral gray — zero fabricated metrics)</div>
+        <div class="service-meta">Powered exclusively by persisted <code style="font-family:'JetBrains Mono',monospace;">GET /v1/status/history</code> probes (unrecorded days show neutral gray — zero fabricated metrics)</div>
       </div>
-      <span id="uptime-90d-summary" style="font-family:'IBM Plex Mono',monospace;font-size:0.76rem;font-weight:600;color:#52565F;">Loading history…</span>
+      <span id="uptime-90d-summary" style="font-family:'JetBrains Mono',monospace;font-size:0.76rem;font-weight:600;color:#52565F;">Loading history…</span>
     </div>
     <div id="uptime-90d-bar" style="display:grid;grid-template-columns:repeat(90,1fr);gap:2px;height:28px;" aria-label="90 day recorded uptime bars"></div>
-    <div style="display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:0.68rem;color:#6E727C;">
+    <div style="display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:0.68rem;color:#6E727C;">
       <span>90 days ago</span><span>Today</span>
     </div>
   </div>

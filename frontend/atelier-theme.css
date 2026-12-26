@@ -125,19 +125,24 @@ code, pre, kbd, .mono, .font-mono, .code-lang, .stat-v, .zulu-clock, .td-mono {
 }
 .callout-body a:hover, .doc-p a:hover, .faq-a a:hover { text-decoration-color: #0D0F12; }
 
-/* Navigation — sharp archival monochrome */
+/* Navigation — unified v6 Monolithic Obsidian header matching / , /pricing , /workflow */
 nav:not(.sidebar), .top-nav, .price-nav, .bench-nav, .comp-nav, .status-nav, header.topbar, .topbar {
-  background: rgba(241, 239, 232, 0.94) !important;
+  background: rgba(10, 11, 13, 0.94) !important;
   backdrop-filter: blur(12px) !important;
-  border-bottom: 1px solid rgba(13, 15, 18, 0.14) !important;
-  color: #0D0F12 !important;
+  border-bottom: 1px solid rgba(241, 239, 232, 0.14) !important;
+  color: #F1EFE8 !important;
 }
 
-nav:not(.sidebar) .logo, .brand-link, nav:not(.sidebar) a:not(.nav-cta):not(.btn-launch):not(.console-pill-btn):not(.shimmer-btn):not(.sb-link):not(.sb-item), .logo {
-  color: #0D0F12 !important;
+nav:not(.sidebar) .logo, .brand-link, nav:not(.sidebar) a:not(.nav-cta):not(.btn-launch):not(.console-pill-btn):not(.shimmer-btn):not(.sb-link):not(.sb-item):not(.bg):not(.bv), .logo {
+  color: #F1EFE8 !important;
 }
-.lm { background: #0D0F12 !important; border-radius: 2px !important; }
-.logo em { color: #3F434A !important; font-family: inherit !important; }
+nav:not(.sidebar) .nl a, nav:not(.sidebar) .nav-doc, nav:not(.sidebar) .nav-slash {
+  color: rgba(241, 239, 232, 0.78) !important;
+}
+nav:not(.sidebar) .nl a:hover, nav:not(.sidebar) .nl a.act { color: #F1EFE8 !important; }
+.lm { background: #F1EFE8 !important; border-radius: 2px !important; }
+.lm svg { stroke: #0D0F12 !important; }
+.logo em { color: rgba(241, 239, 232, 0.72) !important; font-family: inherit !important; }
 
 /* Sharp 2px monochrome buttons — zero SaaS blue, zero pills */
 .nav-ghost, .btn-g, .bg, .bo {
@@ -146,6 +151,16 @@ nav:not(.sidebar) .logo, .brand-link, nav:not(.sidebar) a:not(.nav-cta):not(.btn
   background: transparent !important;
   border-radius: 2px !important;
   box-shadow: none !important;
+}
+nav:not(.sidebar) .nav-ghost, nav:not(.sidebar) .bg, nav:not(.sidebar) .btn-g, .status-nav .nav-ghost, .status-nav .btn-g {
+  color: #F1EFE8 !important;
+  border: 1px solid rgba(241, 239, 232, 0.34) !important;
+  background: transparent !important;
+  border-radius: 2px !important;
+}
+nav:not(.sidebar) .nav-ghost:hover, nav:not(.sidebar) .bg:hover, nav:not(.sidebar) .btn-g:hover {
+  background: rgba(241, 239, 232, 0.1) !important;
+  border-color: #F1EFE8 !important;
 }
 .nav-ghost:hover, .btn-g:hover, .bg:hover, .bo:hover {
   background: rgba(13, 15, 18, 0.05) !important;
@@ -160,6 +175,16 @@ nav a.nav-cta, nav a.console-pill-btn, .nav-cta, .console-pill-btn, .bv,
   border-radius: 2px !important;
   border: 1px solid #0D0F12 !important;
   box-shadow: none !important;
+}
+nav:not(.sidebar) .nav-cta, nav:not(.sidebar) a.nav-cta, nav:not(.sidebar) .bv, nav:not(.sidebar) .btn-p, nav:not(.sidebar) .console-pill-btn, .status-nav .nav-cta, .status-nav .btn-p {
+  background: #F1EFE8 !important;
+  color: #0D0F12 !important;
+  border: 1px solid #F1EFE8 !important;
+  border-radius: 2px !important;
+}
+nav:not(.sidebar) .nav-cta:hover, nav:not(.sidebar) a.nav-cta:hover, nav:not(.sidebar) .bv:hover, nav:not(.sidebar) .btn-p:hover {
+  background: #FFFFFF !important;
+  border-color: #FFFFFF !important;
 }
 nav a.nav-cta:hover, .btn-p:hover, .btn-primary:hover, .bp:hover, .btn-colab:hover, a[href*="colab.research.google.com"]:hover {
   background: #242830 !important;
@@ -194,15 +219,37 @@ pre, .code-wrap, .code-body, .term, .terminal-box {
 }
 
 /* Sharp 0-2px architectural cards */
-.card, .kpi-card, .panel, .stat, .pc, .faq-item, .road-card, .release, .report-panel, .incident-item, .alert-card, .probe-card, .pf {
+.card, .kpi-card, .panel, .stat, .pc, .faq-item, .road-card, .release, .report-panel, .incident-item, .alert-card, .probe-card, .subsystem-card, .doc-card, .colab-card {
   background: #FFFFFF !important;
   border: 1px solid rgba(13, 15, 18, 0.14) !important;
   border-radius: 0 !important;
   color: #0D0F12 !important;
   box-shadow: none !important;
 }
+/* Editorial stone backdrop for /about founder cutout portrait (eliminates pure-white box) */
+.pf {
+  background: #E6E4DD !important;
+  border: 1px solid rgba(13, 15, 18, 0.16) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.pf img {
+  mix-blend-mode: multiply !important;
+  filter: contrast(1.06) saturate(0.84) !important;
+}
+.step-num, .callout-icon, .status-chip, .sb-badge, .tag-chip, .badge, .faq-cat, .service-card, .service-row, .service-pill, .svc-badge, .metric-box, .kpi-box {
+  border-radius: 0 !important;
+}
+.faq-cat.active {
+  background: #0D0F12 !important;
+  color: #F1EFE8 !important;
+  border-color: #0D0F12 !important;
+}
+.status-banner-operational, .status-banner-degraded {
+  border-radius: 0 !important;
+}
 .pbadge { background: #0D0F12 !important; border-radius: 0 !important; }
-.pbr { color: #B8BBC2 !important; }
+.pbr { color: #C9CDD4 !important; }
 .pbdot, .htdot, .live-dot, .hn-dot, .pulse-dot { background: #147A53 !important; box-shadow: none !important; animation: none !important; }
 .htag { background: transparent !important; border: 1px solid rgba(13, 15, 18, 0.22) !important; border-radius: 0 !important; color: #3F434A !important; }
 .spull { background: transparent !important; border-left: 1px solid #0D0F12 !important; font-family: 'Newsreader', Georgia, serif !important; }

@@ -20,7 +20,7 @@
 body {
   background-color: #F1EFE8;
   color: #111214;
-  font-family: var(--font-sans, 'IBM Plex Sans', sans-serif);
+  font-family: var(--font-sans, 'Inter', sans-serif);
   line-height: 1.6;
   min-height: 100vh;
   position: relative;
@@ -46,7 +46,7 @@ body {
   gap: 8px;
   text-decoration: none;
   color: #111214;
-  font-family: var(--font-display, 'Archivo', 'IBM Plex Sans', sans-serif);
+  font-family: var(--font-display, 'Inter', 'Inter', sans-serif);
   font-weight: 700;
   font-size: 1rem;
 }
@@ -58,7 +58,7 @@ body {
   text-align: center;
 }
 .ide-title {
-  font-family: var(--font-display, 'Archivo', 'IBM Plex Sans', sans-serif);
+  font-family: var(--font-display, 'Inter', 'Inter', sans-serif);
   font-size: clamp(2rem, 3.8vw, 2.85rem);
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -98,7 +98,7 @@ body {
 }
 .shortcut-row:last-child { border-bottom: none; }
 .kbd {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 0.74rem;
   background: #F4F3EE;
   border: 1px solid rgba(17, 18, 20, 0.12);
@@ -112,7 +112,7 @@ body {
   .ide-container { grid-template-columns: 1fr; }
 }
 </style>
-  <link rel="stylesheet" href="/atelier-theme.css?v=6" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=7" />
 <link rel="icon" type="image/svg+xml" href="/icon.svg?v=6" />
 <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
@@ -126,7 +126,7 @@ body {
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://mlopsde.me/og-docs.png" />
-<script src="/analytics.js?v=6" defer></script>
+<script src="/analytics.js?v=8" defer></script>
 </head>
 <body class="dot-grid" data-page-role="console">
 
@@ -149,7 +149,7 @@ body {
 
 <!-- HERO -->
 <section class="ide-hero">
-  <div style="display:inline-flex; align-items:center; gap:8px; background:#F1EFE8; border:1px solid rgba(17, 18, 20, 0.1); padding:5px 14px; border-radius:999px; font-family:'IBM Plex Mono', monospace; font-size:0.74rem; font-weight:600; color:#0D0F12; margin-bottom:1.2rem;">
+  <div style="display:inline-flex; align-items:center; gap:8px; background:#F1EFE8; border:1px solid rgba(17, 18, 20, 0.1); padding:5px 14px; border-radius:999px; font-family:'JetBrains Mono', monospace; font-size:0.74rem; font-weight:600; color:#0D0F12; margin-bottom:1.2rem;">
     <span>IDE &amp; TERMINAL WORKFLOW</span>
   </div>
   <h1 class="ide-title">Deploy Edge AI Directly From Your Workspace</h1>
@@ -164,10 +164,10 @@ body {
     
     <div style="background:#0B0E14; border-radius:10px; padding:1rem; margin:0 0 1.4rem 0; color:#F1EFE8;">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:0.5rem; margin-bottom:0.65rem;">
-        <span style="font-family:'IBM Plex Mono',monospace; font-size:0.68rem; color:#94A3B8;">BASH / POWERSHELL</span>
-        <button onclick="(navigator.clipboard ? navigator.clipboard.writeText('curl -fsSL https://mlopsde.me/install.sh | sh') : Promise.resolve()).catch(()=>{}); showToast('Copied install command', 'ok');" style="background:none;border:1px solid rgba(255,255,255,0.2);color:#F1EFE8;border-radius:4px;font-family:'IBM Plex Mono',monospace;font-size:0.65rem;padding:2px 8px;cursor:pointer;">copy</button>
+        <span style="font-family:'JetBrains Mono',monospace; font-size:0.68rem; color:#94A3B8;">BASH / POWERSHELL</span>
+        <button onclick="(navigator.clipboard ? navigator.clipboard.writeText('curl -fsSL https://mlopsde.me/install.sh | sh') : Promise.resolve()).catch(()=>{}); showToast('Copied install command', 'ok');" style="background:none;border:1px solid rgba(255,255,255,0.2);color:#F1EFE8;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:0.65rem;padding:2px 8px;cursor:pointer;">copy</button>
       </div>
-      <div style="font-family:'IBM Plex Mono',monospace; font-size:0.8rem; color:#F1EFE8; line-height:1.65;">curl -fsSL https://mlopsde.me/install.sh | sh<br/><span style="color:#94A3B8;"># Windows: irm https://mlopsde.me/install.ps1 | iex</span></div>
+      <div style="font-family:'JetBrains Mono',monospace; font-size:0.8rem; color:#F1EFE8; line-height:1.65;">curl -fsSL https://mlopsde.me/install.sh | sh<br/><span style="color:#94A3B8;"># Windows: irm https://mlopsde.me/install.ps1 | iex</span></div>
     </div>
 
     <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">

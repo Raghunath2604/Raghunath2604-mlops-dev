@@ -33,7 +33,7 @@
 body {
   background: var(--bg-deep);
   color: var(--text-main);
-  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   line-height: 1.5;
   min-height: 100vh;
   display: flex;
@@ -60,7 +60,7 @@ body {
   gap: 8px;
   text-decoration: none;
   color: #111214;
-  font-family: 'Archivo','IBM Plex Sans', sans-serif;
+  font-family: 'Inter','Inter', sans-serif;
   font-weight: 700;
   font-size: 1rem;
 }
@@ -68,7 +68,7 @@ body {
   background: #EAE8E3;
   border: 1px solid rgba(17, 18, 20, 0.09);
   color: #0D0F12;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 0.68rem;
   padding: 2px 8px;
   border-radius: 999px;
@@ -119,7 +119,7 @@ body {
   gap: 1rem;
 }
 .pg-title {
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: 'Inter', sans-serif;
   font-size: 1.85rem;
   font-weight:700;
   letter-spacing: -0.025em;
@@ -179,7 +179,7 @@ body {
   background: transparent;
   border: 1px solid transparent;
   color: #4D515A;
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: 'Inter', sans-serif;
   font-size: 0.76rem;
   font-weight: 600;
   padding: 5px 10px;
@@ -197,7 +197,7 @@ body {
   background: #FFFFFF;
   border: 1px solid rgba(17, 18, 20, 0.16);
   color: #111214;
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: 'Inter', sans-serif;
   font-size: 0.76rem;
   font-weight: 600;
   padding: 5px 11px;
@@ -240,7 +240,7 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.12);
   padding: 4px 10px;
   border-radius: 6px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 0.72rem;
   color: var(--cyan-glow);
   display: inline-flex;
@@ -302,7 +302,7 @@ body {
   color: #111214;
   padding: 0.55rem 0.8rem;
   border-radius: 8px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 0.78rem;
   outline: none;
 }
@@ -341,7 +341,7 @@ input[type="range"]::-webkit-slider-thumb {
   text-align: center;
 }
 .metric-box-val {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 1.15rem;
   font-weight: 700;
   color: #111214;
@@ -362,7 +362,7 @@ input[type="range"]::-webkit-slider-thumb {
   background: #0D0F12;
   border: none;
   color: #FFFFFF;
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: 'Inter', sans-serif;
   font-weight: 700;
   font-size: 0.84rem;
   padding: 0.72rem;
@@ -378,7 +378,7 @@ input[type="range"]::-webkit-slider-thumb {
   opacity: 0.92;
 }
 </style>
-  <link rel="stylesheet" href="/atelier-theme.css?v=6" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=7" />
 <link rel="icon" type="image/svg+xml" href="/icon.svg?v=6" />
 <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
@@ -392,7 +392,7 @@ input[type="range"]::-webkit-slider-thumb {
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://mlopsde.me/og-demo.png" />
-<script src="/analytics.js?v=6" defer></script>
+<script src="/analytics.js?v=8" defer></script>
 </head>
 <body data-page-role="console">
 
@@ -420,7 +420,7 @@ input[type="range"]::-webkit-slider-thumb {
     </div>
     <div style="display:flex; gap:0.5rem; align-items:center;">
       <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#135D33;"></span>
-      <span style="font-family:'IBM Plex Mono',monospace; font-size:0.75rem; color:#4D515A;">Measured Silicon Envelope · 6 Targets</span>
+      <span style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:#4D515A;">Measured Silicon Envelope · 6 Targets</span>
     </div>
   </div>
 
@@ -463,7 +463,7 @@ input[type="range"]::-webkit-slider-thumb {
       <div class="ctrl-panel">
         <div class="ctrl-title">
           <span>Target Silicon Acceleration</span>
-          <span style="font-family:'IBM Plex Mono',monospace; color:var(--cyan-glow); font-size:0.7rem;">17 ARCHS</span>
+          <span style="font-family:'JetBrains Mono',monospace; color:var(--cyan-glow); font-size:0.7rem;">17 ARCHS</span>
         </div>
         
         <div class="form-field">
@@ -516,7 +516,7 @@ input[type="range"]::-webkit-slider-thumb {
         <div class="form-field">
           <label>
             <span>Confidence Threshold</span>
-            <span id="val-conf" style="font-family:'IBM Plex Mono',monospace; color:var(--cyan-glow);">0.65</span>
+            <span id="val-conf" style="font-family:'JetBrains Mono',monospace; color:var(--cyan-glow);">0.65</span>
           </label>
           <input type="range" min="0.10" max="0.95" step="0.05" value="0.65" id="slider-conf" oninput="document.getElementById('val-conf').innerText = this.value;"/>
         </div>
@@ -524,7 +524,7 @@ input[type="range"]::-webkit-slider-thumb {
         <div class="form-field">
           <label>
             <span>NMS IOU Overlap Gate</span>
-            <span id="val-iou" style="font-family:'IBM Plex Mono',monospace; color:#0D0F12;">0.45</span>
+            <span id="val-iou" style="font-family:'JetBrains Mono',monospace; color:#0D0F12;">0.45</span>
           </label>
           <input type="range" min="0.10" max="0.90" step="0.05" value="0.45" id="slider-iou" oninput="document.getElementById('val-iou').innerText = this.value;"/>
         </div>
@@ -709,7 +709,7 @@ function renderSimulation() {
       ctx.lineWidth = 2.2;
       ctx.strokeRect(d.x, d.y, d.w, d.h);
       const tagText = `${d.label} [${(d.conf * 100).toFixed(0)}%]`;
-      ctx.font = 'bold 11px "IBM Plex Mono", monospace';
+      ctx.font = 'bold 11px "JetBrains Mono", monospace';
       const tw = ctx.measureText(tagText).width + 16;
       ctx.fillStyle = d.color;
       ctx.fillRect(d.x, Math.max(22, d.y) - 20, tw, 20);

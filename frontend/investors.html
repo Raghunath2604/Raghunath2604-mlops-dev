@@ -7,7 +7,7 @@
 <link rel="canonical" href="https://mlopsde.me/investors"/>
 <link rel="icon" type="image/svg+xml" href="/logo.svg?v=6"/>
 <link rel="stylesheet" href="tokens.css"/>
-<link rel="stylesheet" href="/atelier-theme.css?v=6"/>
+<link rel="stylesheet" href="/atelier-theme.css?v=7"/>
 <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2?v=4" crossorigin />
 <link rel="stylesheet" href="/fonts/fonts.css" />
 
@@ -22,7 +22,7 @@
 body {
   background: #F1EFE8;
   color: #111214;
-  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   line-height: 1.6;
   overflow-x: hidden;
 }
@@ -56,7 +56,7 @@ body {
   align-items: center;
   gap: 8px;
   color: #5E626C;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 0.72rem;
   font-weight: 500;
   margin-bottom: 0.9rem;
@@ -71,7 +71,7 @@ body {
 }
 
 .pitch-headline {
-  font-family: 'Archivo', 'IBM Plex Sans', sans-serif;
+  font-family: 'Inter', 'Inter', sans-serif;
   font-size: clamp(2rem, 3.6vw, 2.95rem);
   font-weight: 700;
   line-height: 1.08;
@@ -117,7 +117,7 @@ body {
   font-size: 1.5rem;
   font-weight: 700;
   color: #111214;
-  font-family: 'Archivo','IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Inter','Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   letter-spacing: -0.025em;
   white-space: nowrap;
 }
@@ -140,7 +140,7 @@ body {
   align-items: center;
   flex-wrap: wrap;
   gap: 1rem;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-size: 0.76rem;
   text-align: left;
 }
@@ -258,7 +258,7 @@ body {
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://mlopsde.me/og-image.png" />
-<script src="/analytics.js?v=6" defer></script>
+<script src="/analytics.js?v=8" defer></script>
 </head>
 <body data-page-role="showcase">
 
@@ -343,7 +343,7 @@ body {
       <div style="color:#135D33; font-weight:700; font-size:0.78rem; letter-spacing:0.05em; text-transform:uppercase; margin-bottom:8px;">Implemented Architecture</div>
       <h3 style="font-size:1.25rem; color:#111214; font-weight:700; margin-bottom:0.9rem;">Deterministic Control Plane + Resilient Go Agent</h3>
       <ul style="color:#4D515A; font-size:0.88rem; line-height:1.7; padding-left:1.2rem;">
-        <li><strong>Pull-Based Sync &amp; Store-and-Forward</strong>: Agent polls <code style="font-family:'IBM Plex Mono',monospace;">/v1/sync</code>, buffers events offline in SQLite WAL under strict disk caps, and drains in batches.</li>
+        <li><strong>Pull-Based Sync &amp; Store-and-Forward</strong>: Agent polls <code style="font-family:'JetBrains Mono',monospace;">/v1/sync</code>, buffers events offline in SQLite WAL under strict disk caps, and drains in batches.</li>
         <li><strong>On-Device KL Drift &amp; Auto-Quarantine</strong>: Self-calibrating KL watchdog triggers atomic A/B rollback and persists bad artifact quarantine across reboots.</li>
         <li><strong>Cryptographic &amp; Tenant Guardrails</strong>: Hashed API keys, multi-tenant SQL isolation, EXIF metadata stripping, and SHA-256 chained audit logs.</li>
       </ul>
@@ -409,14 +409,14 @@ body {
 
 <section class="section-container">
   <div class="section-title">Illustrative Revenue Scenario Modeler</div>
-  <div class="section-desc">Interactive SaaS expansion calculator aligned strictly to our published self-serve tiers (<code style="font-family:'IBM Plex Mono',monospace;">/pricing</code>) — illustrative modeling only, not historical audited financial figures:</div>
+  <div class="section-desc">Interactive SaaS expansion calculator aligned strictly to our published self-serve tiers (<code style="font-family:'JetBrains Mono',monospace;">/pricing</code>) — illustrative modeling only, not historical audited financial figures:</div>
 
   <div class="calc-box">
     <div>
       <div class="slider-group">
         <div class="slider-header">
           <span>Active Managed Devices Across Accounts:</span>
-          <span id="calc-devices-val" style="color:#135D33; font-family:'IBM Plex Mono',monospace;">500 Devices</span>
+          <span id="calc-devices-val" style="color:#135D33; font-family:'JetBrains Mono',monospace;">500 Devices</span>
         </div>
         <input type="range" min="10" max="25000" step="10" value="500" class="calc-slider" id="calc-devices" oninput="updateARRCalc()"/>
       </div>
@@ -424,7 +424,7 @@ body {
       <div class="slider-group">
         <div class="slider-header">
           <span>Growth Accounts ($99/mo · up to 50 devs):</span>
-          <span id="calc-growth-val" style="color:#0D0F12; font-family:'IBM Plex Mono',monospace;">20 Accounts</span>
+          <span id="calc-growth-val" style="color:#0D0F12; font-family:'JetBrains Mono',monospace;">20 Accounts</span>
         </div>
         <input type="range" min="0" max="250" step="5" value="20" class="calc-slider" id="calc-growth" oninput="updateARRCalc()"/>
       </div>
@@ -432,7 +432,7 @@ body {
       <div class="slider-group">
         <div class="slider-header">
           <span>Starter Pro Accounts ($49/mo · up to 25 devs):</span>
-          <span id="calc-pro-val" style="color:#0D0F12; font-family:'IBM Plex Mono',monospace;">40 Accounts</span>
+          <span id="calc-pro-val" style="color:#0D0F12; font-family:'JetBrains Mono',monospace;">40 Accounts</span>
         </div>
         <input type="range" min="0" max="500" step="10" value="40" class="calc-slider" id="calc-pro" oninput="updateARRCalc()"/>
       </div>
@@ -440,7 +440,7 @@ body {
 
     <div style="background:#F1EFE8; border:1px solid rgba(17, 18, 20, 0.08); border-radius:10px; padding:1.5rem; display:flex; flex-direction:column; justify-content:center;">
       <div style="font-size:0.74rem; text-transform:uppercase; color:#52565F; font-weight:700;">Modeled Annualized Run Rate (ARR)</div>
-      <div class="arr-val" style="font-size:2.7rem; font-weight:700; color:#111214; margin:8px 0; font-family:'IBM Plex Mono',monospace;" id="calc-arr-output">
+      <div class="arr-val" style="font-size:2.7rem; font-weight:700; color:#111214; margin:8px 0; font-family:'JetBrains Mono',monospace;" id="calc-arr-output">
         $53,280
       </div>
       <div style="font-size:0.8rem; color:#135D33; font-weight:700;" id="calc-mrr-output">
