@@ -4,7 +4,7 @@
  * onto warm archival bone (#F1EFE8), pure white (#FFFFFF), obsidian ink (#0D0F12),
  * Inter w400-500, Newsreader 14pt optical serif, and JetBrains Mono.
  */
-@import url('/fonts/fonts.css');
+@import url('/fonts/fonts.css?v=6');
 
 :root {
   --bg: #F1EFE8 !important;
