@@ -79,10 +79,13 @@
   --stitch-border-subtle: rgba(17, 18, 20, 0.09) !important;
   --stitch-border-default: rgba(17, 18, 20, 0.14) !important;
 
-  /* ── Unified Domain 2 Design Tokens (Typography, Spacing, Surface, Elevation, Status) ── */
-  --font-display: 'Archivo', 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'Chivo Mono', 'IBM Plex Mono', ui-monospace, monospace;
+  /* ── Unified Swiss Hardware Atelier v4 Tokens ── */
+  --font-display: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --radius-control: 6px;
+  --radius-card: 8px;
+  --radius-stage: 10px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -92,10 +95,10 @@
   --space-8: 48px;
   --surface-canvas: #EAE8E3;
   --surface-paper: #FFFFFF;
-  --surface-bone: #F4F3EE;
+  --surface-bone: #F5F4F0;
   --surface-ash: #DFDDD6;
-  --elev-1: 0 2px 10px -4px rgba(17, 18, 20, 0.08);
-  --elev-2: 0 20px 50px -24px rgba(17, 18, 20, 0.18);
+  --elev-1: 0 1px 2px rgba(17, 18, 20, 0.04), 0 8px 24px -16px rgba(17, 18, 20, 0.12);
+  --elev-2: 0 14px 40px -22px rgba(17, 18, 20, 0.18);
   --status-healthy: #135D33;
   --status-healthy-bg: #DFF3E4;
   --status-degraded: #8C4706;
@@ -110,9 +113,10 @@ html, body {
   background-color: #F5F4F0 !important;
   background-image: none !important;
   color: #111214 !important;
-  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
   font-size: 15.5px;
-  line-height: 1.65;
+  line-height: 1.6;
+  letter-spacing: -0.011em;
   font-style: normal !important;
   font-synthesis: none !important;
   -webkit-font-smoothing: antialiased;
@@ -125,10 +129,10 @@ em, i, cite, dfn, address, var, blockquote, q,
 
 h1, h2, h3, h4, .hero-h, .sec-h, .cl-title, .status-title, .card-title {
   color: #111214 !important;
-  font-family: 'Archivo', 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
-  font-weight: 600;
-  letter-spacing: -0.018em !important;
-  line-height: 1.12;
+  font-family: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-weight: 500;
+  letter-spacing: -0.028em !important;
+  line-height: 1.08;
 }
 
 /* Marketing & interactive showcase pages */
@@ -219,13 +223,14 @@ body[data-page-role="docs"] h4,
 }
 
 .doc-h1 {
-  font-size: clamp(1.8rem, 2.6vw, 2.28rem) !important;
-  line-height: 1.15 !important;
-  font-weight: 700 !important;
+  font-size: clamp(1.85rem, 2.7vw, 2.4rem) !important;
+  line-height: 1.08 !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.03em !important;
 }
 
 code, pre, kbd, .mono, .font-mono, .code-lang, .sb-section-title, .uc-ey, .sec-ey, .doc-eyebrow, .stat-v, .pc-n, .zulu-clock {
-  font-family: 'Chivo Mono', 'IBM Plex Mono', ui-monospace, monospace !important;
+  font-family: 'JetBrains Mono', ui-monospace, monospace !important;
   font-variant-numeric: tabular-nums !important;
 }
 
@@ -236,10 +241,19 @@ body[data-page-role="console"] code,
 body[data-page-role="console"] pre,
 body[data-page-role="console"] .td-mono,
 body[data-page-role="console"] .zulu-clock {
-  font-family: 'IBM Plex Mono', ui-monospace, monospace !important;
+  font-family: 'JetBrains Mono', ui-monospace, monospace !important;
 }
 
 .doc-p strong, .cl-items li strong, .hero-p strong, strong {
+  color: #111214;
+}
+
+.callout-body a, .doc-p a, .faq-a a {
+  color: #B9380D;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.callout-body a:hover, .doc-p a:hover, .faq-a a:hover {
   color: #111214;
 }
 
@@ -285,23 +299,33 @@ nav:not(.sidebar) .logo, .brand-link, nav:not(.sidebar) a:not(.nav-cta):not(.btn
   color: #111214 !important;
   border-color: rgba(17, 18, 20, 0.16) !important;
   background: #FFFFFF !important;
-  border-radius: 9999px !important;
+  border-radius: 6px !important;
 }
 
 .nav-ghost:hover, .btn-g:hover {
-  background: #EAE8E1 !important;
+  background: #EAE8E3 !important;
   color: #111214 !important;
 }
 
 nav a.nav-cta, nav a.console-pill-btn, .nav-cta, .console-pill-btn, .btn-p, .btn-primary, button[type="submit"].primary-btn {
   background: #111214 !important;
   color: #FFFFFF !important;
-  border-radius: 9999px !important;
+  border-radius: 6px !important;
 }
 
 nav a.nav-cta:hover, nav a.console-pill-btn:hover, .nav-cta:hover, .console-pill-btn:hover, .btn-p:hover, .btn-primary:hover {
-  background: #FF5A1F !important;
+  background: #C2410C !important;
   color: #FFFFFF !important;
+}
+
+.btn-colab, a.btn-colab, a[href*="colab.research.google.com"] {
+  background: #C2410C !important;
+  color: #FFFFFF !important;
+  border-radius: 6px !important;
+  border-color: #C2410C !important;
+}
+.btn-colab:hover, a.btn-colab:hover, a[href*="colab.research.google.com"]:hover {
+  background: #9A3412 !important;
 }
 
 .sidebar, .side-rail {
@@ -339,8 +363,9 @@ pre, .code-wrap, .code-body, .code-bar, .term, .terminal-box {
 .card, .kpi-card, .panel, .stat, .pc, .faq-item, .road-card, .release, .report-panel, .incident-item, .alert-card {
   background: #FFFFFF !important;
   border: 1px solid rgba(17, 18, 20, 0.09) !important;
+  border-radius: 8px !important;
   color: #111214 !important;
-  box-shadow: 0 12px 32px -24px rgba(17, 18, 20, 0.16) !important;
+  box-shadow: 0 1px 2px rgba(17, 18, 20, 0.03) !important;
 }
 
 .doc-p, .hero-p, .sec-p, .stat-l {

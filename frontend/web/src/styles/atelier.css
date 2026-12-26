@@ -3,7 +3,7 @@
 :root {
   --stone-canvas: #EAE8E3;
   --paper-white: #FFFFFF;
-  --bone-surface: #F4F3EE;
+  --bone-surface: #F5F4F0;
   --ash-well: #DFDDD6;
 
   --ink-primary: #111214;
@@ -11,6 +11,8 @@
   --ink-muted: #565A63;
 
   --signal-orange: #FF5A1F;
+  --accent-terracotta: #C2410C;
+  --accent-terracotta-hover: #9A3412;
   --kpi-sage-bg: #DFF3E4;
   --kpi-sage-ink: #135D33;
   --kpi-slate-bg: #E3EAFC;
@@ -18,10 +20,15 @@
   --kpi-amber-bg: #FEF1D8;
   --kpi-amber-ink: #8C4706;
 
-  /* ── Unified Typography, Spacing, Elevation & Status Tokens ── */
+  /* ── Swiss Hardware Atelier v4 Unified Tokens ── */
   --font-display: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  --radius-control: 6px;
+  --radius-card: 8px;
+  --radius-stage: 10px;
+
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -29,12 +36,15 @@
   --space-5: 24px;
   --space-6: 32px;
   --space-8: 48px;
+
   --surface-canvas: #EAE8E3;
   --surface-paper: #FFFFFF;
-  --surface-bone: #F4F3EE;
+  --surface-bone: #F5F4F0;
   --surface-ash: #DFDDD6;
-  --elev-1: 0 2px 10px -4px rgba(17, 18, 20, 0.08);
-  --elev-2: 0 20px 50px -24px rgba(17, 18, 20, 0.18);
+
+  --elev-1: 0 1px 2px rgba(17, 18, 20, 0.04), 0 8px 24px -16px rgba(17, 18, 20, 0.12);
+  --elev-2: 0 14px 40px -22px rgba(17, 18, 20, 0.18);
+
   --status-healthy: #135D33;
   --status-healthy-bg: #DFF3E4;
   --status-degraded: #8C4706;
@@ -44,8 +54,9 @@
   --status-offline: #A8200D;
   --status-offline-bg: #FDE2DD;
 
-  --hairline: rgba(17, 18, 20, 0.11);
-  --hairline-strong: rgba(17, 18, 20, 0.22);
+  /* Single canonical hairline token across React + static pages */
+  --hairline: rgba(17, 18, 20, 0.09);
+  --hairline-strong: rgba(17, 18, 20, 0.16);
   --scroll-p: 0;
   --scroll-v: 0;
   --scroll-speed: 0;
@@ -75,14 +86,14 @@
     font-style: normal;
   }
 
-  h1 {
+  h1, h2 {
     text-wrap: balance;
   }
 }
 
 .font-display {
   font-family: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  letter-spacing: -0.028em;
+  letter-spacing: -0.03em;
 }
 
 .font-mono-tech {
@@ -90,7 +101,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Architectural specification label */
+/* Understated Swiss section eyebrow */
 .kicker-index {
   display: inline-flex;
   align-items: center;
@@ -98,69 +109,49 @@
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #4D515A;
+  color: #565A63;
 }
 .kicker-index::before {
   content: '';
-  width: 14px;
-  height: 1px;
-  background: #FF5A1F;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: #C2410C;
   display: inline-block;
 }
 
-/* Edge-to-edge full-bleed surface rhythm (translucent stone lets ambient GLSL scroll shader breathe subtly) */
+/* Solid alternating architectural surface bands (zero translucent color-shift washes) */
 .band-stone {
-  background-color: rgba(234, 232, 227, 0.88);
+  background-color: var(--stone-canvas);
 }
 
 .band-white {
-  background-color: rgba(255, 255, 255, 0.94);
+  background-color: var(--paper-white);
 }
 
 .band-bone {
-  background-color: rgba(244, 243, 238, 0.91);
+  background-color: var(--bone-surface);
 }
 
-/* Refero Architectural Hairline Grid & Registration Marks */
+/* Clean Swiss architectural frame — zero noisy crosshair pseudo-elements */
 .refero-frame {
   position: relative;
   border: 1px solid var(--hairline);
-}
-
-.refero-frame::before,
-.refero-frame::after {
-  content: '+';
-  position: absolute;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 11px;
-  line-height: 1;
-  color: rgba(17, 18, 20, 0.36);
-  pointer-events: none;
-  z-index: 5;
-}
-
-.refero-frame::before {
-  top: -6px;
-  left: -4px;
-}
-
-.refero-frame::after {
-  top: -6px;
-  right: -4px;
+  border-radius: var(--radius-card);
+  overflow: hidden;
 }
 
 .refero-grid {
   display: grid;
   gap: 1px;
   background-color: var(--hairline);
-  border: 1px solid var(--hairline);
 }
 
 .refero-cell {
   background-color: var(--paper-white);
-  transition: background-color 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-color 0.18s ease;
 }
 
 .refero-cell:hover {
@@ -169,7 +160,7 @@
 
 .refero-cell-bone {
   background-color: #FAF9F6;
-  transition: background-color 0.2s ease;
+  transition: background-color 0.18s ease;
 }
 
 .refero-cell-bone:hover {
@@ -178,15 +169,15 @@
 
 .refero-index {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
-  color: #52565F;
+  color: #565A63;
 }
 
-/* Scrollite kinetic velocity tilt & hairline rule */
+/* Scrollite kinetic velocity tilt & razor hairline rule */
 .scrollite-rule {
   transform-origin: left center;
   transform: scaleX(var(--scroll-p));
@@ -194,7 +185,7 @@
 }
 
 .scrollite-kinetic {
-  transform: translate3d(0, calc(var(--scroll-v) * -8px), 0);
+  transform: translate3d(0, calc(var(--scroll-v) * -6px), 0);
   will-change: transform;
 }
 
@@ -205,88 +196,104 @@
   }
 }
 
-/* Primary action styling matched cleanly across Playwright & Pixelcore specs */
+/* Unified 40px / 6px / weight-500 action buttons (preserves #C2410C AA terracotta for tests) */
 .cta-primary {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
   background-color: #C2410C;
   color: #FFFFFF;
-  font-family: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  font-weight: 600;
-  font-size: 0.875rem;
-  letter-spacing: -0.012em;
-  border-radius: 10px;
-  padding: 0.78rem 1.35rem;
-  border: none;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  border-radius: var(--radius-control);
+  border: 1px solid #C2410C;
   cursor: pointer;
   text-decoration: none;
-  transition: transform 0.18s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
 }
 
 .cta-primary:hover {
   background-color: #9A3412;
-  transform: translateY(-1px);
-  box-shadow: 0 12px 26px -10px rgba(194, 65, 12, 0.5);
+  border-color: #9A3412;
 }
 
 .cta-ink {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
+  height: 40px;
+  padding: 0 16px;
   background-color: var(--ink-primary);
   color: #FFFFFF;
-  font-family: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  font-weight: 600;
-  font-size: 0.84rem;
-  letter-spacing: -0.012em;
-  border-radius: 10px;
-  padding: 0.7rem 1.25rem;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 500;
+  font-size: 13.5px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  border-radius: var(--radius-control);
   border: 1px solid var(--ink-primary);
   cursor: pointer;
   text-decoration: none;
-  transition: transform 0.18s ease, background-color 0.2s ease;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
 }
 
 .cta-ink:hover {
   background-color: #27292E;
-  transform: translateY(-1px);
+  border-color: #27292E;
 }
 
+/* Crisp Swiss hairline ghost secondary CTA (replaces muddy flat gray #D8D5CD brick) */
 .cta-ash {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  background-color: #D8D5CD;
+  height: 40px;
+  padding: 0 16px;
+  background-color: rgba(255, 255, 255, 0.52);
   color: var(--ink-primary);
-  font-family: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  font-weight: 600;
-  font-size: 0.84rem;
-  letter-spacing: -0.012em;
-  border-radius: 10px;
-  padding: 0.78rem 1.25rem;
-  border: none;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--hairline-strong);
   cursor: pointer;
   text-decoration: none;
-  transition: background-color 0.18s ease;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
 }
 
 .cta-ash:hover {
-  background-color: #CCC8BE;
+  background-color: #FFFFFF;
+  border-color: rgba(17, 18, 20, 0.28);
 }
 
 /* Minimal full-bleed header transition */
 #nav {
-  transition: background-color 0.22s ease, border-color 0.22s ease, backdrop-filter 0.22s ease;
+  background-color: rgba(234, 232, 227, 0.86);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid transparent;
+  transition: background-color 0.2s ease, border-color 0.2s ease, backdrop-filter 0.2s ease;
 }
 
 #nav.scrolled {
-  background-color: rgba(250, 249, 246, 0.88);
-  backdrop-filter: blur(18px);
+  background-color: rgba(245, 244, 240, 0.94);
+  backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--hairline);
 }
 
-/* Precision hairline studio sliders (Zero bulky browser defaults) */
+/* Precision hairline studio sliders */
 input[type='range'].studio-slider {
   -webkit-appearance: none;
   appearance: none;
@@ -306,13 +313,13 @@ input[type='range'].studio-slider::-webkit-slider-thumb {
   border-radius: 50%;
   background: #111214;
   border: 2px solid #FFFFFF;
-  box-shadow: 0 2px 6px rgba(17, 18, 20, 0.28);
+  box-shadow: 0 1px 4px rgba(17, 18, 20, 0.28);
   transition: transform 0.12s ease, background-color 0.12s ease;
 }
 
 input[type='range'].studio-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.12);
-  background: #FF5A1F;
+  transform: scale(1.1);
+  background: #C2410C;
 }
 
 input[type='range'].studio-slider::-moz-range-thumb {
@@ -321,7 +328,7 @@ input[type='range'].studio-slider::-moz-range-thumb {
   border-radius: 50%;
   background: #111214;
   border: 2px solid #FFFFFF;
-  box-shadow: 0 2px 6px rgba(17, 18, 20, 0.28);
+  box-shadow: 0 1px 4px rgba(17, 18, 20, 0.28);
 }
 
 ::-webkit-scrollbar {
@@ -336,7 +343,7 @@ input[type='range'].studio-slider::-moz-range-thumb {
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(17, 18, 20, 0.38);
+  background: rgba(17, 18, 20, 0.36);
 }
 
 @keyframes mlops-shimmer {
@@ -347,12 +354,12 @@ input[type='range'].studio-slider::-moz-range-thumb {
   background: linear-gradient(90deg, #EAE8E3 25%, #F6F5F1 50%, #EAE8E3 75%);
   background-size: 200% 100%;
   animation: mlops-shimmer 1.35s ease-in-out infinite;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
-/* ── Domain 3: Global Focus Visible, Overflow Safety, 44px Mobile Targets & Reduced Motion ── */
+/* ── Global Focus Visible, Overflow Safety, 44px Mobile Targets & Reduced Motion ── */
 :focus-visible {
-  outline: 2px solid #FF5A1F;
+  outline: 2px solid #C2410C;
   outline-offset: 2px;
 }
 html, body {
@@ -368,14 +375,14 @@ pre {
   -webkit-overflow-scrolling: touch;
 }
 @media (max-width: 768px) {
-  button,
-  [role="button"],
   .cta-primary,
   .cta-ink,
   .cta-ash,
   select {
     min-height: 44px;
-    min-width: 44px;
+  }
+  button:not(.seg-inline) {
+    min-height: 40px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

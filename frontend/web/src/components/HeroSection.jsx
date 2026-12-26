@@ -1,13 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, Copy, Maximize2, Pause, Play, Terminal, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowRight, Check, Copy, Maximize2, Pause, Play, Volume2, VolumeX, X } from 'lucide-react';
 import { HeroThreeCanvas } from './HeroThreeCanvas';
 import { PRODUCT_CONFIG } from '../lib/productConfig';
 
 const VIDEO_CHAPTERS = [
-  { id: 'compile', label: '01 Silicon Probe', time: 0.0, end: 9.95 },
-  { id: 'delta', label: '02 Delta OTA', time: 10.0, end: 19.95 },
-  { id: 'guard', label: '03 294ms Guard', time: 20.0, end: 29.95 },
-  { id: 'copilot', label: '04 Fleet Sync', time: 30.0, end: 40.0 },
+  { id: 'compile', num: '01', label: 'Silicon Probe', time: 0.0, end: 9.95 },
+  { id: 'delta', num: '02', label: 'Delta OTA', time: 10.0, end: 19.95 },
+  { id: 'guard', num: '03', label: '294ms Guard', time: 20.0, end: 29.95 },
+  { id: 'copilot', num: '04', label: 'Fleet Sync', time: 30.0, end: 40.0 },
+];
+
+const HERO_METRICS = [
+  { value: PRODUCT_CONFIG.performance.deltaSavingsPct, label: 'smaller bsdiff4 binary deltas' },
+  { value: `${PRODUCT_CONFIG.performance.rollbackMedianMs}ms`, label: 'median Jetson Orin local rollback' },
+  { value: '6 targets', label: 'CUDA, Hailo, RKNN, OpenVINO, CoreML, GGUF' },
+  { value: 'Apache 2.0', label: 'Ed25519 signed · CycloneDX SBOM' },
 ];
 
 export function HeroSection({ preview, sessionUser = null }) {
@@ -141,148 +148,144 @@ export function HeroSection({ preview, sessionUser = null }) {
     }
   };
 
-  const liveNodes = preview?.fleet_summary?.total_devices ?? preview?.devices?.length ?? 4;
   const edAlgo = preview?.signing_key?.algorithm || 'Ed25519';
 
   return (
     <section
       id="overview"
       ref={heroRef}
-      className="band-stone relative pt-24 md:pt-28 pb-12 md:pb-16 overflow-hidden border-b border-black/8"
+      className="band-stone relative pt-24 md:pt-28 lg:pt-32 pb-12 md:pb-16 overflow-hidden border-b border-[rgba(17,18,20,0.09)]"
     >
-      <div className="max-w-[1320px] w-full mx-auto px-5 md:px-10 grid grid-cols-1 lg:grid-cols-12 items-center gap-10 lg:gap-12">
-        {/* Left Calm Editorial Typography Column */}
-        <div className="lg:col-span-6 space-y-6">
-          <div className="kicker-index">
-            {sessionUser
-              ? `Client Workspace Active · ${sessionUser.email || sessionUser.name} (${String(sessionUser.tier || 'starter').toUpperCase()})`
-              : '01 — Edge AI Control Plane'}
-          </div>
+      <div className="max-w-[1320px] w-full mx-auto px-5 md:px-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-10 lg:gap-14">
+          {/* Left Calm Series A/B Editorial Column */}
+          <div className="lg:col-span-6 space-y-6 min-w-0">
+            <a
+              href={sessionUser ? '/dashboard' : '/workflow'}
+              className="inline-flex items-center gap-2 font-mono-tech text-[11.5px] font-medium text-[#4D515A] hover:text-[#111214] transition-colors"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-[#C2410C]" aria-hidden="true" />
+              <span>
+                {sessionUser
+                  ? `Workspace Active · ${String(sessionUser.tier || 'starter').toUpperCase()}`
+                  : `v0.8.0 · Apache 2.0 Edge AI Control Plane`}
+              </span>
+              <ArrowRight size={12} className="text-[#565A63]" />
+            </a>
 
-          <h1 className="hero-h font-display font-bold text-[clamp(2.35rem,4vw,3.45rem)] leading-[1.07] tracking-[-0.02em] text-[#111214]">
-            Compile once.{' '}
-            <span className="block text-[#111214]">
-              Never <span className="text-[#C2410C]">brick</span> the edge.
-            </span>
-          </h1>
+            <h1 className="hero-h font-display font-medium text-[clamp(2.5rem,4.7vw,4.15rem)] leading-[1.01] tracking-[-0.036em] text-[#111214]">
+              Compile once.{' '}
+              <span className="block">
+                Never <span className="text-[#C2410C]">brick</span> the edge.
+              </span>
+            </h1>
 
-          <p className="text-[16px] text-[#4D515A] max-w-[500px] leading-[1.6]">
-            Deploy models once across NVIDIA Jetson, Hailo-8, Rockchip RK3588, OpenVINO, CoreML,
-            and quantized <strong className="text-[#111214] font-semibold">GGUF + LoRA runtimes</strong>.
-            Ship {PRODUCT_CONFIG.performance.deltaSavingsPct} smaller binary deltas with {PRODUCT_CONFIG.performance.rollbackSummary}.
-          </p>
+            <p className="text-[16.5px] md:text-[17.5px] text-[#4D515A] max-w-[490px] leading-[1.55] font-normal">
+              Ship models across NVIDIA Jetson, Hailo-8, RK3588, OpenVINO, CoreML, and quantized{' '}
+              <span className="text-[#111214] font-medium">GGUF + LoRA</span> runtimes with{' '}
+              {PRODUCT_CONFIG.performance.deltaSavingsPct} smaller deltas and atomic local rollback.
+            </p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            {sessionUser ? (
-              <>
-                <a href="/dashboard" className="cta-primary">
-                  <span>Open My Workspace</span>
-                  <ArrowRight size={15} />
-                </a>
-                <a href="/dashboard?tab=settings" className="cta-ash">
-                  API Keys &amp; Install Token
-                </a>
-              </>
-            ) : (
-              <>
-                <a href="/pricing" className="cta-primary">
-                  <span>Deploy first node</span>
-                  <ArrowRight size={15} />
-                </a>
-                <a href="/#hardware" className="cta-ash">
-                  Inspect real boards
-                </a>
-              </>
-            )}
-          </div>
+            {/* Primary & Hairline Ghost CTAs — unified 40px / 6px / weight-500 grammar */}
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
+              {sessionUser ? (
+                <>
+                  <a href="/dashboard" className="cta-primary !px-3.5 sm:!px-[18px]">
+                    <span>Open My Workspace</span>
+                    <ArrowRight size={14} />
+                  </a>
+                  <a href="/dashboard?tab=settings" className="cta-ash !px-3.5 sm:!px-4">
+                    API Keys &amp; Token
+                  </a>
+                </>
+              ) : (
+                <>
+                  <a href="/pricing" className="cta-primary !px-3.5 sm:!px-[18px]">
+                    <span>Deploy first node</span>
+                    <ArrowRight size={14} />
+                  </a>
+                  <a href="/#hardware" className="cta-ash !px-3.5 sm:!px-4">
+                    Inspect real boards
+                  </a>
+                </>
+              )}
+            </div>
 
-          {/* Grounded Single-Line Installer Control (Linux / macOS / Windows) */}
-          <div className="pt-2 space-y-2 w-full max-w-[540px] min-w-0">
-            <div className="flex flex-col gap-1.5 font-mono-tech text-[11px] text-[#52565F] min-w-0">
-              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 min-w-0">
-                <span className="inline-flex items-center gap-1.5 min-w-0">
-                  <Terminal size={12} className="text-[#FF5A1F] shrink-0" />
-                  <span className="leading-snug">
-                    Go daemon ({PRODUCT_CONFIG.agent.compressedShort} / {PRODUCT_CONFIG.agent.uncompressedShort})
-                  </span>
-                </span>
-                <span className="inline-flex rounded-md bg-black/5 p-0.5 text-[10px] shrink-0">
+            {/* Single Calm Command Bar (zero bloated toggle stack on 375px mobile) */}
+            <div className="pt-2 space-y-2 w-full max-w-[500px] min-w-0">
+              <div className="flex items-center justify-between gap-1.5 sm:gap-2 bg-white rounded-[6px] pl-2.5 sm:pl-3.5 pr-1 sm:pr-1.5 h-11 border border-[rgba(17,18,20,0.09)] shadow-[0_1px_2px_rgba(17,18,20,0.04)] min-w-0">
+                <code className="font-mono-tech text-[10px] sm:text-[12px] tracking-[-0.015em] sm:tracking-normal text-[#111214] overflow-x-auto whitespace-nowrap min-w-0 flex-1">
+                  {activeCommand}
+                </code>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="seg-inline w-8 h-8 rounded-[5px] hover:bg-[#F5F4F0] text-[#4D515A] hover:text-[#111214] shrink-0 grid place-items-center cursor-pointer transition-colors"
+                  aria-label="Copy install command"
+                >
+                  {copied ? <Check size={14} className="text-[#135D33]" /> : <Copy size={14} />}
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 font-mono-tech text-[11px] text-[#565A63]">
+                <div className="inline-flex items-center gap-3">
                   {[
-                    { id: 'posix', label: 'Linux / macOS' },
-                    { id: 'win', label: 'Windows' },
+                    { id: 'posix', label: 'sh' },
+                    { id: 'win', label: 'ps1' },
                   ].map((p) => (
                     <button
                       key={p.id}
                       type="button"
                       onClick={() => setOsTab(p.id)}
-                      className={`px-2 py-0.5 rounded cursor-pointer transition-colors whitespace-nowrap ${
-                        osTab === p.id ? 'bg-white text-[#111214] font-semibold shadow-2xs' : 'text-[#52565F] hover:text-[#111214]'
+                      className={`seg-inline cursor-pointer transition-colors ${
+                        osTab === p.id
+                          ? 'text-[#111214] font-medium underline underline-offset-4 decoration-[#C2410C]'
+                          : 'hover:text-[#111214]'
                       }`}
                     >
                       {p.label}
                     </button>
                   ))}
-                </span>
+                  <span className="text-black/20" aria-hidden="true">/</span>
+                  {[
+                    { id: 'standard', label: 'install' },
+                    { id: 'dryrun', label: osTab === 'win' ? '-DryRun' : '--dry-run' },
+                    { id: 'probe', label: osTab === 'win' ? '-ProbeOnly' : '--probe-only' },
+                  ].map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setInstallMode(m.id)}
+                      className={`seg-inline cursor-pointer transition-colors whitespace-nowrap ${
+                        installMode === m.id
+                          ? 'text-[#111214] font-medium'
+                          : 'hover:text-[#111214]'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+                <a href="/docs" className="hover:text-[#111214] transition-colors whitespace-nowrap">
+                  Docs &rarr;
+                </a>
               </div>
-              <div className="flex flex-wrap gap-3 shrink-0">
-                {[
-                  { id: 'standard', label: 'install' },
-                  { id: 'dryrun', label: osTab === 'win' ? '-DryRun' : '--dry-run' },
-                  { id: 'probe', label: osTab === 'win' ? '-ProbeOnly' : '--probe-only' },
-                ].map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setInstallMode(m.id)}
-                    className={`cursor-pointer transition-colors whitespace-nowrap ${
-                      installMode === m.id ? 'text-[#111214] underline underline-offset-4 font-semibold' : 'hover:text-[#111214]'
-                    }`}
-                  >
-                    {m.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between gap-2 bg-white rounded-[10px] px-3.5 py-2.5 border border-black/10 shadow-[0_2px_10px_-6px_rgba(17,18,20,0.12)] min-w-0">
-              <code className="font-mono-tech text-[11.5px] sm:text-[12px] text-[#111214] overflow-x-auto whitespace-nowrap min-w-0 flex-1 pb-0.5">
-                {activeCommand}
-              </code>
-              <button
-                type="button"
-                onClick={handleCopy}
-                className="p-1.5 rounded-md hover:bg-[#F4F3EE] text-[#4D515A] hover:text-[#111214] shrink-0 cursor-pointer transition-colors"
-                aria-label="Copy install command"
-              >
-                {copied ? <Check size={14} className="text-[#135D33]" /> : <Copy size={14} />}
-              </button>
             </div>
           </div>
-        </div>
 
-        {/* Right Architectural 3D Product Film Showcase framed by GLSL Scroll Shader */}
-        <div className="lg:col-span-6 relative overflow-visible">
-          <div className="relative p-1.5 md:p-2.5 refero-frame bg-[#EAE8E3]/55">
-            {/* Ambient WebGL Scroll Shader perimeter visibly orbiting the film stage */}
-            <div className="absolute inset-0 sm:-inset-3 md:-inset-5 pointer-events-none z-0">
-              <HeroThreeCanvas />
-            </div>
-
-            <div className="relative z-10 overflow-hidden bg-[#090B0E] border border-black/20 shadow-[0_30px_70px_-34px_rgba(17,18,20,0.42)]">
-              <div className="px-3.5 py-1.5 bg-[#0F1116] border-b border-white/10 flex items-center justify-between font-mono-tech text-[10px] tracking-[0.08em] uppercase text-white/65">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#FF5A1F]" />
-                  <span>REEL 01 · PBR 3D FILM (40s)</span>
-                </span>
-                <span className="text-white/70">{edAlgo} · 24FPS</span>
+          {/* Right Un-Boxed Single-Border Hardware Film Stage (no mat frame, no HUD bar, no peach pill) */}
+          <div className="lg:col-span-6 relative">
+            <div className="relative">
+              <div className="absolute -inset-3 pointer-events-none z-0 opacity-60">
+                <HeroThreeCanvas />
               </div>
 
-              <div className="relative aspect-[16/11] bg-[#090B0E] overflow-hidden flex items-center justify-center">
-                <div className="relative z-10 w-full h-full">
+              <div className="relative z-10 rounded-[10px] overflow-hidden border border-[rgba(17,18,20,0.12)] bg-[#090B0E] shadow-[0_14px_40px_-22px_rgba(17,18,20,0.28)]">
+                <div className="relative aspect-[16/11] bg-[#090B0E] overflow-hidden">
                   <img
                     src="/hero-hardware.webp"
                     srcSet="/hero-hardware-640.webp 640w, /hero-hardware-800.webp 800w, /hero-hardware.webp 1280w"
-                    sizes="(max-width: 1023px) calc(100vw - 40px), 640px"
+                    sizes="(max-width: 1023px) calc(100vw - 40px), 620px"
                     alt="Real-world hardware workflow film demonstrating multi-silicon compilation, bsdiff4 delta OTA, and 294ms rollback"
                     width="1280"
                     height="880"
@@ -310,69 +313,82 @@ export function HeroSection({ preview, sessionUser = null }) {
                       }`}
                     />
                   )}
-                </div>
-              </div>
 
-              {/* Interactive 3D Chapter Scrubber & Controls Strip */}
-              <div className="bg-[#FAF9F6] border-t border-black/10 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1">
-                {VIDEO_CHAPTERS.map((ch) => {
-                  const isActive = activeBeat === ch.id;
-                  return (
+                  {/* Minimal corner controls (replaces noisy HUD header & peach Voiceover Off pill) */}
+                  <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1.5">
                     <button
-                      key={ch.id}
                       type="button"
-                      onClick={() => jumpChapter(ch)}
-                      className={`px-2 py-1 rounded-md font-mono-tech text-[10px] transition-colors cursor-pointer ${
-                        isActive
-                          ? 'bg-[#111214] text-white font-semibold'
-                          : 'text-[#52565F] hover:bg-black/5 hover:text-[#111214]'
-                      }`}
+                      onClick={toggleAudio}
+                      aria-label={muted ? 'Unmute brand voiceover' : 'Mute brand voiceover'}
+                      className="seg-inline w-8 h-8 rounded-[6px] bg-[#111214]/75 hover:bg-[#111214] text-white border border-white/15 backdrop-blur-sm grid place-items-center cursor-pointer transition-colors"
                     >
-                      {ch.label}
+                      {muted ? <VolumeX size={13} /> : <Volume2 size={13} />}
                     </button>
-                  );
-                })}
+                    <button
+                      type="button"
+                      onClick={togglePlayback}
+                      aria-label={playing ? 'Pause product film' : 'Play product film'}
+                      className="seg-inline w-8 h-8 rounded-[6px] bg-[#111214]/75 hover:bg-[#111214] text-white border border-white/15 backdrop-blur-sm grid place-items-center cursor-pointer transition-colors"
+                    >
+                      {playing ? <Pause size={13} /> : <Play size={13} />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={openFullFilmModal}
+                      aria-label="Expand full product film"
+                      className="seg-inline h-8 px-2.5 rounded-[6px] bg-[#111214]/75 hover:bg-[#111214] text-white border border-white/15 backdrop-blur-sm font-mono-tech text-[10.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <Maximize2 size={12} />
+                      <span>Full film</span>
+                    </button>
+                  </div>
+                </div>
               </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
-                <div className="hidden xl:flex items-center gap-1.5 font-mono-tech text-[10px] text-[#52565F] pr-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#135D33]" />
-                  <span>{liveNodes} nodes</span>
+              {/* Clean underline 4-chapter strip directly beneath stage (no second bordered box) */}
+              <div className="relative z-10 mt-3 flex flex-wrap items-center justify-between gap-2 px-0.5">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5" role="tablist" aria-label="Product film chapters">
+                  {VIDEO_CHAPTERS.map((ch) => {
+                    const isActive = activeBeat === ch.id;
+                    return (
+                      <button
+                        key={ch.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        onClick={() => jumpChapter(ch)}
+                        className={`seg-inline pb-1 font-mono-tech text-[11px] border-b transition-colors cursor-pointer whitespace-nowrap ${
+                          isActive
+                            ? 'text-[#111214] font-medium border-[#C2410C]'
+                            : 'text-[#565A63] border-transparent hover:text-[#111214]'
+                        }`}
+                      >
+                        <span className="text-[#565A63]/80 mr-1">{ch.num}</span>
+                        {ch.label}
+                      </button>
+                    );
+                  })}
                 </div>
-                <button
-                  type="button"
-                  onClick={toggleAudio}
-                  aria-label={muted ? 'Unmute brand voiceover' : 'Mute brand voiceover'}
-                  className={`h-7 px-2.5 rounded-md border font-mono-tech text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                    muted
-                      ? 'bg-[#FFF4EE] hover:bg-[#FF5A1F] border-[#FF5A1F]/45 text-[#C2410C] hover:text-white'
-                      : 'bg-[#FF5A1F] border-[#FF5A1F] text-white'
-                  }`}
-                >
-                  {muted ? <VolumeX size={11} /> : <Volume2 size={11} />}
-                  <span className="hidden sm:inline">{muted ? 'Voiceover Off' : 'Audio On'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={togglePlayback}
-                  aria-label={playing ? 'Pause product film' : 'Play product film'}
-                  className="w-7 h-7 rounded-md bg-white hover:bg-[#EAE8E3] border border-black/10 text-[#111214] grid place-items-center cursor-pointer transition-colors"
-                >
-                  {playing ? <Pause size={12} /> : <Play size={12} />}
-                </button>
-                <button
-                  type="button"
-                  onClick={openFullFilmModal}
-                  aria-label="Expand full product film"
-                  className="h-7 px-2 rounded-md bg-white hover:bg-[#EAE8E3] border border-black/10 text-[#111214] font-mono-tech text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
-                >
-                  <Maximize2 size={11} /> Full Film
-                </button>
+                <span className="hidden sm:inline font-mono-tech text-[10.5px] text-[#565A63]">
+                  {edAlgo} · 40s
+                </span>
               </div>
-            </div>
             </div>
           </div>
+        </div>
+
+        {/* Bare-Typography Metric Proof Strip (Tailscale / Trigger.dev pattern — zero cards/pills) */}
+        <div className="mt-14 md:mt-16 pt-8 border-t border-[rgba(17,18,20,0.09)] grid grid-cols-2 lg:grid-cols-4 gap-y-6 gap-x-8">
+          {HERO_METRICS.map((m) => (
+            <div key={m.label} className="space-y-1">
+              <div className="font-display font-medium text-[clamp(1.65rem,2.4vw,2.15rem)] leading-none tracking-[-0.03em] text-[#111214] tabular-nums">
+                {m.value}
+              </div>
+              <div className="text-[13px] text-[#4D515A] leading-snug">
+                {m.label}
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -386,15 +402,15 @@ export function HeroSection({ preview, sessionUser = null }) {
           onClick={() => setModalOpen(false)}
         >
           <div
-            className="w-full max-w-[1040px] rounded-2xl overflow-hidden bg-[#090B0E] border border-white/15 shadow-2xl"
+            className="w-full max-w-[1040px] rounded-[10px] overflow-hidden bg-[#090B0E] border border-white/15 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-4 py-3 bg-[#FAF9F6] border-b border-black/10 font-mono-tech text-xs text-[#111214]">
-              <span className="font-semibold">mlopsde.me — 40s 3D Brand Product Film (Audio Enabled)</span>
+            <div className="flex items-center justify-between px-4 py-3 bg-[#F5F4F0] border-b border-[rgba(17,18,20,0.09)] font-mono-tech text-xs text-[#111214]">
+              <span className="font-medium">mlopsde.me — 40s Hardware Workflow Film (Audio Enabled)</span>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-md hover:bg-black/8 cursor-pointer"
+                className="seg-inline p-1.5 rounded-[6px] hover:bg-black/8 cursor-pointer"
                 aria-label="Close modal"
               >
                 <X size={15} />

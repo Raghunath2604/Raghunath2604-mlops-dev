@@ -21,12 +21,12 @@ export function BenchmarksPage() {
 
   return (
     <main>
-      <section className="band-stone pt-28 pb-16">
-        <div className="max-w-[1340px] mx-auto px-5 md:px-10">
+      <section className="band-stone pt-28 pb-16 border-b border-[rgba(17,18,20,0.09)]">
+        <div className="max-w-[1320px] mx-auto px-5 md:px-10">
           <div className="kicker-index mb-3">
             Verified Runtime Latency &amp; Cellular Delta ROI
           </div>
-          <h1 className="hero-h font-display font-semibold text-[clamp(1.9rem,2.9vw,2.45rem)] leading-[1.08] tracking-[-0.018em] text-[#111214]">
+          <h1 className="hero-h font-display font-medium text-[clamp(2.25rem,3.6vw,3.1rem)] leading-[1.04] tracking-[-0.032em] text-[#111214]">
             Measured latency across six hardware targets.
           </h1>
           <p className="mt-4 text-[15.5px] text-[#4D515A] max-w-[660px]">
@@ -35,7 +35,7 @@ export function BenchmarksPage() {
             drones and conveyor cameras.
           </p>
 
-          <div className="mt-10 rounded-2xl bg-white border border-black/10 p-7 md:p-9 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="mt-10 rounded-[8px] bg-white border border-[rgba(17,18,20,0.09)] p-6 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 space-y-4">
               <div className="flex items-center gap-2 font-mono-tech text-xs font-semibold text-[#111214]">
                 <Gauge size={14} className="text-[#FF5A1F]" /> Cellular / Satellite OTA Estimator
@@ -90,17 +90,17 @@ export function BenchmarksPage() {
             </div>
 
             <div className="lg:col-span-5 grid grid-cols-2 gap-3">
-              <div className="rounded-xl bg-[#FAF9F6] border border-black/10 p-5">
+              <div className="rounded-[6px] bg-[#FAF9F6] border border-[rgba(17,18,20,0.09)] p-5">
                 <div className="font-mono-tech text-[10px] uppercase text-[#565A63]">Delta Egress / Mo</div>
-                <div className="font-display font-bold text-2xl text-[#111214] mt-1">{deltaGb} GB</div>
-                <div className="font-mono-tech text-[11px] text-[#52565F] mt-0.5">vs {naiveGb} GB naive</div>
+                <div className="font-display font-medium text-2xl text-[#111214] mt-1 tabular-nums">{deltaGb} GB</div>
+                <div className="font-mono-tech text-[11px] text-[#565A63] mt-0.5">vs {naiveGb} GB naive</div>
               </div>
-              <div className="rounded-xl bg-[#FAF9F6] border border-black/10 p-5">
+              <div className="rounded-[6px] bg-[#FAF9F6] border border-[rgba(17,18,20,0.09)] p-5">
                 <div className="font-mono-tech text-[10px] uppercase text-[#565A63]">Est. Cellular Saved</div>
-                <div className="font-display font-bold text-2xl text-[#135D33] mt-1">
+                <div className="font-display font-medium text-2xl text-[#135D33] mt-1 tabular-nums">
                   ${savedMonthly.toLocaleString()}
                 </div>
-                <div className="font-mono-tech text-[11px] text-[#52565F] mt-0.5">per month (at $8/GB cellular WAN)</div>
+                <div className="font-mono-tech text-[11px] text-[#565A63] mt-0.5">per month (at $8/GB cellular WAN)</div>
               </div>
             </div>
           </div>
@@ -109,9 +109,9 @@ export function BenchmarksPage() {
 
       <section className="band-white py-16">
         <div
-          className="max-w-[1340px] mx-auto px-5 md:px-10"
+          className="max-w-[1320px] mx-auto px-5 md:px-10"
         >
-          <div className="overflow-x-auto rounded-xl border border-black/10 bg-white">
+          <div className="overflow-x-auto rounded-[8px] border border-[rgba(17,18,20,0.09)] bg-white">
             <table className="w-full text-left border-collapse min-w-[680px]">
               <thead>
                 <tr className="border-b border-black/12 font-mono-tech text-[11px] uppercase tracking-wider text-[#52565F] bg-[#FAF9F6]">

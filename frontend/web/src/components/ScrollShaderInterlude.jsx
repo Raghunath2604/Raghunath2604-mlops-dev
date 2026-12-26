@@ -154,23 +154,25 @@ export function ScrollShaderInterlude() {
   return (
     <section
       aria-label="Real-time WebGL telemetry ribbon"
-      className="relative w-full bg-[#0B0C0F] border-y border-white/10 overflow-hidden"
+      className="band-stone py-8 md:py-10 px-5 md:px-10"
     >
-      <div
-        ref={hostRef}
-        data-testid="scroll-shader-interlude"
-        className="w-full h-[88px] md:h-[104px] block"
-      />
-      <div className="pointer-events-none absolute inset-0 max-w-[1340px] mx-auto px-5 md:px-10 flex items-center justify-between font-mono-tech text-[10px] tracking-[0.12em] uppercase text-white/75">
-        <span className="inline-flex items-center gap-2 bg-[#0B0C0F]/80 px-2.5 py-1 border border-white/15">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#FF5A1F]" />
-          GLSL HARDWARE TELEMETRY SHADER
-        </span>
-        <span className="hidden sm:inline-flex items-center gap-4 bg-[#0B0C0F]/80 px-2.5 py-1 border border-white/15 tabular-nums">
-          <span>POS {String(Math.round(progress * 100)).padStart(2, '0')}%</span>
-          <span>VEL {smoothVelocity >= 0 ? '+' : ''}{smoothVelocity.toFixed(2)}</span>
-          <span className="text-[#10B981]">294MS GUARD</span>
-        </span>
+      <div className="relative max-w-[1320px] mx-auto rounded-[10px] overflow-hidden border border-[rgba(17,18,20,0.12)] bg-[#111214]">
+        <div
+          ref={hostRef}
+          data-testid="scroll-shader-interlude"
+          className="w-full h-[68px] md:h-[76px] block"
+        />
+        <div className="pointer-events-none absolute inset-0 px-5 md:px-6 flex items-center justify-between font-mono-tech text-[10px] tracking-[0.08em] uppercase text-white/80">
+          <span className="inline-flex items-center gap-2 bg-[#111214]/70 px-2.5 py-1 rounded-[5px] border border-white/10">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#FF5A1F]" />
+            Live GLSL Telemetry Signal
+          </span>
+          <span className="hidden sm:inline-flex items-center gap-4 bg-[#111214]/70 px-2.5 py-1 rounded-[5px] border border-white/10 tabular-nums">
+            <span>POS {String(Math.round(progress * 100)).padStart(2, '0')}%</span>
+            <span>VEL {smoothVelocity >= 0 ? '+' : ''}{smoothVelocity.toFixed(2)}</span>
+            <span className="text-[#4ADE80]">294MS GUARD</span>
+          </span>
+        </div>
       </div>
     </section>
   );

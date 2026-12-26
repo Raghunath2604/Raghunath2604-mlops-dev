@@ -49,8 +49,8 @@ export function WatchdogFrame({ preview }) {
   const currentBadge = zoneColors[evalResp.zone] || zoneColors.nominal;
 
   return (
-    <section id="watchdog" className="band-stone py-14 md:py-20">
-      <div className="max-w-[1340px] mx-auto px-5 md:px-10">
+    <section id="watchdog" className="band-stone py-20 md:py-28 border-b border-[rgba(17,18,20,0.09)]">
+      <div className="max-w-[1320px] mx-auto px-5 md:px-10">
         <div
           className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start"
         >
@@ -58,9 +58,9 @@ export function WatchdogFrame({ preview }) {
           <div className="lg:col-span-6 space-y-6">
             <div>
               <div className="kicker-index mb-3">
-                04 — Memory &amp; Thermal Watchdog
+                Memory &amp; Thermal Watchdog
               </div>
-              <h2 className="font-display font-semibold text-[clamp(1.7rem,2.7vw,2.28rem)] leading-[1.1] tracking-[-0.018em] text-[#111214]">
+              <h2 className="font-display font-medium text-[clamp(1.8rem,2.8vw,2.45rem)] leading-[1.06] tracking-[-0.03em] text-[#111214]">
                 Throttle inference before unified memory locks.
               </h2>
               <p className="mt-4 text-[15.5px] text-[#4D515A] leading-relaxed max-w-[540px]">
@@ -124,14 +124,14 @@ export function WatchdogFrame({ preview }) {
           </div>
 
           {/* Right Crisp Industrial Controller Panel */}
-          <div className="lg:col-span-6 bg-white rounded-3xl p-7 md:p-9 space-y-6 shadow-[0_24px_60px_-28px_rgba(17,18,20,0.08)]">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-black/8">
-              <div className="flex items-center gap-2 font-mono-tech text-xs font-semibold text-[#111214]">
-                <Activity size={14} className="text-[#FF5A1F]" />
+          <div className="lg:col-span-6 bg-white rounded-[8px] border border-[rgba(17,18,20,0.09)] p-6 md:p-8 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[rgba(17,18,20,0.09)]">
+              <div className="flex items-center gap-2 font-mono-tech text-xs font-medium text-[#111214]">
+                <Activity size={14} className="text-[#C2410C]" />
                 LIVE WATCHDOG EVALUATOR
               </div>
               <span
-                className={`px-2.5 py-1 rounded-full font-mono-tech text-[10px] font-bold ${currentBadge.bg} ${currentBadge.ink}`}
+                className={`px-2.5 py-1 rounded-[5px] font-mono-tech text-[10px] font-medium ${currentBadge.bg} ${currentBadge.ink}`}
               >
                 {currentBadge.label}
               </span>
@@ -140,7 +140,7 @@ export function WatchdogFrame({ preview }) {
             <div className="flex flex-wrap gap-2">
               {[
                 { label: 'Healthy (62% / 58°C)', ram: 62.4, temp: 58.2, kl: 0.04 },
-                { label: 'Degrade Zone (84% / 79°C)', ram: 83.6, temp: 79.4, kl: 0.14 },
+                { label: 'Degrade (84% / 79°C)', ram: 83.6, temp: 79.4, kl: 0.14 },
                 { label: 'Critical OOM (93% / 87°C)', ram: 93.2, temp: 87.0, kl: 0.52 },
               ].map((s) => (
                 <button
@@ -152,7 +152,7 @@ export function WatchdogFrame({ preview }) {
                     setKlScore(s.kl);
                     pushUpdate(s.ram, s.temp, s.kl);
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-[#F4F3EE] hover:bg-[#E7E5DE] font-mono-tech text-[11px] text-[#111214] cursor-pointer transition-colors"
+                  className="seg-inline px-3 h-8 rounded-[6px] bg-[#F5F4F0] hover:bg-[#EAE8E3] border border-[rgba(17,18,20,0.09)] font-mono-tech text-[11px] text-[#111214] cursor-pointer transition-colors"
                 >
                   {s.label}
                 </button>
@@ -230,7 +230,7 @@ export function WatchdogFrame({ preview }) {
               </div>
             </div>
 
-            <div className="rounded-xl bg-[#FAF9F6] border border-black/10 text-[#111214] p-5 font-mono-tech text-xs space-y-2.5">
+            <div className="rounded-[6px] bg-[#FAF9F6] border border-[rgba(17,18,20,0.09)] text-[#111214] p-5 font-mono-tech text-xs space-y-2.5">
               <div className="flex justify-between text-[#565A63] text-[10px]">
                 <span>WATCHDOG DECISION STATE</span>
                 <span>{evalResp.signature_verified}</span>

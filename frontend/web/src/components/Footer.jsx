@@ -5,13 +5,13 @@ import { PRODUCT_CONFIG } from '../lib/productConfig';
 
 export function Footer() {
   return (
-    <footer className="border-t border-black/10 bg-[#EAE8E3] text-[#111214] pt-16 pb-12 px-5 md:px-10">
-      <div className="max-w-[1340px] mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-black/10">
+    <footer className="border-t border-[rgba(17,18,20,0.09)] bg-[#F5F4F0] text-[#111214] pt-16 pb-12 px-5 md:px-10">
+      <div className="max-w-[1320px] mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-[rgba(17,18,20,0.09)]">
           <div className="space-y-4">
             <div className="flex items-center gap-2.5">
-              <BrandMark size={26} />
-              <span className="font-display font-bold text-base tracking-tight">mlopsde.me</span>
+              <BrandMark size={24} />
+              <span className="font-display font-semibold text-[15.5px] tracking-[-0.02em]">mlopsde.me</span>
             </div>
             <p className="text-sm text-[#4D515A] leading-relaxed max-w-[280px]">
               Multi-silicon edge AI control plane: {PRODUCT_CONFIG.performance.rollbackSummary}, Ed25519 + bsdiff4

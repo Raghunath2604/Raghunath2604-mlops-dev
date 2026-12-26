@@ -200,21 +200,21 @@ export function LiveWorkflowShowcase({ standalone = false }) {
   return (
     <section
       id="workflow"
-      className={`band-stone ${standalone ? 'pt-28 pb-16' : 'py-14 md:py-20'} border-y border-black/8`}
+      className={`band-stone ${standalone ? 'pt-28 pb-20' : 'py-20 md:py-28'} border-b border-[rgba(17,18,20,0.09)]`}
     >
-      <div className="max-w-[1340px] mx-auto px-5 md:px-10 space-y-10">
+      <div className="max-w-[1320px] mx-auto px-5 md:px-10 space-y-10">
         {/* Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-black/10">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[rgba(17,18,20,0.09)]">
           <div className="space-y-3">
             <div className="kicker-index">
-              {standalone ? 'Live Architecture & Flow' : '02B — Live Architecture & Flow'}
+              Live Architecture &amp; Flow
             </div>
             {standalone ? (
-              <h1 className="hero-h font-display font-bold text-[clamp(2rem,3.4vw,2.9rem)] leading-[1.06] tracking-[-0.03em] text-[#111214]">
+              <h1 className="hero-h font-display font-medium text-[clamp(2.25rem,3.8vw,3.3rem)] leading-[1.04] tracking-[-0.032em] text-[#111214]">
                 Phase 1 &amp; Phase 2, running live end-to-end.
               </h1>
             ) : (
-              <h2 className="font-display font-bold text-[clamp(1.75rem,2.9vw,2.4rem)] leading-[1.08] tracking-[-0.025em] text-[#111214]">
+              <h2 className="font-display font-medium text-[clamp(1.8rem,2.8vw,2.45rem)] leading-[1.06] tracking-[-0.03em] text-[#111214]">
                 Dynamic architecture &amp; live working flow.
               </h2>
             )}
@@ -249,45 +249,45 @@ export function LiveWorkflowShowcase({ standalone = false }) {
         </div>
 
         {/* Dynamic Architecture Visual Card */}
-        <div className="refero-frame bg-white p-3 md:p-5 shadow-[0_24px_60px_-30px_rgba(17,18,20,0.14)]">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3 border-b border-black/10">
+        <div className="rounded-[10px] border border-[rgba(17,18,20,0.09)] bg-white p-4 md:p-6 shadow-[0_1px_2px_rgba(17,18,20,0.04)]">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-[rgba(17,18,20,0.09)]">
             <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Architecture diagram view">
               <button
                 type="button"
                 role="tab"
                 aria-selected={diagramTab === 'arch'}
                 onClick={() => setDiagramTab('arch')}
-                className={`px-3.5 py-2 rounded-lg text-xs font-mono-tech font-semibold transition-colors cursor-pointer ${
+                className={`seg-inline px-3 h-9 rounded-[6px] text-xs font-mono-tech font-medium transition-colors cursor-pointer ${
                   diagramTab === 'arch'
                     ? 'bg-[#111214] text-white'
-                    : 'bg-[#F4F3EE] text-[#4D515A] hover:text-[#111214]'
+                    : 'bg-[#F5F4F0] text-[#4D515A] hover:text-[#111214]'
                 }`}
               >
                 <Layers size={13} className="inline mr-1.5 -mt-0.5" />
-                System Architecture (Animated)
+                System Architecture
               </button>
               <button
                 type="button"
                 role="tab"
                 aria-selected={diagramTab === 'canary'}
                 onClick={() => setDiagramTab('canary')}
-                className={`px-3.5 py-2 rounded-lg text-xs font-mono-tech font-semibold transition-colors cursor-pointer ${
+                className={`seg-inline px-3 h-9 rounded-[6px] text-xs font-mono-tech font-medium transition-colors cursor-pointer ${
                   diagramTab === 'canary'
                     ? 'bg-[#111214] text-white'
-                    : 'bg-[#F4F3EE] text-[#4D515A] hover:text-[#111214]'
+                    : 'bg-[#F5F4F0] text-[#4D515A] hover:text-[#111214]'
                 }`}
               >
                 <RotateCcw size={13} className="inline mr-1.5 -mt-0.5" />
-                Canary &amp; 294ms Rollback Flow
+                Canary &amp; 294ms Rollback
               </button>
             </div>
-            <span className="font-mono-tech text-[10.5px] text-[#52565F] uppercase tracking-wider inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#135D33]" />
-              Vector SVG · Live Packet Flow · Reduced-Motion Safe
+            <span className="font-mono-tech text-[11px] text-[#565A63] inline-flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#135D33]" />
+              Animated SVG · Reduced-motion safe
             </span>
           </div>
 
-          <div className="rounded-lg overflow-hidden border border-black/10 bg-[#EAE8E3]">
+          <div className="rounded-[8px] overflow-hidden border border-[rgba(17,18,20,0.09)] bg-[#EAE8E3]">
             {diagramTab === 'arch' ? (
               <img
                 src="/architecture-dynamic.svg"
@@ -311,14 +311,14 @@ export function LiveWorkflowShowcase({ standalone = false }) {
         </div>
 
         {/* Interactive Live End-to-End Flow Runner */}
-        <div className="refero-frame bg-white p-5 md:p-7 space-y-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-black/10">
+        <div className="rounded-[10px] border border-[rgba(17,18,20,0.09)] bg-white p-6 md:p-8 space-y-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-[rgba(17,18,20,0.09)]">
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-2 font-mono-tech text-[10.5px] uppercase tracking-wider text-[#B9380D] font-semibold">
-                <ShieldCheck size={14} /> Real Live API Execution Runner
+              <div className="inline-flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-[0.06em] text-[#B9380D] font-medium">
+                <ShieldCheck size={14} /> Live API Execution Runner
               </div>
-              <h2 className="font-display font-bold text-xl text-[#111214]">
-                Test the complete 6-step control-plane flow live
+              <h2 className="font-display font-medium text-xl text-[#111214] tracking-[-0.02em]">
+                Run the 6-step control-plane flow live
               </h2>
             </div>
 
@@ -330,7 +330,7 @@ export function LiveWorkflowShowcase({ standalone = false }) {
                 value={modelName}
                 onChange={(e) => setModelName(e.target.value)}
                 aria-label="Model name for live compilation test"
-                className="bg-[#F4F3EE] border border-black/15 rounded-lg px-3 py-2 text-xs font-mono-tech text-[#111214] w-40 focus:border-[#111214] focus:outline-none"
+                className="bg-[#F5F4F0] border border-[rgba(17,18,20,0.12)] rounded-[6px] px-3 h-10 text-xs font-mono-tech text-[#111214] w-40 focus:border-[#111214] focus:outline-none"
                 placeholder="yolov8n-defect"
               />
               <label className="sr-only" htmlFor="wf-precision">Quantization precision</label>
@@ -339,7 +339,7 @@ export function LiveWorkflowShowcase({ standalone = false }) {
                 value={precision}
                 onChange={(e) => setPrecision(e.target.value)}
                 aria-label="Quantization precision"
-                className="bg-[#F4F3EE] border border-black/15 rounded-lg px-3 py-2 text-xs font-mono-tech text-[#111214] focus:border-[#111214] focus:outline-none cursor-pointer"
+                className="bg-[#F5F4F0] border border-[rgba(17,18,20,0.12)] rounded-[6px] px-3 h-10 text-xs font-mono-tech text-[#111214] focus:border-[#111214] focus:outline-none cursor-pointer"
               >
                 <option value="int8">INT8</option>
                 <option value="fp16">FP16</option>
@@ -349,7 +349,7 @@ export function LiveWorkflowShowcase({ standalone = false }) {
                 type="button"
                 onClick={runCompleteFlow}
                 disabled={running}
-                className="cta-primary !py-2.5 !px-4 !text-xs disabled:opacity-60"
+                className="cta-primary disabled:opacity-60"
               >
                 {running ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
                 {running ? 'Running live flow…' : 'Run Complete Flow'}
@@ -389,30 +389,30 @@ export function LiveWorkflowShowcase({ standalone = false }) {
               return (
                 <div
                   key={step.id}
-                  className={`rounded-xl border p-4 flex flex-col justify-between gap-3 transition-colors ${
+                  className={`rounded-[8px] border p-4 flex flex-col justify-between gap-3 transition-colors ${
                     isDone
                       ? 'bg-[#FCFDFB] border-[#135D33]/35'
                       : isErr
                       ? 'bg-[#FDF6F5] border-[#A8200D]/35'
-                      : 'bg-[#FAF9F6] border-black/10'
+                      : 'bg-[#FAF9F6] border-[rgba(17,18,20,0.09)]'
                   }`}
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono-tech text-[10px] font-bold tracking-wider text-[#B9380D]">
-                        [{step.num}] {step.phase.toUpperCase()}
+                      <span className="font-mono-tech text-[10.5px] font-medium tracking-[0.06em] text-[#B9380D]">
+                        {step.num} · {step.phase.toUpperCase()}
                       </span>
                       {isRun ? (
                         <Loader2 size={14} className="animate-spin text-[#C2410C]" />
                       ) : isDone ? (
-                        <span className="inline-flex items-center gap-1 font-mono-tech text-[10px] font-semibold text-[#135D33]">
+                        <span className="inline-flex items-center gap-1 font-mono-tech text-[10.5px] font-medium text-[#135D33]">
                           <CheckCircle2 size={13} /> {st.ms}ms
                         </span>
                       ) : null}
                     </div>
                     <div className="flex items-center gap-2">
                       <Icon size={15} className="text-[#111214] shrink-0" />
-                      <h3 className="font-display font-bold text-[15px] text-[#111214]">{step.title}</h3>
+                      <h3 className="font-display font-medium text-[15px] text-[#111214]">{step.title}</h3>
                     </div>
                     <code className="block font-mono-tech text-[10.5px] text-[#52565F] bg-white border border-black/8 px-2 py-1 rounded">
                       {step.method}
@@ -466,11 +466,11 @@ export function LiveWorkflowShowcase({ standalone = false }) {
                 ? 'bg-[#FFF4EE] text-[#B9380D] border-[#C2410C]/30'
                 : 'bg-[#F4F3EE] text-[#52565F] border-black/15';
             return (
-              <div key={col.title} className="bg-white border border-black/12 rounded-xl p-6 space-y-4">
-                <span className={`inline-block font-mono-tech text-[10px] font-bold tracking-wider px-2.5 py-1 rounded-full border ${badgeCls}`}>
+              <div key={col.title} className="bg-white border border-[rgba(17,18,20,0.09)] rounded-[8px] p-6 space-y-4">
+                <span className={`inline-block font-mono-tech text-[10.5px] font-medium tracking-[0.06em] px-2.5 py-1 rounded-[5px] border ${badgeCls}`}>
                   {col.phase}
                 </span>
-                <h2 className="font-display font-bold text-lg text-[#111214] leading-snug">{col.title}</h2>
+                <h2 className="font-display font-medium text-lg text-[#111214] leading-snug tracking-[-0.02em]">{col.title}</h2>
                 <ul className="space-y-2.5 text-sm text-[#4D515A]">
                   {col.items.map((item) => (
                     <li key={item} className="flex items-start gap-2.5 leading-relaxed">

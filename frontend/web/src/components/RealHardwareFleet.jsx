@@ -45,7 +45,7 @@ const EDGE_DEVICES = [
     alt: 'Real Raspberry Pi 5 single board computer with Broadcom BCM2712 processor, RP1 I/O controller, and PCIe FPC connector',
     tops: '26 TOPS M.2 NPU',
     runtime: 'HailoRT HEF · ONNX Runtime',
-    guard: '~4.3–4.7 MB .tgz (~10.3–11.2 MB bin)',
+    guard: '~4.5 MB .tgz · 10.8 MB bin',
     compilerMatch: 'Hailo-8 / 8L',
     presetId: 'vision',
     specs: 'PCIe Gen3 HAT+ · Dual 4-lane MIPI CSI · Low-power factory inspection',
@@ -86,15 +86,15 @@ export function RealHardwareFleet({ onSelectBoard }) {
     <section
       id="hardware"
       ref={sectionRef}
-      className="band-bone py-14 md:py-20 border-b border-black/8 overflow-hidden"
+      className="band-bone py-20 md:py-28 border-b border-[rgba(17,18,20,0.09)] overflow-hidden"
     >
-      <div className="max-w-[1340px] mx-auto px-5 md:px-10 space-y-10">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-black/10">
+      <div className="max-w-[1320px] mx-auto px-5 md:px-10 space-y-10">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[rgba(17,18,20,0.09)]">
           <div className="space-y-3 max-w-[680px]">
             <div className="kicker-index">
-              02 — Supported Field Silicon
+              Field Silicon
             </div>
-            <h2 className="font-display font-semibold text-[clamp(1.7rem,2.7vw,2.28rem)] leading-[1.1] tracking-[-0.018em] text-[#111214]">
+            <h2 className="font-display font-medium text-[clamp(1.8rem,2.8vw,2.45rem)] leading-[1.06] tracking-[-0.03em] text-[#111214]">
               Unified runtime profiles across ARM64, CUDA, and NPU silicon.
             </h2>
           </div>
@@ -105,78 +105,72 @@ export function RealHardwareFleet({ onSelectBoard }) {
           </p>
         </div>
 
-        <div className="refero-frame">
-          <div className="refero-grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 items-stretch">
-            {EDGE_DEVICES.map((dev, idx) => (
-              <article
-                key={dev.id}
-                className="group refero-cell flex flex-col justify-between"
-              >
-                <div>
-                  <div className="px-4 py-2 border-b border-black/8 flex items-center justify-between bg-[#FAF9F6]">
-                    <span className="refero-index text-[#B9380D]">[0{idx + 1}]</span>
-                    <span className="refero-index">{dev.shortTag}</span>
-                  </div>
-                  <div className="relative aspect-[4/3] bg-[#EAE8E3] overflow-hidden border-b border-black/8">
-                    <img
-                      src={dev.image}
-                      alt={dev.alt}
-                      width={dev.width}
-                      height={dev.height}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                    />
-                  </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
+          {EDGE_DEVICES.map((dev) => (
+            <article
+              key={dev.id}
+              className="group bg-white rounded-[8px] border border-[rgba(17,18,20,0.09)] hover:border-[rgba(17,18,20,0.2)] overflow-hidden flex flex-col justify-between transition-colors"
+            >
+              <div>
+                <div className="relative aspect-[4/3] bg-[#EAE8E3] overflow-hidden border-b border-[rgba(17,18,20,0.09)]">
+                  <img
+                    src={dev.image}
+                    alt={dev.alt}
+                    width={dev.width}
+                    height={dev.height}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.025]"
+                  />
+                </div>
 
-                  <div className="p-5 space-y-2.5">
-                    <div className="font-mono-tech text-[10.5px] font-semibold tracking-[0.06em] uppercase text-[#B9380D]">
-                      {dev.tag}
-                    </div>
-                    <h3 className="font-display font-bold text-[17.5px] leading-snug tracking-[-0.02em] text-[#111214]">
-                      {dev.name}
-                    </h3>
-                    <p className="text-[12.5px] text-[#4D515A] leading-relaxed">{dev.specs}</p>
+                <div className="p-5 space-y-2">
+                  <div className="font-mono-tech text-[10.5px] font-medium tracking-[0.06em] uppercase text-[#B9380D]">
+                    {dev.tag}
+                  </div>
+                  <h3 className="font-display font-medium text-[17.5px] leading-snug tracking-[-0.02em] text-[#111214]">
+                    {dev.name}
+                  </h3>
+                  <p className="text-[13px] text-[#4D515A] leading-relaxed">{dev.specs}</p>
+                </div>
+              </div>
+
+              <div className="px-5 pb-5 space-y-3">
+                <div className="border-t border-[rgba(17,18,20,0.09)] pt-3 space-y-1.5 font-mono-tech text-[11px]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#565A63] inline-flex items-center gap-1">
+                      <Cpu size={11} className="text-[#C2410C]" /> Peak
+                    </span>
+                    <span className="font-medium text-[#111214]">{dev.tops}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#565A63]">Runtime</span>
+                    <span className="text-[#111214]">{dev.runtime}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#565A63] inline-flex items-center gap-1 shrink-0">
+                      <Thermometer size={11} className="text-[#135D33]" /> Guard
+                    </span>
+                    <span className="text-[#135D33] font-medium text-right whitespace-nowrap">{dev.guard}</span>
                   </div>
                 </div>
 
-                <div className="px-5 pb-5 space-y-3">
-                  <div className="border-t border-black/10 pt-3 space-y-1.5 font-mono-tech text-[11px]">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[#52565F] inline-flex items-center gap-1">
-                        <Cpu size={11} className="text-[#FF5A1F]" /> Peak
-                      </span>
-                      <span className="font-semibold text-[#111214]">{dev.tops}</span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[#52565F]">Runtime</span>
-                      <span className="text-[#111214] truncate">{dev.runtime}</span>
-                    </div>
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-[#52565F] inline-flex items-center gap-1 shrink-0">
-                        <Thermometer size={11} className="text-[#135D33]" /> Guard
-                      </span>
-                      <span className="text-[#135D33] font-medium text-right break-words leading-snug">{dev.guard}</span>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleInspect(dev)}
-                    className="w-full pt-3 mt-1 border-t border-black/8 text-[#111214] hover:text-[#FF5A1F] font-mono-tech text-[11px] font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer whitespace-nowrap bg-transparent"
-                  >
-                    <span className="truncate">Compile for {dev.shortTag}</span>
-                    <ArrowDownRight size={13} className="shrink-0" />
-                  </button>
-                </div>
-              </article>
-            ))}
-          </div>
+                <button
+                  type="button"
+                  onClick={() => handleInspect(dev)}
+                  className="seg-inline w-full pt-3 mt-1 border-t border-[rgba(17,18,20,0.09)] text-[#111214] hover:text-[#C2410C] font-mono-tech text-[11px] font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer whitespace-nowrap bg-transparent"
+                >
+                  <span>Compile for {dev.shortTag}</span>
+                  <ArrowDownRight size={13} className="shrink-0" />
+                </button>
+              </div>
+            </article>
+          ))}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 font-mono-tech text-[11px] text-[#565A63]">
-          <span>Verified physical hardware photography &middot; Wikimedia Commons CC BY / CC BY-SA</span>
-          <span>Zero synthetic device renders &middot; Apache 2.0 arm64 &amp; x86_64 binaries</span>
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 font-mono-tech text-[11px] text-[#565A63]">
+          <span>Verified physical hardware photography · Wikimedia Commons CC BY / CC BY-SA</span>
+          <span>Apache 2.0 arm64 &amp; x86_64 binaries</span>
         </div>
       </div>
     </section>

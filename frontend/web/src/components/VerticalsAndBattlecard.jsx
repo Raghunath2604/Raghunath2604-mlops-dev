@@ -48,8 +48,8 @@ const COMPARISON_ROWS = [
 
 export function VerticalsAndBattlecard() {
   return (
-    <section className="band-bone py-14 md:py-20">
-      <div className="max-w-[1340px] mx-auto px-5 md:px-10 space-y-16">
+    <section className="band-bone py-20 md:py-28 border-b border-[rgba(17,18,20,0.09)]">
+      <div className="max-w-[1320px] mx-auto px-5 md:px-10 space-y-20">
         {/* Focused Beachhead Verticals (#verticals) */}
         <div
           id="verticals"
@@ -58,13 +58,13 @@ export function VerticalsAndBattlecard() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div>
               <div className="kicker-index mb-3">
-                06 — Field Deployments
+                Field Deployments
               </div>
-              <h2 className="font-display font-semibold text-[clamp(1.7rem,2.7vw,2.28rem)] leading-[1.1] tracking-[-0.018em] text-[#111214]">
+              <h2 className="font-display font-medium text-[clamp(1.8rem,2.8vw,2.45rem)] leading-[1.06] tracking-[-0.03em] text-[#111214]">
                 Engineered for environments where cloud links drop.
               </h2>
             </div>
-            <p className="text-sm text-[#4D515A] max-w-[380px]">
+            <p className="text-[15px] text-[#4D515A] max-w-[380px]">
               Built for factory vision cells, clinical imaging carts, retail checkout, and autonomous
               robotics where an unreachable cloud halts operations.
             </p>
@@ -73,7 +73,7 @@ export function VerticalsAndBattlecard() {
           <div className="refero-frame">
             <div className="refero-grid grid-cols-1 md:grid-cols-2">
               <div className="refero-cell overflow-hidden flex flex-col justify-between">
-                <div className="aspect-[16/9] bg-[#EAE8E3] border-b border-black/8 overflow-hidden">
+                <div className="aspect-[16/9] bg-[#EAE8E3] border-b border-[rgba(17,18,20,0.09)] overflow-hidden">
                   <img
                     src="/use-cases/manufacturing-real.webp?v=2"
                     alt="SMT PCB inspection camera wired to a fanless industrial AI edge controller"
@@ -86,10 +86,10 @@ export function VerticalsAndBattlecard() {
                 </div>
                 <div className="p-8 md:p-9 flex flex-col justify-between flex-1 space-y-6">
                   <div className="space-y-3">
-                    <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#B9380D]">
-                      [01] &middot; Factory Lines
+                    <div className="font-mono-tech text-[11px] uppercase tracking-[0.06em] text-[#B9380D]">
+                      Factory Lines
                     </div>
-                    <h3 className="font-display font-bold text-2xl text-[#111214]">
+                    <h3 className="font-display font-medium text-2xl text-[#111214] tracking-[-0.025em]">
                       Industrial Vision &amp; Factory Automation
                     </h3>
                     <p className="text-sm text-[#4D515A] leading-relaxed">
@@ -126,10 +126,10 @@ export function VerticalsAndBattlecard() {
                 </div>
                 <div className="p-8 md:p-9 flex flex-col justify-between flex-1 space-y-6">
                   <div className="space-y-3">
-                    <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#B9380D]">
-                      [02] &middot; UAV &amp; Field Robotics
+                    <div className="font-mono-tech text-[11px] uppercase tracking-[0.06em] text-[#B9380D]">
+                      UAV &amp; Field Robotics
                     </div>
-                    <h3 className="font-display font-bold text-2xl text-[#111214]">
+                    <h3 className="font-display font-medium text-2xl text-[#111214] tracking-[-0.025em]">
                       Autonomous Drones &amp; Agri/Field Robotics
                     </h3>
                     <p className="text-sm text-[#4D515A] leading-relaxed">
@@ -221,16 +221,16 @@ export function VerticalsAndBattlecard() {
         <div
           id="comparison"
         >
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-black/10">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[rgba(17,18,20,0.09)]">
             <div>
               <div className="kicker-index mb-2">
-                07 — Architecture Comparison
+                Architecture Comparison
               </div>
-              <h2 className="font-display font-semibold text-[clamp(1.65rem,2.6vw,2.2rem)] leading-[1.1] tracking-[-0.018em] text-[#111214]">
+              <h2 className="font-display font-medium text-[clamp(1.75rem,2.7vw,2.35rem)] leading-[1.06] tracking-[-0.03em] text-[#111214]">
                 Why edge teams replace cloud wrappers
               </h2>
             </div>
-            <span className="font-mono-tech text-xs text-[#52565F]">
+            <span className="font-mono-tech text-xs text-[#565A63]">
               Measured against documented platform limits
             </span>
           </div>
@@ -238,9 +238,9 @@ export function VerticalsAndBattlecard() {
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[760px]">
               <thead>
-                <tr className="border-b border-black/15 font-mono-tech text-[11px] uppercase tracking-wider text-[#52565F]">
+                <tr className="border-b border-[rgba(17,18,20,0.14)] font-mono-tech text-[11px] uppercase tracking-[0.06em] text-[#565A63]">
                   <th className="py-4 pr-4 font-medium">Capability</th>
-                  <th className="py-4 px-5 bg-white text-[#111214] border-t-2 border-t-[#FF5A1F] border-x border-black/8 font-bold">mlopsde.me</th>
+                  <th className="py-4 px-5 bg-white text-[#111214] border-t-2 border-t-[#111214] border-x border-[rgba(17,18,20,0.09)] font-medium">mlopsde.me</th>
                   <th className="py-4 px-4 font-medium">AWS SAGEMAKER EDGE</th>
                   <th className="py-4 px-4 font-medium">EDGE IMPULSE</th>
                   <th className="py-4 px-4 font-medium">WEIGHTS &amp; BIASES</th>

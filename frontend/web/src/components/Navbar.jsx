@@ -14,13 +14,12 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
   const userTier = sessionUser ? String(sessionUser.tier || 'starter').toUpperCase() : '';
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 36);
+    const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Mobile drawer keyboard focus trap + Esc close + return focus
   useEffect(() => {
     if (!mobileOpen) return undefined;
     const drawer = drawerRef.current;
@@ -85,16 +84,14 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
 
   return (
     <header id="nav" className={`fixed top-0 left-0 right-0 z-50 ${scrolled ? 'scrolled' : ''}`}>
-      <div className="max-w-[1320px] mx-auto px-5 md:px-10 h-16 flex items-center justify-between gap-6">
-        {/* Left Calm Wordmark */}
+      <div className="max-w-[1320px] mx-auto px-5 md:px-10 h-[60px] flex items-center justify-between gap-6">
         <a href="/" className="flex items-center gap-2.5 shrink-0" aria-label="mlopsde.me Home">
-          <BrandMark size={26} />
-          <span className="font-display font-bold text-[16.5px] tracking-tight text-[#111214]">
+          <BrandMark size={24} />
+          <span className="font-display font-semibold text-[15.5px] tracking-[-0.02em] text-[#111214]">
             mlopsde.me
           </span>
         </a>
 
-        {/* Center Balanced Editorial Navigation */}
         <nav className="hidden lg:flex items-center gap-7">
           {navItems.map((item) => {
             const active = activePage === item.key;
@@ -102,8 +99,8 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
               <a
                 key={item.label}
                 href={item.href}
-                className={`text-[13.5px] font-medium transition-colors ${
-                  active ? 'text-[#111214]' : 'text-[#52565F] hover:text-[#111214]'
+                className={`text-[13.5px] transition-colors ${
+                  active ? 'text-[#111214] font-medium' : 'text-[#4D515A] hover:text-[#111214] font-normal'
                 }`}
               >
                 {item.label}
@@ -112,22 +109,21 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
           })}
         </nav>
 
-        {/* Right Clean Actions */}
-        <div className="hidden lg:flex items-center gap-2.5">
+        <div className="hidden lg:flex items-center gap-3">
           {sessionUser ? (
             <>
               <a
                 href="/dashboard?tab=settings"
-                className="inline-flex items-center gap-2 rounded-full bg-white/85 border border-black/10 px-3 py-1 text-[12px] text-[#111214] hover:border-black/20 transition-colors"
+                className="inline-flex items-center gap-2 rounded-[6px] bg-white border border-[rgba(17,18,20,0.09)] px-3 h-9 text-[12px] text-[#111214] hover:border-[rgba(17,18,20,0.2)] transition-colors"
                 title={sessionUser.email || 'Workspace settings'}
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-[#135D33]" />
                 <span className="font-medium max-w-[130px] truncate">{userLabel}</span>
-                <span className="font-mono-tech text-[10px] font-bold text-[#B9380D] uppercase">{userTier}</span>
+                <span className="font-mono-tech text-[10px] font-semibold text-[#B9380D] uppercase">{userTier}</span>
               </a>
               <a
                 href="/dashboard"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#111214] hover:bg-[#FF5A1F] text-white text-[13px] font-medium px-4 py-1.5 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#111214] hover:bg-[#27292E] text-white text-[13px] font-medium h-9 px-3.5 transition-colors"
                 title={healthStatus === 'ok' ? 'Open Client Workspace' : 'Syncing'}
               >
                 My Workspace
@@ -135,7 +131,7 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
               {isAdmin && (
                 <a
                   href="/admin"
-                  className="inline-flex items-center rounded-full bg-[#FFF6F2] border border-[#FF5A1F]/40 text-[#B9380D] text-[12px] font-mono-tech font-bold px-3 py-1 transition-colors hover:bg-[#FF5A1F] hover:text-white"
+                  className="inline-flex items-center rounded-[6px] bg-white border border-[#C2410C]/40 text-[#B9380D] text-[12px] font-mono-tech font-medium h-9 px-3 transition-colors hover:bg-[#C2410C] hover:text-white"
                 >
                   Admin
                 </a>
@@ -143,7 +139,7 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
               <button
                 type="button"
                 onClick={onLogout}
-                className="text-[12.5px] font-medium text-[#52565F] hover:text-[#111214] px-2 py-1 cursor-pointer transition-colors"
+                className="text-[13px] font-normal text-[#4D515A] hover:text-[#111214] px-2 h-9 cursor-pointer transition-colors"
               >
                 Sign out
               </button>
@@ -152,13 +148,13 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
             <>
               <a
                 href="/login"
-                className="text-[13.5px] font-medium text-[#4D515A] hover:text-[#111214] transition-colors px-2.5 py-1.5"
+                className="text-[13.5px] font-normal text-[#4D515A] hover:text-[#111214] transition-colors px-2 py-1.5"
               >
                 Sign in
               </a>
               <a
                 href="/dashboard"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#111214] hover:bg-[#27292E] text-white text-[13px] font-medium px-4 py-1.5 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#111214] hover:bg-[#27292E] text-white text-[13px] font-medium h-9 px-3.5 transition-colors"
                 title={healthStatus === 'ok' ? 'Control plane online' : 'Syncing'}
               >
                 Console
@@ -171,7 +167,7 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
           ref={menuBtnRef}
           type="button"
           onClick={() => setMobileOpen((v) => !v)}
-          className="lg:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-[#111214] hover:bg-black/5 cursor-pointer"
+          className="lg:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-[6px] text-[#111214] hover:bg-black/5 cursor-pointer"
           aria-label="Toggle navigation menu"
           aria-expanded={mobileOpen}
           aria-controls="mobile-nav-drawer"
@@ -187,43 +183,43 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
           role="dialog"
           aria-modal="true"
           aria-label="Mobile navigation"
-          className="lg:hidden bg-[#EAE8E3] border-b border-[rgba(17,18,20,0.12)] px-5 py-4 space-y-1 shadow-lg max-h-[calc(100dvh-64px)] overflow-y-auto"
+          className="lg:hidden bg-[#F5F4F0] border-b border-[rgba(17,18,20,0.09)] px-5 py-4 space-y-1 shadow-sm max-h-[calc(100dvh-60px)] overflow-y-auto"
         >
           {mobileNavItems.map((item) => (
             <a
               key={item.label}
               href={item.href}
               onClick={() => setMobileOpen(false)}
-              className="flex items-center min-h-[44px] px-2 rounded-lg font-mono-tech text-xs tracking-wider text-[#111214] hover:bg-black/5"
+              className="flex items-center min-h-[44px] px-2 rounded-[6px] text-[14px] font-medium text-[#111214] hover:bg-black/5"
             >
               {item.label}
             </a>
           ))}
           {sessionUser ? (
-            <div className="pt-2 space-y-2 border-t border-black/10">
+            <div className="pt-3 space-y-2 border-t border-[rgba(17,18,20,0.09)]">
               <div className="text-xs font-mono-tech text-[#4D515A]">
                 Signed in: <strong className="text-[#111214]">{sessionUser.email || userLabel}</strong> ({userTier})
               </div>
               <div className="flex gap-2">
-                <a href="/console" className="cta-ink flex-1 justify-center min-h-[44px]">
+                <a href="/console" className="cta-ink flex-1 justify-center">
                   My Workspace
                 </a>
                 {isAdmin && (
-                  <a href="/admin" className="cta-ash flex-1 justify-center min-h-[44px]">
+                  <a href="/admin" className="cta-ash flex-1 justify-center">
                     Admin
                   </a>
                 )}
-                <button type="button" onClick={onLogout} className="cta-ash px-3 justify-center min-h-[44px]">
+                <button type="button" onClick={onLogout} className="cta-ash px-3 justify-center">
                   Sign out
                 </button>
               </div>
             </div>
           ) : (
-            <div className="pt-2 flex gap-2 border-t border-black/10">
-              <a href="/login" className="cta-ash flex-1 justify-center min-h-[44px]">
+            <div className="pt-3 flex gap-2 border-t border-[rgba(17,18,20,0.09)]">
+              <a href="/login" className="cta-ash flex-1 justify-center">
                 Sign in
               </a>
-              <a href="/console" className="cta-ink flex-1 justify-center min-h-[44px]">
+              <a href="/console" className="cta-ink flex-1 justify-center">
                 Console
               </a>
             </div>
@@ -232,7 +228,7 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
       )}
       {activePage === 'landing' && (
         <div
-          className="h-[2px] w-full bg-[#FF5A1F] scrollite-rule"
+          className="h-px w-full bg-[#C2410C]/65 scrollite-rule"
           aria-hidden="true"
         />
       )}

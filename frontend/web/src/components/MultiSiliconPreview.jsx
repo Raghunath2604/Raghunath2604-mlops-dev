@@ -119,23 +119,23 @@ export function MultiSiliconPreview({ standalone = false }) {
   const data = result?.data;
 
   return (
-    <section ref={sectionRef} id="compiler" className={`band-white ${standalone ? 'pt-28 pb-16' : 'py-14 md:py-20'}`}>
-      <div className="max-w-[1340px] mx-auto px-5 md:px-10">
-        {/* Top Clean Open Split Header (No Outer Border Frame) */}
+    <section ref={sectionRef} id="compiler" className={`band-white ${standalone ? 'pt-28 pb-20' : 'py-20 md:py-28'} border-b border-[rgba(17,18,20,0.09)]`}>
+      <div className="max-w-[1320px] mx-auto px-5 md:px-10">
+        {/* Top Clean Open Split Header */}
         <div
-          className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center pb-10 border-b border-[rgba(17,18,20,0.08)]"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center pb-10 border-b border-[rgba(17,18,20,0.09)]"
         >
           <div className="lg:col-span-7 space-y-5">
             <div className="kicker-index">
-              03 — Cross-Silicon Auto-Compiler
+              Cross-Silicon Auto-Compiler
             </div>
 
             {standalone ? (
-              <h1 className="hero-h font-display font-semibold text-[clamp(1.95rem,3vw,2.55rem)] leading-[1.08] tracking-[-0.018em] text-[#111214]">
+              <h1 className="hero-h font-display font-medium text-[clamp(2.25rem,3.6vw,3.1rem)] leading-[1.04] tracking-[-0.032em] text-[#111214]">
                 One source artifact. Six hardware targets.
               </h1>
             ) : (
-              <h2 className="font-display font-semibold text-[clamp(1.7rem,2.7vw,2.28rem)] leading-[1.1] tracking-[-0.018em] text-[#111214]">
+              <h2 className="font-display font-medium text-[clamp(1.8rem,2.8vw,2.45rem)] leading-[1.06] tracking-[-0.03em] text-[#111214]">
                 One source artifact. Six hardware targets.
               </h2>
             )}
@@ -160,10 +160,10 @@ export function MultiSiliconPreview({ standalone = false }) {
                       setPrecision(preset.precision);
                       handleCompile(preset, preset.precision);
                     }}
-                    className={`px-3.5 py-2 rounded-[10px] font-mono-tech text-xs transition-colors cursor-pointer ${
+                    className={`seg-inline px-3 h-9 rounded-[6px] font-mono-tech text-xs transition-colors cursor-pointer ${
                       active
                         ? 'bg-[#111214] text-white'
-                        : 'bg-[#F4F3EE] text-[#4D515A] hover:bg-[#E7E5DE] hover:text-[#111214]'
+                        : 'bg-[#F5F4F0] text-[#4D515A] hover:bg-[#EAE8E3] hover:text-[#111214]'
                     }`}
                   >
                     {preset.label}
@@ -171,7 +171,7 @@ export function MultiSiliconPreview({ standalone = false }) {
                 );
               })}
 
-              <div className="inline-flex bg-[#F4F3EE] rounded-[10px] p-1 font-mono-tech text-xs">
+              <div className="inline-flex bg-[#F5F4F0] border border-[rgba(17,18,20,0.09)] rounded-[6px] p-0.5 font-mono-tech text-xs">
                 {['fp16', 'int8', 'q4_k_m'].map((p) => (
                   <button
                     key={p}
@@ -180,8 +180,8 @@ export function MultiSiliconPreview({ standalone = false }) {
                       setPrecision(p);
                       handleCompile(selectedPreset, p);
                     }}
-                    className={`px-2.5 py-1 rounded-md uppercase cursor-pointer transition-colors ${
-                      precision === p ? 'bg-white text-[#111214] font-bold shadow-xs' : 'text-[#565A63]'
+                    className={`seg-inline px-2.5 h-8 rounded-[5px] uppercase cursor-pointer transition-colors ${
+                      precision === p ? 'bg-white text-[#111214] font-medium shadow-[0_1px_2px_rgba(17,18,20,0.06)]' : 'text-[#565A63]'
                     }`}
                   >
                     {p}
@@ -193,7 +193,7 @@ export function MultiSiliconPreview({ standalone = false }) {
                 type="button"
                 onClick={() => handleCompile(selectedPreset, precision, true)}
                 disabled={loading}
-                className="cta-primary !py-2 !px-4 !text-xs disabled:opacity-60 disabled:cursor-not-allowed"
+                className="cta-primary !h-9 !px-4 !text-xs disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {loading ? <LoadingSpinner /> : <Play size={12} />}
                 {loading ? 'Compiling...' : 'Compile Live'}
@@ -235,8 +235,8 @@ export function MultiSiliconPreview({ standalone = false }) {
           </div>
         )}
 
-        {/* Architectural 1px Hairline Target Matrix (Zero Stacked Bento Boxes) */}
-        <div className="mt-10 rounded-2xl border border-black/10 overflow-hidden bg-black/8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[1px]">
+        {/* Architectural 1px Hairline Target Matrix */}
+        <div className="mt-10 rounded-[8px] border border-[rgba(17,18,20,0.09)] overflow-hidden bg-[rgba(17,18,20,0.09)] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[1px]">
           {loading && !(data?.targets || []).length
             ? [0, 1, 2, 3, 4, 5].map((n) => (
                 <div key={n} className="bg-white p-6 space-y-4">
@@ -267,7 +267,7 @@ export function MultiSiliconPreview({ standalone = false }) {
                   </span>
                 </div>
 
-                <h3 className="mt-3 font-display font-bold text-base text-[#111214]">{t.target}</h3>
+                <h3 className="mt-3 font-display font-medium text-[17px] text-[#111214] tracking-[-0.02em]">{t.target}</h3>
               </div>
 
               <div className="mt-5 pt-4 border-t border-black/8 space-y-1.5 font-mono-tech text-xs">
