@@ -2,13 +2,9 @@ import React, { Suspense, lazy, startTransition, useEffect, useState } from 'rea
 import { fetchAuthSession, fetchPublicPreview, logoutSession } from './lib/api';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
-import { ScrollChapterRail } from './components/ScrollChapterRail';
-import { ScrollShaderStage } from './components/ScrollShaderStage';
-import { initScrollite } from './lib/useScrollite';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { OfflineBanner, SkeletonRow, ToastProvider } from './components/uiFeedback';
 
-// Dynamic code-splitting for below-the-fold sections & secondary routes
 const BelowFoldLanding = lazy(() =>
   import('./components/BelowFoldLanding').then((m) => ({ default: m.BelowFoldLanding }))
 );
@@ -33,7 +29,7 @@ const IncidentsPage = lazy(() =>
 
 function SectionSkeleton({ height = '240px' }) {
   return (
-    <div className="max-w-[1340px] mx-auto px-5 md:px-10 py-10">
+    <div className="max-w-[1200px] mx-auto px-5 md:px-8 py-10">
       <SkeletonRow height={height} />
     </div>
   );
@@ -45,7 +41,6 @@ export function App({ initialPage = 'landing' }) {
   const [mountBelowFold, setMountBelowFold] = useState(false);
 
   useEffect(() => {
-    initScrollite();
     const rafId = window.requestAnimationFrame(() => {
       startTransition(() => setMountBelowFold(true));
     });
@@ -54,9 +49,7 @@ export function App({ initialPage = 'landing' }) {
       .then((data) => {
         if (active) startTransition(() => setPreview(data));
       })
-      .catch(() => {
-        // Real backend preview stays non-blocking on cold starts
-      });
+      .catch(() => {});
     fetchAuthSession()
       .then((u) => {
         if (active && u) startTransition(() => setSessionUser(u));
@@ -84,11 +77,8 @@ export function App({ initialPage = 'landing' }) {
 
   return (
     <ToastProvider>
-      <div className="min-h-screen flex flex-col bg-[#EAE8E3] text-[#111214] relative">
+      <div className="min-h-screen flex flex-col bg-white text-[#0F172A]">
         <OfflineBanner />
-        <ErrorBoundary name="Ambient shader stage" compact>
-          <ScrollShaderStage />
-        </ErrorBoundary>
         <Navbar
           activePage={initialPage}
           healthStatus={healthStatus}
@@ -96,7 +86,7 @@ export function App({ initialPage = 'landing' }) {
           onLogout={handleLogout}
         />
 
-        <div className="flex-1 relative z-10">
+        <div className="flex-1">
           {initialPage === 'compiler' && (
             <ErrorBoundary name="Multi-Silicon Auto-Compiler">
               <Suspense fallback={<SectionSkeleton height="420px" />}>
@@ -133,28 +123,25 @@ export function App({ initialPage = 'landing' }) {
             </ErrorBoundary>
           )}
           {initialPage === 'landing' && (
-            <main className="relative">
-              <ScrollChapterRail />
+            <main>
               <ErrorBoundary name="Hero Showcase">
                 <HeroSection preview={preview} sessionUser={sessionUser} />
               </ErrorBoundary>
               {mountBelowFold ? (
-                <Suspense fallback={<div style={{ minHeight: '4200px' }} aria-hidden="true" />}>
+                <Suspense fallback={<div style={{ minHeight: '3600px' }} aria-hidden="true" />}>
                   <BelowFoldLanding preview={preview} sessionUser={sessionUser} />
                 </Suspense>
               ) : (
-                <div style={{ minHeight: '4200px' }} aria-hidden="true" />
+                <div style={{ minHeight: '3600px' }} aria-hidden="true" />
               )}
             </main>
           )}
         </div>
 
         {initialPage !== 'landing' && (
-          <div className="relative z-10">
-            <Suspense fallback={<div style={{ minHeight: '220px' }} aria-hidden="true" />}>
-              <Footer />
-            </Suspense>
-          </div>
+          <Suspense fallback={<div style={{ minHeight: '220px' }} aria-hidden="true" />}>
+            <Footer />
+          </Suspense>
         )}
       </div>
     </ToastProvider>

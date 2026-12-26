@@ -40,19 +40,19 @@ test.describe('Landing Page UI', () => {
     await expect(nav).toHaveClass(/scrolled/);
   });
 
-  test('React + Framer Motion + Restrained Three.js Hero and live backend preview load cleanly', async ({ page }) => {
+  test('React Hero terminal and live backend compiler table load cleanly', async ({ page }) => {
     await expect(page.locator('#root')).not.toBeEmpty();
-    await expect(page.locator('[data-testid="hero-three-canvas"], svg[aria-label="Silicon Hardware Schematic"]').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('[data-testid="hero-terminal"]')).toBeVisible({ timeout: 10000 });
     await expect(page.locator('#compiler')).toContainText('NVIDIA Jetson Orin', { timeout: 10000 });
     await expect(page.locator('#compiler')).toContainText('CoreML', { timeout: 10000 });
   });
 
-  test('Primary CTA buttons exist and use WCAG AA Hardware Atelier orange accent', async ({ page }) => {
+  test('Primary CTA buttons exist and use WCAG AA cobalt accent', async ({ page }) => {
     const primaryBtn = page.locator('.cta-primary').first();
     await expect(primaryBtn).toBeVisible();
 
     const bg = await primaryBtn.evaluate((el) => window.getComputedStyle(el).backgroundColor);
-    expect(bg).toBe('rgb(194, 65, 12)');
+    expect(bg).toBe('rgb(29, 78, 216)');
   });
 
   test('Competitor Battlecard displays head-to-head architectural advantages', async ({ page }) => {
@@ -125,9 +125,9 @@ test.describe('Dashboard UI & Access Control', () => {
     const appEl = page.locator('#app');
     await expect(appEl).toBeVisible();
     
-    // Check warm-stone Hardware Atelier background (--bg-base #F5F4F0 -> rgb(245, 244, 240))
+    // Check crisp light engineering background (--bg-base #F8F9FA -> rgb(248, 249, 250))
     const bodyBg = await page.evaluate(() => window.getComputedStyle(document.body).backgroundColor);
-    expect(bodyBg).toBe('rgb(245, 244, 240)');
+    expect(bodyBg).toBe('rgb(248, 249, 250)');
 
     // Verify KPIs and absence of Admin panel exposure for demo developer
     const totalDevices = page.locator('#k-total');

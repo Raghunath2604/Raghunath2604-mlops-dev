@@ -1,14 +1,4 @@
-/* Self-hosted subsetted variable WOFF2s — Space Grotesk (display), Inter (body), JetBrains Mono (code/telemetry) */
-/* ?v=3 cache-busts Cloudflare immutable edge caching */
-
-@font-face {
-  font-family: 'Space Grotesk';
-  font-style: normal;
-  font-weight: 500 700;
-  font-display: swap;
-  src: url('/fonts/space-grotesk-latin.woff2?v=3') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+20B9, U+2122, U+2190-2193, U+2212, U+2215, U+2260-2265, U+2713, U+2715, U+FEFF, U+FFFD;
-}
+/* Self-hosted subsetted variable WOFF2s — Inter (UI & headings) + JetBrains Mono (code & tables) */
 
 @font-face {
   font-family: 'Inter';
@@ -28,13 +18,21 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+20B9, U+2122, U+2190-2193, U+2212, U+2215, U+2260-2265, U+2713, U+2715, U+FEFF, U+FFFD;
 }
 
-/* Legacy family aliases so static HTML pages upgrade seamlessly without font bloat */
+/* Alias legacy font names to Inter / JetBrains Mono — zero extra downloads */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/inter-latin.woff2?v=4') format('woff2');
+}
+
 @font-face {
   font-family: 'Archivo';
   font-style: normal;
-  font-weight: 500 700;
+  font-weight: 400 700;
   font-display: swap;
-  src: url('/fonts/space-grotesk-latin.woff2?v=3') format('woff2');
+  src: url('/fonts/inter-latin.woff2?v=4') format('woff2');
 }
 
 @font-face {

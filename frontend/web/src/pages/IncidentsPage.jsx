@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertTriangle, RotateCcw, Send } from 'lucide-react';
+import { Send } from 'lucide-react';
 import { runCopilotQuery } from '../lib/api';
 
 export function IncidentsPage({ preview }) {
@@ -26,25 +26,23 @@ export function IncidentsPage({ preview }) {
 
   return (
     <main>
-      <section className="band-stone pt-28 pb-16 border-b border-[rgba(17,18,20,0.09)]">
-        <div className="max-w-[1320px] mx-auto px-5 md:px-10">
-          <div className="kicker-index mb-3">
-            Rollback Post-Mortems &amp; Fleet Diagnostics
-          </div>
-          <h1 className="hero-h font-display font-medium text-[clamp(2.25rem,3.6vw,3.1rem)] leading-[1.04] tracking-[-0.032em] text-[#111214]">
-            Fault recovery documented in milliseconds.
+      <section className="bg-[#F8F9FA] pt-28 pb-12 border-b border-[#E2E8F0]">
+        <div className="max-w-[1200px] mx-auto px-5 md:px-8 space-y-2">
+          <h1 className="hero-h font-semibold text-[clamp(2rem,3.2vw,2.75rem)] leading-[1.1] tracking-[-0.03em] text-[#0F172A]">
+            Rollback post-mortems
           </h1>
+          <p className="text-[15.5px] text-[#475569] max-w-[580px]">
+            Recorded thermal, memory, and drift rollbacks from the sandbox fleet.
+          </p>
         </div>
       </section>
 
-      <section className="band-white py-16">
-        <div
-          className="max-w-[1320px] mx-auto px-5 md:px-10 grid grid-cols-1 lg:grid-cols-12 gap-8"
-        >
-          <div className="lg:col-span-5 space-y-3">
+      <section className="bg-white py-14">
+        <div className="max-w-[1200px] mx-auto px-5 md:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <div className="lg:col-span-5 space-y-2.5">
             {incidents.length === 0 ? (
-              <div className="rounded-[8px] bg-[#F5F4F0] border border-[rgba(17,18,20,0.09)] p-5 font-mono-tech text-xs text-[#565A63]">
-                Loading sandbox incidents from /v1/public/preview...
+              <div className="rounded-[8px] bg-[#F8F9FA] border border-[#E2E8F0] p-5 font-mono-tech text-[12px] text-[#64748B]">
+                Loading sandbox incidents...
               </div>
             ) : (
               incidents.map((inc, idx) => (
@@ -52,24 +50,19 @@ export function IncidentsPage({ preview }) {
                   key={inc.id}
                   type="button"
                   onClick={() => setSelectedIdx(idx)}
-                  className={`w-full text-left p-5 rounded-[8px] border transition-colors cursor-pointer ${
-                    idx === selectedIdx
-                      ? 'bg-white border-[#111214] text-[#111214]'
-                      : 'bg-[#FAF9F6] border-[rgba(17,18,20,0.09)] text-[#111214] hover:bg-white'
+                  className={`w-full text-left p-4 rounded-[8px] border transition-colors cursor-pointer ${
+                    idx === selectedIdx ? 'bg-[#EFF6FF] border-[#1D4ED8]' : 'bg-white border-[#E2E8F0] hover:bg-[#F8F9FA]'
                   }`}
                 >
                   <div className="flex items-center justify-between font-mono-tech text-[11px]">
-                    <span className="text-[#B9380D] font-semibold flex items-center gap-1.5">
-                      <AlertTriangle size={12} /> {inc.trigger_reason}
-                    </span>
-                    <span>{inc.rollback_ms}ms</span>
+                    <span className="text-[#B45309] font-medium">{inc.trigger_reason}</span>
+                    <span className="text-[#475569]">{inc.rollback_ms}ms</span>
                   </div>
-                  <div className="mt-2 font-display font-bold text-base">
+                  <div className="mt-1.5 font-semibold text-[14.5px] text-[#0F172A]">
                     {inc.device_id} · {inc.model_name}
                   </div>
-                  <div className="mt-1 font-mono-tech text-xs text-[#52565F]">
-                    {inc.from_tag} -&gt; {inc.to_tag} · RAM {inc.mem_used_pct}% · Temp{' '}
-                    {inc.temp_peak_c}&deg;C
+                  <div className="mt-1 font-mono-tech text-[11.5px] text-[#64748B]">
+                    {inc.from_tag} -&gt; {inc.to_tag} · RAM {inc.mem_used_pct}% · {inc.temp_peak_c}°C
                   </div>
                 </button>
               ))
@@ -77,70 +70,66 @@ export function IncidentsPage({ preview }) {
           </div>
 
           <div className="lg:col-span-7 space-y-6">
-            <div className="rounded-[8px] bg-[#F5F4F0] border border-[rgba(17,18,20,0.09)] p-6 space-y-4">
-              <div className="flex items-center justify-between font-mono-tech text-xs text-[#565A63]">
-                <span className="inline-flex items-center gap-1.5 text-[#111214] font-medium">
-                  <RotateCcw size={13} className="text-[#C2410C]" /> ROOT CAUSE REPORT
-                </span>
-                <span>{selected?.id || 'inc_demo'}</span>
+            <div className="rounded-[8px] bg-[#F8F9FA] border border-[#E2E8F0] p-6 space-y-4">
+              <div className="flex items-center justify-between text-[12.5px] text-[#64748B]">
+                <span className="font-semibold text-[#0F172A]">Root cause report</span>
+                <span className="font-mono-tech">{selected?.id || 'inc_demo'}</span>
               </div>
               {selected ? (
-                <div className="bg-white rounded-[6px] p-5 space-y-4 border border-[rgba(17,18,20,0.09)]">
+                <div className="bg-white rounded-[6px] p-5 space-y-4 border border-[#E2E8F0]">
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="rounded-[6px] bg-[#FAF9F6] p-3 border border-[rgba(17,18,20,0.09)]">
-                      <div className="font-mono-tech text-[10px] text-[#565A63] uppercase">Rollback Speed</div>
-                      <div className="font-display font-medium text-lg text-[#135D33] tabular-nums">{selected.rollback_ms} ms</div>
+                    <div className="rounded-[6px] bg-[#F8F9FA] p-3 border border-[#E2E8F0]">
+                      <div className="text-[11px] text-[#64748B]">Rollback</div>
+                      <div className="font-semibold text-[17px] text-[#047857] tabular-nums">{selected.rollback_ms} ms</div>
                     </div>
-                    <div className="rounded-[6px] bg-[#FAF9F6] p-3 border border-[rgba(17,18,20,0.09)]">
-                      <div className="font-mono-tech text-[10px] text-[#565A63] uppercase">Version Shift</div>
-                      <div className="font-mono-tech text-xs font-medium text-[#111214] mt-1">{selected.from_tag} -&gt; {selected.to_tag}</div>
+                    <div className="rounded-[6px] bg-[#F8F9FA] p-3 border border-[#E2E8F0]">
+                      <div className="text-[11px] text-[#64748B]">Version</div>
+                      <div className="font-mono-tech text-[12px] font-medium text-[#0F172A] mt-1">{selected.from_tag} -&gt; {selected.to_tag}</div>
                     </div>
-                    <div className="rounded-[6px] bg-[#FAF9F6] p-3 border border-[rgba(17,18,20,0.09)]">
-                      <div className="font-mono-tech text-[10px] text-[#565A63] uppercase">RAM Peak</div>
-                      <div className="font-display font-medium text-lg text-[#111214] tabular-nums">{selected.mem_used_pct}%</div>
+                    <div className="rounded-[6px] bg-[#F8F9FA] p-3 border border-[#E2E8F0]">
+                      <div className="text-[11px] text-[#64748B]">RAM peak</div>
+                      <div className="font-semibold text-[17px] text-[#0F172A] tabular-nums">{selected.mem_used_pct}%</div>
                     </div>
-                    <div className="rounded-[6px] bg-[#FAF9F6] p-3 border border-[rgba(17,18,20,0.09)]">
-                      <div className="font-mono-tech text-[10px] text-[#565A63] uppercase">Die Thermal</div>
-                      <div className="font-display font-medium text-lg text-[#B9380D] tabular-nums">{selected.temp_peak_c}&deg;C</div>
+                    <div className="rounded-[6px] bg-[#F8F9FA] p-3 border border-[#E2E8F0]">
+                      <div className="text-[11px] text-[#64748B]">Die temp</div>
+                      <div className="font-semibold text-[17px] text-[#B45309] tabular-nums">{selected.temp_peak_c}°C</div>
                     </div>
                   </div>
-                  <div className="space-y-2 border-t border-black/8 pt-4">
+                  <div className="space-y-1.5 border-t border-[#E2E8F0] pt-4">
                     {(selected.postmortem_md || '')
                       .split('\n')
                       .map((line) => line.replace(/^#{1,6}\s*/, '').replace(/^-\s*/, '').replace(/\*\*/g, '').replace(/`/g, '').trim())
                       .filter(Boolean)
                       .map((cleanLine, i) => (
-                        <div key={i} className={`text-sm ${i === 0 ? 'font-display font-bold text-[#111214]' : 'text-[#4D515A] font-mono-tech text-xs'}`}>
+                        <div key={i} className={i === 0 ? 'font-semibold text-[14.5px] text-[#0F172A]' : 'text-[#475569] text-[13px]'}>
                           {i === 0 ? cleanLine : `• ${cleanLine}`}
                         </div>
                       ))}
                   </div>
                 </div>
               ) : (
-                <div className="bg-white rounded-2xl p-5 font-mono-tech text-xs text-[#565A63]">
-                  Select an incident record to view diagnostic post-mortem.
+                <div className="bg-white rounded-[6px] p-5 text-[13px] text-[#64748B]">
+                  Select an incident record to inspect details.
                 </div>
               )}
             </div>
 
-            <div className="rounded-[8px] bg-[#F5F4F0] border border-[rgba(17,18,20,0.09)] p-6 space-y-3">
-              <div className="font-mono-tech text-xs font-medium text-[#111214]">
-                Ask Read-Only SQL Copilot
-              </div>
+            <div className="rounded-[8px] bg-[#F8F9FA] border border-[#E2E8F0] p-6 space-y-3">
+              <div className="font-semibold text-[14px] text-[#0F172A]">Ask read-only SQL copilot</div>
               <form onSubmit={handleAnalyze} className="flex gap-2">
                 <input
                   type="text"
                   aria-label="Ask read-only SQL Copilot"
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
-                  className="flex-1 px-3.5 h-10 rounded-[6px] bg-white border border-[rgba(17,18,20,0.12)] font-mono-tech text-xs text-[#111214]"
+                  className="flex-1 px-3 h-10 rounded-[6px] bg-white border border-[#CBD5E1] font-mono-tech text-[12px] text-[#0F172A]"
                 />
-                <button type="submit" disabled={loading} className="cta-ink !h-10 !px-4 !text-xs">
+                <button type="submit" disabled={loading} className="cta-ink !h-10 !px-4 !text-[13px]">
                   <Send size={12} /> {loading ? 'Querying...' : 'Analyze'}
                 </button>
               </form>
               {copilotAns && (
-                <pre className="whitespace-pre-wrap font-mono-tech text-xs text-[#111214] bg-white border border-[rgba(17,18,20,0.09)] rounded-[6px] p-5 leading-relaxed">
+                <pre className="whitespace-pre-wrap font-mono-tech text-[11.5px] text-slate-200 bg-[#0F172A] rounded-[6px] p-4 leading-relaxed">
                   {copilotAns.answer}
                 </pre>
               )}

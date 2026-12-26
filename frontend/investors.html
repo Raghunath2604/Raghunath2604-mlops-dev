@@ -7,15 +7,14 @@
 <link rel="canonical" href="https://mlopsde.me/investors"/>
 <link rel="icon" type="image/svg+xml" href="/logo.svg"/>
 <link rel="stylesheet" href="tokens.css"/>
-<link rel="stylesheet" href="/atelier-theme.css?v=4"/>
-<link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-latin.woff2?v=3" crossorigin />
+<link rel="stylesheet" href="/atelier-theme.css?v=5"/>
 <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2?v=4" crossorigin />
 <link rel="stylesheet" href="/fonts/fonts.css" />
 
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
-  --accent-orange: #FF5A1F;
+  --accent-orange: #1D4ED8;
   --neon-green: #135D33;
   --text-main: #111214;
   --text-muted: #4D515A;
@@ -67,7 +66,7 @@ body {
   content: '';
   width: 14px;
   height: 1px;
-  background: #FF5A1F;
+  background: #1D4ED8;
   display: inline-block;
 }
 
@@ -232,7 +231,7 @@ body {
   height: 6px;
   border-radius: 3px;
   background: #EAE8E1;
-  accent-color: #FF5A1F;
+  accent-color: #1D4ED8;
   cursor: pointer;
 }
 
@@ -266,7 +265,7 @@ body {
 <nav class="top-nav">
   <a href="/" style="display:flex; align-items:center; gap:10px; text-decoration:none; color:#111214; font-weight:700; font-size:1.05rem;">
     <img src="/logo.svg" alt="mlopsde.me" style="width:28px;height:28px;display:block;flex-shrink:0;border-radius:6px;" width="28" height="28" />
-    <span>mlopsde<span style="color:#FF5A1F;">.me</span> <span class="nav-hide-mobile" style="font-size:0.74rem; color:#4D515A; font-weight:600; margin-left:4px;">Technical Diligence Brief</span></span>
+    <span>mlopsde<span style="color:#1D4ED8;">.me</span> <span class="nav-hide-mobile" style="font-size:0.74rem; color:#4D515A; font-weight:600; margin-left:4px;">Technical Diligence Brief</span></span>
   </a>
 
   <div class="nav-links">
@@ -291,7 +290,7 @@ body {
   </p>
 
   <div style="display:flex; justify-content:flex-start; gap:0.85rem; flex-wrap:wrap;">
-    <a href="#traction" style="background:#FF5A1F; color:#FFFFFF; padding:11px 22px; border-radius:8px; font-weight:700; text-decoration:none; font-size:0.9rem;">
+    <a href="#traction" style="background:#1D4ED8; color:#FFFFFF; padding:11px 22px; border-radius:8px; font-weight:700; text-decoration:none; font-size:0.9rem;">
       Architecture &amp; Scenario Model ↓
     </a>
     <a href="/status" style="background:#FFFFFF; border:1px solid rgba(17, 18, 20, 0.16); color:#111214; padding:11px 22px; border-radius:8px; font-weight:600; text-decoration:none; font-size:0.9rem;">
@@ -323,7 +322,7 @@ body {
   </div>
 
   <div class="live-strip" id="live-verification-strip">
-    <div><span style="color:#FF5A1F; font-weight:700;">LIVE VERIFICATION:</span> Polling <code style="color:#EAE8E1;">/v1/health</code> + <code style="color:#EAE8E1;">/v1/public/preview</code>…</div>
+    <div><span style="color:#1D4ED8; font-weight:700;">LIVE VERIFICATION:</span> Polling <code style="color:#EAE8E1;">/v1/health</code> + <code style="color:#EAE8E1;">/v1/public/preview</code>…</div>
     <div id="live-strip-metrics" style="color:#9CA3AF;">Connecting to production control plane…</div>
   </div>
 </section>
@@ -361,7 +360,7 @@ body {
       <thead>
         <tr>
           <th>Implemented Capability</th>
-          <th style="color:#FF5A1F;">mlopsde.me</th>
+          <th style="color:#1D4ED8;">mlopsde.me</th>
           <th>AWS IoT Greengrass</th>
           <th>Fleet Container / Balena</th>
           <th>Manual SSH &amp; Scripts</th>
@@ -425,7 +424,7 @@ body {
       <div class="slider-group">
         <div class="slider-header">
           <span>Growth Accounts ($99/mo · up to 50 devs):</span>
-          <span id="calc-growth-val" style="color:#FF5A1F; font-family:'IBM Plex Mono',monospace;">20 Accounts</span>
+          <span id="calc-growth-val" style="color:#1D4ED8; font-family:'IBM Plex Mono',monospace;">20 Accounts</span>
         </div>
         <input type="range" min="0" max="250" step="5" value="20" class="calc-slider" id="calc-growth" oninput="updateARRCalc()"/>
       </div>
@@ -433,7 +432,7 @@ body {
       <div class="slider-group">
         <div class="slider-header">
           <span>Starter Pro Accounts ($49/mo · up to 25 devs):</span>
-          <span id="calc-pro-val" style="color:#FF5A1F; font-family:'IBM Plex Mono',monospace;">40 Accounts</span>
+          <span id="calc-pro-val" style="color:#1D4ED8; font-family:'IBM Plex Mono',monospace;">40 Accounts</span>
         </div>
         <input type="range" min="0" max="500" step="10" value="40" class="calc-slider" id="calc-pro" oninput="updateARRCalc()"/>
       </div>
@@ -456,8 +455,8 @@ body {
 
 <footer style="border-top:1px solid rgba(17, 18, 20, 0.09); padding:3rem 1.5rem; text-align:center; margin-top:2rem;">
   <div style="font-size:0.98rem; font-weight:700; color:#111214; margin-bottom:8px;">Request Live Architecture Walkthrough or Data Room Access</div>
-  <div style="font-size:0.84rem; color:#4D515A; margin-bottom:1.4rem;">Direct founder contact: <a href="mailto:hello@mlopsde.me" style="color:#FF5A1F;text-decoration:underline;">hello@mlopsde.me</a></div>
-  <a href="mailto:hello@mlopsde.me?subject=Diligence%20Inquiry%20-%20mlopsde.me" style="background:#FF5A1F; color:#FFFFFF; padding:12px 26px; border-radius:8px; font-weight:700; text-decoration:none; font-size:0.88rem; display:inline-block;">
+  <div style="font-size:0.84rem; color:#4D515A; margin-bottom:1.4rem;">Direct founder contact: <a href="mailto:hello@mlopsde.me" style="color:#1D4ED8;text-decoration:underline;">hello@mlopsde.me</a></div>
+  <a href="mailto:hello@mlopsde.me?subject=Diligence%20Inquiry%20-%20mlopsde.me" style="background:#1D4ED8; color:#FFFFFF; padding:12px 26px; border-radius:8px; font-weight:700; text-decoration:none; font-size:0.88rem; display:inline-block;">
     Request Founder Technical Walkthrough →
   </a>
 </footer>

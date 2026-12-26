@@ -16,77 +16,67 @@ function shortHash(buf) {
 }
 
 const LANDING_HERO_SHELL = `
-<div class="min-h-screen flex flex-col bg-[#EAE8E3] text-[#111214] relative">
+<div class="min-h-screen flex flex-col bg-white text-[#0F172A]">
   <header id="nav" class="fixed top-0 left-0 right-0 z-50">
-    <div class="max-w-[1320px] mx-auto px-5 md:px-10 h-[60px] flex items-center justify-between gap-6">
-      <a href="/" class="flex items-center gap-2.5 shrink-0" aria-label="mlopsde.me Home">
+    <div class="max-w-[1200px] mx-auto px-5 md:px-8 h-[60px] flex items-center justify-between gap-6">
+      <a href="/" class="flex items-center gap-2 shrink-0" aria-label="mlopsde.me Home">
         <svg width="24" height="24" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0" aria-hidden="true">
-          <rect width="36" height="36" rx="8.5" fill="#111214" />
-          <circle cx="30" cy="6" r="1.75" fill="#FF5A1F" />
-          <path d="M8.5 26V11.2C8.5 10.26 9.64 9.79 10.31 10.45L18 18.05L25.69 10.45C26.36 9.79 27.5 10.26 27.5 11.2V26" stroke="#F5F4F0" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round" />
-          <path d="M12.5 26L18 20.5L23.5 26" stroke="#FF5A1F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-          <circle cx="18" cy="18.05" r="2.2" fill="#FF5A1F" />
+          <rect width="36" height="36" rx="7" fill="#0F172A" />
+          <path d="M9 25V11.5C9 10.6 10.08 10.14 10.72 10.78L18 18L25.28 10.78C25.92 10.14 27 10.6 27 11.5V25" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M13 25L18 20L23 25" stroke="#60A5FA" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
-        <span class="font-display font-semibold text-[15.5px] tracking-[-0.02em] text-[#111214]">mlopsde.me</span>
+        <span class="font-semibold text-[15px] tracking-[-0.02em] text-[#0F172A]">mlopsde.me</span>
       </a>
-      <nav class="hidden lg:flex items-center gap-7">
-        <a href="/workflow" class="text-[13.5px] font-normal text-[#4D515A]">Flow</a>
-        <a href="/compiler" class="text-[13.5px] font-normal text-[#4D515A]">Compiler</a>
-        <a href="/benchmarks" class="text-[13.5px] font-normal text-[#4D515A]">Benchmarks</a>
-        <a href="/incidents" class="text-[13.5px] font-normal text-[#4D515A]">Incidents</a>
-        <a href="/pricing" class="text-[13.5px] font-normal text-[#4D515A]">Pricing</a>
-        <a href="/docs" class="text-[13.5px] font-normal text-[#4D515A]">Docs</a>
+      <nav class="hidden lg:flex items-center gap-6">
+        <a href="/compiler" class="text-[13.5px] text-[#475569]">Compiler</a>
+        <a href="/workflow" class="text-[13.5px] text-[#475569]">Workflow</a>
+        <a href="/benchmarks" class="text-[13.5px] text-[#475569]">Benchmarks</a>
+        <a href="/incidents" class="text-[13.5px] text-[#475569]">Incidents</a>
+        <a href="/pricing" class="text-[13.5px] text-[#475569]">Pricing</a>
+        <a href="/docs" class="text-[13.5px] text-[#475569]">Docs</a>
       </nav>
       <div class="hidden lg:flex items-center gap-3">
-        <a href="/login" class="text-[13.5px] font-normal text-[#4D515A] px-2 py-1.5">Sign in</a>
-        <a href="/dashboard" class="inline-flex items-center gap-1.5 rounded-[6px] bg-[#111214] text-white text-[13px] font-medium h-9 px-3.5">Console</a>
+        <a href="/login" class="text-[13.5px] text-[#475569] px-2 py-1">Sign in</a>
+        <a href="/dashboard" class="inline-flex items-center rounded-[6px] bg-[#0F172A] text-white text-[13px] font-medium h-8 px-3.5">Console</a>
       </div>
     </div>
-    <div class="h-px w-full bg-[#C2410C]/65 scrollite-rule" aria-hidden="true"></div>
   </header>
-  <div class="flex-1 relative z-10">
-    <main class="relative">
-      <section id="overview" class="band-stone relative pt-24 md:pt-28 lg:pt-32 pb-12 md:pb-16 overflow-hidden border-b border-[rgba(17,18,20,0.09)]">
-        <div class="max-w-[1320px] w-full mx-auto px-5 md:px-10">
-          <div class="grid grid-cols-1 lg:grid-cols-12 items-center gap-10 lg:gap-14">
-            <div class="lg:col-span-6 space-y-6 min-w-0">
-              <a href="/workflow" class="inline-flex items-center gap-2 font-mono-tech text-[11.5px] font-medium text-[#4D515A]">
-                <span class="w-1.5 h-1.5 rounded-full bg-[#C2410C]" aria-hidden="true"></span>
-                <span>v0.8.0 · Apache 2.0 Edge AI Control Plane</span>
-              </a>
-              <h1 class="hero-h font-display font-medium text-[clamp(2.5rem,4.7vw,4.15rem)] leading-[1.01] tracking-[-0.036em] text-[#111214]">
-                <span class="block">Compile once.</span>
-                <span class="block">Never <span class="text-[#C2410C]">brick</span></span>
-                <span class="block">the edge.</span>
+  <div class="flex-1">
+    <main>
+      <section id="overview" class="bg-white pt-24 md:pt-28 pb-14 md:pb-20 border-b border-[#E2E8F0]">
+        <div class="max-w-[1200px] mx-auto px-5 md:px-8">
+          <div class="grid grid-cols-1 lg:grid-cols-12 items-start gap-10 lg:gap-12">
+            <div class="lg:col-span-6 space-y-5 min-w-0 lg:pt-2">
+              <a href="https://github.com/Raghunath2604/Raghunath2604-mlops-dev/releases" class="inline-flex items-center gap-2 text-[13px] font-medium text-[#1D4ED8]">mlopsd v0.8.0 is out — Apache 2.0 Go agent</a>
+              <h1 class="hero-h font-semibold text-[clamp(2rem,4vw,3.3rem)] leading-[1.08] tracking-[-0.03em] text-[#0F172A]">
+                <span class="block">Model deployments that</span>
+                <span class="block">survive bad networks</span>
+                <span class="block">and hot edge boards.</span>
               </h1>
-              <p class="text-[16.5px] md:text-[17.5px] text-[#4D515A] max-w-[490px] leading-[1.55] font-normal">
-                Ship models across NVIDIA Jetson, Hailo-8, RK3588, OpenVINO, CoreML, and quantized <span class="text-[#111214] font-medium">GGUF + LoRA</span> runtimes with 97.1% smaller deltas and atomic local rollback.
+              <p class="text-[16px] text-[#475569] max-w-[490px] leading-[1.6]">
+                One static Go daemon (~4.3–4.7 MB .tgz) for Jetson, Hailo-8, Rockchip RK3588, OpenVINO, CoreML, and GGUF models. Ships signed <code class="font-mono-tech text-[13px] bg-[#F1F5F9] text-[#0F172A] px-1.5 py-0.5 rounded-[4px]">bsdiff4</code> deltas and rolls back locally in 294ms when RAM or thermals spike.
               </p>
               <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
-                <a href="/pricing" class="cta-primary !px-3.5 sm:!px-[18px]"><span>Deploy first node</span></a>
-                <a href="/#hardware" class="cta-ash !px-3.5 sm:!px-4">Inspect real boards</a>
+                <a href="/login" class="cta-primary">Start free (10 nodes)</a>
+                <a href="/docs" class="cta-secondary">Read the docs</a>
               </div>
               <div class="pt-2 space-y-2 w-full max-w-[500px] min-w-0">
-                <div class="flex items-center justify-between gap-1.5 sm:gap-2 bg-white rounded-[6px] pl-2.5 sm:pl-3.5 pr-1 sm:pr-1.5 h-11 border border-[rgba(17,18,20,0.09)] shadow-[0_1px_2px_rgba(17,18,20,0.04)] min-w-0">
-                  <code class="font-mono-tech text-[10px] sm:text-[12px] tracking-[-0.015em] sm:tracking-normal text-[#111214] truncate">curl -fsSL https://mlopsde.me/install.sh | sh</code>
+                <div class="flex items-center justify-between gap-1.5 sm:gap-2 bg-[#F8F9FA] rounded-[6px] pl-2.5 sm:pl-3 pr-1 sm:pr-1.5 h-10 border border-[#CBD5E1] min-w-0">
+                  <code class="font-mono-tech text-[10px] sm:text-[12px] tracking-[-0.02em] sm:tracking-normal text-[#0F172A] truncate">curl -fsSL https://mlopsde.me/install.sh | sh</code>
                 </div>
                 <div class="h-4" aria-hidden="true"></div>
               </div>
             </div>
-            <div class="lg:col-span-6 relative">
-              <div class="relative z-10 rounded-[10px] overflow-hidden border border-[rgba(17,18,20,0.12)] bg-[#090B0E] shadow-[0_14px_40px_-22px_rgba(17,18,20,0.28)]">
-                <div class="relative aspect-[16/11] bg-[#090B0E] overflow-hidden">
-                  <img src="/hero-hardware.webp" srcset="/hero-hardware-640.webp 640w, /hero-hardware-800.webp 800w, /hero-hardware.webp 1280w" sizes="(max-width: 1023px) calc(100vw - 40px), 620px" alt="Real-world hardware workflow film demonstrating multi-silicon compilation, bsdiff4 delta OTA, and 294ms rollback" width="1280" height="880" fetchpriority="high" decoding="sync" class="w-full h-full object-cover block" />
-                </div>
-              </div>
-              <div class="mt-3 h-6" aria-hidden="true"></div>
+            <div class="lg:col-span-6 space-y-3 min-w-0" data-testid="hero-terminal">
+              <div class="rounded-[10px] border border-[#1E293B] bg-[#0F172A] overflow-hidden shadow-[0_12px_32px_-16px_rgba(15,23,42,0.3)] h-[252px]" aria-hidden="true"></div>
+              <div class="rounded-[8px] border border-[#E2E8F0] bg-[#FFFFFF] h-[186px]" aria-hidden="true"></div>
             </div>
           </div>
-          <div class="mt-14 md:mt-16 pt-8 border-t border-[rgba(17,18,20,0.09)] grid grid-cols-2 lg:grid-cols-4 gap-y-6 gap-x-8">
-            <div class="space-y-1"><div class="font-display font-medium text-[clamp(1.65rem,2.4vw,2.15rem)] leading-none tracking-[-0.03em] text-[#111214] tabular-nums">97.1%</div><div class="text-[13px] text-[#4D515A] leading-snug">smaller bsdiff4 binary deltas</div></div>
-            <div class="space-y-1"><div class="font-display font-medium text-[clamp(1.65rem,2.4vw,2.15rem)] leading-none tracking-[-0.03em] text-[#111214] tabular-nums">294ms</div><div class="text-[13px] text-[#4D515A] leading-snug">median Jetson Orin local rollback</div></div>
-            <div class="space-y-1"><div class="font-display font-medium text-[clamp(1.65rem,2.4vw,2.15rem)] leading-none tracking-[-0.03em] text-[#111214] tabular-nums">6 targets</div><div class="text-[13px] text-[#4D515A] leading-snug">CUDA, Hailo, RKNN, OpenVINO, CoreML, GGUF</div></div>
-            <div class="space-y-1"><div class="font-display font-medium text-[clamp(1.65rem,2.4vw,2.15rem)] leading-none tracking-[-0.03em] text-[#111214] tabular-nums">Apache 2.0</div><div class="text-[13px] text-[#4D515A] leading-snug">Ed25519 signed · CycloneDX SBOM</div></div>
+          <div class="mt-14 pt-6 border-t border-[#E2E8F0] grid grid-cols-2 lg:grid-cols-4 gap-6 text-[13.5px]">
+            <div><div class="font-semibold text-[#0F172A]">97.1% smaller deltas</div><div class="text-[#64748B] mt-0.5">bsdiff4 binary patches &amp; LoRA swaps</div></div>
+            <div><div class="font-semibold text-[#0F172A]">294ms local rollback</div><div class="text-[#64748B] mt-0.5">Measured median on Jetson Orin</div></div>
+            <div><div class="font-semibold text-[#0F172A]">6 hardware targets</div><div class="text-[#64748B] mt-0.5">CUDA, Hailo, RKNN, OpenVINO, CoreML, GGUF</div></div>
+            <div><div class="font-semibold text-[#0F172A]">Apache 2.0 edge agent</div><div class="text-[#64748B] mt-0.5">Ed25519 signed · CycloneDX 1.5 SBOM</div></div>
           </div>
         </div>
       </section>

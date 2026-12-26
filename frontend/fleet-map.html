@@ -8,7 +8,6 @@
 <link rel="stylesheet" href="tokens.css"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
-<link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-latin.woff2?v=3" crossorigin />
 <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2?v=4" crossorigin />
 <link rel="stylesheet" href="/fonts/fonts.css" />
 <script src="/ui-core.js" defer></script>
@@ -62,7 +61,7 @@ html, body {
 .logo-badge {
   width: 28px; height: 28px;
   border-radius: 6px;
-  background: #FF5A1F;
+  background: #1D4ED8;
   display: grid;
   place-items: center;
   box-shadow: 0 0 16px rgba(255, 90, 31, 0.6);
@@ -160,7 +159,7 @@ html, body {
 }
 .layer-btn.active {
   background: rgba(255, 90, 31, 0.2);
-  border-color: #FF5A1F;
+  border-color: #1D4ED8;
   color: #FFFFFF;
   box-shadow: 0 0 12px rgba(255, 90, 31, 0.3);
 }
@@ -250,16 +249,16 @@ html, body {
   padding: 10px;
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.7rem;
-  color: #FF5A1F;
+  color: #1D4ED8;
   height: 120px;
   overflow-y: auto;
   line-height: 1.5;
   margin-top: 1rem;
 }
 </style>
-  <link rel="stylesheet" href="/atelier-theme.css?v=4" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=5" />
   <style>
-    .top-nav .console-pill-btn { background: #FF5A1F; color: #0B0B0C !important; font-weight: 700; text-decoration: none; padding: 7px 14px; border-radius: 9999px; font-size: 0.78rem; transition: opacity 0.15s; }
+    .top-nav .console-pill-btn { background: #1D4ED8; color: #0B0B0C !important; font-weight: 700; text-decoration: none; padding: 7px 14px; border-radius: 9999px; font-size: 0.78rem; transition: opacity 0.15s; }
     .top-nav .console-pill-btn:hover { opacity: 0.9; }
     .floating-panel .stat-box { background: #F5F4F0; border: 1px solid rgba(17, 18, 20, 0.08); }
     .floating-panel .stat-box-val { color: #111214; }
@@ -300,11 +299,11 @@ html, body {
   <div style="display:flex; align-items:center; gap:2rem;">
     <a href="index.html" class="logo-grp">
       <img src="/logo.svg" alt="mlopsde.me" style="width:28px;height:28px;display:block;flex-shrink:0;border-radius:6px;" width="28" height="28" />
-      <span>mlopsde<span style="color:#FF5A1F;">.me</span></span>
+      <span>mlopsde<span style="color:#1D4ED8;">.me</span></span>
     </a>
     <div class="nav-links">
       <a href="/dashboard" class="nav-link">Control Plane</a>
-      <a href="/fleet-map" class="nav-link active" style="color:#FF5A1F;">Global Fleet Map</a>
+      <a href="/fleet-map" class="nav-link active" style="color:#1D4ED8;">Global Fleet Map</a>
       <a href="/playground" class="nav-link">Hardware Simulator</a>
       <a href="/compiler" class="nav-link">Auto-Compiler</a>
       <a href="/docs" class="nav-link">Docs</a>
@@ -367,7 +366,7 @@ html, body {
   <button class="drawer-close" aria-label="Close device details drawer" onclick="closeDrawer()">×</button>
   
   <div style="display:flex; align-items:center; gap:10px; margin-bottom:1rem;">
-    <div style="width:36px; height:36px; border-radius:8px; background:rgba(255, 90, 31, 0.12); border:1px solid rgba(255, 90, 31, 0.28); display:grid; place-items:center; font-family:'IBM Plex Mono',monospace; font-size:0.72rem; font-weight:700; color:#FF5A1F;" id="drawer-icon">
+    <div style="width:36px; height:36px; border-radius:8px; background:rgba(255, 90, 31, 0.12); border:1px solid rgba(255, 90, 31, 0.28); display:grid; place-items:center; font-family:'IBM Plex Mono',monospace; font-size:0.72rem; font-weight:700; color:#1D4ED8;" id="drawer-icon">
       NODE
     </div>
     <div>
@@ -404,10 +403,10 @@ html, body {
   </div>
 
   <div style="margin-top:auto; display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-    <button onclick="triggerNodeOTA()" style="background:#FF5A1F; border:none; color:#FFFFFF; padding:10px; border-radius:6px; font-weight:700; font-size:0.78rem; cursor:pointer;">
+    <button onclick="triggerNodeOTA()" style="background:#1D4ED8; border:none; color:#FFFFFF; padding:10px; border-radius:6px; font-weight:700; font-size:0.78rem; cursor:pointer;">
       Trigger OTA Update
     </button>
-    <button onclick="triggerNodeReboot()" style="background:rgba(255, 90, 31, 0.15); border:1px solid rgba(255, 90, 31, 0.3); color:#FF5A1F; padding:10px; border-radius:6px; font-weight:700; font-size:0.78rem; cursor:pointer;">
+    <button onclick="triggerNodeReboot()" style="background:rgba(255, 90, 31, 0.15); border:1px solid rgba(255, 90, 31, 0.3); color:#1D4ED8; padding:10px; border-radius:6px; font-weight:700; font-size:0.78rem; cursor:pointer;">
       Soft Reboot Agent
     </button>
   </div>
@@ -511,7 +510,7 @@ function initMap() {
     const mapEl = document.getElementById('map');
     if (mapEl) {
       mapEl.innerHTML = `
-        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; color:#FF5A1F; font-family:'IBM Plex Mono',monospace; text-align:center; padding:2rem;">
+        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; color:#1D4ED8; font-family:'IBM Plex Mono',monospace; text-align:center; padding:2rem;">
           <div style="font-size:0.75rem; font-weight:700; letter-spacing:0.12em; padding:4px 10px; border:1px solid rgba(255,90,31,0.4); border-radius:4px; margin-bottom:1rem;">MESH ACTIVE</div>
           <div style="font-size:1rem; font-weight:700; color:#FFFFFF; margin-bottom:0.5rem;">GLOBAL FLEET TOPOLOGY MAP</div>
           <div style="font-size:0.8rem; color:#CBD5E1; max-width:400px;">Offline telemetry active · 17 Silicon nodes reporting healthy.</div>
@@ -541,11 +540,11 @@ function initMap() {
 
 function getMarkerColor(hub) {
   if (currentMode === 'ping') {
-    return hub.ping < 20 ? '#135D33' : (hub.ping < 40 ? '#D97706' : '#FF5A1F');
+    return hub.ping < 20 ? '#135D33' : (hub.ping < 40 ? '#D97706' : '#1D4ED8');
   } else if (currentMode === 'temp') {
-    return hub.temp < 40 ? '#135D33' : (hub.temp < 50 ? '#D97706' : '#FF5A1F');
+    return hub.temp < 40 ? '#135D33' : (hub.temp < 50 ? '#D97706' : '#1D4ED8');
   } else {
-    return hub.drift < 0.04 ? '#FF5A1F' : (hub.drift < 0.05 ? '#FF5A1F' : '#FF5A1F');
+    return hub.drift < 0.04 ? '#1D4ED8' : (hub.drift < 0.05 ? '#1D4ED8' : '#1D4ED8');
   }
 }
 
@@ -618,13 +617,13 @@ function pingAllNodes() {
 
 function triggerNodeOTA() {
   const logsEl = document.getElementById('drawer-logs');
-  logsEl.innerHTML += `<br/><span style="color:#FF5A1F;">[DEPLOY] Staged OTA Rollout initiated for ${activeHub.name}...</span>`;
+  logsEl.innerHTML += `<br/><span style="color:#1D4ED8;">[DEPLOY] Staged OTA Rollout initiated for ${activeHub.name}...</span>`;
   logsEl.scrollTop = logsEl.scrollHeight;
 }
 
 function triggerNodeReboot() {
   const logsEl = document.getElementById('drawer-logs');
-  logsEl.innerHTML += `<br/><span style="color:#FF5A1F;">[REBOOT] Sending SIGTERM to edge agent process... ACK received.</span>`;
+  logsEl.innerHTML += `<br/><span style="color:#1D4ED8;">[REBOOT] Sending SIGTERM to edge agent process... ACK received.</span>`;
   logsEl.scrollTop = logsEl.scrollHeight;
 }
 

@@ -3,7 +3,7 @@
   <desc id="wf-desc">Six-step live deployment and circuit-breaker rollback workflow: Baseline active, Compile and Ed25519 sign, Phased canary rings, Live health gate, Breach detected, and 294ms atomic A/B slot rollback.</desc>
   <defs>
     <style>
-      .f-disp { font-family: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+      .f-disp { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
       .f-sans { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
       .f-mono { font-family: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace; font-variant-numeric: tabular-nums; }
       .dash-flow { stroke-dasharray: 6 6; animation: dashmove 1.4s linear infinite; }
@@ -11,111 +11,111 @@
       @media (prefers-reduced-motion: reduce) { .dash-flow { animation: none; } }
     </style>
     <pattern id="g2" width="28" height="28" patternUnits="userSpaceOnUse">
-      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#111214" stroke-opacity="0.045" stroke-width="1"/>
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#0F172A" stroke-opacity="0.045" stroke-width="1"/>
     </pattern>
     <marker id="a2-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#111214"/>
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0F172A"/>
     </marker>
     <marker id="a2-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#A8200D"/>
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#B91C1C"/>
     </marker>
     <marker id="a2-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#135D33"/>
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#047857"/>
     </marker>
   </defs>
 
-  <rect width="1280" height="540" fill="#EAE8E3"/>
+  <rect width="1280" height="540" fill="#F8F9FA"/>
   <rect width="1280" height="540" fill="url(#g2)"/>
 
   <!-- Header -->
-  <rect x="0" y="0" width="1280" height="62" fill="#111214"/>
-  <rect x="0" y="60" width="1280" height="2" fill="#FF5A1F"/>
+  <rect x="0" y="0" width="1280" height="62" fill="#0F172A"/>
+  <rect x="0" y="60" width="1280" height="2" fill="#1D4ED8"/>
   <text x="36" y="31" class="f-disp" font-size="17" font-weight="700" fill="#FFFFFF">Autonomous Canary Rollout &amp; &lt;300ms Circuit-Breaker Rollback</text>
   <text x="36" y="48" class="f-mono" font-size="10" fill="#A1A5AE" letter-spacing="0.08em">MLOPSDE.ME v0.8.0 · MEASURED MEDIAN 294ms LOCAL A/B REVERSION ON JETSON ORIN</text>
 
   <!-- Row 1: Steps 01 -> 02 -> 03 -->
   <g transform="translate(36, 98)">
     <!-- 01 -->
-    <rect x="0" y="0" width="372" height="162" rx="12" fill="#FFFFFF" stroke="#111214" stroke-opacity="0.14"/>
-    <rect x="0" y="0" width="372" height="4" rx="2" fill="#135D33"/>
-    <text x="20" y="30" class="f-mono" font-size="10.5" font-weight="700" fill="#135D33">STEP 01 · BASELINE ACTIVE</text>
-    <text x="20" y="54" class="f-disp" font-size="16" font-weight="700" fill="#111214">Verified Slot A Serving Fleet</text>
-    <text x="20" y="76" class="f-sans" font-size="12" fill="#4D515A">All edge nodes serve signed model v1.0 from Slot A.</text>
-    <text x="20" y="94" class="f-sans" font-size="12" fill="#4D515A">Baseline latency &amp; KL distribution stored locally.</text>
-    <rect x="20" y="112" width="332" height="32" rx="6" fill="#EAF6EE"/>
-    <text x="32" y="132" class="f-mono" font-size="10.5" font-weight="600" fill="#135D33">slots/active -&gt; slots/A/v1.0  (healthy)</text>
+    <rect x="0" y="0" width="372" height="162" rx="12" fill="#FFFFFF" stroke="#0F172A" stroke-opacity="0.14"/>
+    <rect x="0" y="0" width="372" height="4" rx="2" fill="#047857"/>
+    <text x="20" y="30" class="f-mono" font-size="10.5" font-weight="700" fill="#047857">STEP 01 · BASELINE ACTIVE</text>
+    <text x="20" y="54" class="f-disp" font-size="16" font-weight="700" fill="#0F172A">Verified Slot A Serving Fleet</text>
+    <text x="20" y="76" class="f-sans" font-size="12" fill="#475569">All edge nodes serve signed model v1.0 from Slot A.</text>
+    <text x="20" y="94" class="f-sans" font-size="12" fill="#475569">Baseline latency &amp; KL distribution stored locally.</text>
+    <rect x="20" y="112" width="332" height="32" rx="6" fill="#ECFDF5"/>
+    <text x="32" y="132" class="f-mono" font-size="10.5" font-weight="600" fill="#047857">slots/active -&gt; slots/A/v1.0  (healthy)</text>
 
     <!-- 02 -->
-    <rect x="418" y="0" width="372" height="162" rx="12" fill="#FFFFFF" stroke="#111214" stroke-opacity="0.14"/>
-    <rect x="418" y="0" width="372" height="4" rx="2" fill="#C2410C"/>
-    <text x="438" y="30" class="f-mono" font-size="10.5" font-weight="700" fill="#B9380D">STEP 02 · COMPILE, DELTA &amp; SIGN</text>
-    <text x="438" y="54" class="f-disp" font-size="16" font-weight="700" fill="#111214">Ed25519 + bsdiff4 Patch (-97.1%)</text>
-    <text x="438" y="76" class="f-sans" font-size="12" fill="#4D515A">ONNX compiled per silicon target with SLSA L3 metadata.</text>
-    <text x="438" y="94" class="f-sans" font-size="12" fill="#4D515A">Delta signed with mlops-ctrl-v1 + SHA-256 checksum.</text>
-    <rect x="438" y="112" width="332" height="32" rx="6" fill="#FFF4EE"/>
-    <text x="450" y="132" class="f-mono" font-size="10.5" font-weight="600" fill="#B9380D">verify(Ed25519) &amp; sha256(patched) == OK</text>
+    <rect x="418" y="0" width="372" height="162" rx="12" fill="#FFFFFF" stroke="#0F172A" stroke-opacity="0.14"/>
+    <rect x="418" y="0" width="372" height="4" rx="2" fill="#1D4ED8"/>
+    <text x="438" y="30" class="f-mono" font-size="10.5" font-weight="700" fill="#1D4ED8">STEP 02 · COMPILE, DELTA &amp; SIGN</text>
+    <text x="438" y="54" class="f-disp" font-size="16" font-weight="700" fill="#0F172A">Ed25519 + bsdiff4 Patch (-97.1%)</text>
+    <text x="438" y="76" class="f-sans" font-size="12" fill="#475569">ONNX compiled per silicon target with SLSA L3 metadata.</text>
+    <text x="438" y="94" class="f-sans" font-size="12" fill="#475569">Delta signed with mlops-ctrl-v1 + SHA-256 checksum.</text>
+    <rect x="438" y="112" width="332" height="32" rx="6" fill="#EFF6FF"/>
+    <text x="450" y="132" class="f-mono" font-size="10.5" font-weight="600" fill="#1D4ED8">verify(Ed25519) &amp; sha256(patched) == OK</text>
 
     <!-- 03 -->
-    <rect x="836" y="0" width="372" height="162" rx="12" fill="#FFFFFF" stroke="#111214" stroke-opacity="0.14"/>
-    <rect x="836" y="0" width="372" height="4" rx="2" fill="#223B7C"/>
-    <text x="856" y="30" class="f-mono" font-size="10.5" font-weight="700" fill="#223B7C">STEP 03 · PHASED CANARY RINGS</text>
-    <text x="856" y="54" class="f-disp" font-size="16" font-weight="700" fill="#111214">1% → 10% → 50% → 100% Staged</text>
-    <text x="856" y="76" class="f-sans" font-size="12" fill="#4D515A">v2.0 unpacked into idle Slot B, then promoted via</text>
-    <text x="856" y="94" class="f-sans" font-size="12" fill="#4D515A">atomic rename. Auto-pause fleet if rollback rate &gt;2%.</text>
+    <rect x="836" y="0" width="372" height="162" rx="12" fill="#FFFFFF" stroke="#0F172A" stroke-opacity="0.14"/>
+    <rect x="836" y="0" width="372" height="4" rx="2" fill="#1D4ED8"/>
+    <text x="856" y="30" class="f-mono" font-size="10.5" font-weight="700" fill="#1D4ED8">STEP 03 · PHASED CANARY RINGS</text>
+    <text x="856" y="54" class="f-disp" font-size="16" font-weight="700" fill="#0F172A">1% → 10% → 50% → 100% Staged</text>
+    <text x="856" y="76" class="f-sans" font-size="12" fill="#475569">v2.0 unpacked into idle Slot B, then promoted via</text>
+    <text x="856" y="94" class="f-sans" font-size="12" fill="#475569">atomic rename. Auto-pause fleet if rollback rate &gt;2%.</text>
     <rect x="856" y="112" width="332" height="32" rx="6" fill="#E3EAFC"/>
-    <text x="868" y="132" class="f-mono" font-size="10.5" font-weight="600" fill="#223B7C">slots/active -&gt; slots/B/v2.0  (canary 1%)</text>
+    <text x="868" y="132" class="f-mono" font-size="10.5" font-weight="600" fill="#1D4ED8">slots/active -&gt; slots/B/v2.0  (canary 1%)</text>
 
     <!-- Connectors Row 1 -->
-    <path d="M 372 81 L 418 81" fill="none" stroke="#111214" stroke-width="2" class="dash-flow" marker-end="url(#a2-ink)"/>
-    <path d="M 790 81 L 836 81" fill="none" stroke="#111214" stroke-width="2" class="dash-flow" marker-end="url(#a2-ink)"/>
+    <path d="M 372 81 L 418 81" fill="none" stroke="#0F172A" stroke-width="2" class="dash-flow" marker-end="url(#a2-ink)"/>
+    <path d="M 790 81 L 836 81" fill="none" stroke="#0F172A" stroke-width="2" class="dash-flow" marker-end="url(#a2-ink)"/>
   </g>
 
   <!-- Connector down from Step 03 to Step 04 -->
-  <path d="M 1058 260 L 1058 310" fill="none" stroke="#A8200D" stroke-width="2.2" class="dash-flow" marker-end="url(#a2-red)"/>
+  <path d="M 1058 260 L 1058 310" fill="none" stroke="#B91C1C" stroke-width="2.2" class="dash-flow" marker-end="url(#a2-red)"/>
 
   <!-- Row 2: Steps 06 <- 05 <- 04 -->
   <g transform="translate(36, 310)">
     <!-- 06 -->
-    <rect x="0" y="0" width="372" height="168" rx="12" fill="#111214"/>
+    <rect x="0" y="0" width="372" height="168" rx="12" fill="#0F172A"/>
     <rect x="0" y="0" width="372" height="4" rx="2" fill="#34D399"/>
     <text x="20" y="30" class="f-mono" font-size="10.5" font-weight="700" fill="#34D399">STEP 06 · 294ms ATOMIC RECOVERY</text>
     <text x="20" y="54" class="f-disp" font-size="16" font-weight="700" fill="#FFFFFF">Baseline v1.0 Restored Locally</text>
     <text x="20" y="76" class="f-sans" font-size="12" fill="#D1D5DB">Symlink flips back to verified Slot A even if WAN is down.</text>
     <text x="20" y="94" class="f-sans" font-size="12" fill="#D1D5DB">Incident signed into append-only SHA-256 audit chain.</text>
-    <rect x="20" y="114" width="332" height="34" rx="6" fill="#135D33" fill-opacity="0.38" stroke="#34D399" stroke-opacity="0.5"/>
+    <rect x="20" y="114" width="332" height="34" rx="6" fill="#047857" fill-opacity="0.38" stroke="#34D399" stroke-opacity="0.5"/>
     <text x="32" y="135" class="f-mono" font-size="10.5" font-weight="600" fill="#DFF3E4">ROLLBACK COMPLETE · 294ms · ZERO BRICK</text>
 
     <!-- 05 -->
-    <rect x="418" y="0" width="372" height="168" rx="12" fill="#FFFFFF" stroke="#A8200D" stroke-opacity="0.5" stroke-width="1.5"/>
-    <rect x="418" y="0" width="372" height="4" rx="2" fill="#A8200D"/>
-    <text x="438" y="30" class="f-mono" font-size="10.5" font-weight="700" fill="#A8200D">STEP 05 · CIRCUIT BREAKER TRIP</text>
-    <text x="438" y="54" class="f-disp" font-size="16" font-weight="700" fill="#111214">Canary Paused &amp; Revert Fired</text>
-    <text x="438" y="76" class="f-sans" font-size="12" fill="#4D515A">First reduces concurrency (batch=1) under soft pressure;</text>
-    <text x="438" y="94" class="f-sans" font-size="12" fill="#4D515A">trips hard rollback when breach persists in canary window.</text>
+    <rect x="418" y="0" width="372" height="168" rx="12" fill="#FFFFFF" stroke="#B91C1C" stroke-opacity="0.5" stroke-width="1.5"/>
+    <rect x="418" y="0" width="372" height="4" rx="2" fill="#B91C1C"/>
+    <text x="438" y="30" class="f-mono" font-size="10.5" font-weight="700" fill="#B91C1C">STEP 05 · CIRCUIT BREAKER TRIP</text>
+    <text x="438" y="54" class="f-disp" font-size="16" font-weight="700" fill="#0F172A">Canary Paused &amp; Revert Fired</text>
+    <text x="438" y="76" class="f-sans" font-size="12" fill="#475569">First reduces concurrency (batch=1) under soft pressure;</text>
+    <text x="438" y="94" class="f-sans" font-size="12" fill="#475569">trips hard rollback when breach persists in canary window.</text>
     <rect x="438" y="114" width="332" height="34" rx="6" fill="#FDE2DD"/>
-    <text x="450" y="135" class="f-mono" font-size="10.5" font-weight="600" fill="#A8200D">action: atomic_ab_symlink_rollback</text>
+    <text x="450" y="135" class="f-mono" font-size="10.5" font-weight="600" fill="#B91C1C">action: atomic_ab_symlink_rollback</text>
 
     <!-- 04 -->
     <rect x="836" y="0" width="372" height="168" rx="12" fill="#FFFFFF" stroke="#8C4706" stroke-opacity="0.45"/>
     <rect x="836" y="0" width="372" height="4" rx="2" fill="#8C4706"/>
     <text x="856" y="30" class="f-mono" font-size="10.5" font-weight="700" fill="#8C4706">STEP 04 · LOCAL HEALTH GATE</text>
-    <text x="856" y="54" class="f-disp" font-size="16" font-weight="700" fill="#111214">Drift, RAM &amp; Thermal Evaluation</text>
-    <text x="856" y="76" class="f-sans" font-size="12" fill="#4D515A">Go watchdog continuously scores KL divergence,</text>
-    <text x="856" y="94" class="f-sans" font-size="12" fill="#4D515A">unified RAM %, core temp (°C), and inference probes.</text>
+    <text x="856" y="54" class="f-disp" font-size="16" font-weight="700" fill="#0F172A">Drift, RAM &amp; Thermal Evaluation</text>
+    <text x="856" y="76" class="f-sans" font-size="12" fill="#475569">Go watchdog continuously scores KL divergence,</text>
+    <text x="856" y="94" class="f-sans" font-size="12" fill="#475569">unified RAM %, core temp (°C), and inference probes.</text>
     <rect x="856" y="114" width="332" height="34" rx="6" fill="#FEF1D8"/>
     <text x="868" y="135" class="f-mono" font-size="10.5" font-weight="600" fill="#8C4706">RAM ≥ 90% · Temp ≥ 85°C · KL ≥ 0.45</text>
 
     <!-- Connectors Row 2 (right to left) -->
-    <path d="M 836 84 L 790 84" fill="none" stroke="#A8200D" stroke-width="2.2" class="dash-flow" marker-end="url(#a2-red)"/>
-    <path d="M 418 84 L 372 84" fill="none" stroke="#135D33" stroke-width="2.2" class="dash-flow" marker-end="url(#a2-green)"/>
+    <path d="M 836 84 L 790 84" fill="none" stroke="#B91C1C" stroke-width="2.2" class="dash-flow" marker-end="url(#a2-red)"/>
+    <path d="M 418 84 L 372 84" fill="none" stroke="#047857" stroke-width="2.2" class="dash-flow" marker-end="url(#a2-green)"/>
   </g>
 
   <!-- Animated Pulses -->
-  <circle r="4.5" fill="#FF5A1F"><animateMotion dur="1.4s" repeatCount="indefinite" path="M 408 179 L 454 179"/></circle>
-  <circle r="4.5" fill="#223B7C"><animateMotion dur="1.4s" repeatCount="indefinite" path="M 826 179 L 872 179"/></circle>
-  <circle r="4.5" fill="#A8200D"><animateMotion dur="1.4s" repeatCount="indefinite" path="M 1058 260 L 1058 310"/></circle>
-  <circle r="4.5" fill="#A8200D"><animateMotion dur="1.4s" repeatCount="indefinite" path="M 872 394 L 826 394"/></circle>
-  <circle r="4.5" fill="#135D33"><animateMotion dur="1.4s" repeatCount="indefinite" path="M 454 394 L 408 394"/></circle>
+  <circle r="4.5" fill="#1D4ED8"><animateMotion dur="1.4s" repeatCount="indefinite" path="M 408 179 L 454 179"/></circle>
+  <circle r="4.5" fill="#1D4ED8"><animateMotion dur="1.4s" repeatCount="indefinite" path="M 826 179 L 872 179"/></circle>
+  <circle r="4.5" fill="#B91C1C"><animateMotion dur="1.4s" repeatCount="indefinite" path="M 1058 260 L 1058 310"/></circle>
+  <circle r="4.5" fill="#B91C1C"><animateMotion dur="1.4s" repeatCount="indefinite" path="M 872 394 L 826 394"/></circle>
+  <circle r="4.5" fill="#047857"><animateMotion dur="1.4s" repeatCount="indefinite" path="M 454 394 L 408 394"/></circle>
 
   <!-- Footer -->
   <text x="36" y="516" class="f-mono" font-size="9.5" fill="#565A63">Offline-first SQLite WAL ring buffer preserves hard examples &amp; telemetry until WAN reconnects · https://mlopsde.me/workflow</text>

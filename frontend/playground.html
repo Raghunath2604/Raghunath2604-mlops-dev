@@ -9,7 +9,6 @@
 <meta name="description" content="Simulate real-time edge vision inference, TensorRT quantization, and spatial object detection in your browser across NVIDIA Jetson, Hailo-8L, and Rockchip RKNN."/>
 
 <!-- Fonts & Tokens -->
-<link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-latin.woff2?v=3" crossorigin />
 <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2?v=4" crossorigin />
 <link rel="stylesheet" href="/fonts/fonts.css" />
 <link rel="stylesheet" href="tokens.css"/>
@@ -22,8 +21,8 @@
   --bg-card: #FAF9F6;
   --bg-card-hover: #F2F0EA;
   --border-glass: rgba(17, 18, 20, 0.1);
-  --border-focus: #FF5A1F;
-  --cyan-glow: #FF5A1F;
+  --border-focus: #1D4ED8;
+  --cyan-glow: #1D4ED8;
   --cobalt: #111214;
   --text-main: #111214;
   --text-muted: #4D515A;
@@ -100,7 +99,7 @@ body {
   text-decoration: none;
   transition: all 0.15s;
 }
-.btn-launch:hover { background: #FF5A1F; }
+.btn-launch:hover { background: #1D4ED8; }
 
 /* Main Layout */
 .pg-container {
@@ -307,7 +306,7 @@ body {
   font-size: 0.78rem;
   outline: none;
 }
-.select-input:focus { border-color: #FF5A1F; }
+.select-input:focus { border-color: #1D4ED8; }
 
 /* Range Slider */
 input[type="range"] {
@@ -322,7 +321,7 @@ input[type="range"]::-webkit-slider-thumb {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #FF5A1F;
+  background: #1D4ED8;
   cursor: pointer;
   box-shadow: 0 2px 6px rgba(255, 90, 31, 0.35);
 }
@@ -348,7 +347,7 @@ input[type="range"]::-webkit-slider-thumb {
   color: #111214;
 }
 .metric-box-val.green { color: #135D33; }
-.metric-box-val.blue { color: #FF5A1F; }
+.metric-box-val.blue { color: #1D4ED8; }
 .metric-box-lbl {
   font-size: 0.67rem;
   color: #52565F;
@@ -360,7 +359,7 @@ input[type="range"]::-webkit-slider-thumb {
 
 .btn-export {
   width: 100%;
-  background: #FF5A1F;
+  background: #1D4ED8;
   border: none;
   color: #FFFFFF;
   font-family: 'IBM Plex Sans', sans-serif;
@@ -379,7 +378,7 @@ input[type="range"]::-webkit-slider-thumb {
   opacity: 0.92;
 }
 </style>
-  <link rel="stylesheet" href="/atelier-theme.css?v=4" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=5" />
 <link rel="icon" type="image/svg+xml" href="/icon.svg" />
 <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
@@ -448,7 +447,7 @@ input[type="range"]::-webkit-slider-thumb {
         <!-- Live HUD Overlays -->
         <div class="hud-telemetry">
           <div class="hud-pill" id="hud-engine" style="color:#FFFFFF;">TensorRT 10 · FP16 Engine</div>
-          <div class="hud-pill" style="color:#FF5A1F;" id="hud-target">Target: NVIDIA Jetson AGX Orin (64GB)</div>
+          <div class="hud-pill" style="color:#1D4ED8;" id="hud-target">Target: NVIDIA Jetson AGX Orin (64GB)</div>
         </div>
 
         <div class="hud-status-bottom">
@@ -525,7 +524,7 @@ input[type="range"]::-webkit-slider-thumb {
         <div class="form-field">
           <label>
             <span>NMS IOU Overlap Gate</span>
-            <span id="val-iou" style="font-family:'IBM Plex Mono',monospace; color:#FF5A1F;">0.45</span>
+            <span id="val-iou" style="font-family:'IBM Plex Mono',monospace; color:#1D4ED8;">0.45</span>
           </label>
           <input type="range" min="0.10" max="0.90" step="0.05" value="0.45" id="slider-iou" oninput="document.getElementById('val-iou').innerText = this.value;"/>
         </div>
@@ -679,27 +678,27 @@ function renderSimulation() {
     if (currentScenario === 'robotics') {
       const dx = Math.sin(time) * 18;
       detections = [
-        { label: "RETAIL-SHELF-BAY", conf: 0.98, x: w * 0.18 + dx, y: h * 0.22, w: 230, h: 240, color: "#FF5A1F" },
+        { label: "RETAIL-SHELF-BAY", conf: 0.98, x: w * 0.18 + dx, y: h * 0.22, w: 230, h: 240, color: "#1D4ED8" },
         { label: "EDGE-CAMERA-SENSOR", conf: 0.94, x: w * 0.54, y: h * 0.18, w: 170, h: 140, color: "#16A34A" },
-        { label: "AISLE-FLOW-NODE", conf: 0.87, x: w * 0.68 - dx * 0.5, y: h * 0.48, w: 140, h: 165, color: "#FF5A1F" }
+        { label: "AISLE-FLOW-NODE", conf: 0.87, x: w * 0.68 - dx * 0.5, y: h * 0.48, w: 140, h: 165, color: "#1D4ED8" }
       ];
     } else if (currentScenario === 'pcb') {
       const dy = Math.sin(time * 1.1) * 12;
       detections = [
         { label: "SMT-PCB-UNIT-OK", conf: 0.99, x: w * 0.44, y: h * 0.64 + dy * 0.4, w: 220, h: 150, color: "#16A34A" },
-        { label: "GIGE-VISION-OPTIC", conf: 0.93, x: w * 0.34, y: h * 0.24, w: 120, h: 170, color: "#FF5A1F" },
-        { label: "DIN-GATEWAY-ORIN", conf: 0.89, x: w * 0.72, y: h * 0.14, w: 185, h: 195, color: "#FF5A1F" }
+        { label: "GIGE-VISION-OPTIC", conf: 0.93, x: w * 0.34, y: h * 0.24, w: 120, h: 170, color: "#1D4ED8" },
+        { label: "DIN-GATEWAY-ORIN", conf: 0.89, x: w * 0.72, y: h * 0.14, w: 185, h: 195, color: "#1D4ED8" }
       ];
     } else if (currentScenario === 'adas') {
       const dx = Math.cos(time * 0.8) * 10;
       detections = [
         { label: "DICOM-SCAN-VIEW", conf: 0.99, x: w * 0.14 + dx * 0.4, y: h * 0.16, w: 290, h: 210, color: "#16A34A" },
-        { label: "FANLESS-MEDICAL-NODE", conf: 0.94, x: w * 0.48, y: h * 0.56, w: 190, h: 125, color: "#FF5A1F" }
+        { label: "FANLESS-MEDICAL-NODE", conf: 0.94, x: w * 0.48, y: h * 0.56, w: 190, h: 125, color: "#1D4ED8" }
       ];
     } else {
       const dx = Math.sin(time * 0.9) * 14;
       detections = [
-        { label: "FIELD-LTE-GATEWAY", conf: 0.98, x: w * 0.52, y: h * 0.32, w: 235, h: 265, color: "#FF5A1F" },
+        { label: "FIELD-LTE-GATEWAY", conf: 0.98, x: w * 0.52, y: h * 0.32, w: 235, h: 265, color: "#1D4ED8" },
         { label: "QUADROTOR-EDGE-UNIT", conf: 0.93, x: w * 0.12 + dx, y: h * 0.19, w: 260, h: 145, color: "#16A34A" }
       ];
     }

@@ -7,7 +7,6 @@
 <meta name="description" content="Master Administrative Control Plane & RBAC Management Suite for mlopsde.me"/>
 <link rel="icon" type="image/svg+xml" href="/logo.svg"/>
 <script src="/ui-core.js" defer></script>
-<link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-latin.woff2?v=3" crossorigin />
 <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2?v=4" crossorigin />
 <link rel="stylesheet" href="/fonts/fonts.css" />
 
@@ -22,16 +21,16 @@
   
   --border: rgba(255, 255, 255, 0.08);
   --border-subtle: rgba(255, 255, 255, 0.04);
-  --border-focus: #FF5A1F;
+  --border-focus: #1D4ED8;
   
-  --accent-blue: #FF5A1F;
-  --neon-mint: #FF5A1F;
-  --alert-amber: #FF5A1F;
-  --rose: #FF5A1F;
+  --accent-blue: #1D4ED8;
+  --neon-mint: #1D4ED8;
+  --alert-amber: #1D4ED8;
+  --rose: #1D4ED8;
   
   --text-main: #FFFFFF;
-  --text-muted: #FF5A1F;
-  --text-dim: #FF5A1F;
+  --text-muted: #1D4ED8;
+  --text-dim: #1D4ED8;
   
   --font-main: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
   --font-mono: 'IBM Plex Mono', monospace;
@@ -132,8 +131,8 @@ header {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #FF5A1F, #FF5A1F);
-  border: 1px solid #FF5A1F;
+  background: linear-gradient(135deg, #1D4ED8, #1D4ED8);
+  border: 1px solid #1D4ED8;
   color: #FFFFFF;
 }
 .btn-primary:hover {
@@ -459,8 +458,8 @@ tr:hover td { background: var(--bg-card-hover); }
 input:checked + .slider { background-color: var(--neon-mint); border-color: var(--neon-mint); }
 input:checked + .slider:before { transform: translateX(20px); background-color: #0B0B0C; }
 </style>
-  <link rel="stylesheet" href="/tokens.css?v=4" />
-  <link rel="stylesheet" href="/atelier-theme.css?v=4" />
+  <link rel="stylesheet" href="/tokens.css?v=5" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=5" />
 </head>
 <body data-page-role="console">
 
@@ -537,7 +536,7 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
     <div class="panel">
       <div class="panel-header">
         <div class="panel-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF5A1F" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
           System Health &amp; Infrastructure
         </div>
         <button class="btn-action" onclick="loadOverview()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg> Refresh Telemetry</button>
@@ -613,7 +612,7 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
     <div class="panel">
       <div class="panel-header">
         <div class="panel-title">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF5A1F" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
           Over-the-Air (OTA) Model Broadcast Controller
         </div>
         <button class="btn-action reject" onclick="triggerEmergencyRollback()">

@@ -1,7 +1,6 @@
 import React from 'react';
 import { ErrorBoundary } from './ErrorBoundary';
 import { RealHardwareFleet } from './RealHardwareFleet';
-import { ScrollShaderInterlude } from './ScrollShaderInterlude';
 import { MultiSiliconPreview } from './MultiSiliconPreview';
 import { WatchdogFrame } from './WatchdogFrame';
 import { CopilotActiveLearningFrame } from './CopilotActiveLearningFrame';
@@ -18,12 +17,6 @@ export function BelowFoldLanding({ preview, sessionUser }) {
       <ErrorBoundary name="Hardware Fleet Showcase" compact>
         <RealHardwareFleet />
       </ErrorBoundary>
-      <ErrorBoundary name="Live Architecture & Working Flow" compact>
-        <LiveWorkflowShowcase />
-      </ErrorBoundary>
-      <ErrorBoundary name="Scroll Shader Interlude" compact>
-        <ScrollShaderInterlude />
-      </ErrorBoundary>
       <ErrorBoundary name="Multi-Silicon Auto-Compiler" compact>
         <MultiSiliconPreview />
       </ErrorBoundary>
@@ -33,15 +26,16 @@ export function BelowFoldLanding({ preview, sessionUser }) {
       <ErrorBoundary name="Fleet SQL Copilot" compact>
         <CopilotActiveLearningFrame preview={preview} />
       </ErrorBoundary>
+      <ErrorBoundary name="Architecture & API Flow" compact>
+        <LiveWorkflowShowcase />
+      </ErrorBoundary>
       <ErrorBoundary name="Verticals & Battlecard" compact>
         <VerticalsAndBattlecard />
       </ErrorBoundary>
       <ErrorBoundary name="Pricing & Pilot Request" compact>
         <PricingAndWaitlistFrame preview={preview} sessionUser={sessionUser} />
       </ErrorBoundary>
-      <div className="relative z-10">
-        <Footer />
-      </div>
+      <Footer />
     </>
   );
 }

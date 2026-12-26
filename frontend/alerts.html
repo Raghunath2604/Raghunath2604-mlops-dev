@@ -8,7 +8,6 @@
 <link rel="stylesheet" href="tokens.css"/>
 <script src="/ui-core.js" defer></script>
 <link rel="stylesheet" href="landing.css"/>
-<link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-latin.woff2?v=3" crossorigin />
 <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2?v=4" crossorigin />
 <link rel="stylesheet" href="/fonts/fonts.css" />
 
@@ -75,7 +74,7 @@ body {
   transition: border-color 0.2s;
 }
 .input-ctrl:focus {
-  border-color: #FF5A1F;
+  border-color: #1D4ED8;
   background: rgba(255, 90, 31, 0.05);
 }
 
@@ -97,8 +96,8 @@ body {
   transition: all 0.2s;
 }
 .channel-btn.active {
-  background: #FF5A1F;
-  border-color: #FF5A1F;
+  background: #1D4ED8;
+  border-color: #1D4ED8;
   color: #FFFFFF;
 }
 
@@ -116,7 +115,7 @@ body {
   white-space: pre-wrap;
 }
 </style>
-  <link rel="stylesheet" href="/atelier-theme.css?v=4" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=5" />
 <meta name="description" content="Configure real-time Slack, webhook, and email alerts for edge model drift, thermal throttling, and automatic OTA rollbacks on mlopsde.me." />
 <link rel="canonical" href="https://mlopsde.me/alerts" />
 <link rel="icon" type="image/svg+xml" href="/icon.svg" />
@@ -140,7 +139,7 @@ body {
 <nav style="position:fixed; top:0; left:0; right:0; height:60px; background:rgba(250, 249, 246, 0.92); backdrop-filter:blur(20px); border-bottom:1px solid rgba(17, 18, 20, 0.09); display:flex; align-items:center; justify-content:space-between; padding:0 2rem; z-index:1000;">
   <a href="/" style="display:flex; align-items:center; gap:10px; text-decoration:none; color:#111214; font-weight:700; font-size:1.05rem;">
     <img src="/logo.svg" alt="mlopsde.me" style="width:28px;height:28px;display:block;flex-shrink:0;border-radius:6px;" width="28" height="28" />
-    <span>mlopsde<span style="color:#FF5A1F;">.me</span> <span style="font-size:0.75rem; color:#FF5A1F; font-weight:700; margin-left:4px;">Alert Hub &amp; Webhooks</span></span>
+    <span>mlopsde<span style="color:#1D4ED8;">.me</span> <span style="font-size:0.75rem; color:#1D4ED8; font-weight:700; margin-left:4px;">Alert Hub &amp; Webhooks</span></span>
   </a>
 
   <div style="display:flex; align-items:center; gap:1.2rem;">
@@ -153,7 +152,7 @@ body {
 
 <div class="alerts-wrapper">
   <div style="margin-bottom:2rem;">
-    <div style="display:inline-flex; align-items:center; gap:6px; font-family:'IBM Plex Mono',monospace; font-size:0.72rem; color:#FF5A1F; background:rgba(255, 90, 31, 0.08); border:1px solid rgba(255, 90, 31, 0.25); padding:4px 10px; border-radius:6px; margin-bottom:8px;">
+    <div style="display:inline-flex; align-items:center; gap:6px; font-family:'IBM Plex Mono',monospace; font-size:0.72rem; color:#1D4ED8; background:rgba(255, 90, 31, 0.08); border:1px solid rgba(255, 90, 31, 0.25); padding:4px 10px; border-radius:6px; margin-bottom:8px;">
       <span>MULTI-CHANNEL EDGE DISPATCHER</span>
     </div>
     <h1 style="font-size:clamp(1.75rem,3vw,2.2rem); font-weight:700; color:#111214;">Live Alert &amp; Webhook Hub</h1>
@@ -194,7 +193,7 @@ body {
         </select>
       </div>
 
-      <button onclick="dispatchLiveTest()" id="btn-dispatch-test" style="width:100%; background:#FF5A1F; color:#FFFFFF; font-weight:600; border:none; padding:12px; border-radius:6px; font-size:0.85rem; cursor:pointer; margin-top:0.5rem;">
+      <button onclick="dispatchLiveTest()" id="btn-dispatch-test" style="width:100%; background:#1D4ED8; color:#FFFFFF; font-weight:600; border:none; padding:12px; border-radius:6px; font-size:0.85rem; cursor:pointer; margin-top:0.5rem;">
         Dispatch Live Test Webhook (/v1/webhooks/dispatch)
       </button>
     </div>
@@ -317,7 +316,7 @@ async function dispatchLiveTest() {
   btn.disabled = true;
   btn.innerHTML = '<span class="mlops-spinner"></span><span>Dispatching...</span>';
   statusEl.textContent = 'DISPATCHING...';
-  statusEl.style.color = '#FF5A1F';
+  statusEl.style.color = '#1D4ED8';
   respEl.textContent = `[POST /v1/webhooks/dispatch] Sending ${eventType} payload to ${webhookUrl}...`;
 
   const t0 = performance.now();

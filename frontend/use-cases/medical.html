@@ -14,32 +14,31 @@ window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);
 gtag('consent','default',{'analytics_storage':'denied','wait_for_update':500});gtag('js',new Date());gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
 (function(){var d=false;function l(){if(d)return;if(localStorage.getItem('cookie_consent')==='declined')return;d=true;['pointerdown','scroll','keydown','touchstart'].forEach(function(e){window.removeEventListener(e,l);});var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-T4N00SB1DN';document.head.appendChild(s);}['pointerdown','scroll','keydown','touchstart'].forEach(function(e){window.addEventListener(e,l,{once:true,passive:true});});window.addEventListener('load',function(){setTimeout(l,4000);},{once:true});})();
 </script>
-<link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-latin.woff2?v=3" crossorigin />
 <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2?v=4" crossorigin />
 <link rel="stylesheet" href="/fonts/fonts.css" />
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#F5F4F0;--bg1:#FFFFFF;--bg2:#FAF9F6;--blue:#FF5A1F;--snow:#111214;--muted:#4D515A;--dim:#767A84;--border:rgba(17,18,20,.09);--border2:rgba(17,18,20,.16);--accent:#FF5A1F}
+:root{--bg:#F5F4F0;--bg1:#FFFFFF;--bg2:#FAF9F6;--blue:#1D4ED8;--snow:#111214;--muted:#4D515A;--dim:#767A84;--border:rgba(17,18,20,.09);--border2:rgba(17,18,20,.16);--accent:#1D4ED8}
 html{scroll-behavior:smooth;overflow-x:hidden;-webkit-font-smoothing:antialiased}
 body{background:var(--bg);color:var(--snow);font-family:'IBM Plex Sans',sans-serif;line-height:1.65;animation:pgIn .35s ease both}
 @keyframes pgIn{from{opacity:0}to{opacity:1}}
-#sp{position:fixed;top:0;left:0;height:2px;z-index:9999;background:#FF5A1F;pointer-events:none;transition:width .05s linear}
+#sp{position:fixed;top:0;left:0;height:2px;z-index:9999;background:#1D4ED8;pointer-events:none;transition:width .05s linear}
 nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 5%;background:rgba(250,249,246,.92);backdrop-filter:blur(18px);border-bottom:1px solid var(--border)}
 .logo{display:flex;align-items:center;gap:8px;font-size:.95rem;font-weight:700;text-decoration:none;color:var(--snow)}
 .lm{width:24px;height:24px;border-radius:6px;background:#111214;display:grid;place-items:center}
 .lm svg{width:13px;height:13px;fill:none;stroke:#FFFFFF;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.logo em{font-style:normal;font-family:'IBM Plex Mono',monospace;color:#FF5A1F;font-size:.82rem}
+.logo em{font-style:normal;font-family:'IBM Plex Mono',monospace;color:#1D4ED8;font-size:.82rem}
 .nav-r{display:flex;gap:.6rem}
 .nav-ghost{background:#FFFFFF;border:1px solid var(--border2);border-radius:9999px;color:var(--snow);font-size:.78rem;font-weight:600;padding:.35rem .85rem;cursor:pointer;transition:all .2s;font-family:'IBM Plex Sans',sans-serif;text-decoration:none}
 .nav-ghost:hover{background:#EAE8E1}
 .nav-cta{background:#111214;border:none;border-radius:9999px;color:#FFFFFF;font-size:.78rem;font-weight:600;padding:.38rem .95rem;cursor:pointer;font-family:'IBM Plex Sans',sans-serif;transition:all .2s}
-.nav-cta:hover{background:#FF5A1F}
+.nav-cta:hover{background:#1D4ED8}
 .hero{padding:96px 5% 4rem;max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(2rem,5vw,4.5rem);align-items:center}
 .uc-ey{font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.75rem;display:inline-block;border:1px solid rgba(255,90,31,.25);background:rgba(255,90,31,.08);padding:.25rem .65rem;border-radius:4px}
 .hero-h{font-size:clamp(2.1rem,3.6vw,3rem);font-weight:700;letter-spacing:-0.016em;color:#111214;margin-bottom:.85rem;line-height:1.08}
 .hero-p{font-size:.98rem;color:var(--muted);line-height:1.72;margin-bottom:1.8rem;font-weight:400}
 .hero-btns{display:flex;gap:.7rem;flex-wrap:wrap}
-.btn-p{background:#FF5A1F;border:none;border-radius:8px;color:#FFFFFF;font-size:.88rem;font-weight:600;padding:.7rem 1.45rem;cursor:pointer;transition:all .2s;font-family:'IBM Plex Sans',sans-serif;text-decoration:none;display:inline-block}
+.btn-p{background:#1D4ED8;border:none;border-radius:8px;color:#FFFFFF;font-size:.88rem;font-weight:600;padding:.7rem 1.45rem;cursor:pointer;transition:all .2s;font-family:'IBM Plex Sans',sans-serif;text-decoration:none;display:inline-block}
 .btn-p:hover{background:#EB4C12;transform:translateY(-1px)}
 .btn-g{background:#FFFFFF;border:1px solid var(--border2);border-radius:8px;color:var(--snow);font-size:.88rem;font-weight:600;padding:.7rem 1.25rem;cursor:pointer;transition:all .2s;font-family:'IBM Plex Sans',sans-serif;text-decoration:none;display:inline-block}
 .btn-g:hover{background:#EAE8E1}
@@ -53,7 +52,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
 .stat-l{font-size:.73rem;color:var(--muted);line-height:1.35;margin-top:.2rem}
 .prob{background:var(--bg2);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:4rem 5%}
 .prob-in{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:start}
-.sec-ey{font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:#FF5A1F;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.6rem;display:block}
+.sec-ey{font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:#1D4ED8;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.6rem;display:block}
 .sec-h{font-size:clamp(1.5rem,2.6vw,2rem);font-weight:700;letter-spacing:-.025em;color:#111214;margin-bottom:.7rem;line-height:1.15}
 .sec-p{font-size:.92rem;color:var(--muted);line-height:1.72}
 .prob-cards{display:flex;flex-direction:column;gap:12px}
@@ -67,7 +66,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
 .si{background:var(--bg);padding:1.4rem;transition:background .2s}
 .si:hover{background:var(--bg1)}
 .si-icon{width:30px;height:30px;border-radius:6px;background:rgba(255, 90, 31, .08);border:1px solid rgba(255, 90, 31, .22);display:grid;place-items:center;margin-bottom:.7rem}
-.si-icon svg{width:13px;height:13px;stroke:#FF5A1F;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.si-icon svg{width:13px;height:13px;stroke:#1D4ED8;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .si-t{font-size:.88rem;font-weight:700;color:var(--snow);margin-bottom:.3rem}
 .si-d{font-size:.81rem;color:var(--muted);line-height:1.62;font-weight:400}
 .testi{background:var(--bg1);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:3.5rem 5%;text-align:center}
@@ -98,7 +97,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
 #cookie-banner{position:fixed;bottom:0;left:0;right:0;z-index:9000;background:rgba(255, 255, 255, .97);backdrop-filter:blur(20px);border-top:1px solid rgba(17, 18, 20, .12);padding:.85rem clamp(1.5rem,5%,4rem);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;transform:translateY(100%);transition:transform .4s cubic-bezier(.22,1,.36,1)}
 #cookie-banner.show{transform:translateY(0)}
 .cb-text{font-size:.78rem;color:#4D515A;max-width:580px;font-weight:400}
-.cb-text a{color:#FF5A1F;text-decoration:none}
+.cb-text a{color:#1D4ED8;text-decoration:none}
 .cb-actions{display:flex;gap:.6rem}
 .cb-accept{background:#111214;border:none;border-radius:6px;color:#FFFFFF;font-family:inherit;font-size:.78rem;font-weight:600;padding:.38rem .9rem;cursor:pointer}
 .cb-decline{background:none;border:1px solid rgba(17, 18, 20, .16);border-radius:6px;color:#4D515A;font-family:inherit;font-size:.78rem;padding:.38rem .9rem;cursor:pointer}
@@ -117,7 +116,7 @@ footer a{color:#4D515A;text-decoration:none}
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="apple-mobile-web-app-title" content="mlopsde.me"/>
-  <link rel="stylesheet" href="/atelier-theme.css?v=4" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=5" />
 </head>
 <body data-page-role="editorial">
 <div id="sp"></div>
