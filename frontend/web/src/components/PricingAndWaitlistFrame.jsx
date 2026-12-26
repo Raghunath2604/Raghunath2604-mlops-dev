@@ -12,6 +12,11 @@ const INR_PRICE_MAP = {
   growth: '₹7,999',
   team: '₹41,999',
 };
+const INR_ADDON_MAP = {
+  'Delta Patch CDN Egress': '₹6.50 / GB',
+  '1-Year Immutable Audit Trail': '₹3,299 / month',
+  'Fleet Watchdog Expansion': '₹125 / node / mo',
+};
 
 export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUser = null }) {
   const [currency, setCurrency] = useState('USD');
@@ -204,7 +209,9 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1 max-w-[760px]">
               {USAGE_ADDONS.map((addon) => (
                 <div key={addon.title} className="rounded-[6px] bg-white border border-[rgba(17,18,20,0.09)] px-4 py-3">
-                  <div className="font-mono-tech text-xs font-medium text-[#111214] tabular-nums">{addon.rate}</div>
+                  <div className="font-mono-tech text-xs font-medium text-[#111214] tabular-nums">
+                    {currency === 'INR' ? (INR_ADDON_MAP[addon.title] || addon.rate) : addon.rate}
+                  </div>
                   <div className="text-xs font-medium text-[#111214]">{addon.title}</div>
                   <div className="text-[11px] text-[#565A63]">{addon.note}</div>
                 </div>

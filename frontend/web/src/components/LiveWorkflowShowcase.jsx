@@ -224,25 +224,25 @@ export function LiveWorkflowShowcase({ standalone = false }) {
               Ed25519 key lookup through multi-silicon compile, SQL Copilot triage, and 294ms A/B rollback.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
             <a
               href="/architecture-dynamic.svg"
               target="_blank"
               rel="noreferrer"
-              className="cta-ash !text-xs !py-2.5 !px-3.5"
+              className="cta-ash !h-9 !text-xs !px-3.5"
             >
-              <ExternalLink size={14} /> Open SVG
+              <ExternalLink size={13} /> Open SVG
             </a>
             <a
               href="/architecture.webp"
               download="mlopsde-architecture.webp"
-              className="cta-ash !text-xs !py-2.5 !px-3.5"
+              className="cta-ash !h-9 !text-xs !px-3.5"
             >
-              <Download size={14} /> Save Visual
+              <Download size={13} /> Save Visual
             </a>
             {!standalone && (
-              <a href="/workflow" className="cta-ink !text-xs !py-2.5 !px-4">
-                Full Flow Page <ArrowRight size={14} />
+              <a href="/workflow" className="cta-ink !h-9 !text-xs !px-4">
+                Full Flow Page <ArrowRight size={13} />
               </a>
             )}
           </div>

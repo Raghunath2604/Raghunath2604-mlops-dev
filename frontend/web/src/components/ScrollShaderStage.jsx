@@ -3,6 +3,7 @@ import { subscribeScrollite } from '../lib/useScrollite';
 import { createShaderCanvas } from '../lib/webglShader';
 
 const VERTEX_SHADER = `
+  precision mediump float;
   attribute vec2 position;
   attribute vec2 uv;
   varying vec2 vUv;

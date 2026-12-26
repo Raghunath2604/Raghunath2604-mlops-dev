@@ -57,6 +57,7 @@ export function createShaderCanvas({
     gl.shaderSource(sh, src);
     gl.compileShader(sh);
     if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      console.warn('[webglShader] compile error:', gl.getShaderInfoLog(sh));
       gl.deleteShader(sh);
       return null;
     }
@@ -72,6 +73,7 @@ export function createShaderCanvas({
   gl.attachShader(program, fs);
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    console.warn('[webglShader] link error:', gl.getProgramInfoLog(program));
     gl.deleteProgram(program);
     gl.deleteShader(vs);
     gl.deleteShader(fs);
