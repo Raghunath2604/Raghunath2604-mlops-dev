@@ -16,7 +16,7 @@ export function Footer() {
       <div className="max-w-[1360px] mx-auto space-y-16">
         {/* Harbinger Industries oversized hairline target index */}
         <div>
-          <div className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#F1EFE8]/50 pb-4">
+          <div className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#B8BBC2] pb-4">
             ■ Target Platforms
           </div>
           <div className="border-t border-white/15 divide-y divide-white/15">
@@ -30,11 +30,11 @@ export function Footer() {
                   <span className="font-normal text-[clamp(1.35rem,2.4vw,2rem)] tracking-[-0.025em] text-[#F1EFE8]">
                     {row.name}
                   </span>
-                  <span className="font-serif-editorial text-[14.5px] text-[#F1EFE8]/55">
+                  <span className="font-serif-editorial text-[14.5px] text-[#C9CDD4]">
                     {row.desc}
                   </span>
                 </div>
-                <ArrowRight size={18} className="text-[#F1EFE8]/55 group-hover:text-[#F1EFE8] group-hover:translate-x-1 transition-all shrink-0" />
+                <ArrowRight size={18} className="text-[#C9CDD4] group-hover:text-[#F1EFE8] group-hover:translate-x-1 transition-all shrink-0" />
               </a>
             ))}
           </div>
@@ -44,16 +44,16 @@ export function Footer() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-10 pb-12 border-b border-white/12 text-[13.5px]">
           <div className="col-span-2 md:col-span-1 space-y-3">
             <div className="font-medium text-[15px] tracking-[-0.02em]">mlopsde.me</div>
-            <p className="font-serif-editorial text-[14px] text-[#F1EFE8]/60 leading-relaxed max-w-[240px]">
+            <p className="font-serif-editorial text-[14px] text-[#C9CDD4] leading-relaxed max-w-[240px]">
               Multi-silicon edge deployment and autonomous rollback infrastructure, engineered in Bengaluru.
             </p>
-            <a href={`mailto:${PRODUCT_CONFIG.brand.emails.general}`} className="inline-block font-mono-tech text-[11.5px] text-[#F1EFE8]/80 hover:text-white underline underline-offset-4 decoration-white/30">
+            <a href={`mailto:${PRODUCT_CONFIG.brand.emails.general}`} className="inline-block font-mono-tech text-[11.5px] text-[#F1EFE8] hover:text-white underline underline-offset-4 decoration-white/40">
               {PRODUCT_CONFIG.brand.emails.general}
             </a>
           </div>
 
-          <div className="space-y-2.5 text-[#F1EFE8]/68">
-            <div className="font-mono-tech text-[10.5px] uppercase tracking-[0.12em] text-[#F1EFE8]/45 mb-3">Platform</div>
+          <div className="space-y-2.5 text-[#D1D5DB]">
+            <div className="font-mono-tech text-[10.5px] uppercase tracking-[0.12em] text-[#A8ADB8] mb-3">Platform</div>
             <div><a href="/compiler" className="hover:text-[#F1EFE8]">Compiler</a></div>
             <div><a href="/workflow" className="hover:text-[#F1EFE8]">Architecture</a></div>
             <div><a href="/benchmarks" className="hover:text-[#F1EFE8]">Benchmarks</a></div>
@@ -61,8 +61,8 @@ export function Footer() {
             <div><a href="/pricing" className="hover:text-[#F1EFE8]">Pricing</a></div>
           </div>
 
-          <div className="space-y-2.5 text-[#F1EFE8]/68">
-            <div className="font-mono-tech text-[10.5px] uppercase tracking-[0.12em] text-[#F1EFE8]/45 mb-3">Developers</div>
+          <div className="space-y-2.5 text-[#D1D5DB]">
+            <div className="font-mono-tech text-[10.5px] uppercase tracking-[0.12em] text-[#A8ADB8] mb-3">Developers</div>
             <div><a href="/docs" className="hover:text-[#F1EFE8]">Documentation</a></div>
             <div><a href="/api-reference" className="hover:text-[#F1EFE8]">REST API v1</a></div>
             <div><a href="/install.sh" className="hover:text-[#F1EFE8]">install.sh</a></div>
@@ -70,8 +70,8 @@ export function Footer() {
             <div><a href="https://github.com/Raghunath2604/Raghunath2604-mlops-dev" target="_blank" rel="noreferrer" className="hover:text-[#F1EFE8]">GitHub</a></div>
           </div>
 
-          <div className="space-y-2.5 text-[#F1EFE8]/68">
-            <div className="font-mono-tech text-[10.5px] uppercase tracking-[0.12em] text-[#F1EFE8]/45 mb-3">Company</div>
+          <div className="space-y-2.5 text-[#D1D5DB]">
+            <div className="font-mono-tech text-[10.5px] uppercase tracking-[0.12em] text-[#A8ADB8] mb-3">Company</div>
             <div><a href="/use-cases/manufacturing" className="hover:text-[#F1EFE8]">Manufacturing</a></div>
             <div><a href="/use-cases/medical" className="hover:text-[#F1EFE8]">Medical</a></div>
             <div><a href="/use-cases/retail" className="hover:text-[#F1EFE8]">Retail</a></div>
@@ -80,7 +80,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 font-mono-tech text-[11px] text-[#F1EFE8]/45">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 font-mono-tech text-[11px] text-[#A8ADB8]">
           <span>&copy; {new Date().getFullYear()} {PRODUCT_CONFIG.brand.legalEntity}</span>
           <span>Apache 2.0 Edge Agent · v0.8.0 · Wikimedia Commons CC BY/BY-SA board photos</span>
         </div>

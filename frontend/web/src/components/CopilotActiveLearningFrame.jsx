@@ -53,6 +53,8 @@ export function CopilotActiveLearningFrame({ preview }) {
           </div>
           <form onSubmit={(e) => { e.preventDefault(); ask(question); }} className="flex gap-2">
             <input
+              id="copilot-query-input"
+              name="copilot_query"
               type="text"
               aria-label="Ask fleet SQL copilot"
               value={question}
@@ -65,7 +67,7 @@ export function CopilotActiveLearningFrame({ preview }) {
             </button>
           </form>
           <pre className="bg-[#0D0F12] text-[#E5E7EB] font-mono-tech text-[11.5px] leading-relaxed p-5 overflow-x-auto min-h-[140px] whitespace-pre-wrap">
-            {resp?.answer}
+            {String(resp?.answer || '').replace(/`/g, '')}
           </pre>
         </div>
 

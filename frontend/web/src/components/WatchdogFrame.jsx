@@ -68,15 +68,20 @@ export function WatchdogFrame({ preview }) {
 
           <div className="flex flex-wrap gap-2">
             {[
-              { l: 'Nominal', r: 62.4, t: 58.2, k: 0.04 },
-              { l: 'Throttle', r: 83.6, t: 79.4, k: 0.14 },
-              { l: 'OOM Breach', r: 93.2, t: 87.0, k: 0.52 },
+              { l: 'Nominal', z: 'nominal', r: 62.4, t: 58.2, k: 0.04 },
+              { l: 'Throttle', z: 'degraded_throttle', r: 83.6, t: 79.4, k: 0.14 },
+              { l: 'OOM Breach', z: 'critical_rollback', r: 93.2, t: 87.0, k: 0.52 },
             ].map((s) => (
               <button
                 key={s.l}
                 type="button"
+                aria-pressed={evalResp.zone === s.z}
                 onClick={() => { setRamPct(s.r); setTempC(s.t); setKlScore(s.k); pushUpdate(s.r, s.t, s.k); }}
-                className="seg-inline px-3 h-8 border border-[rgba(13,15,18,0.22)] hover:border-[#0D0F12] font-mono-tech text-[11px] uppercase tracking-[0.06em] cursor-pointer"
+                className={`seg-inline px-3 h-8 border font-mono-tech text-[11px] uppercase tracking-[0.06em] cursor-pointer transition-colors ${
+                  evalResp.zone === s.z
+                    ? 'bg-[#0D0F12] border-[#0D0F12] text-[#F1EFE8]'
+                    : 'border-[rgba(13,15,18,0.22)] text-[#0D0F12] hover:border-[#0D0F12]'
+                }`}
               >
                 {s.l}
               </button>

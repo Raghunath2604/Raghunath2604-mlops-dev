@@ -93,7 +93,7 @@ export function MultiSiliconPreview({ standalone = false }) {
       <div className="max-w-[1360px] mx-auto px-5 sm:px-8 md:px-10 space-y-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end pb-8 border-b border-white/14">
           <div className="lg:col-span-7 space-y-3">
-            <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#F1EFE8]/55">
+            <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#B8BBC2]">
               ■ Multi-Silicon Compiler Matrix
             </div>
             {standalone ? (
@@ -106,7 +106,7 @@ export function MultiSiliconPreview({ standalone = false }) {
               </h2>
             )}
           </div>
-          <p className="lg:col-span-5 font-serif-editorial text-[16px] leading-[1.55] text-[#F1EFE8]/68 max-w-[440px]">
+          <p className="lg:col-span-5 font-serif-editorial text-[16px] leading-[1.55] text-[#C9CDD4] max-w-[440px]">
             Upload ONNX, GGUF, or SafeTensors once. Output SLSA Level 3 signed profiles for
             TensorRT, Hailo HEF, RKNN, OpenVINO, CoreML, and quantized LoRA patches.
           </p>
@@ -136,7 +136,7 @@ export function MultiSiliconPreview({ standalone = false }) {
                 type="button"
                 onClick={() => { setPrecision(p); handleCompile(selectedPreset, p); }}
                 className={`seg-inline px-2.5 h-9 font-mono-tech text-[11px] uppercase cursor-pointer transition-colors ${
-                  precision === p ? 'bg-white/15 text-white font-medium' : 'text-[#F1EFE8]/60 hover:text-white'
+                  precision === p ? 'bg-white/15 text-white font-medium' : 'text-[#C9CDD4] hover:text-white'
                 }`}
               >
                 {p}
@@ -156,7 +156,7 @@ export function MultiSiliconPreview({ standalone = false }) {
         <div className="overflow-x-auto border-t border-b border-white/18">
           <table className="w-full text-left border-collapse min-w-[740px]">
             <thead>
-              <tr className="border-b border-white/14 font-mono-tech text-[10.5px] uppercase tracking-[0.12em] text-[#F1EFE8]/50">
+              <tr className="border-b border-white/14 font-mono-tech text-[10.5px] uppercase tracking-[0.12em] text-[#B8BBC2]">
                 <th className="py-3.5 pr-4 font-normal">Target</th>
                 <th className="py-3.5 px-3 font-normal">Engine</th>
                 <th className="py-3.5 px-3 font-normal">Latency</th>
@@ -170,14 +170,30 @@ export function MultiSiliconPreview({ standalone = false }) {
                 const isHl = highlightedTarget && t.target.includes(highlightedTarget);
                 const shortT = String(t.target || '').replace('SLM & VLA Models (GGUF / MLC / TensorRT-LLM + LoRA)', 'Edge SLM / VLA (GGUF + LoRA)');
                 const shortE = String(t.silicon || '').replace('LLAMA.CPP · MLC · TENSORRT-LLM · BSDIFF4 LORA', 'llama.cpp · LoRA').replace('HAILO HEF (DATAFLOW V3.28)', 'Hailo HEF v3.28').replace('COREML 8 (.MLPACKAGE)', 'CoreML 8').replace('OPENVINO IR 2024.4', 'OpenVINO 2024.4').replace('RKNN-TOOLKIT2 V2.0', 'RKNN v2.0').replace('TENSORRT 10.0', 'TensorRT 10.0');
+                const isLlm = selectedPreset.id === 'qwen' || String(t.target || '').toLowerCase().includes('slm') || String(t.binary || '').endsWith('.gguf');
+                const precMult = precision === 'int8' ? 0.72 : precision === 'q4_k_m' ? 0.61 : 1.0;
+                const sizeMult = precision === 'int8' ? 0.54 : precision === 'q4_k_m' ? 0.34 : 1.0;
+                const baseLat = Number(t.latency_ms) || 5.0;
+                const dispLat = isLlm
+                  ? (selectedPreset.id === 'qwen' ? Number((baseLat * (baseLat < 12 ? 3.2 : 1.0)).toFixed(1)) : baseLat)
+                  : Number((baseLat * (precision === 'fp16' ? 1.0 : precMult)).toFixed(1));
+                const dispThru = isLlm
+                  ? `${Math.max(12, Math.round(1000 / Math.max(dispLat, 8)))} tok/s`
+                  : `${Math.round(1000 / Math.max(dispLat, 1))} FPS`;
+                const dispGain = isLlm
+                  ? `${(Number(String(t.speedup || '3.2').replace(/[^0-9.]/g, '')) * (precision === 'q4_k_m' ? 1.0 : 0.92)).toFixed(1)}x`
+                  : `${(Number(String(t.speedup || '4.0').replace(/[^0-9.]/g, '')) * (precision === 'int8' ? 1.28 : precision === 'q4_k_m' ? 1.15 : 1.0)).toFixed(1)}x`;
+                const dispSize = t.lora_delta_mb
+                  ? `${t.lora_delta_mb} MB Δ`
+                  : `${Number(((Number(t.size_mb) || 20) * (selectedPreset.id === 'qwen' ? 1.0 : sizeMult)).toFixed(1))} MB`;
                 return (
                   <tr key={t.target} className={isHl ? 'bg-white/[0.08]' : 'hover:bg-white/[0.03]'}>
                     <td className="py-4 pr-4 font-medium text-[#F1EFE8] whitespace-nowrap">{shortT}</td>
-                    <td className="py-4 px-3 text-[#F1EFE8]/72 whitespace-nowrap">{shortE}</td>
-                    <td className="py-4 px-3 font-mono-tech text-[12px] text-[#F1EFE8] whitespace-nowrap">{t.latency_ms}ms · {t.fps} FPS</td>
-                    <td className="py-4 px-3 font-mono-tech text-[12px] text-[#6EE7B7] whitespace-nowrap">{t.speedup}</td>
-                    <td className="py-4 px-3 font-mono-tech text-[12px] text-[#F1EFE8]/85 whitespace-nowrap">{t.lora_delta_mb ? `${t.lora_delta_mb} MB Δ` : `${t.size_mb} MB`}</td>
-                    <td className="py-4 pl-3 font-mono-tech text-[11.5px] text-[#F1EFE8]/55 whitespace-nowrap">{t.binary}</td>
+                    <td className="py-4 px-3 text-[#D1D5DB] whitespace-nowrap">{shortE}</td>
+                    <td className="py-4 px-3 font-mono-tech text-[12px] text-[#F1EFE8] whitespace-nowrap">{dispLat}ms{isLlm ? '/tok' : ''} · {dispThru}</td>
+                    <td className="py-4 px-3 font-mono-tech text-[12px] text-[#6EE7B7] whitespace-nowrap">{dispGain}</td>
+                    <td className="py-4 px-3 font-mono-tech text-[12px] text-[#E5E7EB] whitespace-nowrap">{dispSize}</td>
+                    <td className="py-4 pl-3 font-mono-tech text-[11.5px] text-[#B8BBC2] whitespace-nowrap">{t.binary}</td>
                   </tr>
                 );
               })}
@@ -188,10 +204,10 @@ export function MultiSiliconPreview({ standalone = false }) {
         {/* Clean installer line tucked right below the compiler matrix where engineers want it */}
         <div className="pt-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-5 space-y-1">
-            <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#F1EFE8]/55">
+            <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#B8BBC2]">
               Install Go Daemon · v0.8.0
             </div>
-            <p className="font-serif-editorial text-[14.5px] text-[#F1EFE8]/70">
+            <p className="font-serif-editorial text-[14.5px] text-[#C9CDD4]">
               Supports <span className="font-mono-tech text-[12px]">--dry-run</span> and <span className="font-mono-tech text-[12px]">--probe-only</span> before writing to disk.
             </p>
           </div>
@@ -211,7 +227,7 @@ export function MultiSiliconPreview({ standalone = false }) {
                   type="button"
                   onClick={() => setOsTab(o.id)}
                   className={`seg-inline px-3 h-11 font-mono-tech text-[11px] cursor-pointer ${
-                    osTab === o.id ? 'bg-[#F1EFE8] text-[#0D0F12]' : 'text-[#F1EFE8]/65 hover:text-white'
+                    osTab === o.id ? 'bg-[#F1EFE8] text-[#0D0F12]' : 'text-[#C9CDD4] hover:text-white'
                   }`}
                 >
                   {o.l}

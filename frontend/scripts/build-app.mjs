@@ -42,7 +42,7 @@ const LANDING_HERO_SHELL = `
   </header>
   <div class="flex-1">
     <main>
-      <section id="overview" data-testid="hero-media-frame" class="relative bg-[#0D0F12] text-[#F1EFE8] min-h-[600px] h-[82svh] max-h-[750px] w-full overflow-hidden flex flex-col justify-end">
+      <section id="overview" data-testid="hero-media-frame" class="relative bg-[#0D0F12] text-[#F1EFE8] min-h-[580px] h-[78svh] max-h-[710px] w-full overflow-hidden flex flex-col justify-end">
         <img src="/hero-obsidian-v6.webp" srcset="/hero-obsidian-v6-800.webp 800w, /hero-obsidian-v6.webp 1344w" sizes="100vw" alt="Matte-black CNC-machined anodized aluminum edge AI compute chassis on dark basalt stone" width="1344" height="756" fetchpriority="high" decoding="sync" class="absolute inset-0 w-full h-full object-cover object-right md:object-center" />
         <div aria-hidden="true" class="absolute inset-0" style="background:linear-gradient(90deg, rgba(10,12,15,0.9) 0%, rgba(10,12,15,0.62) 44%, rgba(10,12,15,0.12) 100%), linear-gradient(180deg, rgba(10,12,15,0.48) 0%, rgba(10,12,15,0.05) 38%, rgba(10,12,15,0.88) 100%)"></div>
         <div class="relative z-10 max-w-[1360px] w-full mx-auto px-5 sm:px-8 md:px-10 pb-12 sm:pb-16 pt-28 flex flex-col md:flex-row md:items-end justify-between gap-10">
@@ -64,7 +64,7 @@ const LANDING_HERO_SHELL = `
         </div>
       </section>
       <section class="bg-[#F1EFE8] text-[#0D0F12] border-b border-[rgba(13,15,18,0.16)]">
-        <div class="max-w-[1360px] mx-auto px-5 sm:px-8 md:px-10 py-10 md:py-12 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[rgba(13,15,18,0.14)]">
+        <div class="max-w-[1360px] mx-auto px-5 sm:px-8 md:px-10 py-8 md:py-9 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[rgba(13,15,18,0.14)]">
           <div class="lg:pr-8 pb-6 lg:pb-0"><div class="font-normal text-[clamp(2rem,3vw,2.65rem)] leading-none tracking-[-0.03em] text-[#0D0F12] tabular-nums">97.1%</div><p class="font-serif-editorial text-[14.5px] leading-[1.45] text-[#3F434A] mt-3 max-w-[230px]">Smaller signed bsdiff4 binary deltas over metered cellular links.</p></div>
           <div class="pl-5 lg:pl-8 lg:pr-8 pb-6 lg:pb-0"><div class="font-normal text-[clamp(2rem,3vw,2.65rem)] leading-none tracking-[-0.03em] text-[#0D0F12] tabular-nums">294ms</div><p class="font-serif-editorial text-[14.5px] leading-[1.45] text-[#3F434A] mt-3 max-w-[230px]">Measured median local A/B slot rollback on Jetson Orin.</p></div>
           <div class="lg:pl-8 lg:pr-8 pt-6 lg:pt-0"><div class="font-normal text-[clamp(2rem,3vw,2.65rem)] leading-none tracking-[-0.03em] text-[#0D0F12] tabular-nums">4.5 MB</div><p class="font-serif-editorial text-[14.5px] leading-[1.45] text-[#3F434A] mt-3 max-w-[230px]">Static CGO-free Go daemon compressed archive (.tar.gz).</p></div>

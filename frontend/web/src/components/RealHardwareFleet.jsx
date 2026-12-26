@@ -86,7 +86,7 @@ export function RealHardwareFleet({ onSelectBoard }) {
           </p>
         </div>
 
-        {/* Anduril / Harbinger asymmetric 0px photo bento */}
+        {/* Anduril / Harbinger asymmetric 0px photo bento — locked row heights, unified dark grading */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
           {EDGE_DEVICES.map((dev, i) => (
             <button
@@ -94,7 +94,11 @@ export function RealHardwareFleet({ onSelectBoard }) {
               type="button"
               onClick={() => handleInspect(dev)}
               className={`group relative overflow-hidden bg-[#14161A] text-left cursor-pointer border-0 p-0 ${
-                i === 0 ? 'md:col-span-7 aspect-[16/10]' : i === 1 ? 'md:col-span-5 aspect-[4/3] md:aspect-auto' : 'md:col-span-6 aspect-[16/9]'
+                i === 0
+                  ? 'md:col-span-7 aspect-[16/10] md:aspect-auto md:h-[420px]'
+                  : i === 1
+                  ? 'md:col-span-5 aspect-[4/3] md:aspect-auto md:h-[420px]'
+                  : 'md:col-span-6 aspect-[16/10] md:aspect-auto md:h-[340px]'
               }`}
             >
               <img
@@ -104,26 +108,26 @@ export function RealHardwareFleet({ onSelectBoard }) {
                 height={dev.height}
                 loading="lazy"
                 decoding="async"
-                className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                className="w-full h-full object-cover object-center brightness-[0.86] contrast-[1.06] saturate-[0.82] transition-transform duration-700 ease-out group-hover:scale-[1.03]"
               />
               <div
                 aria-hidden="true"
                 className="absolute inset-0"
                 style={{
                   background:
-                    'linear-gradient(180deg, rgba(13,15,18,0.12) 0%, rgba(13,15,18,0.18) 48%, rgba(13,15,18,0.86) 100%)',
+                    'linear-gradient(180deg, rgba(13,15,18,0.18) 0%, rgba(13,15,18,0.34) 48%, rgba(13,15,18,0.92) 100%)',
                 }}
               />
               <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7 flex items-end justify-between gap-4 text-[#F1EFE8]">
                 <div className="space-y-1">
-                  <div className="font-mono-tech text-[10.5px] uppercase tracking-[0.12em] text-[#F1EFE8]/72">
+                  <div className="font-mono-tech text-[10.5px] uppercase tracking-[0.12em] text-[#F1EFE8]/90">
                     {dev.index} &mdash; {dev.spec}
                   </div>
                   <h3 className="font-medium text-[clamp(1.2rem,1.8vw,1.6rem)] tracking-[-0.02em] leading-tight">
                     {dev.name}
                   </h3>
                 </div>
-                <ArrowUpRight size={18} className="shrink-0 opacity-75 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                <ArrowUpRight size={18} className="shrink-0 opacity-85 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
               </div>
             </button>
           ))}

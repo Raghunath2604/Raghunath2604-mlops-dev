@@ -104,7 +104,7 @@
     b.id = 'cookie-banner';
     b.setAttribute('role', 'dialog');
     b.setAttribute('aria-label', 'Cookie consent');
-    b.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:9000;background:#0D0F12;border-top:1px solid rgba(241,239,232,0.14);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#D1D5DB;font-family:Inter,system-ui,sans-serif;font-size:13px;';
+    b.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:9000;max-width:390px;width:calc(100vw - 32px);background:#0D0F12;border:1px solid rgba(241,239,232,0.2);padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#E5E7EB;font-family:Inter,system-ui,sans-serif;font-size:12.5px;line-height:1.4;';
     b.innerHTML =
       '<span>We use privacy-first analytics only with your consent. See our <a href="/privacy" style="color:#F1EFE8;text-decoration:underline;text-underline-offset:3px;">Privacy Policy</a>.</span>' +
       '<div style="display:flex;gap:8px;flex-shrink:0;">' +
@@ -115,6 +115,7 @@
     document.getElementById('mlops-cb-accept').onclick = function () {
       try { window.localStorage.setItem('cookie_consent', 'accepted'); } catch (_) {}
       b.remove();
+      try { window.dispatchEvent(new Event('mlops:consent-accepted')); } catch (_) {}
       if (typeof window.gtag === 'function') window.gtag('consent', 'update', { analytics_storage: 'granted' });
       track('landing_view', { consent: 'accepted' });
     };

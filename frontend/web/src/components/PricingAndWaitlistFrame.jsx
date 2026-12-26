@@ -114,7 +114,7 @@ export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null
                       <span className="font-normal text-[44px] leading-none tracking-[-0.03em] tabular-nums">
                         {currency === 'INR' ? (INR_PRICE_MAP[tier.key] || tier.price) : tier.price}
                       </span>
-                      <span className={`font-mono-tech text-[11px] ${tier.highlight ? 'text-[#F1EFE8]/60' : 'text-[#595E67]'}`}>
+                      <span className={`font-mono-tech text-[11px] ${tier.highlight ? 'text-[#C9CDD4]' : 'text-[#595E67]'}`}>
                         {tier.period}
                       </span>
                     </div>
@@ -168,9 +168,11 @@ export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null
 
           <form onSubmit={handleWaitlistSubmit} className="lg:col-span-7 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input type="text" aria-label="Engineer or company name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Name / organization" className="px-3.5 h-11 bg-white border border-[rgba(13,15,18,0.24)] text-[13.5px] focus:outline-none focus:border-[#0D0F12]" />
+              <input id="pilot-name" name="name" type="text" aria-label="Engineer or company name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Name / organization" className="px-3.5 h-11 bg-white border border-[rgba(13,15,18,0.24)] text-[13.5px] focus:outline-none focus:border-[#0D0F12]" />
               <div>
                 <input
+                  id="pilot-email"
+                  name="email"
                   type="email"
                   aria-label="Work email address"
                   required
@@ -183,7 +185,7 @@ export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null
               </div>
             </div>
             <div className="flex flex-col sm:flex-row gap-3">
-              <select value={vertical} onChange={(e) => setVertical(e.target.value)} aria-label="Primary deployment vertical" className="flex-1 px-3.5 h-11 bg-white border border-[rgba(13,15,18,0.24)] text-[13.5px] focus:outline-none focus:border-[#0D0F12]">
+              <select id="pilot-vertical" name="vertical" value={vertical} onChange={(e) => setVertical(e.target.value)} aria-label="Primary deployment vertical" className="flex-1 pl-3.5 pr-9 h-11 bg-white border border-[rgba(13,15,18,0.24)] text-[13.5px] focus:outline-none focus:border-[#0D0F12]">
                 <option value="industrial-vision">Industrial Vision &amp; Factory Automation</option>
                 <option value="drones-robotics">Autonomous Drones &amp; Field Robotics</option>
                 <option value="clinical-imaging">Clinical Imaging &amp; Diagnostics</option>

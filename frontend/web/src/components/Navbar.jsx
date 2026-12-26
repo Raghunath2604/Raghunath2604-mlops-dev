@@ -42,8 +42,11 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
     { label: 'Docs', href: '/docs', key: 'docs' },
   ];
 
+  const hasDarkHero = activePage === 'landing' || activePage === 'benchmarks' || activePage === 'incidents';
+  const isSolidNav = scrolled || !hasDarkHero;
+
   return (
-    <header id="nav" className={`fixed top-0 left-0 right-0 z-50 px-3 sm:px-6 pt-3 sm:pt-4 pointer-events-none ${scrolled ? 'scrolled' : ''}`}>
+    <header id="nav" className={`fixed top-0 left-0 right-0 z-50 px-3 sm:px-6 pt-3 sm:pt-4 pointer-events-none ${isSolidNav ? 'scrolled' : ''}`}>
       <div
         id="nav-capsule"
         className="max-w-[1360px] mx-auto h-[52px] px-4 sm:px-5 rounded-[4px] flex items-center justify-between gap-6 pointer-events-auto"

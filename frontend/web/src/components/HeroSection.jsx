@@ -14,7 +14,7 @@ export function HeroSection({ sessionUser = null }) {
       <section
         id="overview"
         data-testid="hero-media-frame"
-        className="relative bg-[#0D0F12] text-[#F1EFE8] min-h-[600px] h-[82svh] max-h-[750px] w-full overflow-hidden flex flex-col justify-end"
+        className="relative bg-[#0D0F12] text-[#F1EFE8] min-h-[580px] h-[78svh] max-h-[710px] w-full overflow-hidden flex flex-col justify-end"
       >
         {/* Full-bleed dark CNC anodized hardware macro photograph */}
         <img
@@ -86,7 +86,7 @@ export function HeroSection({ sessionUser = null }) {
 
       {/* Band 2 — Archival Bone Swiss Ledger (General Catalyst style, 0px hairlines) */}
       <section className="bg-[#F1EFE8] text-[#0D0F12] border-b border-[rgba(13,15,18,0.16)]">
-        <div className="max-w-[1360px] mx-auto px-5 sm:px-8 md:px-10 py-10 md:py-12 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[rgba(13,15,18,0.14)]">
+        <div className="max-w-[1360px] mx-auto px-5 sm:px-8 md:px-10 py-8 md:py-9 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[rgba(13,15,18,0.14)]">
           {LEDGER_ITEMS.map((item, idx) => (
             <div
               key={item.metric}

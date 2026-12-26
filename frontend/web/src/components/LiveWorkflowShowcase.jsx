@@ -81,7 +81,7 @@ export function LiveWorkflowShowcase({ standalone = false }) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end pb-8 border-b border-[rgba(13,15,18,0.16)]">
           <div className="lg:col-span-7 space-y-3">
             <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#595E67]">
-              ■ System Plate · 01
+              ■ System Plate · {diagramTab === 'arch' ? '01' : '02'}
             </div>
             {standalone ? (
               <h1 className="hero-h font-normal text-[clamp(2.2rem,3.8vw,3.3rem)] leading-[1.05] tracking-[-0.03em]">

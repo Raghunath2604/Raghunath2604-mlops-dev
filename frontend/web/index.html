@@ -31,7 +31,7 @@
 <body>
 <div id="root" data-page="landing"></div>
 <script type="module" src="/src/main.jsx"></script>
-<script src="/analytics.js?v=6" defer></script>
+<script src="/analytics.js?v=7" defer></script>
 <!-- Google Analytics 4 | mlopsde.me | G-T4N00SB1DN (deferred post-hydration/interaction) -->
 <script>
 window.dataLayer=window.dataLayer||[];
@@ -43,16 +43,15 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
   var loaded=false;
   function loadGa(){
     if(loaded)return;
-    try{if(localStorage.getItem('cookie_consent')==='declined')return;}catch(e){}
+    try{if(localStorage.getItem('cookie_consent')!=='accepted')return;}catch(e){return;}
     loaded=true;
-    ['pointerdown','scroll','keydown','touchstart'].forEach(function(ev){window.removeEventListener(ev,loadGa);});
     var s=document.createElement('script');
     s.async=true;
     s.src='https://www.googletagmanager.com/gtag/js?id=G-T4N00SB1DN';
     document.head.appendChild(s);
   }
-  ['pointerdown','scroll','keydown','touchstart'].forEach(function(ev){window.addEventListener(ev,loadGa,{once:true,passive:true});});
-  window.addEventListener('load',function(){setTimeout(loadGa,6500);});
+  loadGa();
+  window.addEventListener('mlops:consent-accepted',loadGa,{once:true});
 })();
 </script>
 <script type="application/ld+json">
