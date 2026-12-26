@@ -136,7 +136,7 @@ export function LiveWorkflowShowcase({ standalone = false }) {
             </p>
           </div>
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
-            <a href="/architecture-dynamic.svg" target="_blank" rel="noreferrer" className="cta-secondary !h-9 !text-[13px] !px-3">
+            <a href="/architecture-dynamic.svg?v=5" target="_blank" rel="noreferrer" className="cta-secondary !h-9 !text-[13px] !px-3">
               <ExternalLink size={13} /> Open SVG
             </a>
             <a href="/architecture.webp" download="mlopsde-architecture.webp" className="cta-secondary !h-9 !text-[13px] !px-3">
@@ -182,7 +182,7 @@ export function LiveWorkflowShowcase({ standalone = false }) {
           <div className="bg-white p-2 sm:p-4">
             {diagramTab === 'arch' ? (
               <img
-                src="/architecture-dynamic.svg"
+                src="/architecture-dynamic.svg?v=5"
                 alt="mlopsde.me v0.8.0 system architecture diagram"
                 width="1280"
                 height="740"
@@ -191,7 +191,7 @@ export function LiveWorkflowShowcase({ standalone = false }) {
               />
             ) : (
               <img
-                src="/canary-workflow-dynamic.svg"
+                src="/canary-workflow-dynamic.svg?v=5"
                 alt="Six-step canary rollout and 294ms rollback workflow diagram"
                 width="1280"
                 height="540"

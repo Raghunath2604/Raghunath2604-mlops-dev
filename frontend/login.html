@@ -6,29 +6,29 @@
   <title>Sign In — mlopsde.me Edge Control Plane</title>
   <meta name="description" content="Sign in to mlopsde.me to compile across edge silicon, dispatch signed bsdiff4 LoRA deltas, and monitor hardware fleets." />
   <meta name="theme-color" content="#FFFFFF" />
-  <link rel="preload" as="image" href="/hero-hardware.webp" fetchpriority="high" />
+  <link rel="preload" as="image" href="/lab-bench-real.webp" fetchpriority="high" />
   <link rel="preload" as="image" href="/devices/jetson-orin-nx.webp" />
   <link rel="preload" as="image" href="/devices/rock5b-rk3588.webp" />
   <link rel="preload" as="image" href="/devices/rpi5.webp" />
   <link rel="preload" as="image" href="/devices/jetson-nano.webp" />
-  <link rel="icon" type="image/svg+xml" href="/logo.svg"/>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg?v=5"/>
 
   <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2?v=4" crossorigin />
 <link rel="stylesheet" href="/fonts/fonts.css" />
 
   <style>
     :root {
-      --stone-bg: #EAE8E3;
+      --stone-bg: #F8F9FA;
       --paper: #FFFFFF;
-      --bone: #FAF9F6;
-      --ash: #F1EFE9;
-      --ink: #111214;
-      --ink-2: #4D515A;
-      --ink-3: #767A84;
+      --bone: #F8F9FA;
+      --ash: #F1F5F9;
+      --ink: #0F172A;
+      --ink-2: #475569;
+      --ink-3: #64748B;
       --accent: #1D4ED8;
-      --green: #135D33;
-      --hairline: rgba(17, 18, 20, 0.1);
-      --hairline-strong: rgba(17, 18, 20, 0.18);
+      --green: #047857;
+      --hairline: #E2E8F0;
+      --hairline-strong: #CBD5E1;
       --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       --font-display: 'Archivo', 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       --font-mono: 'Chivo Mono', 'IBM Plex Mono', monospace;
@@ -43,7 +43,7 @@
     html, body {
       min-height: 100vh;
       background-color: var(--stone-bg);
-      background-image: radial-gradient(rgba(17, 18, 20, 0.08) 1px, transparent 1px);
+      background-image: none;
       background-size: 24px 24px;
       color: var(--ink);
       font-family: var(--font-sans);
@@ -80,8 +80,8 @@
       min-height: 660px;
       background: var(--paper);
       border: 1px solid var(--hairline);
-      border-radius: 22px;
-      box-shadow: 0 36px 84px -38px rgba(17, 18, 20, 0.22);
+      border-radius: 10px;
+      box-shadow: 0 4px 24px -10px rgba(15, 23, 42, 0.08);
       display: grid;
       grid-template-columns: 0.96fr 1.08fr;
       padding: 12px;
@@ -252,7 +252,7 @@
       padding: 10px 13px;
       border-radius: 10px;
       background: #FDF2EE;
-      border: 1px solid rgba(255, 90, 31, 0.25);
+      border: 1px solid rgba(29, 78, 216, 0.25);
       text-align: left;
     }
 
@@ -260,7 +260,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      color: #B9380D;
+      color: #1D4ED8;
       font-family: var(--font-mono);
       font-weight: 600;
       font-size: 0.7rem;
@@ -403,7 +403,7 @@
     .btn-primary-auth:hover {
       background: var(--accent);
       transform: translateY(-1px);
-      box-shadow: 0 10px 24px -10px rgba(255, 90, 31, 0.55);
+      box-shadow: 0 10px 24px -10px rgba(29, 78, 216, 0.55);
     }
 
     .btn-primary-auth:disabled {
@@ -540,7 +540,7 @@
       position: relative;
       flex: 1;
       min-height: 365px;
-      background: #EAE8E3;
+      background: #F8F9FA;
       overflow: hidden;
       display: flex;
       align-items: center;
@@ -639,7 +639,7 @@
       border-radius: 10px;
       overflow: hidden;
       border: 1px solid var(--hairline);
-      background: #EAE8E3;
+      background: #F8F9FA;
     }
 
     .hw-thumb-box img {
@@ -907,7 +907,7 @@
     }
   </style>
 <link rel="canonical" href="https://mlopsde.me/login" />
-<link rel="icon" type="image/svg+xml" href="/icon.svg" />
+<link rel="icon" type="image/svg+xml" href="/icon.svg?v=5" />
 <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
 <link rel="manifest" href="/site.webmanifest" />
@@ -920,7 +920,8 @@
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://mlopsde.me/og-image.png" />
-<script src="/analytics.js" defer></script>
+<script src="/analytics.js?v=5" defer></script>
+  <link rel="stylesheet" href="/atelier-theme.css?v=5" />
 </head>
 <body data-page-role="auth">
 
@@ -929,7 +930,7 @@
     <div class="auth-form-column">
       <div class="top-brand-row">
         <a href="index.html" class="brand-back-link" title="Return to mlopsde.me">
-          <img src="/logo.svg" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" width="24" height="24" />
+          <img src="/logo.svg?v=5" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" width="24" height="24" />
           <span>mlopsde.me</span>
         </a>
         <span class="status-chip">
@@ -940,11 +941,11 @@
 
       <div class="form-body">
         <div id="active-session-bar" style="display:none; margin-bottom:14px; padding:12px 14px; border-radius:10px; background:#EAF6EE; border:1px solid rgba(19,93,51,0.26);">
-          <div style="font-family:var(--font-mono); font-size:0.68rem; font-weight:700; color:#135D33; letter-spacing:0.06em; text-transform:uppercase; margin-bottom:4px;">Active Workspace Session</div>
-          <div id="active-session-email" style="font-size:0.84rem; font-weight:600; color:#111214; margin-bottom:10px;">Signed in</div>
+          <div style="font-family:var(--font-mono); font-size:0.68rem; font-weight:700; color:#047857; letter-spacing:0.06em; text-transform:uppercase; margin-bottom:4px;">Active Workspace Session</div>
+          <div id="active-session-email" style="font-size:0.84rem; font-weight:600; color:#0F172A; margin-bottom:10px;">Signed in</div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <a id="active-session-go" href="dashboard.html" style="padding:7px 13px; border-radius:8px; background:#111214; color:#FFFFFF; font-size:0.78rem; font-weight:600; text-decoration:none;">Open My Workspace →</a>
-            <button type="button" onclick="switchSignedInAccount()" style="padding:7px 12px; border-radius:8px; background:#FFFFFF; border:1px solid rgba(17,18,20,0.16); color:#4D515A; font-size:0.78rem; font-weight:600; cursor:pointer;">Sign out &amp; switch</button>
+            <a id="active-session-go" href="dashboard.html" style="padding:7px 13px; border-radius:8px; background:#0F172A; color:#FFFFFF; font-size:0.78rem; font-weight:600; text-decoration:none;">Open My Workspace →</a>
+            <button type="button" onclick="switchSignedInAccount()" style="padding:7px 12px; border-radius:8px; background:#FFFFFF; border:1px solid rgba(17,18,20,0.16); color:#475569; font-size:0.78rem; font-weight:600; cursor:pointer;">Sign out &amp; switch</button>
           </div>
         </div>
 
@@ -1064,7 +1065,7 @@
         </span>
         <video
           src="/hero-reel.mp4"
-          poster="/hero-hardware.webp"
+          poster="/lab-bench-real.webp"
           width="1280"
           height="880"
           autoplay
@@ -1115,10 +1116,10 @@
     <div class="oauth-modal-card">
       <button class="modal-close-btn" type="button" onclick="closeOauthModal()" aria-label="Close">✕</button>
       <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
-        <div id="oauth-provider-icon" style="width:38px; height:38px; display:flex; align-items:center; justify-content:center; background:#FAF9F6; border:1px solid rgba(17,18,20,0.1); border-radius:10px;"></div>
+        <div id="oauth-provider-icon" style="width:38px; height:38px; display:flex; align-items:center; justify-content:center; background:#F8F9FA; border:1px solid rgba(17,18,20,0.1); border-radius:10px;"></div>
         <div>
-          <h3 id="oauth-modal-title" style="font-family:var(--font-display); font-size:1.1rem; font-weight:700; color:#111214;">Sign In with Google</h3>
-          <p id="oauth-modal-sub" style="font-size:0.78rem; color:#4D515A;">Sign in to access your Fleet Control Plane</p>
+          <h3 id="oauth-modal-title" style="font-family:var(--font-display); font-size:1.1rem; font-weight:700; color:#0F172A;">Sign In with Google</h3>
+          <p id="oauth-modal-sub" style="font-size:0.78rem; color:#475569;">Sign in to access your Fleet Control Plane</p>
         </div>
       </div>
 
@@ -1148,8 +1149,8 @@
     <div class="oauth-modal-card">
       <button class="modal-close-btn" type="button" onclick="closeResetModal()" aria-label="Close">✕</button>
       <div style="margin-bottom:14px;">
-        <h3 style="font-family:var(--font-display); font-size:1.15rem; font-weight:700; color:#111214;">Reset your password</h3>
-        <p style="font-size:0.8rem; color:#4D515A; margin-top:4px;">Request a 6-digit recovery code sent to your registered work email.</p>
+        <h3 style="font-family:var(--font-display); font-size:1.15rem; font-weight:700; color:#0F172A;">Reset your password</h3>
+        <p style="font-size:0.8rem; color:#475569; margin-top:4px;">Request a 6-digit recovery code sent to your registered work email.</p>
       </div>
       <div id="reset-step-1">
         <div class="form-group" style="margin-bottom:14px;">
@@ -1183,8 +1184,8 @@
     <div class="oauth-modal-card">
       <button class="modal-close-btn" type="button" onclick="closeOtpModal()" aria-label="Close">✕</button>
       <div style="margin-bottom:14px;">
-        <h3 style="font-family:var(--font-display); font-size:1.15rem; font-weight:700; color:#111214;">Verify your email</h3>
-        <p id="otp-modal-sub" style="font-size:0.8rem; color:#4D515A; margin-top:4px;">Enter the 6-digit code sent to <strong id="otp-target-email" style="color:#111214;">your email</strong></p>
+        <h3 style="font-family:var(--font-display); font-size:1.15rem; font-weight:700; color:#0F172A;">Verify your email</h3>
+        <p id="otp-modal-sub" style="font-size:0.8rem; color:#475569; margin-top:4px;">Enter the 6-digit code sent to <strong id="otp-target-email" style="color:#0F172A;">your email</strong></p>
       </div>
 
       <div class="otp-inputs-row" id="otp-inputs-group">
@@ -1206,7 +1207,7 @@
       </button>
 
       <div style="text-align:center; margin-top:12px;">
-        <a href="javascript:void(0)" onclick="closeOtpModal()" style="font-size:0.78rem; color:#4D515A; text-decoration:underline;">Use a different email</a>
+        <a href="javascript:void(0)" onclick="closeOtpModal()" style="font-size:0.78rem; color:#475569; text-decoration:underline;">Use a different email</a>
       </div>
     </div>
   </div>

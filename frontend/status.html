@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Live System Status &amp; Control-Plane Health — mlopsde.me</title>
 <link rel="canonical" href="https://mlopsde.me/status"/>
-<link rel="icon" type="image/svg+xml" href="/logo.svg"/>
+<link rel="icon" type="image/svg+xml" href="/logo.svg?v=5"/>
 <meta name="description" content="Real-time operational probe status, database latency, Ed25519 signing health, and cryptographic audit log verification for mlopsde.me."/>
 
 <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2?v=4" crossorigin />
 <link rel="stylesheet" href="/fonts/fonts.css" />
-<link rel="stylesheet" href="tokens.css"/>
+<link rel="stylesheet" href="/tokens.css?v=5"/>
 <link rel="stylesheet" href="/atelier-theme.css?v=5"/>
 
 <style>
@@ -57,8 +57,8 @@ body {
 .status-banner-operational {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  background: #EAF6EE;
+  gap: 12px;
+  background: #ECFDF5;
   border: 1px solid rgba(19, 93, 51, 0.25);
   padding: 10px 22px;
   border-radius: 999px;
@@ -190,7 +190,7 @@ body {
   .probes-grid { grid-template-columns: 1fr; }
 }
 </style>
-<link rel="icon" type="image/svg+xml" href="/icon.svg" />
+<link rel="icon" type="image/svg+xml" href="/icon.svg?v=5" />
 <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
 <link rel="manifest" href="/site.webmanifest" />
@@ -203,13 +203,13 @@ body {
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://mlopsde.me/og-image.png" />
-<script src="/analytics.js" defer></script>
+<script src="/analytics.js?v=5" defer></script>
 </head>
 <body data-page-role="docs">
 
 <nav class="status-nav">
   <a href="/" class="brand-link">
-    <img src="/logo.svg" alt="mlopsde.me" style="width:28px;height:28px;display:block;flex-shrink:0;border-radius:6px;" width="28" height="28" />
+    <img src="/logo.svg?v=5" alt="mlopsde.me" style="width:28px;height:28px;display:block;flex-shrink:0;border-radius:6px;" width="28" height="28" />
     <span>mlopsde<span style="color:#1D4ED8;">.me</span></span>
   </a>
   <div class="nav-actions">
@@ -393,7 +393,7 @@ async function loadUptimeHistory() {
     const data = await safeParseJson(res);
     const days = Array.isArray(data.days) ? data.days : [];
     bar.innerHTML = days.map(d => {
-      const col = d.state === 'up' ? '#15803D' : (d.state === 'degraded' ? '#D97706' : (d.state === 'down' ? '#B91C1C' : '#DFDDD6'));
+      const col = d.state === 'up' ? '#15803D' : (d.state === 'degraded' ? '#D97706' : (d.state === 'down' ? '#B91C1C' : '#E2E8F0'));
       const title = `${d.date}: ${d.state === 'no_data' ? 'No recorded probes' : `${d.checks} check(s), avg ${d.avg_latency_ms}ms (${d.uptime_pct}%)`}`;
       return `<div title="${title}" style="background:${col};border-radius:2px;height:100%;"></div>`;
     }).join('');

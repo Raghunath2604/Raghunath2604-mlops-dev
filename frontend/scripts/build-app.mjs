@@ -48,9 +48,9 @@ const LANDING_HERO_SHELL = `
           <div class="grid grid-cols-1 lg:grid-cols-12 items-start gap-10 lg:gap-12">
             <div class="lg:col-span-6 space-y-5 min-w-0 lg:pt-2">
               <a href="https://github.com/Raghunath2604/Raghunath2604-mlops-dev/releases" class="inline-flex items-center gap-2 text-[13px] font-medium text-[#1D4ED8]">mlopsd v0.8.0 is out — Apache 2.0 Go agent</a>
-              <h1 class="hero-h font-semibold text-[clamp(2rem,4vw,3.3rem)] leading-[1.08] tracking-[-0.03em] text-[#0F172A]">
-                <span class="block">Model deployments that</span>
-                <span class="block">survive bad networks</span>
+              <h1 class="hero-h font-semibold text-[clamp(2rem,3.6vw,3.05rem)] leading-[1.09] tracking-[-0.03em] text-[#0F172A]">
+                <span class="block">Model deployments</span>
+                <span class="block">that survive bad networks</span>
                 <span class="block">and hot edge boards.</span>
               </h1>
               <p class="text-[16px] text-[#475569] max-w-[490px] leading-[1.6]">

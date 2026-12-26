@@ -188,39 +188,39 @@ export function MultiSiliconPreview({ standalone = false }) {
 
         {/* Real engineering spec table instead of 6 identical cards */}
         <div className="overflow-x-auto rounded-[8px] border border-[#E2E8F0] bg-white">
-          <table className="w-full text-left border-collapse min-w-[700px]">
+          <table className="w-full text-left border-collapse min-w-[740px]">
             <thead>
               <tr className="bg-[#F8F9FA] border-b border-[#E2E8F0] text-[12px] font-medium text-[#475569]">
-                <th className="py-3 px-3.5">Target hardware</th>
-                <th className="py-3 px-3.5">Engine</th>
-                <th className="py-3 px-3.5">Latency</th>
-                <th className="py-3 px-3.5">Speedup</th>
-                <th className="py-3 px-3.5">Size</th>
-                <th className="py-3 px-3.5">Artifact</th>
+                <th className="py-3 px-3">Target hardware</th>
+                <th className="py-3 px-3">Engine</th>
+                <th className="py-3 px-3">Latency</th>
+                <th className="py-3 px-3">Speedup</th>
+                <th className="py-3 px-3">Size</th>
+                <th className="py-3 px-3">Artifact</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F1F5F9] text-[12.5px]">
               {(data?.targets || []).map((t) => {
                 const isHighlighted = highlightedTarget && t.target.includes(highlightedTarget);
                 const shortTarget = String(t.target || '').replace('SLM & VLA Models (GGUF / MLC / TensorRT-LLM + LoRA)', 'Edge SLM / VLA (GGUF + LoRA)');
-                const shortEngine = String(t.silicon || '').replace('LLAMA.CPP · MLC · TENSORRT-LLM · BSDIFF4 LORA', 'llama.cpp · MLC · LoRA').replace('HAILO HEF (DATAFLOW V3.28)', 'Hailo HEF v3.28');
+                const shortEngine = String(t.silicon || '').replace('LLAMA.CPP · MLC · TENSORRT-LLM · BSDIFF4 LORA', 'llama.cpp · MLC · LoRA').replace('HAILO HEF (DATAFLOW V3.28)', 'Hailo HEF v3.28').replace('COREML 8 (.MLPACKAGE)', 'CoreML 8').replace('OPENVINO IR 2024.4', 'OpenVINO 2024.4').replace('RKNN-TOOLKIT2 V2.0', 'RKNN v2.0').replace('TENSORRT 10.0', 'TensorRT 10.0');
                 return (
                   <tr
                     key={t.target}
                     className={isHighlighted ? 'bg-[#EFF6FF]' : 'hover:bg-[#F8F9FA]'}
                   >
-                    <td className="py-3 px-3.5 font-medium text-[#0F172A] whitespace-nowrap">{shortTarget}</td>
-                    <td className="py-3 px-3.5 text-[#475569] whitespace-nowrap">{shortEngine}</td>
-                    <td className="py-3 px-3.5 font-mono-tech text-[11.5px] text-[#0F172A] whitespace-nowrap">
+                    <td className="py-3 px-3 font-medium text-[#0F172A] whitespace-nowrap">{shortTarget}</td>
+                    <td className="py-3 px-3 text-[#475569] whitespace-nowrap">{shortEngine}</td>
+                    <td className="py-3 px-3 font-mono-tech text-[11.5px] text-[#0F172A] whitespace-nowrap">
                       {t.latency_ms}ms · {t.fps} FPS
                     </td>
-                    <td className="py-3 px-3.5 font-mono-tech text-[11.5px] font-medium text-[#047857] whitespace-nowrap">
+                    <td className="py-3 px-3 font-mono-tech text-[11.5px] font-medium text-[#047857] whitespace-nowrap">
                       {t.speedup}
                     </td>
-                    <td className="py-3 px-3.5 font-mono-tech text-[11.5px] text-[#1D4ED8] whitespace-nowrap">
+                    <td className="py-3 px-3 font-mono-tech text-[11.5px] text-[#1D4ED8] whitespace-nowrap">
                       {t.lora_delta_mb ? `${t.lora_delta_mb} MB Δ` : `${t.size_mb} MB`}
                     </td>
-                    <td className="py-3 px-3.5 font-mono-tech text-[11px] text-[#64748B] max-w-[210px] truncate" title={t.binary}>
+                    <td className="py-3 px-3 font-mono-tech text-[11px] text-[#64748B] whitespace-nowrap">
                       {t.binary}
                     </td>
                   </tr>

@@ -104,9 +104,9 @@ export function HeroSection({ preview, sessionUser = null }) {
               <ArrowRight size={13} />
             </a>
 
-            <h1 className="hero-h font-semibold text-[clamp(2rem,4vw,3.3rem)] leading-[1.08] tracking-[-0.03em] text-[#0F172A]">
-              <span className="block">Model deployments that</span>
-              <span className="block">survive bad networks</span>
+            <h1 className="hero-h font-semibold text-[clamp(2rem,3.6vw,3.05rem)] leading-[1.09] tracking-[-0.03em] text-[#0F172A]">
+              <span className="block">Model deployments</span>
+              <span className="block">that survive bad networks</span>
               <span className="block">and hot edge boards.</span>
             </h1>
 
