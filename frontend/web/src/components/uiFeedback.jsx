@@ -115,7 +115,7 @@ export function ErrorBanner({ error, onDismiss }) {
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1 rounded-md border border-[rgba(17,18,20,0.18)] bg-white px-2 py-1 font-mono-tech text-[10.5px] text-[#111214] cursor-pointer hover:border-[#FF5A1F]"
+            className="inline-flex items-center gap-1 rounded-[2px] border border-[rgba(13,15,18,0.22)] bg-white px-2 py-1 font-mono-tech text-[10.5px] text-[#0D0F12] cursor-pointer hover:border-[#0D0F12]"
           >
             {copied ? <Check size={11} /> : <Copy size={11} />}
             {copied ? 'Copied' : `ID: ${info.requestId}`}
@@ -219,9 +219,9 @@ export function OfflineBanner() {
   return (
     <div
       role="status"
-      className="fixed top-0 inset-x-0 z-[9998] flex items-center justify-center gap-2 bg-[#111214] border-b-2 border-[#FF5A1F] text-white px-4 py-2 text-xs"
+      className="fixed top-0 inset-x-0 z-[9998] flex items-center justify-center gap-2 bg-[#0D0F12] border-b border-white/20 text-[#F1EFE8] px-4 py-2 text-xs"
     >
-      <WifiOff size={13} className="text-[#FF5A1F] shrink-0" />
+      <WifiOff size={13} className="text-[#F1EFE8] shrink-0" />
       <span>Offline &mdash; live telemetry polling is paused until connectivity returns.</span>
     </div>
   );

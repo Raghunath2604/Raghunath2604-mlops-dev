@@ -14,25 +14,23 @@ export { MultiSiliconPreview, PricingAndWaitlistFrame, LiveWorkflowShowcase, Foo
 export function BelowFoldLanding({ preview, sessionUser }) {
   return (
     <>
-      <ErrorBoundary name="Hardware Fleet Showcase" compact>
+      <ErrorBoundary name="Silicon Platforms" compact>
         <RealHardwareFleet />
       </ErrorBoundary>
-      <ErrorBoundary name="Multi-Silicon Auto-Compiler" compact>
-        <MultiSiliconPreview />
-      </ErrorBoundary>
-      <ErrorBoundary name="Thermal & Drift Watchdog" compact>
-        <WatchdogFrame preview={preview} />
-      </ErrorBoundary>
-      <ErrorBoundary name="Fleet SQL Copilot" compact>
-        <CopilotActiveLearningFrame preview={preview} />
-      </ErrorBoundary>
-      <ErrorBoundary name="Architecture & API Flow" compact>
+      <ErrorBoundary name="Architecture Schematic" compact>
         <LiveWorkflowShowcase />
       </ErrorBoundary>
-      <ErrorBoundary name="Verticals & Battlecard" compact>
+      <ErrorBoundary name="Compiler Matrix" compact>
+        <MultiSiliconPreview />
+      </ErrorBoundary>
+      <ErrorBoundary name="Field Operations" compact>
         <VerticalsAndBattlecard />
       </ErrorBoundary>
-      <ErrorBoundary name="Pricing & Pilot Request" compact>
+      <ErrorBoundary name="Watchdog & Copilot" compact>
+        <WatchdogFrame preview={preview} />
+        <CopilotActiveLearningFrame preview={preview} />
+      </ErrorBoundary>
+      <ErrorBoundary name="Licensing" compact>
         <PricingAndWaitlistFrame preview={preview} sessionUser={sessionUser} />
       </ErrorBoundary>
       <Footer />

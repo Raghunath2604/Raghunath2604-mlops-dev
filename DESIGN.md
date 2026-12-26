@@ -1,25 +1,29 @@
-# mlopsde.me Design System (`v5` — Light Engineering)
+# mlopsde.me Design System (`v6` — Monolithic Obsidian × Archival Bone × Sharp Swiss Industrial)
 
-Pure white and cool alabaster surfaces with slate ink, one cobalt accent, `Inter` for all headings/prose, and `JetBrains Mono` strictly for code, CLI output, hashes, and table data. Zero synthetic 3D renders, zero scroll shaders, zero neon glows, zero repetitive orange-dot eyebrows.
+Editorial hardware-systems design language grounded in live teardowns of `harbinger.industries`, `generalcatalyst.com`, `a16z.com`, `anduril.com`, `appliedintuition.com`, `goaugment.com`, and `atomberginnovation.com`. Full-bleed physical hardware photography, tonal alternation (`Obsidian → Bone → White → Bone → Gunmetal → Stone → Bone → White → Obsidian`), radical hero silence, `0–4px` sharp corners, and three-voice typography.
 
 ## Tokens
 | Role | Value | Usage |
 | --- | --- | --- |
-| Primary canvas | `#FFFFFF` | Hero, content bands, cards, header |
-| Subtle surface | `#F8F9FA` | Alternating bands, table headers, dashboard background |
-| Hairline border | `#E2E8F0` | Cards, dividers, inputs |
-| Strong border | `#CBD5E1` | Secondary buttons, active outlines |
-| Primary ink | `#0F172A` | Headings, terminal bg, dark buttons |
-| Secondary ink | `#475569` | Body copy |
-| Muted ink | `#64748B` | Captions, table labels |
-| Primary accent | `#1D4ED8` | Primary CTAs, links, active states (`6.7:1` with white) |
-| Healthy / Degraded / Error | `#047857` / `#B45309` / `#B91C1C` | Operational status only |
+| Obsidian canvas | `#0D0F12` | Full-bleed hero, primary buttons, dark plates, footer, cookie bar |
+| Gunmetal surface | `#111317` | Compiler matrix dark band |
+| Archival Bone | `#F1EFE8` | Swiss proof ledger, schematic parchment plate, watchdog/pricing/static pages |
+| Stone | `#E6E4DD` | Editorial documentary splits, subtle surfaces |
+| Pure White | `#FFFFFF` | Silicon bento, hairline tables, sharp cards |
+| Primary ink | `#0D0F12` | Headlines, buttons, active outlines |
+| Secondary ink | `#3F434A` | Body copy, serif captions |
+| Muted ink | `#595E67` | Monospace indices, table labels |
+| Hairline borders | `rgba(13,15,18,0.14)` / `rgba(241,239,232,0.14)` | Exposed Swiss rules |
+| Semantic status only | `#147A53` / `#9A5B0A` / `#A12020` | Healthy / Degraded / Fault states |
+
+Zero SaaS cobalt (`#1D4ED8`), zero v0 orange (`#FF5A1F`/`#C2410C`), zero rounded-xl card soup, zero fake 3-dot hero terminals.
 
 ## Typography
-- **UI & Headings:** `Inter` (`400` body, `500` controls, `600` headings, `-0.025em` to `-0.03em` tracking).
-- **Code & Telemetry:** `JetBrains Mono` with `tabular-nums`.
+- **Display & UI:** `Inter` (`400` monumental display & body, `500` controls & headings, `-0.025em` to `-0.032em` tracking).
+- **Editorial Micro-Voice:** `Newsreader` (`14pt` static optical serif, `400`, captions, documentary prose, ledger notes).
+- **Specs & Telemetry:** `JetBrains Mono` (`tabular-nums`, uppercase indices, CLI, SHA-256, latency).
 
 ## Radii
-- Controls & buttons: `6px`
-- Cards & panels: `8px`
-- Terminal / preview windows: `10px`
+- Cards, tables, media plates, bento cells: `0px`
+- Buttons, inputs, brand mark: `2px`
+- Floating navigation capsule: `4px`

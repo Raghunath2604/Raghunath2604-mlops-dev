@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Interactive Edge AI Playground — mlopsde.me</title>
 <link rel="canonical" href="https://mlopsde.me/playground.html"/>
-<link rel="icon" type="image/svg+xml" href="/logo.svg?v=5"/>
+<link rel="icon" type="image/svg+xml" href="/logo.svg?v=6"/>
 <meta name="description" content="Simulate real-time edge vision inference, TensorRT quantization, and spatial object detection in your browser across NVIDIA Jetson, Hailo-8L, and Rockchip RKNN."/>
 
 <!-- Fonts & Tokens -->
@@ -16,13 +16,13 @@
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
-  --bg-deep: #F5F4F0;
+  --bg-deep: #F1EFE8;
   --bg-surface: #FFFFFF;
-  --bg-card: #FAF9F6;
+  --bg-card: #F1EFE8;
   --bg-card-hover: #F2F0EA;
   --border-glass: rgba(17, 18, 20, 0.1);
-  --border-focus: #1D4ED8;
-  --cyan-glow: #1D4ED8;
+  --border-focus: #0D0F12;
+  --cyan-glow: #0D0F12;
   --cobalt: #111214;
   --text-main: #111214;
   --text-muted: #4D515A;
@@ -67,7 +67,7 @@ body {
 .nav-badge {
   background: #EAE8E3;
   border: 1px solid rgba(17, 18, 20, 0.09);
-  color: #C2410C;
+  color: #0D0F12;
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.68rem;
   padding: 2px 8px;
@@ -99,7 +99,7 @@ body {
   text-decoration: none;
   transition: all 0.15s;
 }
-.btn-launch:hover { background: #1D4ED8; }
+.btn-launch:hover { background: #0D0F12; }
 
 /* Main Layout */
 .pg-container {
@@ -157,7 +157,7 @@ body {
 }
 .viewport-toolbar {
   padding: 0.75rem 1.1rem;
-  background: #FAF9F6;
+  background: #F1EFE8;
   border-bottom: 1px solid rgba(17, 18, 20, 0.08);
   display: flex;
   align-items: center;
@@ -297,7 +297,7 @@ body {
   width: 100%;
 }
 .select-input {
-  background: #FAF9F6;
+  background: #F1EFE8;
   border: 1px solid rgba(17, 18, 20, 0.15);
   color: #111214;
   padding: 0.55rem 0.8rem;
@@ -306,7 +306,7 @@ body {
   font-size: 0.78rem;
   outline: none;
 }
-.select-input:focus { border-color: #1D4ED8; }
+.select-input:focus { border-color: #0D0F12; }
 
 /* Range Slider */
 input[type="range"] {
@@ -321,9 +321,9 @@ input[type="range"]::-webkit-slider-thumb {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #1D4ED8;
+  background: #0D0F12;
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(255, 90, 31, 0.35);
+  box-shadow: 0 2px 6px rgba(13, 15, 18, 0.35);
 }
 
 /* Metric Display Boxes */
@@ -334,7 +334,7 @@ input[type="range"]::-webkit-slider-thumb {
   margin-top: 0.9rem;
 }
 .metric-box {
-  background: #FAF9F6;
+  background: #F1EFE8;
   border: 1px solid rgba(17, 18, 20, 0.08);
   border-radius: 10px;
   padding: 0.75rem;
@@ -347,7 +347,7 @@ input[type="range"]::-webkit-slider-thumb {
   color: #111214;
 }
 .metric-box-val.green { color: #135D33; }
-.metric-box-val.blue { color: #1D4ED8; }
+.metric-box-val.blue { color: #0D0F12; }
 .metric-box-lbl {
   font-size: 0.67rem;
   color: #52565F;
@@ -359,7 +359,7 @@ input[type="range"]::-webkit-slider-thumb {
 
 .btn-export {
   width: 100%;
-  background: #1D4ED8;
+  background: #0D0F12;
   border: none;
   color: #FFFFFF;
   font-family: 'IBM Plex Sans', sans-serif;
@@ -378,8 +378,8 @@ input[type="range"]::-webkit-slider-thumb {
   opacity: 0.92;
 }
 </style>
-  <link rel="stylesheet" href="/atelier-theme.css?v=5" />
-<link rel="icon" type="image/svg+xml" href="/icon.svg?v=5" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=6" />
+<link rel="icon" type="image/svg+xml" href="/icon.svg?v=6" />
 <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
 <link rel="manifest" href="/site.webmanifest" />
@@ -392,14 +392,14 @@ input[type="range"]::-webkit-slider-thumb {
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://mlopsde.me/og-demo.png" />
-<script src="/analytics.js?v=5" defer></script>
+<script src="/analytics.js?v=6" defer></script>
 </head>
 <body data-page-role="console">
 
 <!-- Header Nav -->
 <header class="pg-nav">
   <a href="index.html" class="brand-link">
-    <img src="/logo.svg?v=5" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" width="24" height="24" />
+    <img src="/logo.svg?v=6" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" width="24" height="24" />
     <span>mlopsde.me</span>
     <span class="nav-badge">PLAYGROUND</span>
   </a>
@@ -447,7 +447,7 @@ input[type="range"]::-webkit-slider-thumb {
         <!-- Live HUD Overlays -->
         <div class="hud-telemetry">
           <div class="hud-pill" id="hud-engine" style="color:#FFFFFF;">TensorRT 10 · FP16 Engine</div>
-          <div class="hud-pill" style="color:#1D4ED8;" id="hud-target">Target: NVIDIA Jetson AGX Orin (64GB)</div>
+          <div class="hud-pill" style="color:#0D0F12;" id="hud-target">Target: NVIDIA Jetson AGX Orin (64GB)</div>
         </div>
 
         <div class="hud-status-bottom">
@@ -524,7 +524,7 @@ input[type="range"]::-webkit-slider-thumb {
         <div class="form-field">
           <label>
             <span>NMS IOU Overlap Gate</span>
-            <span id="val-iou" style="font-family:'IBM Plex Mono',monospace; color:#1D4ED8;">0.45</span>
+            <span id="val-iou" style="font-family:'IBM Plex Mono',monospace; color:#0D0F12;">0.45</span>
           </label>
           <input type="range" min="0.10" max="0.90" step="0.05" value="0.45" id="slider-iou" oninput="document.getElementById('val-iou').innerText = this.value;"/>
         </div>
@@ -664,7 +664,7 @@ function renderSimulation() {
       ctx.fillRect(0, 0, w, h);
     }
 
-    ctx.strokeStyle = 'rgba(255, 90, 31, 0.14)';
+    ctx.strokeStyle = 'rgba(13, 15, 18, 0.14)';
     ctx.lineWidth = 1;
     for (let x = 0; x < w; x += 60) {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
@@ -678,27 +678,27 @@ function renderSimulation() {
     if (currentScenario === 'robotics') {
       const dx = Math.sin(time) * 18;
       detections = [
-        { label: "RETAIL-SHELF-BAY", conf: 0.98, x: w * 0.18 + dx, y: h * 0.22, w: 230, h: 240, color: "#1D4ED8" },
+        { label: "RETAIL-SHELF-BAY", conf: 0.98, x: w * 0.18 + dx, y: h * 0.22, w: 230, h: 240, color: "#0D0F12" },
         { label: "EDGE-CAMERA-SENSOR", conf: 0.94, x: w * 0.54, y: h * 0.18, w: 170, h: 140, color: "#16A34A" },
-        { label: "AISLE-FLOW-NODE", conf: 0.87, x: w * 0.68 - dx * 0.5, y: h * 0.48, w: 140, h: 165, color: "#1D4ED8" }
+        { label: "AISLE-FLOW-NODE", conf: 0.87, x: w * 0.68 - dx * 0.5, y: h * 0.48, w: 140, h: 165, color: "#0D0F12" }
       ];
     } else if (currentScenario === 'pcb') {
       const dy = Math.sin(time * 1.1) * 12;
       detections = [
         { label: "SMT-PCB-UNIT-OK", conf: 0.99, x: w * 0.44, y: h * 0.64 + dy * 0.4, w: 220, h: 150, color: "#16A34A" },
-        { label: "GIGE-VISION-OPTIC", conf: 0.93, x: w * 0.34, y: h * 0.24, w: 120, h: 170, color: "#1D4ED8" },
-        { label: "DIN-GATEWAY-ORIN", conf: 0.89, x: w * 0.72, y: h * 0.14, w: 185, h: 195, color: "#1D4ED8" }
+        { label: "GIGE-VISION-OPTIC", conf: 0.93, x: w * 0.34, y: h * 0.24, w: 120, h: 170, color: "#0D0F12" },
+        { label: "DIN-GATEWAY-ORIN", conf: 0.89, x: w * 0.72, y: h * 0.14, w: 185, h: 195, color: "#0D0F12" }
       ];
     } else if (currentScenario === 'adas') {
       const dx = Math.cos(time * 0.8) * 10;
       detections = [
         { label: "DICOM-SCAN-VIEW", conf: 0.99, x: w * 0.14 + dx * 0.4, y: h * 0.16, w: 290, h: 210, color: "#16A34A" },
-        { label: "FANLESS-MEDICAL-NODE", conf: 0.94, x: w * 0.48, y: h * 0.56, w: 190, h: 125, color: "#1D4ED8" }
+        { label: "FANLESS-MEDICAL-NODE", conf: 0.94, x: w * 0.48, y: h * 0.56, w: 190, h: 125, color: "#0D0F12" }
       ];
     } else {
       const dx = Math.sin(time * 0.9) * 14;
       detections = [
-        { label: "FIELD-LTE-GATEWAY", conf: 0.98, x: w * 0.52, y: h * 0.32, w: 235, h: 265, color: "#1D4ED8" },
+        { label: "FIELD-LTE-GATEWAY", conf: 0.98, x: w * 0.52, y: h * 0.32, w: 235, h: 265, color: "#0D0F12" },
         { label: "QUADROTOR-EDGE-UNIT", conf: 0.93, x: w * 0.12 + dx, y: h * 0.19, w: 260, h: 145, color: "#16A34A" }
       ];
     }

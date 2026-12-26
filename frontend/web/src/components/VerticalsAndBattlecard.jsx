@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 const COMPARISON_ROWS = [
   { capability: 'Compile Once, Deploy Anywhere', mlops: 'TensorRT, Hailo HEF, RKNN, OpenVINO, CoreML + GGUF', aws: 'ONNX / Neo partial', ei: 'MCU / EON focus', wb: 'Experiment tracking only' },
@@ -12,109 +12,110 @@ const COMPARISON_ROWS = [
 
 export function VerticalsAndBattlecard() {
   return (
-    <section className="bg-white py-16 md:py-24 border-b border-[#E2E8F0]">
-      <div className="max-w-[1200px] mx-auto px-5 md:px-8 space-y-20">
-        <div id="verticals" className="space-y-8">
-          <div className="max-w-[660px] space-y-2.5">
-            <h2 className="font-semibold text-[clamp(1.6rem,2.5vw,2.05rem)] leading-[1.15] tracking-[-0.025em] text-[#0F172A]">
-              Built for teams running inference offline
+    <section id="verticals" className="bg-[#E6E4DD] text-[#0D0F12] py-20 md:py-28 border-b border-[rgba(13,15,18,0.16)]">
+      <div className="max-w-[1360px] mx-auto px-5 sm:px-8 md:px-10 space-y-24">
+        {/* Chapter 1 — Factory documentary split (full-bleed bespoke Leica photo) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <div className="lg:col-span-7 overflow-hidden bg-[#16181C]">
+            <img
+              src="/factory-editorial-v6.webp"
+              alt="Matte-black industrial vision camera on aluminum gantry inspecting a PCB assembly line"
+              width="1280"
+              height="720"
+              loading="lazy"
+              decoding="async"
+              className="w-full h-auto block aspect-[16/9] object-cover"
+            />
+          </div>
+          <div className="lg:col-span-5 space-y-5">
+            <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#595E67]">
+              ■ Field Deployment · 01
+            </div>
+            <h2 className="font-normal text-[clamp(1.85rem,3vw,2.6rem)] leading-[1.08] tracking-[-0.028em]">
+              Industrial Vision &amp; Factory Automation
             </h2>
-            <p className="text-[15.5px] text-[#475569] leading-[1.6]">
-              Factory cells, medical carts, retail stores, and field robotics where dropping the
-              WAN link cannot stop the machine.
+            <p className="font-serif-editorial text-[16.5px] leading-[1.58] text-[#3F434A]">
+              Defect-detection cameras on air-gapped PoE LANs across Jetson Orin and RK3588. When a
+              new model trips lighting drift or memory pressure, the agent reverts the active slot
+              in 294ms without halting the conveyor PLC.
             </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <a href="/use-cases/manufacturing" className="group rounded-[8px] border border-[#E2E8F0] hover:border-[#94A3B8] overflow-hidden bg-white transition-colors flex flex-col">
-              <div className="aspect-[16/9] bg-[#F1F5F9] border-b border-[#E2E8F0] overflow-hidden">
-                <img src="/use-cases/manufacturing-real.webp?v=2" alt="SMT PCB inspection camera wired to industrial edge controller" width="1200" height="800" loading="lazy" decoding="async" className="w-full h-full object-cover" />
-              </div>
-              <div className="p-6 space-y-2 flex-1 flex flex-col justify-between">
-                <div className="space-y-1.5">
-                  <h3 className="font-semibold text-[18px] text-[#0F172A]">Industrial Vision &amp; Factory Automation</h3>
-                  <p className="text-[14px] text-[#475569] leading-relaxed">
-                    Defect-detection cameras on isolated PoE LANs across Jetson Orin and RK3588. Rolls back in 294ms without halting the conveyor PLC.
-                  </p>
-                </div>
-                <span className="pt-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#1D4ED8]">
-                  Manufacturing guide <ArrowRight size={13} />
-                </span>
-              </div>
-            </a>
-
-            <a href="/benchmarks" className="group rounded-[8px] border border-[#E2E8F0] hover:border-[#94A3B8] overflow-hidden bg-white transition-colors flex flex-col">
-              <div className="aspect-[16/9] bg-[#F1F5F9] border-b border-[#E2E8F0] overflow-hidden">
-                <img src="/lab-bench-real.webp" alt="Embedded hardware lab bench with Jetson carrier and logic analyzer" width="1200" height="800" loading="lazy" decoding="async" className="w-full h-full object-cover" />
-              </div>
-              <div className="p-6 space-y-2 flex-1 flex flex-col justify-between">
-                <div className="space-y-1.5">
-                  <h3 className="font-semibold text-[18px] text-[#0F172A]">Autonomous Drones &amp; Field Robotics</h3>
-                  <p className="text-[14px] text-[#475569] leading-relaxed">
-                    Built for metered cellular and satellite links. Ships 14.2 MB bsdiff4 LoRA patches instead of 2.5 GB base weights.
-                  </p>
-                </div>
-                <span className="pt-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#1D4ED8]">
-                  Bandwidth ROI calculator <ArrowRight size={13} />
-                </span>
-              </div>
-            </a>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <a href="/use-cases/medical" className="group rounded-[8px] border border-[#E2E8F0] hover:border-[#94A3B8] overflow-hidden bg-[#F8F9FA] flex flex-col sm:flex-row transition-colors">
-              <div className="sm:w-44 aspect-[16/10] sm:aspect-auto shrink-0 bg-[#E2E8F0] overflow-hidden">
-                <img src="/use-cases/medical-real.webp?v=2" alt="Diagnostic imaging cart with embedded inference unit" width="1200" height="800" loading="lazy" decoding="async" className="w-full h-full object-cover" />
-              </div>
-              <div className="p-5 flex flex-col justify-center gap-1.5">
-                <h3 className="font-semibold text-[15.5px] text-[#0F172A]">Medical imaging carts</h3>
-                <p className="text-[13px] text-[#475569]">Append-only SHA-256 audit logs with on-premise data residency.</p>
-              </div>
-            </a>
-            <a href="/use-cases/retail" className="group rounded-[8px] border border-[#E2E8F0] hover:border-[#94A3B8] overflow-hidden bg-[#F8F9FA] flex flex-col sm:flex-row transition-colors">
-              <div className="sm:w-44 aspect-[16/10] sm:aspect-auto shrink-0 bg-[#E2E8F0] overflow-hidden">
-                <img src="/use-cases/retail-real.webp?v=2" alt="Retail self-checkout vision counter with PoE camera" width="1200" height="800" loading="lazy" decoding="async" className="w-full h-full object-cover" />
-              </div>
-              <div className="p-5 flex flex-col justify-center gap-1.5">
-                <h3 className="font-semibold text-[15.5px] text-[#0F172A]">Retail checkout &amp; shelf vision</h3>
-                <p className="text-[13px] text-[#475569]">Catch packaging drift across multi-store cameras before rollout completes.</p>
-              </div>
+            <a href="/use-cases/manufacturing" className="arrow-link text-[#0D0F12] pt-2">
+              <span>Read factory architecture</span>
+              <span className="arrow-line" aria-hidden="true" />
             </a>
           </div>
         </div>
 
-        <div id="comparison" className="space-y-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-2">
-            <h2 className="font-semibold text-[clamp(1.5rem,2.3vw,1.9rem)] leading-[1.15] tracking-[-0.025em] text-[#0F172A]">
-              How it compares
+        {/* Chapter 2 — Robotics / hangar compute bay split (reversed) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <div className="lg:col-span-5 space-y-5 order-2 lg:order-1">
+            <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#595E67]">
+              ■ Field Deployment · 02
+            </div>
+            <h2 className="font-normal text-[clamp(1.85rem,3vw,2.6rem)] leading-[1.08] tracking-[-0.028em]">
+              Autonomous Drones &amp; Field Robotics
             </h2>
-            <span className="text-[12.5px] text-[#64748B]">Based on documented platform capabilities</span>
+            <p className="font-serif-editorial text-[16.5px] leading-[1.58] text-[#3F434A]">
+              Built for intermittent LTE and satellite links. Instead of pulling 2.5 GB base weights,
+              field units receive 14.2 MB signed bsdiff4 LoRA deltas and hold hard examples in a
+              500 MB SQLite WAL buffer until docked on Wi-Fi.
+            </p>
+            <div className="flex flex-wrap gap-x-8 gap-y-2 pt-2 text-[13.5px]">
+              <a href="/benchmarks" className="arrow-link text-[#0D0F12]">
+                <span>Bandwidth ROI</span>
+                <span className="arrow-line" aria-hidden="true" />
+              </a>
+              <a href="/use-cases/medical" className="text-[#3F434A] hover:text-[#0D0F12] inline-flex items-center gap-1">
+                Medical carts <ArrowRight size={13} />
+              </a>
+              <a href="/use-cases/retail" className="text-[#3F434A] hover:text-[#0D0F12] inline-flex items-center gap-1">
+                Retail vision <ArrowRight size={13} />
+              </a>
+            </div>
+          </div>
+          <div className="lg:col-span-7 overflow-hidden bg-[#16181C] order-1 lg:order-2">
+            <img
+              src="/field-compute-v6.webp"
+              alt="Open ruggedized CNC aluminum autonomous robotics compute enclosure on dark concrete table"
+              width="1280"
+              height="720"
+              loading="lazy"
+              decoding="async"
+              className="w-full h-auto block aspect-[16/9] object-cover"
+            />
+          </div>
+        </div>
+
+        {/* Exposed hairline comparison ledger */}
+        <div id="comparison" className="space-y-6 pt-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b border-[rgba(13,15,18,0.22)]">
+            <h2 className="font-normal text-[clamp(1.65rem,2.6vw,2.2rem)] tracking-[-0.025em]">
+              Platform Comparison
+            </h2>
+            <span className="font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#595E67]">
+              Documented capabilities
+            </span>
           </div>
 
-          <div className="overflow-x-auto rounded-[8px] border border-[#E2E8F0]">
+          <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[760px]">
               <thead>
-                <tr className="bg-[#F8F9FA] border-b border-[#E2E8F0] text-[12px] font-medium text-[#475569]">
-                  <th className="py-3.5 px-4">Capability</th>
-                  <th className="py-3.5 px-4 bg-[#EFF6FF] text-[#1D4ED8] font-semibold">mlopsde.me</th>
-                  <th className="py-3.5 px-4">AWS SageMaker Edge</th>
-                  <th className="py-3.5 px-4">Edge Impulse</th>
-                  <th className="py-3.5 px-4">Weights &amp; Biases</th>
+                <tr className="border-b border-[rgba(13,15,18,0.18)] font-mono-tech text-[10.5px] uppercase tracking-[0.1em] text-[#595E67]">
+                  <th className="py-3.5 pr-4 font-normal">Capability</th>
+                  <th className="py-3.5 px-4 text-[#0D0F12] font-medium">mlopsde.me</th>
+                  <th className="py-3.5 px-4 font-normal">AWS SAGEMAKER EDGE</th>
+                  <th className="py-3.5 px-4 font-normal">EDGE IMPULSE</th>
+                  <th className="py-3.5 px-4 font-normal">WEIGHTS &amp; BIASES</th>
                 </tr>
               </thead>
-              <tbody className="text-[13px] divide-y divide-[#F1F5F9]">
+              <tbody className="text-[13.5px] divide-y divide-[rgba(13,15,18,0.12)]">
                 {COMPARISON_ROWS.map((row) => (
                   <tr key={row.capability}>
-                    <td className="py-3.5 px-4 font-medium text-[#0F172A]">{row.capability}</td>
-                    <td className="py-3.5 px-4 bg-[#EFF6FF]/45 font-medium text-[#0F172A]">
-                      <span className="inline-flex items-start gap-2">
-                        <Check size={14} className="text-[#047857] shrink-0 mt-0.5" />
-                        <span>{row.mlops}</span>
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 text-[#64748B]">{row.aws}</td>
-                    <td className="py-3.5 px-4 text-[#64748B]">{row.ei}</td>
-                    <td className="py-3.5 px-4 text-[#64748B]">{row.wb}</td>
+                    <td className="py-4 pr-4 font-medium text-[#0D0F12]">{row.capability}</td>
+                    <td className="py-4 px-4 font-medium text-[#0D0F12]">{row.mlops}</td>
+                    <td className="py-4 px-4 text-[#595E67]">{row.aws}</td>
+                    <td className="py-4 px-4 text-[#595E67]">{row.ei}</td>
+                    <td className="py-4 px-4 text-[#595E67]">{row.wb}</td>
                   </tr>
                 ))}
               </tbody>

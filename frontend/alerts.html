@@ -4,7 +4,7 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Live Alert Hub &amp; Webhook Dispatcher | mlopsde.me</title>
-<link rel="icon" type="image/svg+xml" href="/logo.svg?v=5"/>
+<link rel="icon" type="image/svg+xml" href="/logo.svg?v=6"/>
 <link rel="stylesheet" href="tokens.css"/>
 <script src="/ui-core.js" defer></script>
 <link rel="stylesheet" href="landing.css"/>
@@ -74,8 +74,8 @@ body {
   transition: border-color 0.2s;
 }
 .input-ctrl:focus {
-  border-color: #1D4ED8;
-  background: rgba(255, 90, 31, 0.05);
+  border-color: #0D0F12;
+  background: rgba(13, 15, 18, 0.05);
 }
 
 .channel-tabs {
@@ -96,8 +96,8 @@ body {
   transition: all 0.2s;
 }
 .channel-btn.active {
-  background: #1D4ED8;
-  border-color: #1D4ED8;
+  background: #0D0F12;
+  border-color: #0D0F12;
   color: #FFFFFF;
 }
 
@@ -108,17 +108,17 @@ body {
   padding: 1rem;
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.75rem;
-  color: #F5F4F0;
+  color: #F1EFE8;
   height: 220px;
   overflow-y: auto;
   line-height: 1.5;
   white-space: pre-wrap;
 }
 </style>
-  <link rel="stylesheet" href="/atelier-theme.css?v=5" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=6" />
 <meta name="description" content="Configure real-time Slack, webhook, and email alerts for edge model drift, thermal throttling, and automatic OTA rollbacks on mlopsde.me." />
 <link rel="canonical" href="https://mlopsde.me/alerts" />
-<link rel="icon" type="image/svg+xml" href="/icon.svg?v=5" />
+<link rel="icon" type="image/svg+xml" href="/icon.svg?v=6" />
 <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
 <link rel="manifest" href="/site.webmanifest" />
@@ -131,15 +131,15 @@ body {
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://mlopsde.me/og-docs.png" />
-<script src="/analytics.js?v=5" defer></script>
+<script src="/analytics.js?v=6" defer></script>
 </head>
 <body data-page-role="console">
 
 <!-- TOP NAV -->
 <nav style="position:fixed; top:0; left:0; right:0; height:60px; background:rgba(250, 249, 246, 0.92); backdrop-filter:blur(20px); border-bottom:1px solid rgba(17, 18, 20, 0.09); display:flex; align-items:center; justify-content:space-between; padding:0 2rem; z-index:1000;">
   <a href="/" style="display:flex; align-items:center; gap:10px; text-decoration:none; color:#111214; font-weight:700; font-size:1.05rem;">
-    <img src="/logo.svg?v=5" alt="mlopsde.me" style="width:28px;height:28px;display:block;flex-shrink:0;border-radius:6px;" width="28" height="28" />
-    <span>mlopsde<span style="color:#1D4ED8;">.me</span> <span style="font-size:0.75rem; color:#1D4ED8; font-weight:700; margin-left:4px;">Alert Hub &amp; Webhooks</span></span>
+    <img src="/logo.svg?v=6" alt="mlopsde.me" style="width:28px;height:28px;display:block;flex-shrink:0;border-radius:6px;" width="28" height="28" />
+    <span>mlopsde<span style="color:#0D0F12;">.me</span> <span style="font-size:0.75rem; color:#0D0F12; font-weight:700; margin-left:4px;">Alert Hub &amp; Webhooks</span></span>
   </a>
 
   <div style="display:flex; align-items:center; gap:1.2rem;">
@@ -152,7 +152,7 @@ body {
 
 <div class="alerts-wrapper">
   <div style="margin-bottom:2rem;">
-    <div style="display:inline-flex; align-items:center; gap:6px; font-family:'IBM Plex Mono',monospace; font-size:0.72rem; color:#1D4ED8; background:rgba(255, 90, 31, 0.08); border:1px solid rgba(255, 90, 31, 0.25); padding:4px 10px; border-radius:6px; margin-bottom:8px;">
+    <div style="display:inline-flex; align-items:center; gap:6px; font-family:'IBM Plex Mono',monospace; font-size:0.72rem; color:#0D0F12; background:rgba(13, 15, 18, 0.08); border:1px solid rgba(13, 15, 18, 0.25); padding:4px 10px; border-radius:6px; margin-bottom:8px;">
       <span>MULTI-CHANNEL EDGE DISPATCHER</span>
     </div>
     <h1 style="font-size:clamp(1.75rem,3vw,2.2rem); font-weight:700; color:#111214;">Live Alert &amp; Webhook Hub</h1>
@@ -193,7 +193,7 @@ body {
         </select>
       </div>
 
-      <button onclick="dispatchLiveTest()" id="btn-dispatch-test" style="width:100%; background:#1D4ED8; color:#FFFFFF; font-weight:600; border:none; padding:12px; border-radius:6px; font-size:0.85rem; cursor:pointer; margin-top:0.5rem;">
+      <button onclick="dispatchLiveTest()" id="btn-dispatch-test" style="width:100%; background:#0D0F12; color:#FFFFFF; font-weight:600; border:none; padding:12px; border-radius:6px; font-size:0.85rem; cursor:pointer; margin-top:0.5rem;">
         Dispatch Live Test Webhook (/v1/webhooks/dispatch)
       </button>
     </div>
@@ -316,7 +316,7 @@ async function dispatchLiveTest() {
   btn.disabled = true;
   btn.innerHTML = '<span class="mlops-spinner"></span><span>Dispatching...</span>';
   statusEl.textContent = 'DISPATCHING...';
-  statusEl.style.color = '#1D4ED8';
+  statusEl.style.color = '#0D0F12';
   respEl.textContent = `[POST /v1/webhooks/dispatch] Sending ${eventType} payload to ${webhookUrl}...`;
 
   const t0 = performance.now();

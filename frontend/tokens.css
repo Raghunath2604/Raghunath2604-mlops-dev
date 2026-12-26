@@ -7,49 +7,49 @@
  */
 
 :root {
-  /* ── Swiss Hardware Atelier Warm-Stone Surfaces ── */
-  --stitch-void: #F5F4F0;
-  --stitch-bg-primary: #F5F4F0;
-  --stitch-surface-lowest: #FAF9F6;
+  /* ── v6 Monolithic Obsidian × Archival Bone Surfaces ── */
+  --stitch-void: #F1EFE8;
+  --stitch-bg-primary: #F1EFE8;
+  --stitch-surface-lowest: #F7F6F1;
   --stitch-surface-low: #FFFFFF;
   --stitch-surface-card: #FFFFFF;
-  --stitch-surface-container: #FAF9F6;
-  --stitch-surface-high: #EAE8E1;
-  --stitch-surface-highest: #E0DDD4;
+  --stitch-surface-container: #F7F6F1;
+  --stitch-surface-high: #E6E4DD;
+  --stitch-surface-highest: #DCD9D0;
   --stitch-surface-elevated: #FFFFFF;
 
-  /* ── Hardware Calibration & Swiss KPI Accents ── */
-  --stitch-accent: #FF5A1F;
-  --stitch-accent-glow: rgba(255, 90, 31, 0.22);
-  --stitch-accent-subtle: rgba(255, 90, 31, 0.1);
+  /* ── Architectural Monochrome & Semantic Signal Accents ── */
+  --stitch-accent: #0D0F12;
+  --stitch-accent-glow: rgba(13, 15, 18, 0.14);
+  --stitch-accent-subtle: rgba(13, 15, 18, 0.06);
 
-  --stitch-cobalt: #223B7C;
-  --stitch-cobalt-glow: rgba(34, 59, 124, 0.2);
-  --stitch-cobalt-subtle: #E3EAFC;
+  --stitch-cobalt: #0D0F12;
+  --stitch-cobalt-glow: rgba(13, 15, 18, 0.14);
+  --stitch-cobalt-subtle: #E6E4DD;
   
-  --stitch-emerald: #135D33;
-  --stitch-emerald-glow: rgba(19, 93, 51, 0.22);
-  --stitch-emerald-subtle: #DFF3E4;
+  --stitch-emerald: #147A53;
+  --stitch-emerald-glow: rgba(20, 122, 83, 0.22);
+  --stitch-emerald-subtle: rgba(20, 122, 83, 0.1);
 
-  --stitch-cyan: #223B7C;
-  --stitch-cyan-glow: rgba(34, 59, 124, 0.2);
+  --stitch-cyan: #0D0F12;
+  --stitch-cyan-glow: rgba(13, 15, 18, 0.14);
 
-  --stitch-crimson: #A8200D;
-  --stitch-crimson-glow: rgba(168, 32, 13, 0.2);
-  --stitch-crimson-subtle: #FDE2DD;
+  --stitch-crimson: #A12020;
+  --stitch-crimson-glow: rgba(161, 32, 32, 0.2);
+  --stitch-crimson-subtle: rgba(161, 32, 32, 0.1);
 
-  --stitch-amber: #8C4706;
-  --stitch-amber-glow: rgba(140, 71, 6, 0.2);
+  --stitch-amber: #9A5B0A;
+  --stitch-amber-glow: rgba(154, 91, 10, 0.2);
 
   /* ── Explicit Status Tokens ── */
-  --status-healthy: #135D33;
-  --status-healthy-bg: #DFF3E4;
-  --status-degraded: #8C4706;
-  --status-degraded-bg: #FEF1D8;
-  --status-rolled-back: #223B7C;
-  --status-rolled-back-bg: #E3EAFC;
-  --status-offline: #A8200D;
-  --status-offline-bg: #FDE2DD;
+  --status-healthy: #147A53;
+  --status-healthy-bg: rgba(20, 122, 83, 0.1);
+  --status-degraded: #9A5B0A;
+  --status-degraded-bg: rgba(154, 91, 10, 0.1);
+  --status-rolled-back: #0D0F12;
+  --status-rolled-back-bg: #E6E4DD;
+  --status-offline: #A12020;
+  --status-offline-bg: rgba(161, 32, 32, 0.1);
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -61,36 +61,36 @@
   --elev-2: 0 20px 50px -24px rgba(17, 18, 20, 0.18);
 
   /* ── Calibrated High-Contrast Obsidian Ink Typography ── */
-  --stitch-text-primary: #111214;
-  --stitch-text-secondary: #4D515A;
-  --stitch-text-dim: #565A63;
-  --stitch-text-muted: #565A63;
-  --stitch-text-mono-cyan: #223B7C;
-  --stitch-text-mono-mint: #135D33;
-  --stitch-text-accent: #FF5A1F;
+  --stitch-text-primary: #0D0F12;
+  --stitch-text-secondary: #3F434A;
+  --stitch-text-dim: #595E67;
+  --stitch-text-muted: #595E67;
+  --stitch-text-mono-cyan: #0D0F12;
+  --stitch-text-mono-mint: #147A53;
+  --stitch-text-accent: #0D0F12;
 
   /* ── Industrial Precision Font Stacks ── */
-  --font-display: 'Archivo', 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'Chivo Mono', 'IBM Plex Mono', ui-monospace, monospace;
+  --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --stitch-font-display: var(--font-display);
   --stitch-font-sans: var(--font-sans);
   --stitch-font-mono: var(--font-mono);
   --stitch-font-body: var(--font-sans);
 
   /* ── Sub-Pixel Hairline Borders ── */
-  --stitch-border-glass: rgba(17, 18, 20, 0.09);
-  --stitch-border-subtle: rgba(17, 18, 20, 0.09);
-  --stitch-border-default: rgba(17, 18, 20, 0.14);
-  --stitch-border-active: rgba(255, 90, 31, 0.55);
-  --stitch-border-emerald: rgba(19, 93, 51, 0.45);
-  --stitch-border-crimson: rgba(168, 32, 13, 0.4);
+  --stitch-border-glass: rgba(13, 15, 18, 0.09);
+  --stitch-border-subtle: rgba(13, 15, 18, 0.1);
+  --stitch-border-default: rgba(13, 15, 18, 0.14);
+  --stitch-border-active: rgba(13, 15, 18, 0.5);
+  --stitch-border-emerald: rgba(20, 122, 83, 0.45);
+  --stitch-border-crimson: rgba(161, 32, 32, 0.4);
 
   /* ── Metric Radii & Spacing ── */
-  --stitch-radius-xs: 4px;
-  --stitch-radius-sm: 6px;
-  --stitch-radius-md: 10px;
-  --stitch-radius-lg: 14px;
+  --stitch-radius-xs: 0px;
+  --stitch-radius-sm: 2px;
+  --stitch-radius-md: 2px;
+  --stitch-radius-lg: 4px;
   --stitch-radius-full: 9999px;
   
   --stitch-topbar-h: 48px;

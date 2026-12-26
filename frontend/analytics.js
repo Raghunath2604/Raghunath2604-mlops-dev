@@ -104,12 +104,12 @@
     b.id = 'cookie-banner';
     b.setAttribute('role', 'dialog');
     b.setAttribute('aria-label', 'Cookie consent');
-    b.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:9000;background:#FFFFFF;border-top:1px solid #CBD5E1;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#475569;font-family:Inter,system-ui,sans-serif;font-size:13px;';
+    b.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:9000;background:#0D0F12;border-top:1px solid rgba(241,239,232,0.14);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#D1D5DB;font-family:Inter,system-ui,sans-serif;font-size:13px;';
     b.innerHTML =
-      '<span>We use privacy-first analytics only with your consent. See our <a href="/privacy" style="color:#1D4ED8;text-decoration:underline;">Privacy Policy</a>.</span>' +
+      '<span>We use privacy-first analytics only with your consent. See our <a href="/privacy" style="color:#F1EFE8;text-decoration:underline;text-underline-offset:3px;">Privacy Policy</a>.</span>' +
       '<div style="display:flex;gap:8px;flex-shrink:0;">' +
-      '<button type="button" id="mlops-cb-accept" style="background:#0F172A;color:#FFFFFF;border:1px solid #0F172A;border-radius:6px;padding:6px 14px;font-weight:500;cursor:pointer;">Accept</button>' +
-      '<button type="button" id="mlops-cb-decline" style="background:#FFFFFF;color:#334155;border:1px solid #CBD5E1;border-radius:6px;padding:6px 14px;font-weight:500;cursor:pointer;">Decline</button>' +
+      '<button type="button" id="mlops-cb-accept" style="background:#F1EFE8;color:#0D0F12;border:1px solid #F1EFE8;border-radius:2px;padding:6px 14px;font-weight:500;cursor:pointer;">Accept</button>' +
+      '<button type="button" id="mlops-cb-decline" style="background:transparent;color:#E5E7EB;border:1px solid rgba(241,239,232,0.3);border-radius:2px;padding:6px 14px;font-weight:500;cursor:pointer;">Decline</button>' +
       '</div>';
     document.body.appendChild(b);
     document.getElementById('mlops-cb-accept').onclick = function () {

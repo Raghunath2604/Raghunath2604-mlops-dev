@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sign In — mlopsde.me Edge Control Plane</title>
   <meta name="description" content="Sign in to mlopsde.me to compile across edge silicon, dispatch signed bsdiff4 LoRA deltas, and monitor hardware fleets." />
-  <meta name="theme-color" content="#FFFFFF" />
-  <link rel="preload" as="image" href="/lab-bench-real.webp" fetchpriority="high" />
+  <meta name="theme-color" content="#0D0F12" />
+  <link rel="preload" as="image" href="/field-compute-v6.webp" fetchpriority="high" />
   <link rel="preload" as="image" href="/devices/jetson-orin-nx.webp" />
   <link rel="preload" as="image" href="/devices/rock5b-rk3588.webp" />
   <link rel="preload" as="image" href="/devices/rpi5.webp" />
   <link rel="preload" as="image" href="/devices/jetson-nano.webp" />
-  <link rel="icon" type="image/svg+xml" href="/logo.svg?v=5"/>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg?v=6"/>
 
   <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2?v=4" crossorigin />
 <link rel="stylesheet" href="/fonts/fonts.css" />
@@ -25,7 +25,7 @@
       --ink: #0F172A;
       --ink-2: #475569;
       --ink-3: #64748B;
-      --accent: #1D4ED8;
+      --accent: #0D0F12;
       --green: #047857;
       --hairline: #E2E8F0;
       --hairline-strong: #CBD5E1;
@@ -127,7 +127,7 @@
     .brand-mark {
       width: 24px;
       height: 24px;
-      border-radius: 6px;
+      border-radius: 2px;
       background: var(--ink);
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -176,7 +176,7 @@
       grid-template-columns: 1fr 1fr;
       background: var(--ash);
       border: 1px solid var(--hairline);
-      border-radius: 11px;
+      border-radius: 2px;
       padding: 3px;
       margin-bottom: 20px;
       animation: rowSlide 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
@@ -189,8 +189,8 @@
       left: 3px;
       width: calc(50% - 3px);
       background: var(--paper);
-      border-radius: 8px;
-      box-shadow: 0 2px 8px -2px rgba(17, 18, 20, 0.14);
+      border-radius: 0;
+      box-shadow: 0 1px 3px rgba(13, 15, 18, 0.12);
       transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
       pointer-events: none;
     }
@@ -251,8 +251,8 @@
       margin-bottom: 14px;
       padding: 10px 13px;
       border-radius: 10px;
-      background: #FDF2EE;
-      border: 1px solid rgba(29, 78, 216, 0.25);
+      background: #F1EFE8;
+      border: 1px solid rgba(13, 15, 18, 0.25);
       text-align: left;
     }
 
@@ -260,7 +260,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      color: #1D4ED8;
+      color: #0D0F12;
       font-family: var(--font-mono);
       font-weight: 600;
       font-size: 0.7rem;
@@ -403,7 +403,7 @@
     .btn-primary-auth:hover {
       background: var(--accent);
       transform: translateY(-1px);
-      box-shadow: 0 10px 24px -10px rgba(29, 78, 216, 0.55);
+      box-shadow: 0 10px 24px -10px rgba(13, 15, 18, 0.55);
     }
 
     .btn-primary-auth:disabled {
@@ -526,7 +526,7 @@
     /* Right Column: Animated 3D Production Stage + Real Silicon Fleet Deck */
     .auth-hero-column {
       position: relative;
-      border-radius: 15px;
+      border-radius: 0;
       overflow: hidden;
       background: var(--stone-bg);
       border: 1px solid var(--hairline);
@@ -540,17 +540,18 @@
       position: relative;
       flex: 1;
       min-height: 365px;
-      background: #F8F9FA;
+      background: #0D0F12;
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
-    .stage-video-wrap video {
+    .stage-video-wrap img {
       width: 100%;
       height: 100%;
-      object-fit: contain;
+      object-fit: cover;
+      object-position: center;
       display: block;
     }
 
@@ -562,16 +563,16 @@
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      background: rgba(255, 255, 255, 0.88);
+      background: rgba(13, 15, 18, 0.78);
       backdrop-filter: blur(8px);
-      border: 1px solid var(--hairline);
-      border-radius: 8px;
+      border: 1px solid rgba(241, 239, 232, 0.22);
+      border-radius: 2px;
       padding: 5px 10px;
       font-family: var(--font-mono);
       font-size: 0.64rem;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      color: var(--ink);
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      color: #F1EFE8;
     }
 
     .stage-telemetry-deck {
@@ -907,7 +908,7 @@
     }
   </style>
 <link rel="canonical" href="https://mlopsde.me/login" />
-<link rel="icon" type="image/svg+xml" href="/icon.svg?v=5" />
+<link rel="icon" type="image/svg+xml" href="/icon.svg?v=6" />
 <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
 <link rel="manifest" href="/site.webmanifest" />
@@ -920,8 +921,8 @@
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://mlopsde.me/og-image.png" />
-<script src="/analytics.js?v=5" defer></script>
-  <link rel="stylesheet" href="/atelier-theme.css?v=5" />
+<script src="/analytics.js?v=6" defer></script>
+  <link rel="stylesheet" href="/atelier-theme.css?v=6" />
 </head>
 <body data-page-role="auth">
 
@@ -930,7 +931,7 @@
     <div class="auth-form-column">
       <div class="top-brand-row">
         <a href="index.html" class="brand-back-link" title="Return to mlopsde.me">
-          <img src="/logo.svg?v=5" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" width="24" height="24" />
+          <img src="/logo.svg?v=6" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" width="24" height="24" />
           <span>mlopsde.me</span>
         </a>
         <span class="status-chip">
@@ -1056,24 +1057,21 @@
       </div>
     </div>
 
-    <!-- Right Column: Animated 3D Studio Loop + Live Hardware Silicon Registry -->
+    <!-- Right Column: Editorial Field Compute Photograph + Live Hardware Silicon Registry -->
     <div class="auth-hero-column" aria-hidden="true">
       <div class="stage-video-wrap">
         <span class="stage-video-label">
-          <span style="width:6px;height:6px;border-radius:50%;background:#1D4ED8;"></span>
-          HARDWARE ARCHITECTURE FILM
+          <span style="width:5px;height:5px;border-radius:0;background:#34D399;"></span>
+          FIELD COMPUTE · NODE 01
         </span>
-        <video
-          src="/hero-reel.mp4"
-          poster="/lab-bench-real.webp"
+        <img
+          src="/field-compute-v6.webp"
+          alt="Ruggedized edge AI compute node operating inside an industrial field enclosure"
           width="1280"
-          height="880"
-          autoplay
-          muted
-          loop
-          playsinline
-          preload="metadata"
-        ></video>
+          height="720"
+          fetchpriority="high"
+          decoding="sync"
+        />
       </div>
 
       <div class="stage-telemetry-deck">
@@ -1124,7 +1122,7 @@
       </div>
 
       <div id="gh-live-preview" class="gh-preview-box">
-        <img id="gh-prev-avatar" class="gh-preview-avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='20' fill='%23111214'/%3E%3Ccircle cx='20' cy='15' r='6' fill='%23F5F4F0'/%3E%3Cpath d='M9 34c2-6 6-9 11-9s9 3 11 9' fill='%23FF5A1F'/%3E%3C/svg%3E" alt="GitHub Profile" />
+        <img id="gh-prev-avatar" class="gh-preview-avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='20' fill='%23111214'/%3E%3Ccircle cx='20' cy='15' r='6' fill='%23F5F4F0'/%3E%3Cpath d='M9 34c2-6 6-9 11-9s9 3 11 9' fill='%23595E67'/%3E%3C/svg%3E" alt="GitHub Profile" />
         <div class="gh-preview-info">
           <div id="gh-prev-name" class="gh-preview-name">Developer</div>
           <div id="gh-prev-bio" class="gh-preview-bio">Verified Team Member</div>

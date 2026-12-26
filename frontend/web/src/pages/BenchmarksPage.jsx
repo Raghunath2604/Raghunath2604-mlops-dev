@@ -20,84 +20,110 @@ export function BenchmarksPage() {
 
   return (
     <main>
-      <section className="bg-[#F8F9FA] pt-28 pb-14 border-b border-[#E2E8F0]">
-        <div className="max-w-[1200px] mx-auto px-5 md:px-8 space-y-8">
-          <div className="max-w-[660px] space-y-2.5">
-            <h1 className="hero-h font-semibold text-[clamp(2rem,3.2vw,2.75rem)] leading-[1.1] tracking-[-0.03em] text-[#0F172A]">
-              Benchmarks and bandwidth calculator
-            </h1>
-            <p className="text-[15.5px] text-[#475569] leading-[1.6]">
-              Compare full model downloads against Ed25519-signed{' '}
-              <code className="font-mono-tech text-[13px] bg-white border border-[#E2E8F0] px-1 rounded">bsdiff4</code>{' '}
-              binary deltas across metered cellular or satellite fleets.
-            </p>
+      <section className="bg-[#0D0F12] text-[#F1EFE8] pt-32 pb-14 border-b border-white/12">
+        <div className="max-w-[1360px] mx-auto px-5 sm:px-8 md:px-10 space-y-4">
+          <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#B8BBC2]">
+            ■ Benchmarks · Telemetry
           </div>
+          <h1 className="hero-h font-normal text-[clamp(2.25rem,3.8vw,3.35rem)] leading-[1.05] tracking-[-0.03em] text-[#F1EFE8]">
+            Latency &amp; egress ledger.
+          </h1>
+          <p className="font-serif-editorial text-[16.5px] text-[#C9CDD4] max-w-[600px] leading-[1.55]">
+            Compare full model downloads against Ed25519-signed{' '}
+            <code className="font-mono-tech text-[13px] text-[#F1EFE8] border-b border-white/30">bsdiff4</code>{' '}
+            binary deltas across metered cellular or satellite fleets.
+          </p>
+        </div>
+      </section>
 
-          <div className="rounded-[8px] bg-white border border-[#E2E8F0] p-6 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-7 space-y-4 text-[13px]">
-              <h2 className="font-semibold text-[15px] text-[#0F172A]">Estimate monthly egress savings</h2>
+      <section className="bg-[#F1EFE8] text-[#0D0F12] py-14 border-b border-[rgba(13,15,18,0.16)]">
+        <div className="max-w-[1360px] mx-auto px-5 sm:px-8 md:px-10">
+          <div className="bg-white border border-[rgba(13,15,18,0.18)] grid grid-cols-1 lg:grid-cols-12">
+            <div className="lg:col-span-7 p-6 md:p-10 space-y-6 border-b lg:border-b-0 lg:border-r border-[rgba(13,15,18,0.14)] text-[13px]">
               <div>
-                <div className="flex justify-between mb-1.5">
-                  <span className="text-[#475569]">Fleet devices</span>
-                  <span className="font-mono-tech font-medium text-[#0F172A]">{fleetNodes} devices</span>
+                <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#595E67]">
+                  Egress Simulator
                 </div>
-                <input type="range" aria-label="Fleet Device Count" min="5" max="500" step="5" value={fleetNodes} onChange={(e) => setFleetNodes(Number(e.target.value))} className="studio-slider" />
+                <h2 className="font-normal text-[22px] tracking-[-0.02em] text-[#0D0F12] mt-1">
+                  Estimate monthly WAN savings
+                </h2>
               </div>
-              <div>
-                <div className="flex justify-between mb-1.5">
-                  <span className="text-[#475569]">Model / LoRA updates per month</span>
-                  <span className="font-mono-tech font-medium text-[#0F172A]">{deploysPerMonth}/mo</span>
+              <div className="space-y-5">
+                <div>
+                  <div className="flex justify-between mb-2">
+                    <span className="text-[#3F434A]">Fleet devices</span>
+                    <span className="font-mono-tech font-medium text-[#0D0F12]">{fleetNodes} devices</span>
+                  </div>
+                  <input type="range" aria-label="Fleet Device Count" min="5" max="500" step="5" value={fleetNodes} onChange={(e) => setFleetNodes(Number(e.target.value))} className="studio-slider" />
                 </div>
-                <input type="range" aria-label="Monthly LoRA or model iterations" min="1" max="30" value={deploysPerMonth} onChange={(e) => setDeploysPerMonth(Number(e.target.value))} className="studio-slider" />
-              </div>
-              <div>
-                <div className="flex justify-between mb-1.5">
-                  <span className="text-[#475569]">Full artifact size</span>
-                  <span className="font-mono-tech font-medium text-[#0F172A]">{modelMb} MB</span>
+                <div>
+                  <div className="flex justify-between mb-2">
+                    <span className="text-[#3F434A]">Model / LoRA updates per month</span>
+                    <span className="font-mono-tech font-medium text-[#0D0F12]">{deploysPerMonth}/mo</span>
+                  </div>
+                  <input type="range" aria-label="Monthly LoRA or model iterations" min="1" max="30" value={deploysPerMonth} onChange={(e) => setDeploysPerMonth(Number(e.target.value))} className="studio-slider" />
                 </div>
-                <input type="range" aria-label="Unpatched artifact weight size in megabytes" min="25" max="4096" step="25" value={modelMb} onChange={(e) => setModelMb(Number(e.target.value))} className="studio-slider" />
+                <div>
+                  <div className="flex justify-between mb-2">
+                    <span className="text-[#3F434A]">Full artifact size</span>
+                    <span className="font-mono-tech font-medium text-[#0D0F12]">{modelMb} MB</span>
+                  </div>
+                  <input type="range" aria-label="Unpatched artifact weight size in megabytes" min="25" max="4096" step="25" value={modelMb} onChange={(e) => setModelMb(Number(e.target.value))} className="studio-slider" />
+                </div>
               </div>
             </div>
 
-            <div className="lg:col-span-5 grid grid-cols-2 gap-3">
-              <div className="rounded-[6px] bg-[#F8F9FA] border border-[#E2E8F0] p-5">
-                <div className="text-[12px] text-[#64748B]">Delta egress / mo</div>
-                <div className="font-semibold text-2xl text-[#0F172A] mt-1 tabular-nums">{deltaGb} GB</div>
-                <div className="text-[11.5px] text-[#64748B] mt-0.5">vs {naiveGb} GB full pull</div>
+            <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 divide-y sm:divide-y-0 sm:divide-x lg:divide-x-0 lg:divide-y divide-[rgba(13,15,18,0.14)] bg-[#F7F6F1]">
+              <div className="p-6 md:p-8 flex flex-col justify-center">
+                <div className="font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#595E67]">Delta egress / mo</div>
+                <div className="font-normal text-[clamp(2rem,3vw,2.75rem)] leading-none tracking-[-0.03em] text-[#0D0F12] mt-2 tabular-nums">
+                  {deltaGb} GB
+                </div>
+                <div className="font-serif-editorial text-[14px] text-[#3F434A] mt-2">
+                  versus {naiveGb} GB unpatched full pulls
+                </div>
               </div>
-              <div className="rounded-[6px] bg-[#F8F9FA] border border-[#E2E8F0] p-5">
-                <div className="text-[12px] text-[#64748B]">Est. cellular saved</div>
-                <div className="font-semibold text-2xl text-[#047857] mt-1 tabular-nums">${savedMonthly.toLocaleString()}</div>
-                <div className="text-[11.5px] text-[#64748B] mt-0.5">per month at $8/GB WAN</div>
+              <div className="p-6 md:p-8 flex flex-col justify-center">
+                <div className="font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#595E67]">Est. cellular saved</div>
+                <div className="font-normal text-[clamp(2rem,3vw,2.75rem)] leading-none tracking-[-0.03em] text-[#147A53] mt-2 tabular-nums">
+                  ${savedMonthly.toLocaleString()}
+                </div>
+                <div className="font-serif-editorial text-[14px] text-[#3F434A] mt-2">
+                  per month modeled at $8/GB metered WAN
+                </div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="bg-white py-14">
-        <div className="max-w-[1200px] mx-auto px-5 md:px-8">
-          <div className="overflow-x-auto rounded-[8px] border border-[#E2E8F0]">
+      <section className="bg-white text-[#0D0F12] py-16">
+        <div className="max-w-[1360px] mx-auto px-5 sm:px-8 md:px-10 space-y-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-4">
+            <h2 className="font-normal text-[22px] tracking-[-0.02em] text-[#0D0F12]">Hardware runtime matrix</h2>
+            <span className="font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#595E67]">6 Silicon Targets</span>
+          </div>
+          <div className="overflow-x-auto border-t border-b border-[rgba(13,15,18,0.22)]">
             <table className="w-full text-left border-collapse min-w-[680px]">
               <thead>
-                <tr className="bg-[#F8F9FA] border-b border-[#E2E8F0] text-[12px] font-medium text-[#475569]">
-                  <th className="py-3.5 px-4">Target hardware</th>
-                  <th className="py-3.5 px-4">Engine</th>
-                  <th className="py-3.5 px-4">Latency</th>
-                  <th className="py-3.5 px-4">Throughput</th>
-                  <th className="py-3.5 px-4">TDP</th>
-                  <th className="py-3.5 px-4">Delta savings</th>
+                <tr className="border-b border-[rgba(13,15,18,0.16)] font-mono-tech text-[10.5px] uppercase tracking-[0.1em] text-[#595E67]">
+                  <th className="py-3.5 pr-4 font-medium">Target hardware</th>
+                  <th className="py-3.5 px-4 font-medium">Engine</th>
+                  <th className="py-3.5 px-4 font-medium">Latency</th>
+                  <th className="py-3.5 px-4 font-medium">Throughput</th>
+                  <th className="py-3.5 px-4 font-medium">TDP</th>
+                  <th className="py-3.5 pl-4 font-medium text-right">Delta savings</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F5F9] text-[13px]">
+              <tbody className="divide-y divide-[rgba(13,15,18,0.1)] text-[13.5px]">
                 {BENCHMARK_ROWS.map((row) => (
-                  <tr key={row.hw} className="hover:bg-[#F8F9FA]">
-                    <td className="py-3.5 px-4 font-medium text-[#0F172A] whitespace-nowrap">{row.hw}</td>
-                    <td className="py-3.5 px-4 text-[#475569] whitespace-nowrap">{row.runtime}</td>
-                    <td className="py-3.5 px-4 font-mono-tech text-[12px] font-medium text-[#0F172A] whitespace-nowrap">{row.latency}</td>
-                    <td className="py-3.5 px-4 font-mono-tech text-[12px] text-[#047857] whitespace-nowrap">{row.fps}</td>
-                    <td className="py-3.5 px-4 font-mono-tech text-[12px] text-[#64748B] whitespace-nowrap">{row.power}</td>
-                    <td className="py-3.5 px-4 font-mono-tech text-[12px] font-medium text-[#1D4ED8] whitespace-nowrap">{row.deltaSave}</td>
+                  <tr key={row.hw} className="hover:bg-[#F7F6F1] transition-colors">
+                    <td className="py-4 pr-4 font-medium text-[#0D0F12] whitespace-nowrap">{row.hw}</td>
+                    <td className="py-4 px-4 text-[#3F434A] whitespace-nowrap">{row.runtime}</td>
+                    <td className="py-4 px-4 font-mono-tech text-[12px] text-[#0D0F12] whitespace-nowrap">{row.latency}</td>
+                    <td className="py-4 px-4 font-mono-tech text-[12px] text-[#147A53] whitespace-nowrap">{row.fps}</td>
+                    <td className="py-4 px-4 font-mono-tech text-[12px] text-[#595E67] whitespace-nowrap">{row.power}</td>
+                    <td className="py-4 pl-4 font-mono-tech text-[12px] font-medium text-[#0D0F12] text-right whitespace-nowrap">{row.deltaSave}</td>
                   </tr>
                 ))}
               </tbody>

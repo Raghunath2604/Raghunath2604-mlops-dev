@@ -1,327 +1,256 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 740" width="1280" height="740" role="img" aria-labelledby="arch-title arch-desc">
   <title id="arch-title">mlopsde.me v0.8.0 — Edge AI Control Plane Architecture</title>
-  <desc id="arch-desc">Dynamic architecture diagram showing 6 edge silicon targets running the Go 1.26 edge agent connected through Cloudflare to the Flask control plane, Ed25519 bsdiff4 OTA pipeline, Neon PostgreSQL, Redis, Sentry, and dual-gateway billing.</desc>
+  <desc id="arch-desc">Technical schematic showing 6 edge silicon targets running the Go 1.26 edge agent connected through Cloudflare to the Flask control plane, Ed25519 bsdiff4 OTA pipeline, Neon PostgreSQL, Redis, Sentry, and dual-gateway billing.</desc>
   <defs>
     <style>
       .f-disp { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
       .f-sans { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
       .f-mono { font-family: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace; font-variant-numeric: tabular-nums; }
-      .dash-flow { stroke-dasharray: 6 6; animation: dashmove 1.4s linear infinite; }
-      .dash-rev { stroke-dasharray: 6 6; animation: dashrev 1.4s linear infinite; }
-      .pulse-dot { animation: pulsedot 2.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-      @keyframes dashmove { to { stroke-dashoffset: -24; } }
-      @keyframes dashrev { to { stroke-dashoffset: 24; } }
-      @keyframes pulsedot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(1.25); } }
+      .dash-flow { stroke-dasharray: 5 5; animation: dashmove 1.8s linear infinite; }
+      .pulse-dot { animation: pulsedot 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      @keyframes dashmove { to { stroke-dashoffset: -20; } }
+      @keyframes pulsedot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.2); } }
       @media (prefers-reduced-motion: reduce) {
-        .dash-flow, .dash-rev, .pulse-dot { animation: none; }
+        .dash-flow, .pulse-dot { animation: none; }
       }
     </style>
     <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
-      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#0F172A" stroke-opacity="0.045" stroke-width="1"/>
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#0D0F12" stroke-opacity="0.055" stroke-width="0.75"/>
     </pattern>
-    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1D4ED8"/>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0D0F12"/>
     </marker>
     <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#047857"/>
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#147A53"/>
     </marker>
-    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0F172A"/>
-    </marker>
-    <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1D4ED8"/>
-    </marker>
-    <filter id="card-shadow" x="-8%" y="-8%" width="116%" height="120%">
-      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#0F172A" flood-opacity="0.06"/>
-    </filter>
-    <filter id="glow-blue" x="-80%" y="-80%" width="260%" height="260%">
-      <feGaussianBlur stdDeviation="3" result="blur"/>
-      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
-    <!-- Flow paths for animateMotion -->
-    <path id="p-up-telemetry" d="M 326 248 L 414 248 L 414 148 L 448 148"/>
-    <path id="p-cf-to-api" d="M 650 184 L 650 218"/>
-    <path id="p-down-ota" d="M 448 424 L 382 424 L 382 372 L 326 372"/>
-    <path id="p-api-to-db" d="M 852 292 L 948 292"/>
-    <path id="p-api-to-obs" d="M 852 388 L 948 388"/>
-    <path id="p-api-to-bill" d="M 852 484 L 948 484"/>
   </defs>
 
-  <!-- Canvas Background -->
-  <rect width="1280" height="740" fill="#F8F9FA"/>
+  <!-- Parchment Bone Blueprint Surface -->
+  <rect width="1280" height="740" fill="#F1EFE8"/>
   <rect width="1280" height="740" fill="url(#grid)"/>
 
-  <!-- Top Header Strip -->
-  <rect x="0" y="0" width="1280" height="68" fill="#0F172A"/>
-  <rect x="0" y="66" width="1280" height="2" fill="#1D4ED8"/>
-  <!-- Brand Mark -->
+  <!-- Obsidian Header Strip -->
+  <rect x="0" y="0" width="1280" height="64" fill="#0D0F12"/>
   <g transform="translate(32, 18)">
-    <rect width="32" height="32" rx="7.5" fill="#1E293B" stroke="#FFFFFF" stroke-opacity="0.16"/>
-    <circle cx="26.5" cy="5.5" r="1.6" fill="#1D4ED8"/>
-    <path d="M7.5 23V10C7.5 9.15 8.5 8.75 9.1 9.35L16 16.2L22.9 9.35C23.5 8.75 24.5 9.15 24.5 10V23" stroke="#F8F9FA" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-    <path d="M11 23L16 18L21 23" stroke="#1D4ED8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <rect width="28" height="28" fill="#0D0F12" stroke="#F1EFE8" stroke-opacity="0.28"/>
+    <path d="M6 21V8.5L14 15L22 8.5V21" stroke="#F1EFE8" stroke-width="2.1" stroke-linecap="square" stroke-linejoin="miter" fill="none"/>
+    <rect x="12.5" y="18.5" width="3" height="3" fill="#F1EFE8"/>
   </g>
-  <text x="76" y="34" class="f-disp" font-size="18" font-weight="700" fill="#FFFFFF" letter-spacing="-0.02em">mlopsde.me</text>
-  <text x="76" y="50" class="f-mono" font-size="10.5" fill="#A1A5AE" letter-spacing="0.08em">SYSTEM ARCHITECTURE · LIVE CONTROL PLANE &amp; EDGE RUNTIME</text>
+  <text x="72" y="31" class="f-disp" font-size="16" font-weight="500" fill="#F1EFE8" letter-spacing="-0.02em">mlopsde.me</text>
+  <text x="72" y="46" class="f-mono" font-size="9.5" fill="#9CA3AF" letter-spacing="0.1em">PLATE 01 · SYSTEM ARCHITECTURE · EDGE RUNTIME &amp; CONTROL PLANE</text>
 
-  <!-- Status Pills Top Right -->
-  <g transform="translate(888, 21)">
-    <rect x="0" y="0" width="112" height="26" rx="13" fill="#047857" fill-opacity="0.28" stroke="#34D399" stroke-opacity="0.45"/>
-    <circle cx="14" cy="13" r="3.5" fill="#34D399" class="pulse-dot"/>
-    <text x="24" y="17" class="f-mono" font-size="10.5" font-weight="600" fill="#DFF3E4">PHASE 1 LIVE</text>
+  <!-- Right Spec Strip -->
+  <g transform="translate(886, 20)">
+    <rect x="0" y="0" width="114" height="24" fill="none" stroke="#147A53" stroke-opacity="0.7"/>
+    <circle cx="13" cy="12" r="3" fill="#34D399" class="pulse-dot"/>
+    <text x="23" y="15.5" class="f-mono" font-size="9.5" font-weight="500" fill="#A7F3D0">PHASE 1 LIVE</text>
 
-    <rect x="122" y="0" width="134" height="26" rx="13" fill="#1D4ED8" fill-opacity="0.32" stroke="#1D4ED8" stroke-opacity="0.6"/>
-    <circle cx="136" cy="13" r="3.5" fill="#1D4ED8" class="pulse-dot"/>
-    <text x="146" y="17" class="f-mono" font-size="10.5" font-weight="600" fill="#FFE6DC">PHASE 2 ACTIVE</text>
+    <rect x="124" y="0" width="132" height="24" fill="none" stroke="#F1EFE8" stroke-opacity="0.28"/>
+    <text x="137" y="15.5" class="f-mono" font-size="9.5" font-weight="500" fill="#F1EFE8">PHASE 2 ACTIVE</text>
 
-    <rect x="266" y="0" width="92" height="26" rx="13" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-opacity="0.2"/>
-    <text x="282" y="17" class="f-mono" font-size="10.5" font-weight="600" fill="#F4F3EE">v0.8.0 GO</text>
+    <rect x="266" y="0" width="96" height="24" fill="#F1EFE8"/>
+    <text x="283" y="15.5" class="f-mono" font-size="9.5" font-weight="600" fill="#0D0F12">v0.8.0 GO</text>
   </g>
 
-  <!-- Subtle column headers -->
-  <text x="34" y="98" class="f-mono" font-size="10.5" font-weight="600" fill="#52565F" letter-spacing="0.1em">01 — PHYSICAL EDGE FLEET (OFFLINE-FIRST)</text>
-  <text x="448" y="98" class="f-mono" font-size="10.5" font-weight="600" fill="#52565F" letter-spacing="0.1em">02 — EDGE PROXY &amp; CONTROL PLANE (https://mlopsde.me)</text>
-  <text x="948" y="98" class="f-mono" font-size="10.5" font-weight="600" fill="#52565F" letter-spacing="0.1em">03 — DATA, AUDIT &amp; SRE</text>
+  <!-- Column Indices -->
+  <text x="32" y="96" class="f-mono" font-size="10" font-weight="500" fill="#595E67" letter-spacing="0.12em">01 / PHYSICAL EDGE FLEET (OFFLINE-FIRST)</text>
+  <text x="448" y="96" class="f-mono" font-size="10" font-weight="500" fill="#595E67" letter-spacing="0.12em">02 / EDGE PROXY &amp; CONTROL PLANE</text>
+  <text x="948" y="96" class="f-mono" font-size="10" font-weight="500" fill="#595E67" letter-spacing="0.12em">03 / DATA, AUDIT &amp; SRE</text>
 
-  <!-- COLUMN 1: EDGE FLEET CONTAINER -->
-  <g filter="url(#card-shadow)">
-    <rect x="32" y="110" width="294" height="466" rx="12" fill="#FFFFFF" stroke="#0F172A" stroke-opacity="0.14"/>
-  </g>
-  <rect x="32" y="110" width="294" height="3" rx="1.5" fill="#0F172A"/>
-  <text x="50" y="138" class="f-disp" font-size="14" font-weight="700" fill="#0F172A">6 Heterogeneous Silicon Targets</text>
-  <text x="50" y="154" class="f-mono" font-size="9.5" fill="#565A63">ONE ONNX SOURCE → NATIVE RUNTIMES</text>
+  <!-- COLUMN 1: EDGE FLEET -->
+  <rect x="32" y="110" width="294" height="466" fill="#FFFFFF" stroke="#0D0F12" stroke-opacity="0.24" stroke-width="1"/>
+  <rect x="32" y="110" width="294" height="3" fill="#0D0F12"/>
+  <text x="50" y="138" class="f-disp" font-size="14" font-weight="500" fill="#0D0F12">6 Silicon Targets</text>
+  <text x="50" y="154" class="f-mono" font-size="9" fill="#595E67" letter-spacing="0.06em">ONE ONNX SOURCE → NATIVE RUNTIMES</text>
 
-  <!-- 6 Silicon Target Chips -->
-  <g class="f-mono" font-size="10">
-    <rect x="48" y="168" width="128" height="38" rx="6" fill="#F4F3EE" stroke="#0F172A" stroke-opacity="0.12"/>
-    <text x="58" y="185" font-weight="600" fill="#0F172A">Jetson Orin / NX</text>
-    <text x="58" y="198" font-size="9" fill="#1D4ED8">TensorRT 10</text>
+  <!-- 6 Target Boxes -->
+  <g class="f-mono" font-size="9.8">
+    <rect x="48" y="168" width="128" height="38" fill="#F1EFE8" stroke="#0D0F12" stroke-opacity="0.18"/>
+    <text x="57" y="185" font-weight="600" fill="#0D0F12">Jetson Orin / NX</text>
+    <text x="57" y="198" font-size="8.6" fill="#3F434A">TensorRT 10</text>
 
-    <rect x="182" y="168" width="128" height="38" rx="6" fill="#F4F3EE" stroke="#0F172A" stroke-opacity="0.12"/>
-    <text x="192" y="185" font-weight="600" fill="#0F172A">RPi 5 + Hailo-8</text>
-    <text x="192" y="198" font-size="9" fill="#1D4ED8">HailoRT HEF</text>
+    <rect x="182" y="168" width="128" height="38" fill="#F1EFE8" stroke="#0D0F12" stroke-opacity="0.18"/>
+    <text x="191" y="185" font-weight="600" fill="#0D0F12">RPi 5 + Hailo-8</text>
+    <text x="191" y="198" font-size="8.6" fill="#3F434A">HailoRT HEF</text>
 
-    <rect x="48" y="214" width="128" height="38" rx="6" fill="#F4F3EE" stroke="#0F172A" stroke-opacity="0.12"/>
-    <text x="58" y="231" font-weight="600" fill="#0F172A">Rockchip RK3588</text>
-    <text x="58" y="244" font-size="9" fill="#1D4ED8">RKNN INT8</text>
+    <rect x="48" y="214" width="128" height="38" fill="#F1EFE8" stroke="#0D0F12" stroke-opacity="0.18"/>
+    <text x="57" y="231" font-weight="600" fill="#0D0F12">Rockchip RK3588</text>
+    <text x="57" y="244" font-size="8.6" fill="#3F434A">RKNN INT8</text>
 
-    <rect x="182" y="214" width="128" height="38" rx="6" fill="#F4F3EE" stroke="#0F172A" stroke-opacity="0.12"/>
-    <text x="192" y="231" font-weight="600" fill="#0F172A">Intel Core / Arc</text>
-    <text x="192" y="244" font-size="9" fill="#1D4ED8">OpenVINO IR</text>
+    <rect x="182" y="214" width="128" height="38" fill="#F1EFE8" stroke="#0D0F12" stroke-opacity="0.18"/>
+    <text x="191" y="231" font-weight="600" fill="#0D0F12">Intel Core / Arc</text>
+    <text x="191" y="244" font-size="8.6" fill="#3F434A">OpenVINO IR</text>
 
-    <rect x="48" y="260" width="128" height="38" rx="6" fill="#F4F3EE" stroke="#0F172A" stroke-opacity="0.12"/>
-    <text x="58" y="277" font-weight="600" fill="#0F172A">Apple Silicon</text>
-    <text x="58" y="290" font-size="9" fill="#1D4ED8">CoreML 8</text>
+    <rect x="48" y="260" width="128" height="38" fill="#F1EFE8" stroke="#0D0F12" stroke-opacity="0.18"/>
+    <text x="57" y="277" font-weight="600" fill="#0D0F12">Apple Silicon</text>
+    <text x="57" y="290" font-size="8.6" fill="#3F434A">CoreML 8</text>
 
-    <rect x="182" y="260" width="128" height="38" rx="6" fill="#F4F3EE" stroke="#0F172A" stroke-opacity="0.12"/>
-    <text x="192" y="277" font-weight="600" fill="#0F172A">Edge SLMs / VLMs</text>
-    <text x="192" y="290" font-size="9" fill="#1D4ED8">GGUF + LoRA</text>
+    <rect x="182" y="260" width="128" height="38" fill="#F1EFE8" stroke="#0D0F12" stroke-opacity="0.18"/>
+    <text x="191" y="277" font-weight="600" fill="#0D0F12">Edge SLMs / VLMs</text>
+    <text x="191" y="290" font-size="8.6" fill="#3F434A">GGUF + LoRA</text>
   </g>
 
-  <!-- Go 1.26 Edge Agent Dark Sub-Card -->
-  <rect x="48" y="314" width="262" height="244" rx="10" fill="#0F172A"/>
-  <rect x="48" y="314" width="262" height="3" rx="1.5" fill="#1D4ED8"/>
-  <circle cx="64" cy="336" r="4" fill="#34D399" class="pulse-dot"/>
-  <text x="75" y="340" class="f-disp" font-size="13" font-weight="700" fill="#FFFFFF">mlops-agent v0.8.0</text>
-  <text x="234" y="340" class="f-mono" font-size="9.5" fill="#FF9C75">Go 1.26</text>
-  <text x="60" y="357" class="f-mono" font-size="9" fill="#A1A5AE">CGO-FREE · SBOM · cgroups v2 · 30s JITTER</text>
+  <!-- Obsidian Go Edge Agent Node -->
+  <rect x="48" y="314" width="262" height="244" fill="#0D0F12"/>
+  <circle cx="63" cy="336" r="3.2" fill="#34D399" class="pulse-dot"/>
+  <text x="73" y="340" class="f-disp" font-size="13" font-weight="500" fill="#F1EFE8">mlops-agent v0.8.0</text>
+  <text x="234" y="340" class="f-mono" font-size="9" fill="#B8BBC2">Go 1.26</text>
+  <text x="60" y="357" class="f-mono" font-size="8.6" fill="#9CA3AF" letter-spacing="0.04em">CGO-FREE · SBOM · CGROUPS V2 · 30s</text>
 
-  <!-- Internal Agent Modules -->
   <g transform="translate(60, 370)">
-    <rect x="0" y="0" width="238" height="38" rx="6" fill="#1A1D24" stroke="#FFFFFF" stroke-opacity="0.12"/>
-    <text x="10" y="16" class="f-mono" font-size="10" font-weight="600" fill="#F4F3EE">Ed25519 + SHA-256 Verifier</text>
-    <text x="10" y="29" class="f-mono" font-size="8.8" fill="#9CA3AF">Rejects tampered manifests &amp; bsdiff4 patches</text>
+    <rect x="0" y="0" width="238" height="38" fill="#171A20" stroke="#F1EFE8" stroke-opacity="0.14"/>
+    <text x="10" y="16" class="f-mono" font-size="9.5" font-weight="500" fill="#F1EFE8">Ed25519 + SHA-256 Verifier</text>
+    <text x="10" y="29" class="f-mono" font-size="8.4" fill="#9CA3AF">Rejects tampered manifests &amp; patches</text>
 
-    <rect x="0" y="46" width="115" height="50" rx="6" fill="#047857" fill-opacity="0.34" stroke="#34D399" stroke-opacity="0.5"/>
-    <text x="10" y="63" class="f-mono" font-size="9.5" font-weight="600" fill="#DFF3E4">SLOT A (ACTIVE)</text>
-    <text x="10" y="77" class="f-mono" font-size="9" fill="#A7F3D0">model v2.0-int8</text>
-    <text x="10" y="89" class="f-mono" font-size="8.3" fill="#6EE7B7">atomic symlink</text>
+    <rect x="0" y="46" width="115" height="50" fill="#147A53" fill-opacity="0.22" stroke="#34D399" stroke-opacity="0.5"/>
+    <text x="9" y="63" class="f-mono" font-size="9" font-weight="600" fill="#A7F3D0">SLOT A (ACTIVE)</text>
+    <text x="9" y="77" class="f-mono" font-size="8.8" fill="#F1EFE8">model v2.0-int8</text>
+    <text x="9" y="89" class="f-mono" font-size="8" fill="#A7F3D0">atomic symlink</text>
 
-    <rect x="123" y="46" width="115" height="50" rx="6" fill="#1D4ED8" fill-opacity="0.4" stroke="#93C5FD" stroke-opacity="0.45"/>
-    <text x="133" y="63" class="f-mono" font-size="9.5" font-weight="600" fill="#E3EAFC">SLOT B (BACKUP)</text>
-    <text x="133" y="77" class="f-mono" font-size="9" fill="#BFDBFE">model v1.9-int8</text>
-    <text x="133" y="89" class="f-mono" font-size="8.3" fill="#93C5FD">294ms rollback</text>
+    <rect x="123" y="46" width="115" height="50" fill="#171A20" stroke="#F1EFE8" stroke-opacity="0.22"/>
+    <text x="132" y="63" class="f-mono" font-size="9" font-weight="600" fill="#F1EFE8">SLOT B (BACKUP)</text>
+    <text x="132" y="77" class="f-mono" font-size="8.8" fill="#C9CDD4">model v1.9-int8</text>
+    <text x="132" y="89" class="f-mono" font-size="8" fill="#9CA3AF">294ms rollback</text>
 
-    <rect x="0" y="104" width="238" height="36" rx="6" fill="#1A1D24" stroke="#1D4ED8" stroke-opacity="0.45"/>
-    <text x="10" y="120" class="f-mono" font-size="9.8" font-weight="600" fill="#FFD2C2">Thermal / RAM / KL Watchdog</text>
-    <text x="10" y="132" class="f-mono" font-size="8.6" fill="#9CA3AF">RAM&gt;80% → batch=1 · KL≥0.45 → revert</text>
+    <rect x="0" y="104" width="238" height="36" fill="#171A20" stroke="#F1EFE8" stroke-opacity="0.14"/>
+    <text x="10" y="120" class="f-mono" font-size="9.4" font-weight="500" fill="#F1EFE8">Thermal / RAM / KL Watchdog</text>
+    <text x="10" y="132" class="f-mono" font-size="8.4" fill="#9CA3AF">RAM&gt;80% → batch=1 · KL≥0.45 → revert</text>
 
-    <rect x="0" y="148" width="238" height="30" rx="6" fill="#1A1D24" stroke="#FFFFFF" stroke-opacity="0.12"/>
-    <text x="10" y="167" class="f-mono" font-size="9.3" fill="#E5E7EB">SQLite WAL Ring Buffer (500 MB cap)</text>
+    <rect x="0" y="148" width="238" height="30" fill="#171A20" stroke="#F1EFE8" stroke-opacity="0.14"/>
+    <text x="10" y="167" class="f-mono" font-size="9" fill="#C9CDD4">SQLite WAL Ring Buffer (500 MB cap)</text>
   </g>
 
-  <!-- COLUMN 2 TOP: CLOUDFLARE EDGE -->
-  <g filter="url(#card-shadow)">
-    <rect x="448" y="110" width="404" height="74" rx="12" fill="#FFFFFF" stroke="#1D4ED8" stroke-opacity="0.55" stroke-width="1.5"/>
-  </g>
-  <rect x="464" y="128" width="38" height="38" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-opacity="0.35"/>
-  <path d="M475 151 h16 a4 4 0 0 0 0 -8 a6 6 0 0 0 -11 -2 a4.5 4.5 0 0 0 -5 10 z" fill="#1D4ED8" fill-opacity="0.2" stroke="#1D4ED8" stroke-width="1.8" stroke-linejoin="round"/>
-  <text x="514" y="142" class="f-disp" font-size="14" font-weight="700" fill="#0F172A">Cloudflare Edge Proxy &amp; WAF</text>
-  <text x="514" y="159" class="f-mono" font-size="9.5" fill="#475569">Full (strict) TLS 1.2/1.3 · Brotli · HTTP/3 · Turnstile</text>
-  <text x="514" y="173" class="f-mono" font-size="9" fill="#047857">_dmarc · SPF · DKIM · Email 2FA Active · Bot Fight Off</text>
+  <!-- COLUMN 2 TOP: CLOUDFLARE -->
+  <rect x="448" y="110" width="404" height="74" fill="#0D0F12" stroke="#0D0F12"/>
+  <rect x="464" y="129" width="36" height="36" fill="none" stroke="#F1EFE8" stroke-opacity="0.28"/>
+  <path d="M474 151 h16 a4 4 0 0 0 0 -8 a6 6 0 0 0 -11 -2 a4.5 4.5 0 0 0 -5 10 z" fill="none" stroke="#F1EFE8" stroke-width="1.6" stroke-linejoin="round"/>
+  <text x="514" y="141" class="f-disp" font-size="14" font-weight="500" fill="#F1EFE8">Cloudflare Edge Proxy &amp; WAF</text>
+  <text x="514" y="157" class="f-mono" font-size="9.2" fill="#B8BBC2">Full (strict) TLS 1.2/1.3 · Brotli · HTTP/3 · Turnstile</text>
+  <text x="514" y="171" class="f-mono" font-size="8.8" fill="#6EE7B7">SPF · DKIM · _dmarc · Email Routing 5/5</text>
 
   <!-- COLUMN 2 MAIN: CONTROL PLANE -->
-  <g filter="url(#card-shadow)">
-    <rect x="448" y="218" width="404" height="358" rx="12" fill="#FFFFFF" stroke="#0F172A" stroke-opacity="0.16"/>
-  </g>
-  <rect x="448" y="218" width="404" height="4" rx="2" fill="#0F172A"/>
-  <text x="468" y="247" class="f-disp" font-size="15.5" font-weight="700" fill="#0F172A">mlopsde.me Control Plane API</text>
-  <text x="720" y="246" class="f-mono" font-size="9.5" font-weight="600" fill="#047857">8/8 PARITY ✓</text>
-  <text x="468" y="263" class="f-mono" font-size="9.5" fill="#565A63">FLASK + GUNICORN/GEVENT · 162+ ROUTES · sdk/server ↔ frontend/api</text>
+  <rect x="448" y="218" width="404" height="358" fill="#FFFFFF" stroke="#0D0F12" stroke-opacity="0.24"/>
+  <rect x="448" y="218" width="404" height="3" fill="#0D0F12"/>
+  <text x="468" y="247" class="f-disp" font-size="15" font-weight="500" fill="#0D0F12">mlopsde.me Control Plane API</text>
+  <text x="734" y="246" class="f-mono" font-size="9" font-weight="600" fill="#147A53">8/8 PARITY</text>
+  <text x="468" y="263" class="f-mono" font-size="9" fill="#595E67">FLASK + GUNICORN/GEVENT · sdk/server ↔ frontend/api</text>
 
-  <!-- Control Plane Sub-Cards -->
   <g transform="translate(466, 278)">
-    <!-- Auth & RBAC -->
-    <rect x="0" y="0" width="180" height="62" rx="8" fill="#F4F3EE" stroke="#0F172A" stroke-opacity="0.12"/>
-    <text x="12" y="20" class="f-disp" font-size="12" font-weight="700" fill="#0F172A">Auth, RBAC &amp; Tenants</text>
-    <text x="12" y="36" class="f-mono" font-size="9" fill="#475569">HttpOnly · CSRF · Origin</text>
-    <text x="12" y="50" class="f-mono" font-size="9" fill="#475569">mlops_dev_... device keys</text>
+    <rect x="0" y="0" width="180" height="62" fill="#F1EFE8" stroke="#0D0F12" stroke-opacity="0.18"/>
+    <text x="12" y="21" class="f-disp" font-size="12" font-weight="500" fill="#0D0F12">Auth, RBAC &amp; Tenants</text>
+    <text x="12" y="37" class="f-mono" font-size="8.8" fill="#3F434A">HttpOnly · CSRF · Origin</text>
+    <text x="12" y="50" class="f-mono" font-size="8.8" fill="#595E67">mlops_dev_... device keys</text>
 
-    <!-- Multi-Silicon Compiler -->
-    <rect x="190" y="0" width="178" height="62" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-opacity="0.35"/>
-    <text x="202" y="20" class="f-disp" font-size="12" font-weight="700" fill="#0F172A">Auto-Compiler + Delta</text>
-    <text x="202" y="36" class="f-mono" font-size="9" fill="#1D4ED8">ONNX → INT8/FP16 + SLSA L3</text>
-    <text x="202" y="50" class="f-mono" font-size="9" fill="#475569">bsdiff4 patches (-97.1%)</text>
+    <rect x="190" y="0" width="178" height="62" fill="#F1EFE8" stroke="#0D0F12" stroke-opacity="0.18"/>
+    <text x="202" y="21" class="f-disp" font-size="12" font-weight="500" fill="#0D0F12">Auto-Compiler + Delta</text>
+    <text x="202" y="37" class="f-mono" font-size="8.8" fill="#0D0F12">ONNX → INT8/FP16 + SLSA</text>
+    <text x="202" y="50" class="f-mono" font-size="8.8" fill="#595E67">bsdiff4 patches (-97.1%)</text>
 
-    <!-- Ed25519 Signing -->
-    <rect x="0" y="72" width="180" height="62" rx="8" fill="#ECFDF5" stroke="#047857" stroke-opacity="0.3"/>
-    <text x="12" y="92" class="f-disp" font-size="12" font-weight="700" fill="#0F172A">Ed25519 Manifest Signer</text>
-    <text x="12" y="108" class="f-mono" font-size="9" fill="#047857">key_id: mlops-ctrl-v1</text>
-    <text x="12" y="122" class="f-mono" font-size="9" fill="#475569">GET /v1/keys/public</text>
+    <rect x="0" y="72" width="180" height="62" fill="#F1EFE8" stroke="#147A53" stroke-opacity="0.4"/>
+    <text x="12" y="93" class="f-disp" font-size="12" font-weight="500" fill="#0D0F12">Ed25519 Manifest Signer</text>
+    <text x="12" y="109" class="f-mono" font-size="8.8" fill="#147A53">key_id: mlops-ctrl-v1</text>
+    <text x="12" y="122" class="f-mono" font-size="8.8" fill="#595E67">GET /v1/keys/public</text>
 
-    <!-- Canary Rollout Orchestrator -->
-    <rect x="190" y="72" width="178" height="62" rx="8" fill="#E3EAFC" stroke="#1D4ED8" stroke-opacity="0.3"/>
-    <text x="202" y="92" class="f-disp" font-size="12" font-weight="700" fill="#0F172A">Canary Rollout Engine</text>
-    <text x="202" y="108" class="f-mono" font-size="9" fill="#1D4ED8">1% → 10% → 50% → 100%</text>
-    <text x="202" y="122" class="f-mono" font-size="9" fill="#475569">Auto-pause &gt;2% rollback</text>
+    <rect x="190" y="72" width="178" height="62" fill="#F1EFE8" stroke="#0D0F12" stroke-opacity="0.18"/>
+    <text x="202" y="93" class="f-disp" font-size="12" font-weight="500" fill="#0D0F12">Canary Rollout Engine</text>
+    <text x="202" y="109" class="f-mono" font-size="8.8" fill="#0D0F12">1% → 10% → 50% → 100%</text>
+    <text x="202" y="122" class="f-mono" font-size="8.8" fill="#595E67">Auto-pause &gt;2% rollback</text>
 
-    <!-- Fleet SQL Copilot -->
-    <rect x="0" y="144" width="368" height="62" rx="8" fill="#0F172A"/>
-    <text x="14" y="165" class="f-disp" font-size="12.5" font-weight="700" fill="#FFFFFF">Read-Only Fleet SQL Copilot &amp; Drift Diagnostics</text>
-    <text x="14" y="182" class="f-mono" font-size="9.2" fill="#A7F3D0">SELECT-only AST guard · tenant-scoped view · LIMIT 100 · 2000ms</text>
-    <text x="14" y="196" class="f-mono" font-size="8.8" fill="#9CA3AF">POST /v1/public/copilot · /v1/copilot/query · KL anomaly triage</text>
+    <rect x="0" y="144" width="368" height="62" fill="#0D0F12"/>
+    <text x="14" y="165" class="f-disp" font-size="12.5" font-weight="500" fill="#F1EFE8">Read-Only Fleet SQL Copilot &amp; Drift Triage</text>
+    <text x="14" y="182" class="f-mono" font-size="8.8" fill="#A7F3D0">SELECT-only AST guard · tenant view · LIMIT 100 · 2000ms</text>
+    <text x="14" y="196" class="f-mono" font-size="8.4" fill="#9CA3AF">POST /v1/public/copilot · /v1/copilot/query</text>
 
-    <!-- SDK / CLI / Web Console Bar -->
-    <rect x="0" y="216" width="118" height="54" rx="7" fill="#F8F9FA" stroke="#0F172A" stroke-opacity="0.14"/>
-    <text x="10" y="238" class="f-mono" font-size="10" font-weight="600" fill="#0F172A">Python SDK</text>
-    <text x="10" y="253" class="f-mono" font-size="8.7" fill="#565A63">pip install</text>
+    <rect x="0" y="216" width="118" height="54" fill="#F1EFE8" stroke="#0D0F12" stroke-opacity="0.18"/>
+    <text x="10" y="238" class="f-mono" font-size="9.5" font-weight="600" fill="#0D0F12">Python SDK</text>
+    <text x="10" y="253" class="f-mono" font-size="8.4" fill="#595E67">pip install</text>
 
-    <rect x="125" y="216" width="118" height="54" rx="7" fill="#F8F9FA" stroke="#0F172A" stroke-opacity="0.14"/>
-    <text x="135" y="238" class="f-mono" font-size="10" font-weight="600" fill="#0F172A">install.sh</text>
-    <text x="135" y="253" class="f-mono" font-size="8.7" fill="#565A63">SHA-256 check</text>
+    <rect x="125" y="216" width="118" height="54" fill="#F1EFE8" stroke="#0D0F12" stroke-opacity="0.18"/>
+    <text x="135" y="238" class="f-mono" font-size="9.5" font-weight="600" fill="#0D0F12">install.sh</text>
+    <text x="135" y="253" class="f-mono" font-size="8.4" fill="#595E67">SHA-256 check</text>
 
-    <rect x="250" y="216" width="118" height="54" rx="7" fill="#F8F9FA" stroke="#0F172A" stroke-opacity="0.14"/>
-    <text x="260" y="238" class="f-mono" font-size="10" font-weight="600" fill="#0F172A">Web Console</text>
-    <text x="260" y="253" class="f-mono" font-size="8.7" fill="#565A63">a11y=100 UI</text>
+    <rect x="250" y="216" width="118" height="54" fill="#F1EFE8" stroke="#0D0F12" stroke-opacity="0.18"/>
+    <text x="260" y="238" class="f-mono" font-size="9.5" font-weight="600" fill="#0D0F12">Web Console</text>
+    <text x="260" y="253" class="f-mono" font-size="8.4" fill="#595E67">a11y=100 UI</text>
   </g>
 
   <!-- COLUMN 3: DATA, AUDIT, OBSERVABILITY & BILLING -->
-  <g filter="url(#card-shadow)">
-    <rect x="948" y="110" width="300" height="118" rx="12" fill="#FFFFFF" stroke="#0F172A" stroke-opacity="0.14"/>
-    <rect x="948" y="110" width="300" height="3" rx="1.5" fill="#047857"/>
-    <text x="966" y="138" class="f-disp" font-size="13.5" font-weight="700" fill="#0F172A">Neon PostgreSQL + Redis</text>
-    <text x="966" y="156" class="f-mono" font-size="9.5" fill="#047857">~1.4–2.6ms warm · Pooled</text>
-    <text x="966" y="176" class="f-sans" font-size="11" fill="#475569">• Multi-tenant org_id isolation</text>
-    <text x="966" y="193" class="f-sans" font-size="11" fill="#475569">• Hot-state manifest cache (TTL 30–60s)</text>
-    <text x="966" y="210" class="f-sans" font-size="11" fill="#475569">• Idempotency keys &amp; job DLQ</text>
-  </g>
+  <rect x="948" y="110" width="300" height="118" fill="#FFFFFF" stroke="#0D0F12" stroke-opacity="0.24"/>
+  <rect x="948" y="110" width="300" height="3" fill="#147A53"/>
+  <text x="966" y="138" class="f-disp" font-size="13.5" font-weight="500" fill="#0D0F12">Neon PostgreSQL + Redis</text>
+  <text x="966" y="156" class="f-mono" font-size="9" fill="#147A53">POOLED · MULTI-TENANT ORG_ID</text>
+  <text x="966" y="176" class="f-sans" font-size="11" fill="#3F434A">— Strict org_id view isolation</text>
+  <text x="966" y="193" class="f-sans" font-size="11" fill="#3F434A">— Hot-state manifest cache (TTL 30–60s)</text>
+  <text x="966" y="210" class="f-sans" font-size="11" fill="#3F434A">— Idempotency keys &amp; job DLQ</text>
 
-  <g filter="url(#card-shadow)">
-    <rect x="948" y="242" width="300" height="98" rx="12" fill="#FFFFFF" stroke="#0F172A" stroke-opacity="0.14"/>
-    <rect x="948" y="242" width="300" height="3" rx="1.5" fill="#1D4ED8"/>
-    <text x="966" y="269" class="f-disp" font-size="13.5" font-weight="700" fill="#0F172A">Compliance Audit Chain</text>
-    <text x="966" y="287" class="f-mono" font-size="9.5" fill="#1D4ED8">APPEND-ONLY SHA-256 HASH CHAIN</text>
-    <text x="966" y="307" class="f-sans" font-size="11" fill="#475569">• Tamper-evident deploys &amp; rollbacks</text>
-    <text x="966" y="324" class="f-sans" font-size="11" fill="#475569">• Soft-delete recovery &amp; PITR drills</text>
-  </g>
+  <rect x="948" y="242" width="300" height="98" fill="#FFFFFF" stroke="#0D0F12" stroke-opacity="0.24"/>
+  <rect x="948" y="242" width="300" height="3" fill="#0D0F12"/>
+  <text x="966" y="269" class="f-disp" font-size="13.5" font-weight="500" fill="#0D0F12">Compliance Audit Chain</text>
+  <text x="966" y="287" class="f-mono" font-size="9" fill="#0D0F12">APPEND-ONLY SHA-256 HASH CHAIN</text>
+  <text x="966" y="307" class="f-sans" font-size="11" fill="#3F434A">— Tamper-evident deploys &amp; rollbacks</text>
+  <text x="966" y="324" class="f-sans" font-size="11" fill="#3F434A">— Soft-delete window &amp; PITR drills</text>
 
-  <g filter="url(#card-shadow)">
-    <rect x="948" y="354" width="300" height="98" rx="12" fill="#FFFFFF" stroke="#0F172A" stroke-opacity="0.14"/>
-    <rect x="948" y="354" width="300" height="3" rx="1.5" fill="#1D4ED8"/>
-    <text x="966" y="381" class="f-disp" font-size="13.5" font-weight="700" fill="#0F172A">Sentry + 60s Uptime Probe</text>
-    <text x="966" y="399" class="f-mono" font-size="9.5" fill="#1D4ED8">100% UPTIME · 584 CHECKS (EU)</text>
-    <text x="966" y="419" class="f-sans" font-size="11" fill="#475569">• GET /readyz 60s monitor + alerts</text>
-    <text x="966" y="436" class="f-sans" font-size="11" fill="#475569">• Lighthouse CI: a11y=100, perf=98–100</text>
-  </g>
+  <rect x="948" y="354" width="300" height="98" fill="#FFFFFF" stroke="#0D0F12" stroke-opacity="0.24"/>
+  <rect x="948" y="354" width="300" height="3" fill="#147A53"/>
+  <text x="966" y="381" class="f-disp" font-size="13.5" font-weight="500" fill="#0D0F12">Sentry + 60s Uptime Probe</text>
+  <text x="966" y="399" class="f-mono" font-size="9" fill="#147A53">ACTIVE · GET /READYZ MONITOR</text>
+  <text x="966" y="419" class="f-sans" font-size="11" fill="#3F434A">— Synthetic 60s EU health probe</text>
+  <text x="966" y="436" class="f-sans" font-size="11" fill="#3F434A">— Lighthouse CI: a11y=100, seo=100</text>
 
-  <g filter="url(#card-shadow)">
-    <rect x="948" y="466" width="300" height="110" rx="12" fill="#FFFFFF" stroke="#0F172A" stroke-opacity="0.14"/>
-    <rect x="948" y="466" width="300" height="3" rx="1.5" fill="#0F172A"/>
-    <text x="966" y="493" class="f-disp" font-size="13.5" font-weight="700" fill="#0F172A">Dual-Gateway Billing &amp; Mail</text>
-    <text x="966" y="511" class="f-mono" font-size="9.5" fill="#475569">STRIPE (USD) · RAZORPAY (INR) · SMTP</text>
-    <text x="966" y="531" class="f-sans" font-size="11" fill="#475569">• $0 / $49 / $99 / $499 tiers</text>
-    <text x="966" y="548" class="f-sans" font-size="11" fill="#475569">• HMAC webhooks unlock quotas only</text>
-    <text x="966" y="564" class="f-sans" font-size="10.2" fill="#8C4706">• Env secrets + Individual KYC pending</text>
-  </g>
+  <rect x="948" y="466" width="300" height="110" fill="#FFFFFF" stroke="#0D0F12" stroke-opacity="0.24"/>
+  <rect x="948" y="466" width="300" height="3" fill="#0D0F12"/>
+  <text x="966" y="493" class="f-disp" font-size="13.5" font-weight="500" fill="#0D0F12">Dual-Gateway Billing &amp; Mail</text>
+  <text x="966" y="511" class="f-mono" font-size="9" fill="#595E67">STRIPE (USD) · RAZORPAY (INR) · SMTP</text>
+  <text x="966" y="531" class="f-sans" font-size="11" fill="#3F434A">— $0 / $49 / $99 / $499 tiers</text>
+  <text x="966" y="548" class="f-sans" font-size="11" fill="#3F434A">— HMAC webhooks unlock quotas only</text>
+  <text x="966" y="564" class="f-sans" font-size="10.2" fill="#9A5B0A">— Live gateway keys + KYC pending</text>
 
-  <!-- ANIMATED CONNECTOR BUSES -->
-  <!-- Telemetry Up -->
-  <path d="M 326 248 L 414 248 L 414 148 L 448 148" fill="none" stroke="#047857" stroke-width="2" class="dash-flow" marker-end="url(#arr-green)"/>
-  <rect x="336" y="136" width="104" height="20" rx="4" fill="#ECFDF5" stroke="#047857" stroke-opacity="0.35"/>
-  <text x="344" y="149" class="f-mono" font-size="8.6" font-weight="600" fill="#047857">HEARTBEAT + KL</text>
+  <!-- RECTILINEAR HARBINGER-STYLE CONNECTORS -->
+  <path d="M 326 248 L 414 248 L 414 148 L 448 148" fill="none" stroke="#147A53" stroke-width="1.6" class="dash-flow" marker-end="url(#arr-green)"/>
+  <rect x="336" y="136" width="102" height="19" fill="#0D0F12"/>
+  <text x="344" y="149" class="f-mono" font-size="8.2" font-weight="500" fill="#A7F3D0">HEARTBEAT + KL</text>
 
-  <!-- Cloudflare -> API -->
-  <path d="M 650 184 L 650 218" fill="none" stroke="#1D4ED8" stroke-width="2.2" class="dash-flow" marker-end="url(#arr-blue)"/>
-  <rect x="660" y="191" width="110" height="19" rx="4" fill="#EFF6FF" stroke="#1D4ED8" stroke-opacity="0.35"/>
-  <text x="668" y="204" class="f-mono" font-size="8.6" font-weight="600" fill="#1D4ED8">HTTPS + CSRF</text>
+  <path d="M 650 184 L 650 218" fill="none" stroke="#0D0F12" stroke-width="1.8" class="dash-flow" marker-end="url(#arr-ink)"/>
+  <rect x="660" y="191" width="96" height="19" fill="#0D0F12"/>
+  <text x="669" y="204" class="f-mono" font-size="8.2" font-weight="500" fill="#F1EFE8">HTTPS + CSRF</text>
 
-  <!-- Signed OTA Down -->
-  <path d="M 448 424 L 382 424 L 382 372 L 326 372" fill="none" stroke="#1D4ED8" stroke-width="2.2" class="dash-flow" marker-end="url(#arr-blue)"/>
-  <rect x="334" y="432" width="106" height="28" rx="4" fill="#EFF6FF" stroke="#1D4ED8" stroke-opacity="0.4"/>
-  <text x="342" y="445" class="f-mono" font-size="8.4" font-weight="600" fill="#1D4ED8">ED25519 + DELTA</text>
-  <text x="342" y="456" class="f-mono" font-size="8" fill="#475569">97.1% smaller</text>
+  <path d="M 448 424 L 382 424 L 382 372 L 326 372" fill="none" stroke="#0D0F12" stroke-width="1.8" class="dash-flow" marker-end="url(#arr-ink)"/>
+  <rect x="335" y="432" width="104" height="28" fill="#0D0F12"/>
+  <text x="343" y="445" class="f-mono" font-size="8.1" font-weight="500" fill="#F1EFE8">ED25519 + DELTA</text>
+  <text x="343" y="455" class="f-mono" font-size="7.8" fill="#B8BBC2">97.1% smaller</text>
 
-  <!-- API -> Right Column -->
-  <path d="M 852 292 L 902 292 L 902 169 L 948 169" fill="none" stroke="#047857" stroke-width="1.8" class="dash-flow" marker-end="url(#arr-green)"/>
-  <path d="M 852 292 L 948 292" fill="none" stroke="#1D4ED8" stroke-width="1.8" class="dash-flow" marker-end="url(#arr-slate)"/>
-  <path d="M 852 388 L 948 388" fill="none" stroke="#1D4ED8" stroke-width="1.8" class="dash-flow" marker-end="url(#arr-blue)"/>
-  <path d="M 852 484 L 948 484" fill="none" stroke="#0F172A" stroke-width="1.8" class="dash-flow" marker-end="url(#arr-ink)"/>
+  <path d="M 852 292 L 902 292 L 902 169 L 948 169" fill="none" stroke="#147A53" stroke-width="1.5" class="dash-flow" marker-end="url(#arr-green)"/>
+  <path d="M 852 292 L 948 292" fill="none" stroke="#0D0F12" stroke-width="1.5" class="dash-flow" marker-end="url(#arr-ink)"/>
+  <path d="M 852 388 L 948 388" fill="none" stroke="#147A53" stroke-width="1.5" class="dash-flow" marker-end="url(#arr-green)"/>
+  <path d="M 852 484 L 948 484" fill="none" stroke="#0D0F12" stroke-width="1.5" class="dash-flow" marker-end="url(#arr-ink)"/>
 
-  <!-- Animated Glowing Data Packets -->
-  <circle r="4.5" fill="#047857">
-    <animateMotion dur="2.8s" repeatCount="indefinite" path="M 326 248 L 414 248 L 414 148 L 448 148"/>
-  </circle>
-  <circle r="4.5" fill="#1D4ED8" filter="url(#glow-blue)">
-    <animateMotion dur="1.4s" repeatCount="indefinite" path="M 650 184 L 650 218"/>
-  </circle>
-  <circle r="5" fill="#1D4ED8" filter="url(#glow-blue)">
-    <animateMotion dur="2.5s" repeatCount="indefinite" path="M 448 424 L 382 424 L 382 372 L 326 372"/>
-  </circle>
-  <circle r="4" fill="#047857">
-    <animateMotion dur="2.4s" repeatCount="indefinite" path="M 852 292 L 902 292 L 902 169 L 948 169"/>
-  </circle>
-  <circle r="4" fill="#1D4ED8">
-    <animateMotion dur="2.0s" repeatCount="indefinite" path="M 852 292 L 948 292"/>
-  </circle>
-  <circle r="4" fill="#1D4ED8">
-    <animateMotion dur="1.8s" repeatCount="indefinite" path="M 852 388 L 948 388"/>
-  </circle>
-  <circle r="4" fill="#0F172A">
-    <animateMotion dur="2.2s" repeatCount="indefinite" path="M 852 484 L 948 484"/>
-  </circle>
+  <!-- Minimal Signal Packets -->
+  <circle r="3.5" fill="#147A53"><animateMotion dur="2.8s" repeatCount="indefinite" path="M 326 248 L 414 248 L 414 148 L 448 148"/></circle>
+  <circle r="3.5" fill="#0D0F12"><animateMotion dur="1.6s" repeatCount="indefinite" path="M 650 184 L 650 218"/></circle>
+  <circle r="4" fill="#0D0F12"><animateMotion dur="2.6s" repeatCount="indefinite" path="M 448 424 L 382 424 L 382 372 L 326 372"/></circle>
+  <circle r="3.2" fill="#147A53"><animateMotion dur="2.4s" repeatCount="indefinite" path="M 852 292 L 902 292 L 902 169 L 948 169"/></circle>
+  <circle r="3.2" fill="#0D0F12"><animateMotion dur="2.2s" repeatCount="indefinite" path="M 852 292 L 948 292"/></circle>
+  <circle r="3.2" fill="#147A53"><animateMotion dur="2.0s" repeatCount="indefinite" path="M 852 388 L 948 388"/></circle>
+  <circle r="3.2" fill="#0D0F12"><animateMotion dur="2.3s" repeatCount="indefinite" path="M 852 484 L 948 484"/></circle>
 
-  <!-- BOTTOM PHASE 1 + PHASE 2 DELIVERY BAR -->
+  <!-- BOTTOM DELIVERY BAND -->
   <g transform="translate(32, 600)">
-    <rect width="1216" height="106" rx="12" fill="#FFFFFF" stroke="#0F172A" stroke-opacity="0.14"/>
-    <text x="20" y="26" class="f-mono" font-size="10" font-weight="600" fill="#52565F" letter-spacing="0.09em">END-TO-END PHASE 1 &amp; PHASE 2 READINESS PIPELINE</text>
+    <rect width="1216" height="104" fill="#FFFFFF" stroke="#0D0F12" stroke-opacity="0.24"/>
+    <text x="20" y="25" class="f-mono" font-size="9.5" font-weight="500" fill="#595E67" letter-spacing="0.12em">DELIVERY READINESS — PHASE 1 &amp; PHASE 2</text>
 
-    <!-- Phase 1 Badge -->
-    <rect x="20" y="40" width="560" height="50" rx="8" fill="#ECFDF5" stroke="#047857" stroke-opacity="0.35"/>
-    <text x="34" y="60" class="f-mono" font-size="10" font-weight="700" fill="#047857">✓ PHASE 1 — CORE PLATFORM &amp; OTA (LIVE)</text>
-    <text x="34" y="77" class="f-sans" font-size="11" fill="#0F172A">Go 1.26 Agent · Ed25519 + bsdiff4 · Slots A/B · Neon Postgres · Auth/RBAC · Audit Chain</text>
+    <rect x="20" y="38" width="560" height="48" fill="#F1EFE8" stroke="#147A53" stroke-opacity="0.5"/>
+    <text x="34" y="58" class="f-mono" font-size="9.5" font-weight="600" fill="#147A53">PHASE 1 — CORE PLATFORM &amp; OTA (LIVE)</text>
+    <text x="34" y="75" class="f-sans" font-size="11" fill="#0D0F12">Go 1.26 Agent · Ed25519 + bsdiff4 · Slots A/B · Neon Postgres · Auth/RBAC · Audit Chain</text>
 
-    <!-- Phase 2 Badge -->
-    <rect x="596" y="40" width="388" height="50" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-opacity="0.4"/>
-    <text x="610" y="60" class="f-mono" font-size="10" font-weight="700" fill="#1D4ED8">⚡ PHASE 2 — ACCELERATION &amp; COPILOT (LIVE)</text>
-    <text x="610" y="77" class="f-sans" font-size="11" fill="#0F172A">INT8/FP16 Auto-Compiler · SLSA L3 · Thermal/KL Guard · SQL Copilot</text>
+    <rect x="596" y="38" width="388" height="48" fill="#0D0F12"/>
+    <text x="610" y="58" class="f-mono" font-size="9.5" font-weight="500" fill="#F1EFE8">PHASE 2 — ACCELERATION &amp; COPILOT (LIVE)</text>
+    <text x="610" y="75" class="f-sans" font-size="11" fill="#C9CDD4">INT8/FP16 Auto-Compiler · SLSA L3 · Thermal/KL Guard · SQL Copilot</text>
 
-    <!-- Roadmap Badge -->
-    <rect x="1000" y="40" width="196" height="50" rx="8" fill="#F4F3EE" stroke="#0F172A" stroke-opacity="0.16" stroke-dasharray="4 3"/>
-    <text x="1014" y="60" class="f-mono" font-size="10" font-weight="700" fill="#52565F">◎ NEXT ROADMAP</text>
-    <text x="1014" y="77" class="f-sans" font-size="10.8" fill="#475569">eBPF · Wasm · RTSP/WebRTC</text>
+    <rect x="1000" y="38" width="196" height="48" fill="none" stroke="#0D0F12" stroke-opacity="0.28" stroke-dasharray="4 3"/>
+    <text x="1014" y="58" class="f-mono" font-size="9.5" font-weight="600" fill="#3F434A">NEXT ROADMAP</text>
+    <text x="1014" y="75" class="f-sans" font-size="10.8" fill="#595E67">eBPF · Wasm · RTSP/WebRTC</text>
   </g>
 
-  <!-- Footer -->
-  <text x="34" y="726" class="f-mono" font-size="9.5" fill="#565A63">https://mlopsde.me · Apache 2.0 Go Agent (v0.8.0) · CycloneDX 1.5 SBOM · 67/67 SDK Tests · 9/9 Playwright E2E</text>
-  <text x="996" y="726" class="f-mono" font-size="9.5" fill="#565A63">mlopsde.me · Bengaluru, India</text>
+  <text x="32" y="725" class="f-mono" font-size="9" fill="#595E67">https://mlopsde.me · Apache 2.0 Go Agent (v0.8.0) · CycloneDX 1.5 SBOM · 67/67 SDK Tests · 9/9 Playwright E2E</text>
+  <text x="1038" y="725" class="f-mono" font-size="9" fill="#595E67">mlopsde.me · Bengaluru, India</text>
 </svg>

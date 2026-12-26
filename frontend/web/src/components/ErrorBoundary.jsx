@@ -15,7 +15,6 @@ export class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, info) {
-    // Keep console telemetry clean & structured without white-screening parent routes
     console.error(`[ErrorBoundary:${this.props.name || 'widget'}]`, error, info?.componentStack || '');
   }
 
@@ -35,28 +34,21 @@ export class ErrorBoundary extends React.Component {
     const compact = Boolean(this.props.compact);
 
     return (
-      <div
-        role="alert"
-        className={`mx-auto my-6 max-w-[1340px] px-5 md:px-10`}
-      >
-        <div
-          className={`rounded-2xl bg-white border border-[rgba(168,32,13,0.28)] shadow-sm ${
-            compact ? 'p-5' : 'p-8 md:p-10'
-          }`}
-        >
+      <div role="alert" className="mx-auto my-6 max-w-[1360px] px-5 md:px-10">
+        <div className={`bg-white border border-[rgba(161,32,32,0.32)] ${compact ? 'p-5' : 'p-8 md:p-10'}`}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#FDE2DD] text-[#A8200D]">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center bg-[rgba(161,32,32,0.08)] text-[#A12020]">
                 <AlertTriangle size={18} />
               </span>
               <div>
-                <div className="font-mono-tech text-[10px] font-semibold uppercase tracking-[0.08em] text-[#A8200D]">
+                <div className="font-mono-tech text-[10px] font-medium uppercase tracking-[0.1em] text-[#A12020]">
                   Section Safeguard Active
                 </div>
-                <h3 className="font-display text-base font-semibold text-[#111214] mt-0.5">
+                <h3 className="text-base font-medium text-[#0D0F12] mt-0.5">
                   {label} encountered a display issue
                 </h3>
-                <p className="text-xs text-[#4D515A] mt-1 leading-relaxed">
+                <p className="text-xs text-[#3F434A] mt-1 leading-relaxed">
                   The rest of the page remains interactive. Retry loading this panel or refresh the browser.
                 </p>
               </div>
@@ -65,14 +57,14 @@ export class ErrorBoundary extends React.Component {
               <button
                 type="button"
                 onClick={this.handleRetry}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#111214] hover:bg-[#FF5A1F] text-white font-display text-xs font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-[2px] bg-[#0D0F12] hover:bg-[#242830] text-[#F1EFE8] text-xs font-medium transition-colors cursor-pointer"
               >
                 <RotateCcw size={13} />
                 Retry panel
               </button>
               <a
                 href="/status"
-                className="inline-flex items-center px-3.5 py-2 rounded-lg bg-[#F4F3EE] hover:bg-[#EAE8E3] text-[#111214] font-display text-xs font-semibold transition-colors"
+                className="inline-flex items-center px-3.5 h-9 rounded-[2px] border border-[rgba(13,15,18,0.28)] text-[#0D0F12] text-xs font-medium hover:border-[#0D0F12] transition-colors"
               >
                 Status
               </a>

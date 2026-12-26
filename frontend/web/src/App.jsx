@@ -29,7 +29,7 @@ const IncidentsPage = lazy(() =>
 
 function SectionSkeleton({ height = '240px' }) {
   return (
-    <div className="max-w-[1200px] mx-auto px-5 md:px-8 py-10">
+    <div className="max-w-[1360px] mx-auto px-5 md:px-10 py-14">
       <SkeletonRow height={height} />
     </div>
   );
@@ -46,14 +46,10 @@ export function App({ initialPage = 'landing' }) {
     });
     let active = true;
     fetchPublicPreview()
-      .then((data) => {
-        if (active) startTransition(() => setPreview(data));
-      })
+      .then((data) => { if (active) startTransition(() => setPreview(data)); })
       .catch(() => {});
     fetchAuthSession()
-      .then((u) => {
-        if (active && u) startTransition(() => setSessionUser(u));
-      })
+      .then((u) => { if (active && u) startTransition(() => setSessionUser(u)); })
       .catch(() => {});
     return () => {
       active = false;
@@ -77,46 +73,41 @@ export function App({ initialPage = 'landing' }) {
 
   return (
     <ToastProvider>
-      <div className="min-h-screen flex flex-col bg-white text-[#0F172A]">
+      <div className="min-h-screen flex flex-col bg-[#F1EFE8] text-[#0D0F12]">
         <OfflineBanner />
-        <Navbar
-          activePage={initialPage}
-          healthStatus={healthStatus}
-          sessionUser={sessionUser}
-          onLogout={handleLogout}
-        />
+        <Navbar activePage={initialPage} healthStatus={healthStatus} sessionUser={sessionUser} onLogout={handleLogout} />
 
         <div className="flex-1">
           {initialPage === 'compiler' && (
-            <ErrorBoundary name="Multi-Silicon Auto-Compiler">
+            <ErrorBoundary name="Multi-Silicon Compiler">
               <Suspense fallback={<SectionSkeleton height="420px" />}>
                 <MultiSiliconPreview standalone />
               </Suspense>
             </ErrorBoundary>
           )}
           {initialPage === 'pricing' && (
-            <ErrorBoundary name="Pricing & Pilot Request">
+            <ErrorBoundary name="Pricing">
               <Suspense fallback={<SectionSkeleton height="460px" />}>
                 <PricingAndWaitlistFrame preview={preview} sessionUser={sessionUser} standalone />
               </Suspense>
             </ErrorBoundary>
           )}
           {initialPage === 'benchmarks' && (
-            <ErrorBoundary name="Benchmarks & ROI Estimator">
+            <ErrorBoundary name="Benchmarks">
               <Suspense fallback={<SectionSkeleton height="460px" />}>
                 <BenchmarksPage />
               </Suspense>
             </ErrorBoundary>
           )}
           {initialPage === 'incidents' && (
-            <ErrorBoundary name="Incidents & Post-Mortems">
+            <ErrorBoundary name="Incidents">
               <Suspense fallback={<SectionSkeleton height="420px" />}>
                 <IncidentsPage preview={preview} />
               </Suspense>
             </ErrorBoundary>
           )}
           {initialPage === 'workflow' && (
-            <ErrorBoundary name="Live Architecture & Working Flow">
+            <ErrorBoundary name="Architecture & Workflow">
               <Suspense fallback={<SectionSkeleton height="520px" />}>
                 <LiveWorkflowShowcase standalone />
               </Suspense>
@@ -124,15 +115,15 @@ export function App({ initialPage = 'landing' }) {
           )}
           {initialPage === 'landing' && (
             <main>
-              <ErrorBoundary name="Hero Showcase">
-                <HeroSection preview={preview} sessionUser={sessionUser} />
+              <ErrorBoundary name="Hero">
+                <HeroSection sessionUser={sessionUser} />
               </ErrorBoundary>
               {mountBelowFold ? (
-                <Suspense fallback={<div style={{ minHeight: '3600px' }} aria-hidden="true" />}>
+                <Suspense fallback={<div style={{ minHeight: '3200px' }} aria-hidden="true" />}>
                   <BelowFoldLanding preview={preview} sessionUser={sessionUser} />
                 </Suspense>
               ) : (
-                <div style={{ minHeight: '3600px' }} aria-hidden="true" />
+                <div style={{ minHeight: '3200px' }} aria-hidden="true" />
               )}
             </main>
           )}

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>VS Code &amp; JetBrains Extension — mlopsde.me</title>
 <link rel="canonical" href="https://mlopsde.me/vscode.html"/>
-<link rel="icon" type="image/svg+xml" href="/logo.svg?v=5"/>
+<link rel="icon" type="image/svg+xml" href="/logo.svg?v=6"/>
 <meta name="description" content="mlopsde.me VS Code and JetBrains IDE Extension. Deploy edge models, stream real-time drift telemetry, and inspect Jetson nodes directly inside your editor."/>
 
 <!-- Google Fonts -->
@@ -18,7 +18,7 @@
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 body {
-  background-color: #F5F4F0;
+  background-color: #F1EFE8;
   color: #111214;
   font-family: var(--font-sans, 'IBM Plex Sans', sans-serif);
   line-height: 1.6;
@@ -112,8 +112,8 @@ body {
   .ide-container { grid-template-columns: 1fr; }
 }
 </style>
-  <link rel="stylesheet" href="/atelier-theme.css?v=5" />
-<link rel="icon" type="image/svg+xml" href="/icon.svg?v=5" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=6" />
+<link rel="icon" type="image/svg+xml" href="/icon.svg?v=6" />
 <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
 <link rel="manifest" href="/site.webmanifest" />
@@ -126,7 +126,7 @@ body {
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://mlopsde.me/og-docs.png" />
-<script src="/analytics.js?v=5" defer></script>
+<script src="/analytics.js?v=6" defer></script>
 </head>
 <body class="dot-grid" data-page-role="console">
 
@@ -136,8 +136,8 @@ body {
 <!-- NAV -->
 <nav class="ide-nav">
   <a href="index.html" class="brand-link">
-    <img src="/logo.svg?v=5" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" width="24" height="24" />
-    <span>mlopsde<span style="color:#1D4ED8;">.me</span></span>
+    <img src="/logo.svg?v=6" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" width="24" height="24" />
+    <span>mlopsde<span style="color:#0D0F12;">.me</span></span>
   </a>
   <div style="display:flex; gap:12px; align-items:center;">
     <a href="/docs" style="color:#4D515A; text-decoration:none; font-size:0.85rem; font-weight:600; padding:6px 12px;">Docs</a>
@@ -149,7 +149,7 @@ body {
 
 <!-- HERO -->
 <section class="ide-hero">
-  <div style="display:inline-flex; align-items:center; gap:8px; background:#FAF9F6; border:1px solid rgba(17, 18, 20, 0.1); padding:5px 14px; border-radius:999px; font-family:'IBM Plex Mono', monospace; font-size:0.74rem; font-weight:600; color:#C2410C; margin-bottom:1.2rem;">
+  <div style="display:inline-flex; align-items:center; gap:8px; background:#F1EFE8; border:1px solid rgba(17, 18, 20, 0.1); padding:5px 14px; border-radius:999px; font-family:'IBM Plex Mono', monospace; font-size:0.74rem; font-weight:600; color:#0D0F12; margin-bottom:1.2rem;">
     <span>IDE &amp; TERMINAL WORKFLOW</span>
   </div>
   <h1 class="ide-title">Deploy Edge AI Directly From Your Workspace</h1>
@@ -162,19 +162,19 @@ body {
     <h2 style="font-size:1.2rem; font-weight:700; color:#111214; margin-bottom:0.75rem;">Install CLI &amp; Edge Daemon in Your Terminal</h2>
     <p style="font-size:0.86rem; color:#4D515A; margin-bottom:1.2rem;">Works directly in the VS Code, Cursor, or JetBrains integrated terminal on Linux, macOS, and Windows:</p>
     
-    <div style="background:#0B0E14; border-radius:10px; padding:1rem; margin:0 0 1.4rem 0; color:#F5F4F0;">
+    <div style="background:#0B0E14; border-radius:10px; padding:1rem; margin:0 0 1.4rem 0; color:#F1EFE8;">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:0.5rem; margin-bottom:0.65rem;">
         <span style="font-family:'IBM Plex Mono',monospace; font-size:0.68rem; color:#94A3B8;">BASH / POWERSHELL</span>
-        <button onclick="(navigator.clipboard ? navigator.clipboard.writeText('curl -fsSL https://mlopsde.me/install.sh | sh') : Promise.resolve()).catch(()=>{}); showToast('Copied install command', 'ok');" style="background:none;border:1px solid rgba(255,255,255,0.2);color:#F5F4F0;border-radius:4px;font-family:'IBM Plex Mono',monospace;font-size:0.65rem;padding:2px 8px;cursor:pointer;">copy</button>
+        <button onclick="(navigator.clipboard ? navigator.clipboard.writeText('curl -fsSL https://mlopsde.me/install.sh | sh') : Promise.resolve()).catch(()=>{}); showToast('Copied install command', 'ok');" style="background:none;border:1px solid rgba(255,255,255,0.2);color:#F1EFE8;border-radius:4px;font-family:'IBM Plex Mono',monospace;font-size:0.65rem;padding:2px 8px;cursor:pointer;">copy</button>
       </div>
-      <div style="font-family:'IBM Plex Mono',monospace; font-size:0.8rem; color:#F5F4F0; line-height:1.65;">curl -fsSL https://mlopsde.me/install.sh | sh<br/><span style="color:#94A3B8;"># Windows: irm https://mlopsde.me/install.ps1 | iex</span></div>
+      <div style="font-family:'IBM Plex Mono',monospace; font-size:0.8rem; color:#F1EFE8; line-height:1.65;">curl -fsSL https://mlopsde.me/install.sh | sh<br/><span style="color:#94A3B8;"># Windows: irm https://mlopsde.me/install.ps1 | iex</span></div>
     </div>
 
     <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
-      <a href="/docs" style="background:#1D4ED8; color:#FFFFFF; font-weight:600; padding:10px 18px; border-radius:9px; display:inline-block; text-decoration:none; font-size:0.85rem;">
+      <a href="/docs" style="background:#0D0F12; color:#FFFFFF; font-weight:600; padding:10px 18px; border-radius:9px; display:inline-block; text-decoration:none; font-size:0.85rem;">
         Read CLI Reference →
       </a>
-      <a href="https://github.com/Raghunath2604/Raghunath2604-mlops-dev" target="_blank" rel="noopener" style="background:#FAF9F6; border:1px solid rgba(17,18,20,0.14); color:#111214; font-weight:600; padding:10px 18px; border-radius:9px; display:inline-block; text-decoration:none; font-size:0.85rem;">
+      <a href="https://github.com/Raghunath2604/Raghunath2604-mlops-dev" target="_blank" rel="noopener" style="background:#F1EFE8; border:1px solid rgba(17,18,20,0.14); color:#111214; font-weight:600; padding:10px 18px; border-radius:9px; display:inline-block; text-decoration:none; font-size:0.85rem;">
         Source on GitHub ↗
       </a>
     </div>
@@ -202,7 +202,7 @@ body {
   </div>
 </main>
 
-<div id="toast" role="alert" style="position:fixed;bottom:24px;right:24px;background:#0B0B0C;border:1px solid #1D4ED8;color:#FFFFFF;padding:10px 18px;border-radius:8px;font-size:0.82rem;font-weight:600;box-shadow:0 10px 30px rgba(11, 11, 12, 0.6);opacity:0;transform:translateY(10px);transition:all 0.25s ease;pointer-events:none;z-index:9999;">
+<div id="toast" role="alert" style="position:fixed;bottom:24px;right:24px;background:#0B0B0C;border:1px solid #0D0F12;color:#FFFFFF;padding:10px 18px;border-radius:8px;font-size:0.82rem;font-weight:600;box-shadow:0 10px 30px rgba(11, 11, 12, 0.6);opacity:0;transform:translateY(10px);transition:all 0.25s ease;pointer-events:none;z-index:9999;">
   <span id="toast-msg"></span>
 </div>
 <script>

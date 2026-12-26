@@ -40,19 +40,19 @@ test.describe('Landing Page UI', () => {
     await expect(nav).toHaveClass(/scrolled/);
   });
 
-  test('React Hero terminal and live backend compiler table load cleanly', async ({ page }) => {
+  test('React Hero hardware frame and live backend compiler table load cleanly', async ({ page }) => {
     await expect(page.locator('#root')).not.toBeEmpty();
-    await expect(page.locator('[data-testid="hero-terminal"]')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('[data-testid="hero-media-frame"]')).toBeVisible({ timeout: 10000 });
     await expect(page.locator('#compiler')).toContainText('NVIDIA Jetson Orin', { timeout: 10000 });
     await expect(page.locator('#compiler')).toContainText('CoreML', { timeout: 10000 });
   });
 
-  test('Primary CTA buttons exist and use WCAG AA cobalt accent', async ({ page }) => {
+  test('Primary CTA buttons exist and use obsidian ink accent', async ({ page }) => {
     const primaryBtn = page.locator('.cta-primary').first();
     await expect(primaryBtn).toBeVisible();
 
     const bg = await primaryBtn.evaluate((el) => window.getComputedStyle(el).backgroundColor);
-    expect(bg).toBe('rgb(29, 78, 216)');
+    expect(bg).toBe('rgb(13, 15, 18)');
   });
 
   test('Competitor Battlecard displays head-to-head architectural advantages', async ({ page }) => {
@@ -125,9 +125,9 @@ test.describe('Dashboard UI & Access Control', () => {
     const appEl = page.locator('#app');
     await expect(appEl).toBeVisible();
     
-    // Check crisp light engineering background (--bg-base #F8F9FA -> rgb(248, 249, 250))
+    // Check archival bone editorial background (--bg-base #F1EFE8 -> rgb(241, 239, 232))
     const bodyBg = await page.evaluate(() => window.getComputedStyle(document.body).backgroundColor);
-    expect(bodyBg).toBe('rgb(248, 249, 250)');
+    expect(bodyBg).toBe('rgb(241, 239, 232)');
 
     // Verify KPIs and absence of Admin panel exposure for demo developer
     const totalDevices = page.locator('#k-total');

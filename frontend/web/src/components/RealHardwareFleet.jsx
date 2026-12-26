@@ -1,62 +1,58 @@
 import React from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 
 const EDGE_DEVICES = [
   {
     id: 'orin-nx',
+    index: '01',
     name: 'NVIDIA Jetson Orin NX',
     image: '/devices/jetson-orin-nx.webp',
     width: 720,
     height: 480,
-    alt: 'NVIDIA Jetson Orin NX module on carrier PCB',
-    tops: '100 TOPS INT8',
-    runtime: 'TensorRT 10 · CUDA 12',
-    guard: '80% RAM / 78°C batch 4→1',
+    alt: 'NVIDIA Jetson Orin NX silicon module on carrier board',
+    spec: '100 TOPS INT8 · TensorRT 10 · CUDA 12',
     compilerMatch: 'NVIDIA Jetson Orin',
     presetId: 'qwen',
-    notes: '16 GB LPDDR5 unified memory · PoE+ vision & GGUF SLM',
+    featured: true,
   },
   {
     id: 'rk3588',
+    index: '02',
     name: 'Radxa ROCK 5B (RK3588)',
     image: '/devices/rock5b-rk3588.webp',
     width: 419,
     height: 560,
-    alt: 'Radxa ROCK 5B board with Rockchip RK3588 SoC',
-    tops: '6 TOPS NPU',
-    runtime: 'RKNN-Toolkit2 INT8',
-    guard: '97.1% smaller bsdiff4 OTA',
+    alt: 'Radxa ROCK 5B board featuring Rockchip RK3588 NPU',
+    spec: '6 TOPS NPU · RKNN-Toolkit2 INT8',
     compilerMatch: 'Rockchip RK3588 NPU',
     presetId: 'vision',
-    notes: 'Cortex-A76 + A55 · Dual 2.5GbE · M.2 PCIe Gen3',
+    featured: true,
   },
   {
     id: 'rpi5-hailo',
+    index: '03',
     name: 'Raspberry Pi 5 + Hailo-8',
     image: '/devices/rpi5.webp',
     width: 720,
     height: 480,
-    alt: 'Raspberry Pi 5 board for Hailo-8 AI Kit',
-    tops: '26 TOPS M.2 NPU',
-    runtime: 'HailoRT HEF · ONNX',
-    guard: '4.3 MB .tgz static agent',
+    alt: 'Raspberry Pi 5 single-board computer paired with Hailo-8 NPU',
+    spec: '26 TOPS M.2 · HailoRT HEF · 4.3 MB .tgz',
     compilerMatch: 'Hailo-8 / 8L',
     presetId: 'vision',
-    notes: 'PCIe Gen3 HAT+ · Low-power factory inspection',
+    featured: false,
   },
   {
     id: 'jetson-nano',
+    index: '04',
     name: 'Jetson Nano Dev Kit',
     image: '/devices/jetson-nano.webp',
     width: 600,
     height: 600,
-    alt: 'NVIDIA Jetson Developer Kit with passive heatsink',
-    tops: '472 GFLOPS FP16',
-    runtime: 'TensorRT FP16 · ONNX',
-    guard: '294ms median local rollback',
+    alt: 'NVIDIA Jetson Developer Kit with passive anodized heatsink',
+    spec: '472 GFLOPS FP16 · 294ms rollback',
     compilerMatch: 'NVIDIA Jetson Orin',
     presetId: 'phi',
-    notes: 'Passive fin sink · Drop-in PoE retrofit node',
+    featured: false,
   },
 ];
 
@@ -73,58 +69,61 @@ export function RealHardwareFleet({ onSelectBoard }) {
   };
 
   return (
-    <section id="hardware" className="bg-[#F8F9FA] py-16 md:py-24 border-b border-[#E2E8F0]">
-      <div className="max-w-[1200px] mx-auto px-5 md:px-8 space-y-8">
-        <div className="max-w-[680px] space-y-2.5">
-          <h2 className="font-semibold text-[clamp(1.6rem,2.5vw,2.05rem)] leading-[1.15] tracking-[-0.025em] text-[#0F172A]">
-            Supported field hardware
-          </h2>
-          <p className="text-[15.5px] text-[#475569] leading-[1.6]">
-            Most fleets end up mixing NVIDIA, Rockchip, and Hailo boards when supply gets tight.
-            The same agent binary and manifest format manage all of them. Click any board to load
-            its compiler profile below.
+    <section id="silicon" className="bg-white text-[#0D0F12] py-20 md:py-28 border-b border-[rgba(13,15,18,0.14)]">
+      <div className="max-w-[1360px] mx-auto px-5 sm:px-8 md:px-10 space-y-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end pb-8 border-b border-[rgba(13,15,18,0.14)]">
+          <div className="lg:col-span-7 space-y-3">
+            <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#595E67]">
+              ■ Supported Silicon
+            </div>
+            <h2 className="font-normal text-[clamp(2rem,3.6vw,3.1rem)] leading-[1.06] tracking-[-0.03em] text-[#0D0F12]">
+              One binary across every board on the floor.
+            </h2>
+          </div>
+          <p className="lg:col-span-5 font-serif-editorial text-[16px] leading-[1.55] text-[#3F434A] max-w-[440px]">
+            When chip lead times shift between NVIDIA, Rockchip, and Hailo, the deployment pipeline
+            stays identical. Select a platform to inspect its target compiler profile.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {EDGE_DEVICES.map((dev) => (
+        {/* Anduril / Harbinger asymmetric 0px photo bento */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+          {EDGE_DEVICES.map((dev, i) => (
             <button
               key={dev.id}
               type="button"
               onClick={() => handleInspect(dev)}
-              className="group text-left bg-white rounded-[8px] border border-[#E2E8F0] hover:border-[#94A3B8] overflow-hidden flex flex-col justify-between transition-colors cursor-pointer"
+              className={`group relative overflow-hidden bg-[#14161A] text-left cursor-pointer border-0 p-0 ${
+                i === 0 ? 'md:col-span-7 aspect-[16/10]' : i === 1 ? 'md:col-span-5 aspect-[4/3] md:aspect-auto' : 'md:col-span-6 aspect-[16/9]'
+              }`}
             >
-              <div>
-                <div className="aspect-[4/3] bg-[#F1F5F9] overflow-hidden border-b border-[#E2E8F0]">
-                  <img
-                    src={dev.image}
-                    alt={dev.alt}
-                    width={dev.width}
-                    height={dev.height}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-300"
-                  />
+              <img
+                src={dev.image}
+                alt={dev.alt}
+                width={dev.width}
+                height={dev.height}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0"
+                style={{
+                  background:
+                    'linear-gradient(180deg, rgba(13,15,18,0.12) 0%, rgba(13,15,18,0.18) 48%, rgba(13,15,18,0.86) 100%)',
+                }}
+              />
+              <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7 flex items-end justify-between gap-4 text-[#F1EFE8]">
+                <div className="space-y-1">
+                  <div className="font-mono-tech text-[10.5px] uppercase tracking-[0.12em] text-[#F1EFE8]/72">
+                    {dev.index} &mdash; {dev.spec}
+                  </div>
+                  <h3 className="font-medium text-[clamp(1.2rem,1.8vw,1.6rem)] tracking-[-0.02em] leading-tight">
+                    {dev.name}
+                  </h3>
                 </div>
-                <div className="p-4 space-y-1.5">
-                  <h3 className="font-semibold text-[15px] text-[#0F172A]">{dev.name}</h3>
-                  <p className="text-[12.5px] text-[#475569] leading-relaxed">{dev.notes}</p>
-                </div>
-              </div>
-
-              <div className="px-4 pb-4 pt-3 border-t border-[#F1F5F9] space-y-1 font-mono-tech text-[11px] text-[#475569]">
-                <div className="flex justify-between gap-2">
-                  <span className="text-[#64748B]">Compute</span>
-                  <span className="text-[#0F172A] font-medium">{dev.tops}</span>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span className="text-[#64748B]">Runtime</span>
-                  <span className="text-[#0F172A] truncate">{dev.runtime}</span>
-                </div>
-                <div className="pt-2 flex items-center justify-between text-[#1D4ED8] font-sans font-medium text-[12px]">
-                  <span>Inspect profile</span>
-                  <ArrowRight size={13} />
-                </div>
+                <ArrowUpRight size={18} className="shrink-0 opacity-75 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
               </div>
             </button>
           ))}

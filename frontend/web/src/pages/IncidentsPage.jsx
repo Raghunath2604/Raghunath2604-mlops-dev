@@ -26,22 +26,25 @@ export function IncidentsPage({ preview }) {
 
   return (
     <main>
-      <section className="bg-[#F8F9FA] pt-28 pb-12 border-b border-[#E2E8F0]">
-        <div className="max-w-[1200px] mx-auto px-5 md:px-8 space-y-2">
-          <h1 className="hero-h font-semibold text-[clamp(2rem,3.2vw,2.75rem)] leading-[1.1] tracking-[-0.03em] text-[#0F172A]">
-            Rollback post-mortems
+      <section className="bg-[#0D0F12] text-[#F1EFE8] pt-32 pb-14 border-b border-white/12">
+        <div className="max-w-[1360px] mx-auto px-5 sm:px-8 md:px-10 space-y-4">
+          <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#B8BBC2]">
+            ■ Incidents · Post-Mortems
+          </div>
+          <h1 className="hero-h font-normal text-[clamp(2.25rem,3.8vw,3.35rem)] leading-[1.05] tracking-[-0.03em] text-[#F1EFE8]">
+            Rollback records.
           </h1>
-          <p className="text-[15.5px] text-[#475569] max-w-[580px]">
-            Recorded thermal, memory, and drift rollbacks from the sandbox fleet.
+          <p className="font-serif-editorial text-[16.5px] text-[#C9CDD4] max-w-[580px] leading-[1.55]">
+            Recorded thermal, unified RAM, and KL divergence rollbacks from the sandbox fleet.
           </p>
         </div>
       </section>
 
-      <section className="bg-white py-14">
-        <div className="max-w-[1200px] mx-auto px-5 md:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div className="lg:col-span-5 space-y-2.5">
+      <section className="bg-[#F1EFE8] text-[#0D0F12] py-14">
+        <div className="max-w-[1360px] mx-auto px-5 sm:px-8 md:px-10 grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <div className="lg:col-span-5 divide-y divide-[rgba(13,15,18,0.14)] border-t border-b border-[rgba(13,15,18,0.22)]">
             {incidents.length === 0 ? (
-              <div className="rounded-[8px] bg-[#F8F9FA] border border-[#E2E8F0] p-5 font-mono-tech text-[12px] text-[#64748B]">
+              <div className="py-8 font-mono-tech text-[12px] text-[#595E67]">
                 Loading sandbox incidents...
               </div>
             ) : (
@@ -50,18 +53,24 @@ export function IncidentsPage({ preview }) {
                   key={inc.id}
                   type="button"
                   onClick={() => setSelectedIdx(idx)}
-                  className={`w-full text-left p-4 rounded-[8px] border transition-colors cursor-pointer ${
-                    idx === selectedIdx ? 'bg-[#EFF6FF] border-[#1D4ED8]' : 'bg-white border-[#E2E8F0] hover:bg-[#F8F9FA]'
+                  className={`w-full text-left py-4 px-4 transition-colors cursor-pointer ${
+                    idx === selectedIdx
+                      ? 'bg-[#0D0F12] text-[#F1EFE8]'
+                      : 'bg-white text-[#0D0F12] hover:bg-[#F7F6F1]'
                   }`}
                 >
                   <div className="flex items-center justify-between font-mono-tech text-[11px]">
-                    <span className="text-[#B45309] font-medium">{inc.trigger_reason}</span>
-                    <span className="text-[#475569]">{inc.rollback_ms}ms</span>
+                    <span className={idx === selectedIdx ? 'text-[#F59E0B]' : 'text-[#9A5B0A] font-medium'}>
+                      {inc.trigger_reason}
+                    </span>
+                    <span className={idx === selectedIdx ? 'text-[#B8BBC2]' : 'text-[#595E67]'}>
+                      {inc.rollback_ms}ms
+                    </span>
                   </div>
-                  <div className="mt-1.5 font-semibold text-[14.5px] text-[#0F172A]">
+                  <div className={`mt-1.5 font-medium text-[14.5px] ${idx === selectedIdx ? 'text-[#F1EFE8]' : 'text-[#0D0F12]'}`}>
                     {inc.device_id} · {inc.model_name}
                   </div>
-                  <div className="mt-1 font-mono-tech text-[11.5px] text-[#64748B]">
+                  <div className={`mt-1 font-mono-tech text-[11.5px] ${idx === selectedIdx ? 'text-[#B8BBC2]' : 'text-[#595E67]'}`}>
                     {inc.from_tag} -&gt; {inc.to_tag} · RAM {inc.mem_used_pct}% · {inc.temp_peak_c}°C
                   </div>
                 </button>
@@ -70,66 +79,66 @@ export function IncidentsPage({ preview }) {
           </div>
 
           <div className="lg:col-span-7 space-y-6">
-            <div className="rounded-[8px] bg-[#F8F9FA] border border-[#E2E8F0] p-6 space-y-4">
-              <div className="flex items-center justify-between text-[12.5px] text-[#64748B]">
-                <span className="font-semibold text-[#0F172A]">Root cause report</span>
-                <span className="font-mono-tech">{selected?.id || 'inc_demo'}</span>
+            <div className="bg-white border border-[rgba(13,15,18,0.18)]">
+              <div className="flex items-center justify-between px-6 py-3.5 border-b border-[rgba(13,15,18,0.14)] bg-[#F7F6F1]">
+                <span className="font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#0D0F12]">Root cause report</span>
+                <span className="font-mono-tech text-[11px] text-[#595E67]">{selected?.id || 'inc_demo'}</span>
               </div>
               {selected ? (
-                <div className="bg-white rounded-[6px] p-5 space-y-4 border border-[#E2E8F0]">
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="rounded-[6px] bg-[#F8F9FA] p-3 border border-[#E2E8F0]">
-                      <div className="text-[11px] text-[#64748B]">Rollback</div>
-                      <div className="font-semibold text-[17px] text-[#047857] tabular-nums">{selected.rollback_ms} ms</div>
+                <div className="p-6 space-y-6">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 border border-[rgba(13,15,18,0.14)] divide-y sm:divide-y-0 sm:divide-x divide-[rgba(13,15,18,0.14)] bg-[#F7F6F1]">
+                    <div className="p-3.5">
+                      <div className="font-mono-tech text-[10px] uppercase tracking-[0.08em] text-[#595E67]">Rollback</div>
+                      <div className="font-normal text-[18px] text-[#147A53] mt-1 tabular-nums">{selected.rollback_ms} ms</div>
                     </div>
-                    <div className="rounded-[6px] bg-[#F8F9FA] p-3 border border-[#E2E8F0]">
-                      <div className="text-[11px] text-[#64748B]">Version</div>
-                      <div className="font-mono-tech text-[12px] font-medium text-[#0F172A] mt-1">{selected.from_tag} -&gt; {selected.to_tag}</div>
+                    <div className="p-3.5">
+                      <div className="font-mono-tech text-[10px] uppercase tracking-[0.08em] text-[#595E67]">Version</div>
+                      <div className="font-mono-tech text-[12px] text-[#0D0F12] mt-1.5">{selected.from_tag} -&gt; {selected.to_tag}</div>
                     </div>
-                    <div className="rounded-[6px] bg-[#F8F9FA] p-3 border border-[#E2E8F0]">
-                      <div className="text-[11px] text-[#64748B]">RAM peak</div>
-                      <div className="font-semibold text-[17px] text-[#0F172A] tabular-nums">{selected.mem_used_pct}%</div>
+                    <div className="p-3.5">
+                      <div className="font-mono-tech text-[10px] uppercase tracking-[0.08em] text-[#595E67]">RAM peak</div>
+                      <div className="font-normal text-[18px] text-[#0D0F12] mt-1 tabular-nums">{selected.mem_used_pct}%</div>
                     </div>
-                    <div className="rounded-[6px] bg-[#F8F9FA] p-3 border border-[#E2E8F0]">
-                      <div className="text-[11px] text-[#64748B]">Die temp</div>
-                      <div className="font-semibold text-[17px] text-[#B45309] tabular-nums">{selected.temp_peak_c}°C</div>
+                    <div className="p-3.5">
+                      <div className="font-mono-tech text-[10px] uppercase tracking-[0.08em] text-[#595E67]">Die temp</div>
+                      <div className="font-normal text-[18px] text-[#9A5B0A] mt-1 tabular-nums">{selected.temp_peak_c}°C</div>
                     </div>
                   </div>
-                  <div className="space-y-1.5 border-t border-[#E2E8F0] pt-4">
+                  <div className="space-y-2 border-t border-[rgba(13,15,18,0.14)] pt-5">
                     {(selected.postmortem_md || '')
                       .split('\n')
                       .map((line) => line.replace(/^#{1,6}\s*/, '').replace(/^-\s*/, '').replace(/\*\*/g, '').replace(/`/g, '').trim())
                       .filter(Boolean)
                       .map((cleanLine, i) => (
-                        <div key={i} className={i === 0 ? 'font-semibold text-[14.5px] text-[#0F172A]' : 'text-[#475569] text-[13px]'}>
-                          {i === 0 ? cleanLine : `• ${cleanLine}`}
+                        <div key={i} className={i === 0 ? 'font-medium text-[15px] text-[#0D0F12]' : 'text-[#3F434A] text-[13.5px] leading-[1.55]'}>
+                          {i === 0 ? cleanLine : `— ${cleanLine}`}
                         </div>
                       ))}
                   </div>
                 </div>
               ) : (
-                <div className="bg-white rounded-[6px] p-5 text-[13px] text-[#64748B]">
+                <div className="p-6 text-[13.5px] text-[#595E67]">
                   Select an incident record to inspect details.
                 </div>
               )}
             </div>
 
-            <div className="rounded-[8px] bg-[#F8F9FA] border border-[#E2E8F0] p-6 space-y-3">
-              <div className="font-semibold text-[14px] text-[#0F172A]">Ask read-only SQL copilot</div>
-              <form onSubmit={handleAnalyze} className="flex gap-2">
+            <div className="bg-white border border-[rgba(13,15,18,0.18)] p-6 space-y-4">
+              <div className="font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#0D0F12]">Ask read-only SQL copilot</div>
+              <form onSubmit={handleAnalyze} className="flex flex-col sm:flex-row gap-2">
                 <input
                   type="text"
                   aria-label="Ask read-only SQL Copilot"
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
-                  className="flex-1 px-3 h-10 rounded-[6px] bg-white border border-[#CBD5E1] font-mono-tech text-[12px] text-[#0F172A]"
+                  className="flex-1 px-3 h-10 rounded-[2px] bg-[#F7F6F1] border border-[rgba(13,15,18,0.22)] font-mono-tech text-[12px] text-[#0D0F12]"
                 />
-                <button type="submit" disabled={loading} className="cta-ink !h-10 !px-4 !text-[13px]">
+                <button type="submit" disabled={loading} className="cta-primary !h-10 !px-5 !text-[13px]">
                   <Send size={12} /> {loading ? 'Querying...' : 'Analyze'}
                 </button>
               </form>
               {copilotAns && (
-                <pre className="whitespace-pre-wrap font-mono-tech text-[11.5px] text-slate-200 bg-[#0F172A] rounded-[6px] p-4 leading-relaxed">
+                <pre className="whitespace-pre-wrap font-mono-tech text-[11.5px] text-[#E5E7EB] bg-[#0D0F12] p-4 leading-relaxed">
                   {copilotAns.answer}
                 </pre>
               )}
