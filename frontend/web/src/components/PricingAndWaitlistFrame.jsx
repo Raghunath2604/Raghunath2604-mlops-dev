@@ -6,8 +6,15 @@ import { ErrorBanner, LoadingSpinner, translateApiError, useToast, validateEmail
 
 const PRICING_TIERS = PRODUCT_CONFIG.pricingTiers;
 const USAGE_ADDONS = PRODUCT_CONFIG.usageAddons;
+const INR_PRICE_MAP = {
+  starter: '₹0',
+  starter_pro: '₹3,999',
+  growth: '₹7,999',
+  team: '₹41,999',
+};
 
 export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUser = null }) {
+  const [currency, setCurrency] = useState('USD');
   const [email, setEmail] = useState(sessionUser?.email || '');
   const [name, setName] = useState(sessionUser?.name || '');
   const [vertical, setVertical] = useState('industrial-vision');
@@ -77,10 +84,33 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
                 </h2>
               )}
             </div>
-            <p className="text-sm text-[#4D515A] max-w-[340px]">
-              14-day free trial on Pro &amp; Growth. Self-hostable control plane for air-gapped
-              factories.
-            </p>
+            <div className="flex flex-col sm:items-end gap-3">
+              <p className="text-sm text-[#4D515A] max-w-[340px] sm:text-right">
+                14-day free trial on Pro &amp; Growth. Self-hostable control plane for air-gapped
+                factories.
+              </p>
+              <div
+                role="group"
+                aria-label="Billing currency"
+                className="inline-flex rounded-full bg-[#F4F3EE] border border-black/10 p-0.5 font-mono-tech text-[11px] w-fit"
+              >
+                {['USD', 'INR'].map((cur) => (
+                  <button
+                    key={cur}
+                    type="button"
+                    aria-pressed={currency === cur}
+                    onClick={() => setCurrency(cur)}
+                    className={`px-3 py-1 rounded-full cursor-pointer transition-colors ${
+                      currency === cur
+                        ? 'bg-[#111214] text-white font-semibold'
+                        : 'text-[#4D515A] hover:text-[#111214]'
+                    }`}
+                  >
+                    {cur === 'USD' ? 'USD ($)' : 'INR (₹)'}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
           <div className="refero-frame">
@@ -123,8 +153,8 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
                     </div>
 
                     <div className="mt-4 flex items-baseline gap-1">
-                      <span className="font-display font-bold text-4xl tracking-tight text-[#111214]">
-                        {tier.price}
+                      <span className="font-display font-bold text-4xl tracking-tight text-[#111214] tabular-nums">
+                        {currency === 'INR' ? (INR_PRICE_MAP[tier.key] || tier.price) : tier.price}
                       </span>
                       <span className="font-mono-tech text-xs text-[#565A63]">
                         {tier.period}
@@ -226,7 +256,7 @@ export function PricingAndWaitlistFrame({ preview, standalone = false, sessionUs
                 <div className="font-mono-tech text-[11px] text-[#565A63]">--dry-run flag</div>
               </a>
               <a
-                href="/incidents.html"
+                href="/incidents"
                 className="rounded-2xl bg-white p-4 hover:bg-[#F9F8F6] transition-colors"
               >
                 <Lock size={15} className="text-[#FF5A1F] mb-2" />

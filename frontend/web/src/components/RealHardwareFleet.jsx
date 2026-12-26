@@ -152,11 +152,11 @@ export function RealHardwareFleet({ onSelectBoard }) {
                       <span className="text-[#52565F]">Runtime</span>
                       <span className="text-[#111214] truncate">{dev.runtime}</span>
                     </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[#52565F] inline-flex items-center gap-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-[#52565F] inline-flex items-center gap-1 shrink-0">
                         <Thermometer size={11} className="text-[#135D33]" /> Guard
                       </span>
-                      <span className="text-[#135D33] font-medium truncate">{dev.guard}</span>
+                      <span className="text-[#135D33] font-medium text-right break-words leading-snug">{dev.guard}</span>
                     </div>
                   </div>
 

@@ -235,22 +235,22 @@ export function WatchdogFrame({ preview }) {
                 <span>WATCHDOG DECISION STATE</span>
                 <span>{evalResp.signature_verified}</span>
               </div>
-              <div className="grid grid-cols-3 gap-3 pt-1 border-t border-black/8">
+              <div className="grid grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)_auto] gap-3 sm:gap-5 pt-1 border-t border-black/8">
                 <div>
                   <div className="text-[#565A63] text-[10px]">BATCH SIZE</div>
                   <div className="text-lg font-bold text-[#B9380D] pt-0.5">
                     {evalResp.recommended_batch_size}
                   </div>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <div className="text-[#565A63] text-[10px]">ACTION</div>
-                  <div className="text-xs font-semibold text-[#111214] truncate pt-1.5">
+                  <div className="text-xs font-semibold text-[#111214] break-words leading-snug pt-1">
                     {evalResp.degrade_action}
                   </div>
                 </div>
                 <div>
                   <div className="text-[#565A63] text-[10px]">ROLLBACK</div>
-                  <div className="text-lg font-bold text-[#135D33] pt-0.5">
+                  <div className="text-lg font-bold text-[#135D33] pt-0.5 whitespace-nowrap">
                     {evalResp.rollback_triggered ? `${evalResp.rollback_ms}ms` : 'Standby'}
                   </div>
                 </div>

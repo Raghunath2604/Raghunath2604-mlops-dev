@@ -11,10 +11,13 @@ gtag('js',new Date());
 gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
 window.addEventListener('load',function(){
   setTimeout(function(){
-    var s=document.createElement('script');
-    s.async=true;
-    s.src='https://www.googletagmanager.com/gtag/js?id=G-T4N00SB1DN';
-    document.head.appendChild(s);
+    var declined=false;try{declined=localStorage.getItem('cookie_consent')==='declined';}catch(e){}
+    if(!declined){
+      var s=document.createElement('script');
+      s.async=true;
+      s.src='https://www.googletagmanager.com/gtag/js?id=G-T4N00SB1DN';
+      document.head.appendChild(s);
+    }
     var m=document.createElement('script');
     m.defer=true;
     m.src='https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js';

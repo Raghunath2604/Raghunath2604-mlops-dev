@@ -203,14 +203,14 @@ export function CopilotActiveLearningFrame({ preview }) {
               </div>
             </div>
 
-            <div className="rounded-xl bg-white border border-black/8 p-4 space-y-1 font-mono-tech text-[11px]">
+            <div className="rounded-xl bg-white border border-black/8 p-4 space-y-1 font-mono-tech text-[11px] min-w-0">
               <div className="flex items-center gap-1.5 text-[#111214] font-semibold">
-                <Database size={13} className="text-[#FF5A1F]" /> S3 &amp; Hugging Face Dataset Export
+                <Database size={13} className="text-[#FF5A1F] shrink-0" /> S3 &amp; Hugging Face Dataset Export
               </div>
-              <div className="text-[#52565F] truncate">
+              <div className="text-[#52565F] break-all leading-snug">
                 S3: <span className="text-[#111214]">{exportInfo.s3_export_uri || 's3://mlops-active-learning/hard-examples/key_demo/'}</span>
               </div>
-              <div className="text-[#52565F] truncate">
+              <div className="text-[#52565F] break-all leading-snug">
                 HF: <span className="text-[#111214]">{exportInfo.huggingface_repo || 'mlopsde-edge/hard-examples'}</span>
               </div>
             </div>
