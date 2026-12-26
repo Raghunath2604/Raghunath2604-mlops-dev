@@ -55,7 +55,9 @@ const LANDING_HERO_SHELL = `
                 <span>v0.8.0 · Apache 2.0 Edge AI Control Plane</span>
               </a>
               <h1 class="hero-h font-display font-medium text-[clamp(2.5rem,4.7vw,4.15rem)] leading-[1.01] tracking-[-0.036em] text-[#111214]">
-                Compile once. <span class="block">Never <span class="text-[#C2410C]">brick</span> the edge.</span>
+                <span class="block">Compile once.</span>
+                <span class="block">Never <span class="text-[#C2410C]">brick</span></span>
+                <span class="block">the edge.</span>
               </h1>
               <p class="text-[16.5px] md:text-[17.5px] text-[#4D515A] max-w-[490px] leading-[1.55] font-normal">
                 Ship models across NVIDIA Jetson, Hailo-8, RK3588, OpenVINO, CoreML, and quantized <span class="text-[#111214] font-medium">GGUF + LoRA</span> runtimes with 97.1% smaller deltas and atomic local rollback.

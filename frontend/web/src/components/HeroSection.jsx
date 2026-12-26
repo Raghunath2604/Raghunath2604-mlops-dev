@@ -174,10 +174,11 @@ export function HeroSection({ preview, sessionUser = null }) {
             </a>
 
             <h1 className="hero-h font-display font-medium text-[clamp(2.5rem,4.7vw,4.15rem)] leading-[1.01] tracking-[-0.036em] text-[#111214]">
-              Compile once.{' '}
+              <span className="block">Compile once.</span>
               <span className="block">
-                Never <span className="text-[#C2410C]">brick</span> the edge.
+                Never <span className="text-[#C2410C]">brick</span>
               </span>
+              <span className="block">the edge.</span>
             </h1>
 
             <p className="text-[16.5px] md:text-[17.5px] text-[#4D515A] max-w-[490px] leading-[1.55] font-normal">
