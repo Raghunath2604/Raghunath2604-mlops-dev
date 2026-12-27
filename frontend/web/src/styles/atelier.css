@@ -257,7 +257,13 @@ pre { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .cta-primary, .cta-light, .cta-outline, .cta-outline-dark, select { min-height: 44px; }
   button:not(.seg-inline) { min-height: 40px; }
 }
+@view-transition { navigation: auto; }
+@keyframes mlops-vt-in { from { opacity: 0.72; } to { opacity: 1; } }
+@keyframes mlops-vt-out { from { opacity: 1; } to { opacity: 0.72; } }
+::view-transition-old(root) { animation: mlops-vt-out 0.14s ease-out; }
+::view-transition-new(root) { animation: mlops-vt-in 0.18s ease-out; }
 @media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
   html { scroll-behavior: auto !important; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

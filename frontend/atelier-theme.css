@@ -372,4 +372,13 @@ footer a { color: #E5E7EB !important; }
 html, body { max-width: 100%; overflow-x: clip; }
 pre { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 @media (max-width: 768px) { button, .action-btn, .btn, .btn-primary, select { min-height: 44px; min-width: 44px; } }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto !important; } *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
+@view-transition { navigation: auto; }
+@keyframes mlops-vt-in { from { opacity: 0.72; } to { opacity: 1; } }
+@keyframes mlops-vt-out { from { opacity: 1; } to { opacity: 0.72; } }
+::view-transition-old(root) { animation: mlops-vt-out 0.14s ease-out; }
+::view-transition-new(root) { animation: mlops-vt-in 0.18s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

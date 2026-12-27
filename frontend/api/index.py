@@ -6442,13 +6442,18 @@ def deployments_create():
             })
         health_gate = {**health_gate, "canary_rings": rings, "rollback_threshold_pct": threshold_pct}
     else:
-        # Check if any target device runs a live hardware daemon expecting pull-based confirmation
+        # Batch-fetch device metadata in one query (avoids N+1 per target device).
         has_live_agent = False
         virtual_targets = []
         live_targets = []
+        meta_by_id = {}
+        if target_devices:
+            t_ph = ",".join(["?"] * len(target_devices))
+            drows = db_query(db, f"SELECT id, metadata FROM devices WHERE id IN ({t_ph})", tuple(target_devices), fetchall=True) or []
+            for drow in drows:
+                meta_by_id[drow.get("id")] = safe_json(drow.get("metadata"))
         for tid_dev in target_devices:
-            drow = db_query(db, "SELECT metadata FROM devices WHERE id=?", (tid_dev,), fetchone=True)
-            dmeta = safe_json((drow or {}).get("metadata"))
+            dmeta = meta_by_id.get(tid_dev) or {}
             if dmeta.get("is_live_agent"):
                 has_live_agent = True
                 live_targets.append(tid_dev)
@@ -6809,17 +6814,18 @@ def deployments_rollback():
             rb_id = _queue_rollback_deployment(db, o, "all", m_name, m_tag)
             queued_deps.append(rb_id)
             first_m, first_t = m_name, m_tag
-            for d in o_devs:
-                dm = safe_json(d.get("metadata"))
-                dm["pending_rollback_dep_id"] = rb_id
-                dm["pending_rollback_model"] = m_name
-                dm["pending_rollback_tag"] = m_tag
-                db_query(
-                    db,
-                    "UPDATE devices SET model_name=?, model_tag=?, metadata=?, last_seen=CURRENT_TIMESTAMP WHERE id=?",
-                    (m_name, m_tag, json.dumps(dm), d["id"]),
-                    commit=True,
-                )
+            with db_transaction(db):
+                for d in o_devs:
+                    dm = safe_json(d.get("metadata"))
+                    dm["pending_rollback_dep_id"] = rb_id
+                    dm["pending_rollback_model"] = m_name
+                    dm["pending_rollback_tag"] = m_tag
+                    db_query(
+                        db,
+                        "UPDATE devices SET model_name=?, model_tag=?, metadata=?, last_seen=CURRENT_TIMESTAMP WHERE id=?",
+                        (m_name, m_tag, json.dumps(dm), d["id"]),
+                        commit=False,
+                    )
         model_name, model_tag = first_m, first_t
 
     _invalidate_tenant_manifests(g.tenant_id)

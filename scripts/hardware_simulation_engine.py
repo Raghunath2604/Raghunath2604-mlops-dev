@@ -34,7 +34,7 @@ HARDWARE_PROFILES = {
         "active_model": "defect-detector",
         "active_tag": "v1.0",
         "base_latency_ms": 2.8,
-        "base_fps": 142.0,
+        "base_fps": 357.0,
         "base_ram_mb": 1850,
         "base_temp_c": 54.2,
         "base_cpu_pct": 32.5,
@@ -115,16 +115,16 @@ HARDWARE_PROFILES = {
     },
     "rpi5_hailo": {
         "device_id": "hw-rpi5-hailo-ai-06",
-        "name": "Raspberry Pi AI Kit (Hailo-8L 13 TOPS)",
+        "name": "Raspberry Pi AI Kit (Hailo-8 26 TOPS)",
         "hw_class": "rpi5_hailo",
-        "chipset": "Broadcom BCM2712 + Hailo-8L 13 TOPS PCIe NPU",
+        "chipset": "Broadcom BCM2712 + Hailo-8 26 TOPS PCIe NPU",
         "arch": "arm64",
         "os": "linux",
         "supported_runtimes": ["hailort", "onnx"],
         "active_model": "defect-detector",
         "active_tag": "v1.0",
-        "base_latency_ms": 8.1,
-        "base_fps": 90.0,
+        "base_latency_ms": 6.1,
+        "base_fps": 163.0,
         "base_ram_mb": 320,
         "base_temp_c": 46.2,
         "base_cpu_pct": 12.0,
@@ -159,8 +159,8 @@ HARDWARE_PROFILES = {
         "supported_runtimes": ["rknn", "onnx"],
         "active_model": "defect-detector",
         "active_tag": "v1.0",
-        "base_latency_ms": 12.4,
-        "base_fps": 65.0,
+        "base_latency_ms": 8.2,
+        "base_fps": 121.0,
         "base_ram_mb": 410,
         "base_temp_c": 44.0,
         "base_cpu_pct": 18.0,
@@ -495,19 +495,33 @@ class SiliconFleetSimulator:
                 self.nodes[key].heartbeat()
 
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description="MLOps.dev Silicon Digital Twin Simulator")
+    parser.add_argument("--dry-run", action="store_true", help="Print calibrated payloads without contacting API")
+    args = parser.parse_args()
+
     url = os.environ.get("MLOPS_API_URL", "http://localhost:8000/v1")
     key = os.environ.get("MLOPS_API_KEY", "demo")
-    
+
     sim = SiliconFleetSimulator(api_url=url, api_key=key)
+    if args.dry_run:
+        print("\n" + "=" * 70)
+        print("  DRY-RUN: 17 CALIBRATED SILICON DIGITAL TWINS (no network calls)")
+        print("=" * 70)
+        for n in sim.nodes.values():
+            p = n.profile
+            print(f"  {n.name:42} | {p['base_latency_ms']:5.1f} ms | {p['base_fps']:5.1f} FPS | {p['base_temp_c']:4.1f}°C")
+        raise SystemExit(0)
+
     count = sim.boot_all()
-    
+
     # Run 1 round of heartbeats
     print("\nSending initial telemetry snapshot...")
     for n in sim.nodes.values():
         payload = n.heartbeat()
         if payload:
             print(f"  {n.name:42} | Temp: {payload['temp_c']}°C | CPU: {payload['cpu_pct']}% | RAM: {payload['ram_mb']}MB | Drift: {payload['drift_score']}")
-            
+
     print("\n" + "=" * 70)
     print("  ALL 17 HARDWARE PLATFORMS ONLINE & MONITORED")
     print("=" * 70)

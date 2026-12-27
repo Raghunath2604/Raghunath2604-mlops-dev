@@ -176,7 +176,7 @@ footer a:hover{color:#FFFFFF}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="apple-mobile-web-app-title" content="mlopsde.me"/>
   <link rel="stylesheet" href="/tokens.css?v=6" />
-  <link rel="stylesheet" href="/atelier-theme.css?v=8" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=9" />
 </head>
 <body data-page-role="docs">
 <div id="sp"></div>
@@ -206,7 +206,7 @@ footer a:hover{color:#FFFFFF}
   <!-- Search -->
   <div class="faq-search-wrap rv d1">
     <svg class="search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-    <input class="faq-search" id="faq-search" type="text" placeholder="Search questions…" autocomplete="off" oninput="filterFAQ(this.value)"/>
+    <input class="faq-search" id="faq-search" type="text" placeholder="Search questions…" autocomplete="off" oninput="debouncedFilterFAQ(this.value)"/>
     <button class="search-clear" id="search-clear" aria-label="Clear search" onclick="clearSearch()">×</button>
   </div>
 
@@ -341,6 +341,12 @@ function filterCat(cat, el) {
   document.querySelectorAll('.faq-cat').forEach(function(b) { b.classList.remove('active'); });
   el.classList.add('active');
   renderFAQs(getFiltered());
+}
+
+var _faqSearchTimer = null;
+function debouncedFilterFAQ(q) {
+  if (_faqSearchTimer) clearTimeout(_faqSearchTimer);
+  _faqSearchTimer = setTimeout(function() { filterFAQ(q); }, 160);
 }
 
 function filterFAQ(q) {

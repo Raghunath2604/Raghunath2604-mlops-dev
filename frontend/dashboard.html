@@ -1357,7 +1357,7 @@ body.sandbox-mode .client-workspace-ribbon {
   }
 }
 </style>
-  <link rel="stylesheet" href="/atelier-theme.css?v=8" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=9" />
 </head>
 <body data-page-role="console">
 
@@ -2234,7 +2234,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
             <button class="action-btn" onclick="filterDev('updating',this)">Updating</button>
           </div>
           <div style="display:flex; gap:0.6rem; align-items:center;">
-            <input class="form-control" style="width:220px; padding:0.42rem 0.8rem;" id="dev-search" placeholder="Search devices or chipset…" oninput="renderDevTable()"/>
+            <input class="form-control" style="width:220px; padding:0.42rem 0.8rem;" id="dev-search" placeholder="Search devices or chipset…" oninput="debouncedRenderDevTable()"/>
             <button class="action-btn primary" onclick="openAddDev()">+ Register Device</button>
           </div>
         </div>
@@ -3973,6 +3973,12 @@ function renderOvTable() {
   }
 }
 
+let _devSearchTimer = null;
+function debouncedRenderDevTable() {
+  if (_devSearchTimer) clearTimeout(_devSearchTimer);
+  _devSearchTimer = setTimeout(() => renderDevTable(), 160);
+}
+
 function renderDevTable() {
   const tb = document.getElementById('dev-tbody');
   if (!tb) return;
@@ -4507,12 +4513,18 @@ async function deleteDev(id, name) {
     });
     if (!ok) return;
   }
+  const prevDevices = ST.devices.slice();
+  // Optimistic UI: remove row immediately and restore cleanly if the server rejects the delete.
+  ST.devices = ST.devices.filter(d => d.id !== id);
+  renderDevTable();
   try {
     await apiFetch(`/devices/${encodeURIComponent(id)}`, {method: 'DELETE'});
     showToast(`Node ${name} decommissioned`, 'ok');
     refreshAll();
   } catch(e) {
-    showToast(e.message || 'Decommission failed', 'err', { requestId: e.requestId });
+    ST.devices = prevDevices;
+    renderDevTable();
+    showToast(e.message || 'Decommission failed — restored node in view', 'err', { requestId: e.requestId });
   }
 }
 

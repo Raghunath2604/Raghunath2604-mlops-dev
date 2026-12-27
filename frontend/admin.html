@@ -459,7 +459,7 @@ input:checked + .slider { background-color: var(--neon-mint); border-color: var(
 input:checked + .slider:before { transform: translateX(20px); background-color: #0B0B0C; }
 </style>
   <link rel="stylesheet" href="/tokens.css?v=6" />
-  <link rel="stylesheet" href="/atelier-theme.css?v=8" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=9" />
 </head>
 <body data-page-role="console">
 
@@ -574,7 +574,7 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
           <span>Registered Operators &amp; Identity Registry</span>
         </div>
         <div class="panel-actions">
-          <input type="text" id="user-search" class="admin-input" placeholder="Search by email or ID..." oninput="filterUsers(this.value)" style="width:240px;"/>
+          <input type="text" id="user-search" class="admin-input" placeholder="Search by email or ID..." oninput="debouncedFilterUsers()" style="width:240px;"/>
           <select id="user-filter-status" class="admin-input" onchange="filterUsers()">
             <option value="all">All Statuses</option>
             <option value="pending">Pending Only</option>
@@ -1072,6 +1072,12 @@ function renderUsers(users) {
       else if (act === 'delete') deleteUser(uid);
     });
   }
+}
+
+let _userSearchTimer = null;
+function debouncedFilterUsers() {
+  if (_userSearchTimer) clearTimeout(_userSearchTimer);
+  _userSearchTimer = setTimeout(() => filterUsers(), 160);
 }
 
 function filterUsers() {
