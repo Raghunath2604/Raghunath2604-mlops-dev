@@ -38,6 +38,13 @@ pip install mlops-dev
 </p>
 
 - **Interactive 6-Step Live Flow Runner:** [https://mlopsde.me/workflow](https://mlopsde.me/workflow)
+- **Try Without Hardware (Zero Login):**
+  - **3D Edge Bench Twin (MuJoCo Live):** [Launch `bench_twin.xml` in browser ↗](https://live.mujoco.org/?model=https://mlopsde.me/dl/bench_twin.xml)
+  - **Interactive Perception & Watchdog Probe:** [https://mlopsde.me/playground](https://mlopsde.me/playground)
+  - **Wokwi ESP32 Watchdog Firmware:** [`hardware_lab/wokwi/`](hardware_lab/wokwi/) (`diagram.json` + `sketch.ino` + `libraries.txt`)
+  - **SPICE Thermal & Brownout Check:** [`hardware_lab/spice/run_spice_check.py`](hardware_lab/spice/run_spice_check.py)
+  - **EasyEDA / JLCPCB Watchdog HAT BOM:** [`hardware_lab/easyeda/watchdog_hat_bom.csv`](hardware_lab/easyeda/watchdog_hat_bom.csv)
+  - **10-Pillar Full-Stack E2E Harness:** `python robotics_lab/verify_project_with_twin.py`
 - **Animated GIF / Retina PNG:** [architecture-flow.gif](docs/assets/architecture-flow.gif) · [architecture.png](docs/assets/architecture.png) · [canary-workflow.png](docs/assets/canary-workflow.png)
 
 ---

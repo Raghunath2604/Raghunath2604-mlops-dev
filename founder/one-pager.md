@@ -24,8 +24,9 @@
 | Year 1 Operating Profit | **$31,872** on **$38,610** revenue (profit margin at plan `2/day`: **84%**) |
 | Startup Spend (estimate) | **`$750`** (cash needed before payback: **`$750`**, earned back **month 3**) |
 
-### Verified Evidence (2026-12-22)
-- Production live on Vercel + Neon PostgreSQL (`~1.1–2.5ms` warm), Cloudflare `Full (strict)` + `_dmarc` + Email 2FA + Brotli + HTTP/3 + Turnstile, Sentry error tracking + 60s uptime monitor (`100%` across `584` checks), live SMTP email, `67/67` SDK tests, `9/9` Playwright E2E, Lighthouse `a11y=100` / `seo=100` / `perf=98–100`.
+### Verified Evidence (2026-12-29)
+- Production live on Vercel + Neon PostgreSQL (`~2.4–4.0ms` `/readyz`), Cloudflare `Full (strict)` + `_dmarc` + Email 2FA + Brotli + HTTP/3 + Turnstile, Sentry error tracking + 60s uptime monitor, live SMTP email, `69/69` backend tests + `4/4` bench-twin E2E tests, `8/8` parity.
+- **Hardware-Free Simulation Suite:** `10/10` end-to-end pillars (`robotics_lab/verify_project_with_twin.py`), **100-node loopback benchmark** (`100/100` reg in `1.81s`, `300/300` heartbeats @ `63.8 req/s`, `O(N)` `bsdiff4` `1024 KB → 178 B` / `99.98%` saved after fixing quadratic `difflib` hang), **MuJoCo Live 3D Twin** (`100.0%` real-time), **Wokwi ESP32 Watchdog** (edge-triggered `1` event + `89.5°C` auto-rollback `B → A`), **SPICE check** (`0.02Ω` Kelvin shunt fix catching `0.1Ω` brownout bug), and **`~$8–14` BOM EasyEDA/JLCPCB Watchdog HAT**.
 - Earlier simulated board/panel (`founder/board.md`, `founder/panel/results.json`): 3 `FUND IF` (8.2/10), 17/20 buy (85%) against the prior `$149/mo` draft pitch — projections only, pending real pilot validation.
 
 ### Immediate Focus

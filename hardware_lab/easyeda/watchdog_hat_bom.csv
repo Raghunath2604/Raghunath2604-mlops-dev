@@ -7,7 +7,7 @@ D1,1,SMBJ5.0A TVS Diode,SMB (DO-214AA),C88547,5V rail ESD & surge protection,Pla
 D2,1,Green 0603 LED,LED-0603,C72043,Slot A Active indicator,Pair with R4 220 ohm
 D3,1,Amber/Yellow 0603 LED,LED-0603,C72038,Slot B Canary indicator,Pair with R5 220 ohm
 D4,1,Red 0603 LED,LED-0603,C2286,Fault / Throttle indicator,Pair with R6 220 ohm
-R1,1,0.1 ohm 1% 1W Shunt,2512,C169185,INA219 current sense resistor,0-3.2A range (up to 16W @ 5V; use 0.05 ohm for 32W Orin)
+R1,1,0.02 ohm 1% 1W Kelvin Shunt,2512,C2906097,INA219 current sense resistor,0-16A range (80W @ 5V); Vdrop=0.064V P=0.205W @ 3.2A (fixed from 0.1R brownout bug)
 R2,1,10k NTC Thermistor B=3950,0603 or leaded probe,C13564,Heatsink junction thermal probe,78C=1.39k warn / 85C=1.09k crit
 R3,1,10k 1% Resistor,0603,C25804,NTC divider pull-up to 3.3V,Keep trace away from shunt R1
 R4,1,220 ohm 1% Resistor,0603,C22962,Slot A LED current limiter,~5.9 mA @ 3.3V

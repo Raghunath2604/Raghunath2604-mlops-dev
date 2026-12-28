@@ -4988,6 +4988,9 @@ function nav(page, btn) {
     admin: 'Access Control (RBAC)'
   };
   document.getElementById('page-title').textContent = titles[page] || page;
+  const mainEl = document.querySelector('main.main') || document.querySelector('main');
+  if (mainEl) mainEl.scrollTop = 0;
+  window.scrollTo({ top: 0, behavior: 'auto' });
   if (page === 'copilot') {
     loadCopilotWorkspace();
   } else if (page === 'drift') {
@@ -5353,12 +5356,12 @@ function initMissionControlFX() {
     const ctx = canvas.getContext('2d');
     
     const nodes = [
-      { id: 'gw', x: 0.5, y: 0.45, label: 'Orin AGX Ingest Gateway', type: 'gw', color: '#111214', size: 10, ping: '2.8ms' },
-      { id: 'w1', x: 0.2, y: 0.25, label: 'Hailo-8L Worker 01', type: 'npu', color: '#0D0F12', size: 7, ping: '6.1ms' },
-      { id: 'w2', x: 0.8, y: 0.25, label: 'Coral TPU QA-Inspector', type: 'tpu', color: '#135D33', size: 7, ping: '9.4ms' },
-      { id: 'w3', x: 0.18, y: 0.72, label: 'RK3588 Robotics AGV', type: 'npu', color: '#0D0F12', size: 7, ping: '8.2ms' },
-      { id: 'w4', x: 0.82, y: 0.72, label: 'RPi 5 Vision Pod', type: 'npu', color: '#135D33', size: 7, ping: '18.5ms' },
-      { id: 'w5', x: 0.5, y: 0.85, label: 'Intel NUC OpenVINO', type: 'gw', color: '#223B7C', size: 8, ping: '5.4ms' }
+      { id: 'gw', x: 0.5, y: 0.44, label: 'Orin AGX Gateway', type: 'gw', color: '#111214', size: 10, ping: '2.8ms' },
+      { id: 'w1', x: 0.2, y: 0.25, label: 'Hailo-8 Worker 01', type: 'npu', color: '#0D0F12', size: 7, ping: '6.1ms' },
+      { id: 'w2', x: 0.72, y: 0.25, label: 'Coral TPU QA', type: 'tpu', color: '#135D33', size: 7, ping: '9.8ms' },
+      { id: 'w3', x: 0.2, y: 0.72, label: 'RK3588 AGV', type: 'npu', color: '#0D0F12', size: 7, ping: '8.2ms' },
+      { id: 'w4', x: 0.74, y: 0.72, label: 'RPi 5 Vision', type: 'npu', color: '#135D33', size: 7, ping: '18.5ms' },
+      { id: 'w5', x: 0.5, y: 0.85, label: 'Intel OpenVINO', type: 'gw', color: '#223B7C', size: 8, ping: '5.4ms' }
     ];
 
     const links = [

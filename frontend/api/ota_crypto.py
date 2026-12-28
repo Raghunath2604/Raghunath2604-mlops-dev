@@ -420,11 +420,38 @@ def _offtout(x: int) -> bytes:
     return bytes(buf)
 
 
+def _common_prefix_len(a: bytes, b: bytes) -> int:
+    """Binary-search common prefix length in C-speed slice compares (O(log N))."""
+    limit = min(len(a), len(b))
+    lo, hi = 0, limit
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if a[:mid] == b[:mid]:
+            lo = mid
+        else:
+            hi = mid - 1
+    return lo
+
+
+def _common_suffix_len(a: bytes, b: bytes, pref: int) -> int:
+    """Binary-search common suffix length excluding prefix (O(log N))."""
+    limit = min(len(a), len(b)) - pref
+    lo, hi = 0, limit
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if a[len(a) - mid :] == b[len(b) - mid :]:
+            lo = mid
+        else:
+            hi = mid - 1
+    return lo
+
+
 def generate_bsdiff4_patch(old_data: bytes, new_data: bytes) -> bytes:
     """Generate a standard BSDIFF40 patch readable by bsdiff4 and Go ApplyBSDiff4Patch.
 
-    Uses the C extension `bsdiff4` when present; otherwise constructs an exact BSDIFF40
-    patch via difflib matching + stdlib bz2 compression so Windows/Linux work identically.
+    Uses the C extension `bsdiff4` when present; otherwise uses an O(N) C-speed
+    prefix/suffix delta builder (avoiding quadratic difflib hangs on large weights)
+    plus stdlib bz2 compression so Windows/Linux stay fast and wire-compatible.
     """
     try:
         import bsdiff4  # type: ignore
@@ -437,29 +464,58 @@ def generate_bsdiff4_patch(old_data: bytes, new_data: bytes) -> bytes:
     diff_buf = bytearray()
     extra_buf = bytearray()
 
-    sm = difflib.SequenceMatcher(None, old_data, new_data, autojunk=False)
-    old_pos = 0
-    new_pos = 0
+    pref = _common_prefix_len(old_data, new_data)
+    suff = _common_suffix_len(old_data, new_data, pref)
+    mid_old_len = len(old_data) - pref - suff
+    mid_new_len = len(new_data) - pref - suff
 
-    for a_idx, b_idx, size in sm.get_matching_blocks():
-        if b_idx > new_pos:
-            # Emit unmatched gap before this matching block as an extra sequence.
-            gap_len = b_idx - new_pos
-            ctrl_buf.extend(_offtout(0))
-            ctrl_buf.extend(_offtout(gap_len))
-            ctrl_buf.extend(_offtout(a_idx - old_pos))
-            extra_buf.extend(new_data[new_pos:b_idx])
-            new_pos = b_idx
-            old_pos = a_idx
-
-        if size > 0:
-            # Matched region produces zero-diff bytes in diff stream, compressing tightly.
-            ctrl_buf.extend(_offtout(size))
+    # For tiny scattered edits (<= 4 KB differing middle), refine with SequenceMatcher.
+    if mid_old_len > 0 and mid_new_len > 0 and max(mid_old_len, mid_new_len) <= 4096:
+        if pref > 0:
+            ctrl_buf.extend(_offtout(pref))
             ctrl_buf.extend(_offtout(0))
             ctrl_buf.extend(_offtout(0))
-            diff_buf.extend(b"\x00" * size)
-            old_pos += size
-            new_pos += size
+            diff_buf.extend(b"\x00" * pref)
+        old_mid = old_data[pref : pref + mid_old_len]
+        new_mid = new_data[pref : pref + mid_new_len]
+        sm = difflib.SequenceMatcher(None, old_mid, new_mid, autojunk=True)
+        old_pos = 0
+        new_pos = 0
+        for a_idx, b_idx, size in sm.get_matching_blocks():
+            if b_idx > new_pos:
+                gap_len = b_idx - new_pos
+                ctrl_buf.extend(_offtout(0))
+                ctrl_buf.extend(_offtout(gap_len))
+                ctrl_buf.extend(_offtout(a_idx - old_pos))
+                extra_buf.extend(new_mid[new_pos:b_idx])
+                new_pos = b_idx
+                old_pos = a_idx
+            if size > 0:
+                ctrl_buf.extend(_offtout(size))
+                ctrl_buf.extend(_offtout(0))
+                ctrl_buf.extend(_offtout(0))
+                diff_buf.extend(b"\x00" * size)
+                old_pos += size
+                new_pos += size
+        if suff > 0:
+            ctrl_buf.extend(_offtout(suff))
+            ctrl_buf.extend(_offtout(0))
+            ctrl_buf.extend(_offtout(0))
+            diff_buf.extend(b"\x00" * suff)
+    else:
+        if pref > 0 or mid_new_len > 0 or mid_old_len > 0:
+            ctrl_buf.extend(_offtout(pref))
+            ctrl_buf.extend(_offtout(mid_new_len))
+            ctrl_buf.extend(_offtout(mid_old_len))
+            if pref > 0:
+                diff_buf.extend(b"\x00" * pref)
+            if mid_new_len > 0:
+                extra_buf.extend(new_data[pref : pref + mid_new_len])
+        if suff > 0:
+            ctrl_buf.extend(_offtout(suff))
+            ctrl_buf.extend(_offtout(0))
+            ctrl_buf.extend(_offtout(0))
+            diff_buf.extend(b"\x00" * suff)
 
     c_bz2 = bz2.compress(bytes(ctrl_buf))
     d_bz2 = bz2.compress(bytes(diff_buf))
