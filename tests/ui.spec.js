@@ -74,6 +74,7 @@ test.describe('Landing Page UI', () => {
   });
 
   test('Homepage displays transparent 4-tier pricing ladder, beachhead focus, and single mlopsde.me domain', async ({ page }) => {
+    await expect(page.locator('footer')).toBeVisible({ timeout: 10000 });
     const content = await page.content();
     expect(content).toContain('mlopsde.me');
     expect(content).toContain('https://mlopsde.me/install.sh');

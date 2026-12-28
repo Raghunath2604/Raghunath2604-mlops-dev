@@ -105,9 +105,9 @@ jobs:
         cache-dependency-path: requirements.txt
 
     - name: Install QEMU User-Mode Emulation for ARM64
-      run: |
-        sudo apt-get update -qq
-        sudo apt-get install -y -qq qemu-user-static
+      uses: docker/setup-qemu-action@v3
+      with:
+        platforms: arm64
 
     - name: Live Compiled Go Binary + Control Plane + Runner E2E (AMD64 + ARM64 QEMU)
       env:
@@ -213,10 +213,18 @@ jobs:
                 agent_proc.wait(timeout=5)
                 agent_log.close()
 
-        # Run the REAL compiled linux/arm64 (Jetson/RPi 5/RK3588) binary under QEMU aarch64 emulation
+        # Run the REAL compiled linux/arm64 (Jetson/RPi 5/RK3588) binary under QEMU aarch64 binfmt emulation
+        import shutil
         arm64_bin = "/tmp/mlops-agent-linux-arm64-raw"
-        ver_out = subprocess.check_output(["qemu-aarch64-static", arm64_bin, "--version"], text=True).strip()
-        probe_out = subprocess.check_output(["qemu-aarch64-static", arm64_bin, "--probe"], text=True).strip()
+        os.chmod(arm64_bin, 0o755)
+        try:
+            ver_out = subprocess.check_output([arm64_bin, "--version"], text=True).strip()
+            arm_cmd = [arm64_bin]
+        except OSError:
+            qbin = shutil.which("qemu-aarch64-static") or shutil.which("qemu-aarch64") or "/usr/bin/qemu-aarch64"
+            arm_cmd = [qbin, arm64_bin]
+            ver_out = subprocess.check_output(arm_cmd + ["--version"], text=True).strip()
+        probe_out = subprocess.check_output(arm_cmd + ["--probe"], text=True).strip()
         dry_out = subprocess.check_output(["sh", "frontend/install.sh", "--dry-run"], text=True).strip()
         assert "0.8.0" in ver_out, ver_out
         assert '"arch":"arm64"' in probe_out or '"arch": "arm64"' in probe_out or '"hw_class"' in probe_out, probe_out
@@ -237,7 +245,7 @@ jobs:
                 "PYTHONPATH": str(Path.cwd() / "sdk"),
             })
             arm_log = open("/tmp/ci_arm64_agent.log", "w")
-            arm_proc = subprocess.Popen(["qemu-aarch64-static", arm64_bin], env=env, stdout=arm_log, stderr=arm_log)
+            arm_proc = subprocess.Popen(arm_cmd, env=env, stdout=arm_log, stderr=arm_log)
             try:
                 for _ in range(45):
                     try:
