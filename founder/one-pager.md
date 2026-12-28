@@ -26,7 +26,7 @@
 
 ### Verified Evidence (2026-12-29)
 - Production live on Vercel + Neon PostgreSQL (`~2.4–4.0ms` `/readyz`), Cloudflare `Full (strict)` + `_dmarc` + Email 2FA + Brotli + HTTP/3 + Turnstile, Sentry error tracking + 60s uptime monitor, live SMTP email, `69/69` backend tests + `4/4` bench-twin E2E tests, `8/8` parity.
-- **Hardware-Free Simulation Suite:** `10/10` end-to-end pillars (`robotics_lab/verify_project_with_twin.py`), **100-node loopback benchmark** (`100/100` reg in `1.81s`, `300/300` heartbeats @ `63.8 req/s`, `O(N)` `bsdiff4` `1024 KB → 178 B` / `99.98%` saved after fixing quadratic `difflib` hang), **MuJoCo Live 3D Twin** (`100.0%` real-time), **Wokwi ESP32 Watchdog** (edge-triggered `1` event + `89.5°C` auto-rollback `B → A`), **SPICE check** (`0.02Ω` Kelvin shunt fix catching `0.1Ω` brownout bug), and **`~$8–14` BOM EasyEDA/JLCPCB Watchdog HAT**.
+- **Verification Suite:** `74/74` backend tests + `9/9` live Playwright smoke checks + `8/8` parity + real `linux/arm64` QEMU E2E (`mlops-agent-linux-arm64` probe, OTA & rollback) + `10/10` end-to-end pillars (`robotics_lab/verify_project_with_twin.py`), **100-node loopback benchmark** (`100/100` reg in `1.81s`, `300/300` heartbeats @ `63.8 req/s`, `O(N)` `bsdiff4` `1024 KB → 178 B` / `99.98%` saved), and real physical-host E2E (`scripts/real_host_e2e.py`: PyTorch `state_dict` `105,517 B → 243 B` / `99.77%` delta after fixing `BSDIFF40` seek bug).
 - Earlier simulated board/panel (`founder/board.md`, `founder/panel/results.json`): 3 `FUND IF` (8.2/10), 17/20 buy (85%) against the prior `$149/mo` draft pitch — projections only, pending real pilot validation.
 
 ### Immediate Focus

@@ -420,11 +420,11 @@ body {
       </div>
     </div>
     <div class="kpi-card" style="border-radius:0;">
-      <div class="kpi-label">ESP32 Watchdog Firmware</div>
-      <div class="kpi-num" style="font-size:1.15rem;">Wokwi · Verified</div>
+      <div class="kpi-label">Linux ARM64 QEMU E2E</div>
+      <div class="kpi-num" style="font-size:1.15rem;">aarch64 · CI Verified</div>
       <div style="font-size:0.78rem; color:#4D515A; margin-top:6px;">
-        Edge-triggered Slot B→A rollback, DHT22 thermal critical &amp; KL gates.<br/>
-        <a href="https://github.com/Raghunath2604/Raghunath2604-mlops-dev/tree/main/hardware_lab/wokwi" target="_blank" rel="noopener noreferrer" style="color:#0D0F12; text-decoration:underline;">Inspect Firmware ↗</a>
+        Real compiled <code>mlops-agent-linux-arm64</code> binary tested for probe, OTA deploy &amp; rollback.<br/>
+        <a href="https://github.com/Raghunath2604/Raghunath2604-mlops-dev/actions/workflows/test.yml" target="_blank" rel="noopener noreferrer" style="color:#0D0F12; text-decoration:underline;">View CI Workflow ↗</a>
       </div>
     </div>
     <div class="kpi-card" style="border-radius:0;">
@@ -436,11 +436,11 @@ body {
       </div>
     </div>
     <div class="kpi-card" style="border-radius:0;">
-      <div class="kpi-label">Companion Watchdog HAT</div>
-      <div class="kpi-num" style="font-size:1.15rem;">~$8–14 BOM (LCSC)</div>
+      <div class="kpi-label">Control Plane &amp; Web Suite</div>
+      <div class="kpi-num" style="font-size:1.15rem;">74/74 · 9/9 E2E</div>
       <div style="font-size:0.78rem; color:#4D515A; margin-top:6px;">
-        INA219 (0.02Ω Kelvin shunt), TPS3808G50 4.65V brownout &amp; 10k NTC probe.<br/>
-        <a href="https://github.com/Raghunath2604/Raghunath2604-mlops-dev/tree/main/hardware_lab/easyeda" target="_blank" rel="noopener noreferrer" style="color:#0D0F12; text-decoration:underline;">View EasyEDA BOM ↗</a>
+        74 pytest checks, 8/8 parity, live Playwright smoke suite &amp; Ed25519 + BSDIFF40 verified.<br/>
+        <a href="https://mlopsde.me/status" style="color:#0D0F12; text-decoration:underline;">View Live Status →</a>
       </div>
     </div>
   </div>

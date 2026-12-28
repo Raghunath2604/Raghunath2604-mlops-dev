@@ -284,7 +284,34 @@ jobs:
 
                 typed_file = Path(tmp) / "models" / "ci-arm64-net" / "current" / "model.onnx"
                 assert typed_file.exists(), f"Missing ARM64 typed runtime alias {typed_file}"
-                print("CI_ARM64_QEMU_OTA_E2E_OK", runner_health)
+                v1_bytes = model_path.read_bytes()
+                assert typed_file.read_bytes() == v1_bytes, "ARM64 v1.0 artifact bytes mismatch"
+
+                # Push v2.0 -> deploy -> rollback to v1.0 on the REAL emulated linux/arm64 binary
+                v2_path = Path(tmp) / "arm64_v2.onnx"
+                v2_bytes = b"ONNX_CI_ARM64_E2E_" + b"b" * 256
+                v2_path.write_bytes(v2_bytes)
+                cl.models.push(str(v2_path), name="ci-arm64-net", tag="v2.0", format="onnx", variant="all")
+                dep2 = cl.deploy("ci-arm64-net:v2.0", target="ci-arm64-node-01")
+                conv2 = False
+                for _ in range(45):
+                    time.sleep(0.5)
+                    if dep2.refresh().status == "completed":
+                        conv2 = True
+                        break
+                assert conv2, f"ARM64 QEMU v2.0 deployment did not converge: {dep2.status}"
+                assert typed_file.read_bytes() == v2_bytes, "ARM64 v2.0 artifact bytes mismatch"
+
+                rb = cl.rollback(device_id="ci-arm64-node-01", to="ci-arm64-net:v1.0")
+                assert rb, f"ARM64 rollback request failed: {rb}"
+                rolled_back = False
+                for _ in range(45):
+                    time.sleep(0.5)
+                    if typed_file.exists() and typed_file.read_bytes() == v1_bytes:
+                        rolled_back = True
+                        break
+                assert rolled_back, "ARM64 QEMU rollback did not restore v1.0 bytes"
+                print("CI_ARM64_QEMU_OTA_AND_ROLLBACK_E2E_OK", runner_health)
             except Exception:
                 arm_log.flush()
                 print("--- ARM64 AGENT LOG ---\n" + Path("/tmp/ci_arm64_agent.log").read_text(errors="ignore"))

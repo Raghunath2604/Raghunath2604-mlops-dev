@@ -34,7 +34,7 @@
 > **Links (zero signup needed to inspect or break it yourself):**
 > - Live 6-step architecture + API flow runner: https://mlopsde.me/workflow?utm_source=reddit&utm_medium=pilot&utm_campaign=mlops_v08
 > - 3D Edge Bench Twin (runs live in browser, MuJoCo WASM): https://live.mujoco.org/?model=https://mlopsde.me/dl/bench_twin.xml
-> - ESP32 Watchdog Firmware (Wokwi-verified `Slot B→A` rollback): https://github.com/Raghunath2604/Raghunath2604-mlops-dev/tree/main/hardware_lab/wokwi
+> - Real `linux/arm64` QEMU E2E CI (`mlops-agent-linux-arm64` probe, OTA & rollback): https://github.com/Raghunath2604/Raghunath2604-mlops-dev/actions/workflows/test.yml
 > - Dry-run installer: `curl -fsSL https://mlopsde.me/install.sh | sh -s -- --dry-run`
 > - GitHub (Apache 2.0): https://github.com/Raghunath2604/Raghunath2604-mlops-dev
 >

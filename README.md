@@ -41,17 +41,9 @@ pip install mlops-dev
 - **Try Without Hardware (Zero Login):**
   - **3D Edge Bench Twin (MuJoCo Live):** [Launch `bench_twin.xml` in browser ↗](https://live.mujoco.org/?model=https://mlopsde.me/dl/bench_twin.xml)
   - **Interactive Perception & Watchdog Probe:** [https://mlopsde.me/playground](https://mlopsde.me/playground)
-  - **Wokwi ESP32 Watchdog Firmware:** [`hardware_lab/wokwi/`](hardware_lab/wokwi/) (`diagram.json` + `sketch.ino` + `libraries.txt`)
-  - **SPICE Thermal & Brownout Check:** [`hardware_lab/spice/run_spice_check.py`](hardware_lab/spice/run_spice_check.py)
-  - **EasyEDA / JLCPCB Watchdog HAT BOM:** [`hardware_lab/easyeda/watchdog_hat_bom.csv`](hardware_lab/easyeda/watchdog_hat_bom.csv)
+  - **Real `linux/arm64` QEMU Agent + OTA + Rollback CI:** [`.github/workflows/test.yml`](.github/workflows/test.yml) (runs the compiled `mlops-agent-linux-arm64` binary under `docker/setup-qemu-action@v3` `aarch64` binfmt)
+  - **Real Physical-Host E2E Check:** `python scripts/real_host_e2e.py`
   - **10-Pillar Full-Stack E2E Harness:** `python robotics_lab/verify_project_with_twin.py`
-
-<p align="center">
-  <img src="docs/assets/watchdog-hat-wiring.svg" alt="mlopsde.me 5-minute ESP32 Watchdog HAT wiring guide" width="100%" />
-</p>
-<p align="center">
-  <img src="docs/assets/thermal-brownout-waveforms.svg" alt="SPICE transient verification: 5V brownout dip and Jetson Orin 32W thermal RC curves" width="100%" />
-</p>
 
 - **Animated GIF / Retina PNG:** [architecture-flow.gif](docs/assets/architecture-flow.gif) · [architecture.png](docs/assets/architecture.png) · [canary-workflow.png](docs/assets/canary-workflow.png)
 

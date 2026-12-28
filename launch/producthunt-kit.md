@@ -68,7 +68,7 @@ curl -fsSL https://mlopsde.me/install.sh | sh
 Test without buying hardware (zero login):
 - 3D Edge Bench Twin (MuJoCo Live): https://live.mujoco.org/?model=https://mlopsde.me/dl/bench_twin.xml
 - Interactive Perception & Watchdog Probe: https://mlopsde.me/playground
-- Wokwi ESP32 Watchdog + EasyEDA BOM: https://github.com/Raghunath2604/Raghunath2604-mlops-dev/tree/main/hardware_lab
+- Real `linux/arm64` QEMU E2E CI (`mlops-agent-linux-arm64` probe, OTA, rollback): https://github.com/Raghunath2604/Raghunath2604-mlops-dev/actions/workflows/test.yml
 
 Source & release artifacts:
 https://github.com/Raghunath2604/Raghunath2604-mlops-dev/releases/tag/v0.8.0
