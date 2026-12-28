@@ -24,6 +24,7 @@ static const float MEM_CRIT_PCT  = 90.0f;
 DHT dht(PIN_DHT, DHT22);
 
 char activeSlot = 'B';  // Start on Slot B canary so faults demonstrate Slot B -> Slot A rollback
+bool prevManualBtn = false;
 unsigned long lastTick = 0;
 
 void updateLeds(bool faultOrWarn) {
@@ -45,8 +46,10 @@ void setup() {
 
 void loop() {
   bool manualBtn = (digitalRead(PIN_BTN_RB) == LOW);
+  bool btnRisingEdge = manualBtn && !prevManualBtn;
+  prevManualBtn = manualBtn;
   unsigned long now = millis();
-  if (!manualBtn && (now - lastTick < 1500)) {
+  if (!btnRisingEdge && (now - lastTick < 1500)) {
     delay(20);
     return;
   }
@@ -63,7 +66,7 @@ void loop() {
   int batch = 4;
   bool rollbackNow = false;
 
-  if (manualBtn) {
+  if (btnRisingEdge) {
     status = "drift";
     action = "atomic_rollback";
     reason = "manual_rollback_button";
