@@ -106,17 +106,18 @@ test.describe('Dashboard UI & Access Control', () => {
     await expect(authStage).toBeVisible();
   });
 
-  test('Authenticated demo developer sees fleet telemetry without admin clearance leak', async ({ page }) => {
+  test('Authenticated developer tenant sees workspace telemetry without admin clearance leak', async ({ page }) => {
+    const email = `dev_e2e_${Date.now()}@mlopsde.me`;
     await page.goto('/login.html');
-    const loginRes = await page.evaluate(async () => {
-      const r = await fetch('/v1/auth/login', {
+    const loginRes = await page.evaluate(async (em) => {
+      const r = await fetch('/v1/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ email: 'demo@mlopsde.me', password: 'demo1234' }),
+        body: JSON.stringify({ name: 'Dev E2E', email: em, password: 'TestPassword123!' }),
       });
       return { ok: r.ok, status: r.status };
-    });
+    }, email);
     expect(loginRes.ok).toBe(true);
     const hasAuthTokenInStorage = await page.evaluate(() =>
       Boolean(localStorage.getItem('mlops_token') || localStorage.getItem('np_token') || localStorage.getItem('token'))
@@ -130,7 +131,7 @@ test.describe('Dashboard UI & Access Control', () => {
     const bodyBg = await page.evaluate(() => window.getComputedStyle(document.body).backgroundColor);
     expect(bodyBg).toBe('rgb(241, 239, 232)');
 
-    // Verify KPIs and absence of Admin panel exposure for demo developer
+    // Verify KPIs and absence of Admin panel exposure for standard tenant
     const totalDevices = page.locator('#k-total');
     await expect(totalDevices).toBeVisible();
     await expect(page.locator('#nav-master-admin')).toBeHidden();

@@ -1855,6 +1855,17 @@
       }
     }
     window.onMlopsTurnstileLoad = renderTurnstileWidget;
+    (async function () {
+      try {
+        const r = await fetch(`${API_BASE}/v1/auth/oauth/config`, { credentials: 'include' });
+        if (!r.ok) return;
+        const cfg = await r.json();
+        if (cfg && cfg.demo_sandbox_enabled === false) {
+          const btn = document.getElementById('btn-demo-sandbox');
+          if (btn) btn.style.display = 'none';
+        }
+      } catch (_) {}
+    })();
   </script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onMlopsTurnstileLoad" async defer></script>
 </body>

@@ -4016,6 +4016,7 @@ def auth_oauth_config():
         "github_client_id": gh_id if gh_id != "[SENSITIVE]" else "",
         "google_enabled": bool(g_id and g_id != "[SENSITIVE]"),
         "github_enabled": bool(gh_id and gh_id != "[SENSITIVE]"),
+        "demo_sandbox_enabled": os.environ.get("MLOPS_DISABLE_DEMO_SANDBOX", "").lower() != "true",
         "base_url": _get_base_url()
     })
 
