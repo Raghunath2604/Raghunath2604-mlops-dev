@@ -1,20 +1,20 @@
-Designator,Quantity,Value / Part,Package,LCSC Ref (Search),Purpose,Notes
-J1,1,2x20 Pin Header 2.54mm Female,HDR-TH_40P-P2.54,C124375,RPi 5 / Jetson 40-pin carrier header,I2C + 5V + 3.3V + GND + GPIO
-U1,1,INA219AIDCNR,SOT-23-8,C87469,I2C current/voltage/power monitor,Measures live Watts for FPS/W telemetry (addr 0x40)
-U2,1,TPS3808G50DBVR,SOT-23-6,C52786,5V brownout / supervisor IC,Asserts RESET_N below 4.65V with adjustable delay
-U3,1,ESP32-WROOM-32E (optional MCU),SMD-38,C701341,Optional companion telemetry MCU,Runs hardware_lab/wokwi/sketch.ino watchdog
-D1,1,SMBJ5.0A TVS Diode,SMB (DO-214AA),C88547,5V rail ESD & surge protection,Place immediately at J1 5V entry
-D2,1,Green 0603 LED,LED-0603,C72043,Slot A Active indicator,Pair with R4 220 ohm
-D3,1,Amber/Yellow 0603 LED,LED-0603,C72038,Slot B Canary indicator,Pair with R5 220 ohm
-D4,1,Red 0603 LED,LED-0603,C2286,Fault / Throttle indicator,Pair with R6 220 ohm
-R1,1,0.02 ohm 1% 1W Kelvin Shunt,2512,C2906097,INA219 current sense resistor,0-16A range (80W @ 5V); Vdrop=0.064V P=0.205W @ 3.2A (fixed from 0.1R brownout bug)
-R2,1,10k NTC Thermistor B=3950,0603 or leaded probe,C13564,Heatsink junction thermal probe,78C=1.39k warn / 85C=1.09k crit
-R3,1,10k 1% Resistor,0603,C25804,NTC divider pull-up to 3.3V,Keep trace away from shunt R1
-R4,1,220 ohm 1% Resistor,0603,C22962,Slot A LED current limiter,~5.9 mA @ 3.3V
-R5,1,220 ohm 1% Resistor,0603,C22962,Slot B LED current limiter,~5.9 mA @ 3.3V
-R6,1,220 ohm 1% Resistor,0603,C22962,Fault LED current limiter,~5.9 mA @ 3.3V
-R7,1,4.7k 1% Resistor,0603,C23162,I2C SDA pull-up to 3.3V,Standard 400 kHz Fast-Mode
-R8,1,4.7k 1% Resistor,0603,C23162,I2C SCL pull-up to 3.3V,Standard 400 kHz Fast-Mode
-C1,1,470uF 10V Electrolytic,SMD 6.3x7.7,C134786,5V bulk holdup cap,Damps load transients on boot
-C2,3,100nF 16V X7R,0603,C14663,Decoupling caps (U1 U2 U3),Place <3mm from VDD pins
-SW1,1,Tactile Pushbutton 6x6mm,SW-TH_6x6,C318884,Manual Slot B->A Rollback trigger,GPIO32 active-low with pull-up
+Designator,Quantity,Value / Part,Package,LCSC Ref / Search,Status & Price Note,Purpose
+J1,1,2x20 Pin Header 2.54mm Female,HDR-TH_40P-P2.54,Search: 2.54-2*20P female,Verify on lcsc.com (old C124375 was 2-pin male),RPi 5 / Jetson 40-pin carrier header
+U1,1,INA219AIDCNR,SOT-23-8,C87469,VERIFIED lcsc.com — 3211 in stock ($1.3746 @ 1+ / $0.9889 @ 1k+),I2C current/voltage/power monitor (addr 0x40)
+U2,1,TPS3808G50DBVR,SOT-23-6,Search: TPS3808G50DBVR (ref C134123),Verify on lcsc.com (old C52786 was PIC MCU),5V brownout supervisor (4.65V RESET_N)
+U3,1,ESP32-WROOM-32E-N4 (optional),SMD-38,C701341,VERIFIED title on lcsc.com (verify stock/price),Optional companion MCU running sketch.ino
+D1,1,SMBJ5.0A TVS Diode,SMB (DO-214AA),Search: SMBJ5.0A (~$0.02-0.05),Verify on lcsc.com (old C88547 was 404),5V rail ESD & surge protection
+D2,1,Green 0603 LED,LED-0603,Search: LED 0603 Green,Verify on lcsc.com,Slot A Active indicator (220R series)
+D3,1,Amber/Yellow 0603 LED,LED-0603,Search: LED 0603 Yellow,Verify on lcsc.com,Slot B Canary indicator (220R series)
+D4,1,Red 0603 LED,LED-0603,Search: LED 0603 Red,Verify on lcsc.com,Fault / Throttle indicator (220R series)
+R1,1,0.02 ohm 1% 1W/2W Kelvin Shunt,2512,Search: 2512 R020 1% 1W,Verify on lcsc.com (old C2906097 was 404),0-16A INA219 shunt (0.064V drop / 0.205W @ 3.2A)
+R2,1,10k NTC Thermistor B=3950,0603 or leaded probe,Search: NTC 10k B3950 1%,Verify on lcsc.com,Heatsink thermal probe (78C=1.35k / 85C=1.09k)
+R3,1,10k 1% Resistor,0603,Search: 0603 10k 1%,Verify on lcsc.com,NTC divider pull-up to 3.3V
+R4,1,220 ohm 1% Resistor,0603,Search: 0603 220R 1%,Verify on lcsc.com,Slot A LED limiter (~5.9 mA @ 3.3V)
+R5,1,220 ohm 1% Resistor,0603,Search: 0603 220R 1%,Verify on lcsc.com,Slot B LED limiter (~5.9 mA @ 3.3V)
+R6,1,220 ohm 1% Resistor,0603,Search: 0603 220R 1%,Verify on lcsc.com,Fault LED limiter (~5.9 mA @ 3.3V)
+R7,1,4.7k 1% Resistor,0603,Search: 0603 4.7k 1%,Verify on lcsc.com,I2C SDA pull-up to 3.3V (400 kHz)
+R8,1,4.7k 1% Resistor,0603,Search: 0603 4.7k 1%,Verify on lcsc.com,I2C SCL pull-up to 3.3V (400 kHz)
+C1,1,470uF 10V Electrolytic,SMD 6.3x7.7,Search: 470uF 10V SMD 6.3x7.7,Verify on lcsc.com,5V bulk holdup cap
+C2,3,100nF 16V X7R,0603,Search: 0603 100nF X7R 16V,Verify on lcsc.com,Decoupling caps (U1 U2 U3)
+SW1,1,Tactile Pushbutton 6x6mm,SW-TH_6x6,Search: tactile switch 6x6mm,Verify on lcsc.com,Manual Slot B->A Rollback trigger (GPIO32)

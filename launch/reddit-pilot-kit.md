@@ -31,8 +31,10 @@
 >
 > Billing isn't even turned on yet — I'm looking for **5–10 engineers with spare Jetson, Pi 5 + Hailo-8, RK3588, or x86 IPC boards** to try breaking it on the free tier (`10` devices) and tell me what sucks.
 >
-> **Links (zero signup needed to inspect):**
+> **Links (zero signup needed to inspect or break it yourself):**
 > - Live 6-step architecture + API flow runner: https://mlopsde.me/workflow?utm_source=reddit&utm_medium=pilot&utm_campaign=mlops_v08
+> - 3D Edge Bench Twin (runs live in browser, MuJoCo WASM): https://live.mujoco.org/?model=https://mlopsde.me/dl/bench_twin.xml
+> - ESP32 Watchdog Firmware (Wokwi-verified `Slot B→A` rollback): https://github.com/Raghunath2604/Raghunath2604-mlops-dev/tree/main/hardware_lab/wokwi
 > - Dry-run installer: `curl -fsSL https://mlopsde.me/install.sh | sh -s -- --dry-run`
 > - GitHub (Apache 2.0): https://github.com/Raghunath2604/Raghunath2604-mlops-dev
 >

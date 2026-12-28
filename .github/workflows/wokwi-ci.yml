@@ -1,0 +1,60 @@
+name: Wokwi ESP32 Watchdog CI
+
+on:
+  push:
+    branches: [ "main", "master" ]
+    paths:
+      - 'hardware_lab/**'
+      - '.github/workflows/wokwi-ci.yml'
+  pull_request:
+    paths:
+      - 'hardware_lab/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-hardware-lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate Wokwi diagram, EasyEDA BOM, netlist & SPICE math
+        run: |
+          python hardware_lab/spice/run_spice_check.py
+          python -c "
+          import csv, json, pathlib
+          lab = pathlib.Path('hardware_lab')
+          diag = json.loads((lab / 'wokwi/diagram.json').read_text())
+          pids = {p['id'] for p in diag['parts']}
+          for s, d, *_ in diag['connections']:
+              for ep in (s, d):
+                  pid = ep.split(':')[0]
+                  if not pid.startswith('$'):
+                      assert pid in pids, f'dangling {ep}'
+          ino = (lab / 'wokwi/sketch.ino').read_text()
+          for tok in ('0.70f', '85.0f', '90.0f', 'btnRisingEdge', 'thermal_critical'):
+              assert tok in ino, f'missing {tok}'
+          with open(lab / 'easyeda/watchdog_hat_bom.csv') as f:
+              rows = list(csv.DictReader(f))
+          assert any('0.02 ohm' in r['Value / Part'] for r in rows)
+          print('hardware_lab static validation PASSED')
+          "
+
+      - name: Run Wokwi CLI ESP32 simulation (requires WOKWI_CLI_TOKEN secret)
+        env:
+          WOKWI_CLI_TOKEN: ${{ secrets.WOKWI_CLI_TOKEN }}
+        run: |
+          if [ -z "$WOKWI_CLI_TOKEN" ]; then
+            echo "WOKWI_CLI_TOKEN not configured; skipping live Wokwi CLI simulation."
+            exit 0
+          fi
+          curl -L https://wokwi.com/ci/install.sh | sh
+          ~/.wokwi/bin/wokwi-cli hardware_lab/wokwi --timeout 30000 --expect-text '"active_slot":"B"'

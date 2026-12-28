@@ -65,6 +65,11 @@ With mlopsde.me v0.8.0 we flipped the update model:
 Try it free for up to 10 devices:
 curl -fsSL https://mlopsde.me/install.sh | sh
 
+Test without buying hardware (zero login):
+- 3D Edge Bench Twin (MuJoCo Live): https://live.mujoco.org/?model=https://mlopsde.me/dl/bench_twin.xml
+- Interactive Perception & Watchdog Probe: https://mlopsde.me/playground
+- Wokwi ESP32 Watchdog + EasyEDA BOM: https://github.com/Raghunath2604/Raghunath2604-mlops-dev/tree/main/hardware_lab
+
 Source & release artifacts:
 https://github.com/Raghunath2604/Raghunath2604-mlops-dev/releases/tag/v0.8.0
 

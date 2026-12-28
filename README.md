@@ -45,6 +45,14 @@ pip install mlops-dev
   - **SPICE Thermal & Brownout Check:** [`hardware_lab/spice/run_spice_check.py`](hardware_lab/spice/run_spice_check.py)
   - **EasyEDA / JLCPCB Watchdog HAT BOM:** [`hardware_lab/easyeda/watchdog_hat_bom.csv`](hardware_lab/easyeda/watchdog_hat_bom.csv)
   - **10-Pillar Full-Stack E2E Harness:** `python robotics_lab/verify_project_with_twin.py`
+
+<p align="center">
+  <img src="docs/assets/watchdog-hat-wiring.svg" alt="mlopsde.me 5-minute ESP32 Watchdog HAT wiring guide" width="100%" />
+</p>
+<p align="center">
+  <img src="docs/assets/thermal-brownout-waveforms.svg" alt="SPICE transient verification: 5V brownout dip and Jetson Orin 32W thermal RC curves" width="100%" />
+</p>
+
 - **Animated GIF / Retina PNG:** [architecture-flow.gif](docs/assets/architecture-flow.gif) · [architecture.png](docs/assets/architecture.png) · [canary-workflow.png](docs/assets/canary-workflow.png)
 
 ---
