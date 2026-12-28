@@ -136,7 +136,8 @@ def main() -> int:
     rebuilt = ota_crypto.apply_bsdiff4_patch(v1_bytes, patch)
     assert hashlib.sha256(rebuilt).hexdigest() == v2_sha
     saved_pct = round(100.0 * (1.0 - len(patch) / len(v2_bytes)), 2)
-    print(f'[REAL OTA] zip_pt v1={len(v1_bytes)}B -> patch={len(patch)}B ({saved_pct}% smaller, {t_diff_ms}ms) | '
+    label = 'onnx' if onnx_exported else 'zip_pt'
+    print(f'[REAL OTA] {label} v1={len(v1_bytes)}B -> patch={len(patch)}B ({saved_pct}% smaller, {t_diff_ms}ms) | '
           f'Ed25519 valid=True tamper_rejected=True sha256_exact=True')
 
     # Also test uncompressed state_dict (exercises the <=4KB fine-grained SequenceMatcher delta path)

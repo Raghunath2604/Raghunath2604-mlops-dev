@@ -23,7 +23,11 @@ from validators import clean_env as _clean_env
 
 billing_bp = Blueprint("billing", __name__)
 
-stripe.api_key = _clean_env("STRIPE_SECRET_KEY", "sk_test_mock") or "sk_test_mock"
+stripe.api_key = _clean_env("STRIPE_SECRET_KEY", "") or None
+
+
+def _stripe_configured() -> bool:
+    return bool(stripe.api_key)
 stripe.max_network_retries = 1
 try:
     _stripe_timeout = max(2.0, min(20.0, float(_clean_env("STRIPE_TIMEOUT_S", "10"))))
@@ -484,7 +488,7 @@ def list_plans():
         "sac_code": DEFAULT_SAC_CODE,
         "grace_window_days": GRACE_WINDOW_DAYS,
         "gateways": {
-            "stripe": bool(stripe.api_key and stripe.api_key != "sk_test_mock"),
+            "stripe": _stripe_configured(),
             "razorpay": _razorpay_configured(),
         },
     })
@@ -512,7 +516,7 @@ def create_checkout_session():
         if not plan or plan == "free":
             return jsonify({"error": "Invalid paid plan selected. Choose starter_pro, growth, or team."}), 400
 
-        if stripe.api_key == "sk_test_mock":
+        if not _stripe_configured():
             try:
                 db_query(
                     db,
@@ -662,7 +666,7 @@ def create_portal_session():
         user = db_query(db, "SELECT stripe_customer_id FROM api_keys WHERE id = ?", (tenant_id,), fetchone=True)
         if not user or not user.get("stripe_customer_id"):
             return jsonify({"error": "No active Stripe customer profile found. Manage invoices directly below or subscribe first."}), 400
-        if stripe.api_key == "sk_test_mock":
+        if not _stripe_configured():
             return jsonify({"error": "Stripe billing portal is not enabled in this environment."}), 503
         try:
             breaker, _ = _get_breaker("stripe")
@@ -1017,7 +1021,7 @@ def billing_status():
                 "country": user.get("billing_country") or "US",
             },
             "has_customer": bool(user.get("stripe_customer_id")),
-            "stripe_configured": bool(stripe.api_key and stripe.api_key != "sk_test_mock"),
+            "stripe_configured": _stripe_configured(),
             "razorpay_configured": _razorpay_configured(),
             "email_provider": email_mod.get_email_provider() if email_mod else "unconfigured",
             "storage_rate_usd_per_gb": STORAGE_OVERAGE_USD_PER_GB,
