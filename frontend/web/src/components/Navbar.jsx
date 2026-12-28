@@ -89,7 +89,7 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
                 className="inline-flex items-center h-[32px] px-3.5 rounded-[2px] bg-[#F1EFE8] hover:bg-white text-[#0D0F12] text-[12.5px] font-medium transition-colors"
                 title={healthStatus === 'ok' ? 'Workspace online' : 'Syncing'}
               >
-                Workspace
+                My Workspace
               </a>
             </>
           ) : (
@@ -142,7 +142,7 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
           <div className="pt-3 flex gap-2">
             {sessionUser ? (
               <>
-                <a href="/dashboard" className="cta-light flex-1">Workspace</a>
+                <a href="/dashboard" className="cta-light flex-1">My Workspace</a>
                 <button type="button" onClick={onLogout} className="cta-outline-dark px-4">Sign out</button>
               </>
             ) : (

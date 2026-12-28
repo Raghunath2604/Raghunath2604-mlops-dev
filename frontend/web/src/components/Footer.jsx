@@ -50,6 +50,9 @@ export function Footer() {
             <a href={`mailto:${PRODUCT_CONFIG.brand.emails.general}`} className="inline-block font-mono-tech text-[11.5px] text-[#F1EFE8] hover:text-white underline underline-offset-4 decoration-white/40">
               {PRODUCT_CONFIG.brand.emails.general}
             </a>
+            <code className="block font-mono-tech text-[10.5px] text-[#C9CDD4] border border-white/15 px-2.5 py-1.5 w-fit">
+              curl -fsSL https://mlopsde.me/install.sh | sh
+            </code>
           </div>
 
           <div className="space-y-2.5 text-[#D1D5DB]">

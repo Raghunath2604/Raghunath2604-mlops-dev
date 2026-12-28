@@ -84,6 +84,7 @@ jobs:
         mkdir -p dist
         CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w -X main.AgentVersion=0.8.0" -o dist/mlops-agent-linux-arm64 .
         CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w -X main.AgentVersion=0.8.0" -o dist/mlops-agent-linux-amd64 .
+        cp dist/mlops-agent-linux-arm64 /tmp/mlops-agent-linux-arm64-raw
         ls -lh dist/
 
     - name: Compress with UPX & Verify Binary Size (<8MB)
@@ -103,7 +104,12 @@ jobs:
         cache: 'pip'
         cache-dependency-path: requirements.txt
 
-    - name: Live Compiled Go Binary + Control Plane + Runner E2E
+    - name: Install QEMU User-Mode Emulation for ARM64
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq qemu-user-static
+
+    - name: Live Compiled Go Binary + Control Plane + Runner E2E (AMD64 + ARM64 QEMU)
       env:
         TESTING: "true"
       run: |
@@ -206,6 +212,79 @@ jobs:
                 agent_proc.send_signal(signal.SIGTERM)
                 agent_proc.wait(timeout=5)
                 agent_log.close()
+
+        # Run the REAL compiled linux/arm64 (Jetson/RPi 5/RK3588) binary under QEMU aarch64 emulation
+        arm64_bin = "/tmp/mlops-agent-linux-arm64-raw"
+        ver_out = subprocess.check_output(["qemu-aarch64-static", arm64_bin, "--version"], text=True).strip()
+        probe_out = subprocess.check_output(["qemu-aarch64-static", arm64_bin, "--probe"], text=True).strip()
+        dry_out = subprocess.check_output(["sh", "frontend/install.sh", "--dry-run"], text=True).strip()
+        assert "0.8.0" in ver_out, ver_out
+        assert '"arch":"arm64"' in probe_out or '"arch": "arm64"' in probe_out or '"hw_class"' in probe_out, probe_out
+        assert "DRY-RUN MODE" in dry_out, dry_out
+        print("CI_ARM64_QEMU_PROBE_OK", ver_out)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env = os.environ.copy()
+            env.update({
+                "MLOPS_API_KEY": api_key,
+                "MLOPS_API_URL": "http://127.0.0.1:8000/v1",
+                "MLOPS_STATE_DIR": tmp,
+                "MLOPS_DEVICE_ID": "ci-arm64-node-01",
+                "MLOPS_DEVICE_NAME": "CI-ARM64-QEMU",
+                "MLOPS_SYNC_INTERVAL": "5",
+                "MLOPS_LOCAL_ADDR": "127.0.0.1:9111",
+                "MLOPS_RUNNER_PORT": "9112",
+                "PYTHONPATH": str(Path.cwd() / "sdk"),
+            })
+            arm_log = open("/tmp/ci_arm64_agent.log", "w")
+            arm_proc = subprocess.Popen(["qemu-aarch64-static", arm64_bin], env=env, stdout=arm_log, stderr=arm_log)
+            try:
+                for _ in range(45):
+                    try:
+                        with urllib.request.urlopen("http://127.0.0.1:9111/health", timeout=2) as r:
+                            if r.status == 200: break
+                    except Exception:
+                        pass
+                    time.sleep(0.5)
+
+                model_path = Path(tmp) / "arm64_dummy.onnx"
+                model_path.write_bytes(b"ONNX_CI_ARM64_E2E_" + b"a" * 256)
+                from mlops_dev import Client
+                cl = Client(api_key=api_key, base_url="http://127.0.0.1:8000/v1")
+                cl.models.push(str(model_path), name="ci-arm64-net", tag="v1.0", format="onnx", variant="all")
+                dep = cl.deploy("ci-arm64-net:v1.0", target="ci-arm64-node-01")
+
+                converged = False
+                for _ in range(45):
+                    time.sleep(0.5)
+                    if dep.refresh().status == "completed":
+                        converged = True
+                        break
+                assert converged, f"ARM64 QEMU deployment did not converge: {dep.status}"
+
+                runner_health = None
+                for _ in range(30):
+                    try:
+                        with urllib.request.urlopen("http://127.0.0.1:9112/health", timeout=2) as r:
+                            if r.status == 200:
+                                runner_health = json.loads(r.read().decode())
+                                break
+                    except Exception:
+                        pass
+                    time.sleep(0.5)
+                assert runner_health and runner_health["status"] == "ok", runner_health
+
+                typed_file = Path(tmp) / "models" / "ci-arm64-net" / "current" / "model.onnx"
+                assert typed_file.exists(), f"Missing ARM64 typed runtime alias {typed_file}"
+                print("CI_ARM64_QEMU_OTA_E2E_OK", runner_health)
+            except Exception:
+                arm_log.flush()
+                print("--- ARM64 AGENT LOG ---\n" + Path("/tmp/ci_arm64_agent.log").read_text(errors="ignore"))
+                raise
+            finally:
+                arm_proc.send_signal(signal.SIGTERM)
+                arm_proc.wait(timeout=8)
+                arm_log.close()
         PY
 
   test:
