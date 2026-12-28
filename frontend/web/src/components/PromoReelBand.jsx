@@ -35,7 +35,7 @@ const CHAPTERS = [
     src: '/videos/ch3-rollback.mp4?v=2',
     poster: '/videos/ch3-rollback-poster.webp?v=2',
     alt: 'Open matte-black CNC field compute enclosure with dual side-by-side hot-swap blade modules and emerald status LED',
-    meta: 'MEDIAN 294MS · JETSON ORIN · NO BRICK',
+    meta: 'TARGET 294MS · ATOMIC A/B · NO BRICK',
   },
   {
     id: 'sync',

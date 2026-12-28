@@ -101,7 +101,7 @@ export function BenchmarksPage() {
         <div className="max-w-[1360px] mx-auto px-5 sm:px-8 md:px-10 space-y-6">
           <div className="flex flex-wrap items-baseline justify-between gap-4">
             <h2 className="font-normal text-[22px] tracking-[-0.02em] text-[#0D0F12]">Hardware runtime matrix</h2>
-            <span className="font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#595E67]">6 Silicon Targets</span>
+            <span className="font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#595E67]">Reference Profiles · Field-Board CSVs Pending</span>
           </div>
           <div className="overflow-x-auto border-t border-b border-[rgba(13,15,18,0.22)]">
             <table className="w-full text-left border-collapse min-w-[680px]">
@@ -129,6 +129,10 @@ export function BenchmarksPage() {
               </tbody>
             </table>
           </div>
+          <p className="font-mono-tech text-[11.5px] text-[#595E67] leading-relaxed">
+            Transparency note: Latency, FPS, and TDP values above are reference datasheet target profiles — not yet audited third-party board logs. Verify on your own Linux/ARM64 board with{' '}
+            <code className="text-[#0D0F12]">curl -fsSL https://raw.githubusercontent.com/Raghunath2604/Raghunath2604-mlops-dev/master/scripts/board_proof_check.sh | sh</code>.
+          </p>
         </div>
       </section>
     </main>

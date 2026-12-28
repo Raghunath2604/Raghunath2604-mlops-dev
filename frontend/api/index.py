@@ -5975,6 +5975,7 @@ def compiler_compile():
         "success": True,
         "compilation_id": compilation_id,
         "execution_mode": "target_manifest_profile",
+        "execution_note": "Target manifest profile only — run scripts/compiler_worker.py on a Linux runner with /opt/toolchain mounted for native .engine/.hef/.rknn binaries.",
         "toolchain_required_on_runner": True,
         "sandbox_spec": sandbox_spec,
         "data": {

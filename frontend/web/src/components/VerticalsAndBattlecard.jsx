@@ -37,7 +37,7 @@ export function VerticalsAndBattlecard() {
             <p className="font-serif-editorial text-[16.5px] leading-[1.58] text-[#3F434A]">
               Defect-detection cameras on air-gapped PoE LANs across Jetson Orin and RK3588. When a
               new model trips lighting drift or memory pressure, the agent reverts the active slot
-              in 294ms without halting the conveyor PLC.
+              locally (294ms target) without halting the conveyor PLC.
             </p>
             <a href="/use-cases/manufacturing" className="arrow-link text-[#0D0F12] pt-2">
               <span>Read factory architecture</span>

@@ -2,8 +2,8 @@ import React from 'react';
 import { ArrowDown } from 'lucide-react';
 
 const LEDGER_ITEMS = [
-  { metric: '97.1%', caption: 'Smaller signed bsdiff4 binary deltas over metered cellular links.' },
-  { metric: '294ms', caption: 'Measured median local A/B slot rollback on Jetson Orin.' },
+  { metric: '97.1%', caption: 'Reference bsdiff4 delta target (99.77% on uncompressed .onnx test).' },
+  { metric: '294ms', caption: 'Target median local A/B slot rollback (field-board CSVs pending).' },
   { metric: '4.5 MB', caption: 'Static CGO-free Go daemon compressed archive (.tar.gz).' },
   { metric: '6', caption: 'Heterogeneous silicon targets managed from one manifest.' },
 ];
