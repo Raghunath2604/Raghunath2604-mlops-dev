@@ -874,7 +874,7 @@
       pointer-events: none;
     }
 
-    .toast.show { transform: translateY(0); opacity: 1; pointer-events: auto; }
+    .toast.show { display: flex !important; transform: translateY(0); opacity: 1; pointer-events: auto; }
     .toast.success { border-left: 3px solid #22C55E; }
     .toast.error { border-left: 3px solid var(--accent); }
 
@@ -922,7 +922,7 @@
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://mlopsde.me/og-image.png" />
 <script src="/analytics.js?v=8" defer></script>
-  <link rel="stylesheet" href="/atelier-theme.css?v=9" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=10" />
 </head>
 <body data-page-role="auth">
 
@@ -1211,7 +1211,7 @@
   </div>
 
   <!-- Live Toast Notification -->
-  <div id="toast" class="toast"><span id="toast-msg">Operation completed successfully</span></div>
+  <div id="toast" class="toast" aria-live="polite" style="display:none;"><span id="toast-msg"></span></div>
 
   <script>
     let authMode = 'login';

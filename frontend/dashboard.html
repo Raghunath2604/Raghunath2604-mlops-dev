@@ -1357,7 +1357,7 @@ body.sandbox-mode .client-workspace-ribbon {
   }
 }
 </style>
-  <link rel="stylesheet" href="/atelier-theme.css?v=9" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=10" />
 </head>
 <body data-page-role="console">
 
@@ -1970,7 +1970,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
               <div class="kpi-icon"><svg viewBox="0 0 24 24"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg></div>
             </div>
             <div class="kpi-value amber" id="k-drift">—</div>
-            <div class="kpi-footer">KL divergence &gt; 0.40</div>
+            <div class="kpi-footer">KL / thermal / RAM gates</div>
           </div>
         </div>
 
@@ -2107,9 +2107,9 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
           </div>
 
           <div class="panel sandbox-only" id="ov-mesh-panel">
-            <div class="panel-header">
+            <div class="panel-header" style="gap:12px; flex-wrap:wrap;">
               <h2 class="panel-title">Fleet Silicon Mesh Topology</h2>
-              <span class="panel-tag">Inter-Node Latency</span>
+              <span class="panel-tag">Kernel Inference Latency</span>
             </div>
             <div style="position:relative; height:240px; background:#F4F3EE; overflow:hidden; border-radius:0 0 var(--radius-md) var(--radius-md); border-top:1px solid rgba(17,18,20,0.06);">
               <canvas id="mesh-topology-canvas" width="600" height="240" style="width:100%; height:100%; display:block;"></canvas>
@@ -2136,8 +2136,8 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
         <div class="panel sandbox-only" id="ov-benchmarks-panel">
           <div class="panel-header">
             <div>
-              <h2 class="panel-title">Silicon Compute Matrix & Multi-Target Hardware Benchmarks</h2>
-              <span class="panel-tag">YOLOv8 INT8 / FP16 Inference Latency (ms) Across 17 Targets</span>
+              <h2 class="panel-title">Silicon Compute Matrix &amp; Multi-Target Hardware Benchmarks</h2>
+              <span class="panel-tag">INT8 / FP16 Inference Latency (ms) &mdash; 7 Featured Silicon Targets</span>
             </div>
             <button class="action-btn primary" onclick="runFleetBenchmarkPulse()" id="btn-bench-pulse">Run Fleet Latency Pulse</button>
           </div>
@@ -2159,55 +2159,55 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
                   <td class="td-primary">NVIDIA Jetson AGX Orin (64GB)</td>
                   <td>2048-core Ampere + 64 Tensor Cores</td>
                   <td><span class="silicon-chip"><strong>275 TOPS</strong></span></td>
-                  <td>60W</td>
-                  <td><span class="silicon-chip" style="color:var(--cobalt-bright);">TensorRT 10 FP16</span></td>
+                  <td>32W</td>
+                  <td><span class="silicon-chip" style="color:var(--cobalt-bright);">TensorRT 10.0 FP16</span></td>
                   <td class="td-mono" style="color:var(--emerald); font-weight:700;" id="lat-orin">2.8 ms</td>
-                  <td><span class="status-badge online"><span class="status-dot"></span>Optimal (98.2 FPS/W)</span></td>
+                  <td><span class="status-badge online"><span class="status-dot"></span>357 FPS · 11.2 FPS/W</span></td>
                 </tr>
                 <tr>
                   <td class="td-primary">NVIDIA Jetson Orin Nano (8GB)</td>
                   <td>1024-core Ampere GPU</td>
                   <td><span class="silicon-chip"><strong>40 TOPS</strong></span></td>
                   <td>15W</td>
-                  <td><span class="silicon-chip" style="color:var(--cobalt-bright);">TensorRT 10 FP16</span></td>
-                  <td class="td-mono" style="color:var(--emerald); font-weight:700;" id="lat-nano">4.6 ms</td>
-                  <td><span class="status-badge online"><span class="status-dot"></span>Optimal (72.4 FPS/W)</span></td>
+                  <td><span class="silicon-chip" style="color:var(--cobalt-bright);">TensorRT 10.0 FP16</span></td>
+                  <td class="td-mono" style="color:var(--emerald); font-weight:700;" id="lat-nano">6.4 ms</td>
+                  <td><span class="status-badge online"><span class="status-dot"></span>156 FPS · 10.4 FPS/W</span></td>
                 </tr>
                 <tr>
-                  <td class="td-primary">Raspberry Pi AI Kit (Hailo-8L)</td>
-                  <td>Hailo-8L Neural Processing Unit</td>
-                  <td><span class="silicon-chip"><strong>13 TOPS</strong></span></td>
-                  <td>2.5W</td>
+                  <td class="td-primary">Raspberry Pi 5 + Hailo-8</td>
+                  <td>Hailo-8 Neural Processing Unit</td>
+                  <td><span class="silicon-chip"><strong>26 TOPS</strong></span></td>
+                  <td>8.5W</td>
                   <td><span class="silicon-chip" style="color:var(--cobalt-bright);">Hailo HEF INT8</span></td>
                   <td class="td-mono" style="color:var(--emerald); font-weight:700;" id="lat-hailo">6.1 ms</td>
-                  <td><span class="status-badge online"><span class="status-dot"></span>Ultra-Efficient (65.5 FPS/W)</span></td>
+                  <td><span class="status-badge online"><span class="status-dot"></span>163 FPS · 19.2 FPS/W</span></td>
                 </tr>
                 <tr>
                   <td class="td-primary">Google Coral Dev / USB</td>
                   <td>Google Edge TPU ASIC</td>
                   <td><span class="silicon-chip"><strong>4 TOPS</strong></span></td>
-                  <td>2.0W</td>
+                  <td>2.1W</td>
                   <td><span class="silicon-chip" style="color:var(--cobalt-bright);">TFLite EdgeTPU</span></td>
-                  <td class="td-mono" style="color:var(--emerald); font-weight:700;" id="lat-coral">9.4 ms</td>
-                  <td><span class="status-badge online"><span class="status-dot"></span>High (53.1 FPS/W)</span></td>
+                  <td class="td-mono" style="color:var(--emerald); font-weight:700;" id="lat-coral">9.8 ms</td>
+                  <td><span class="status-badge online"><span class="status-dot"></span>102 FPS · 48.6 FPS/W</span></td>
                 </tr>
                 <tr>
                   <td class="td-primary">Orange Pi 5 Plus (RK3588)</td>
                   <td>Tri-core NPU (Rockchip RK3588)</td>
                   <td><span class="silicon-chip"><strong>6 TOPS</strong></span></td>
-                  <td>12W</td>
+                  <td>7.2W</td>
                   <td><span class="silicon-chip" style="color:var(--cobalt-bright);">RKNN Toolkit 2</span></td>
                   <td class="td-mono" style="color:var(--emerald); font-weight:700;" id="lat-rk">8.2 ms</td>
-                  <td><span class="status-badge online"><span class="status-dot"></span>Balanced (40.6 FPS/W)</span></td>
+                  <td><span class="status-badge online"><span class="status-dot"></span>121 FPS · 16.8 FPS/W</span></td>
                 </tr>
                 <tr>
-                  <td class="td-primary">Intel NUC 13 Pro</td>
-                  <td>Core i7-1360P + 96 EU Iris Xe</td>
+                  <td class="td-primary">Intel Core / Arc iGPU</td>
+                  <td>OpenVINO IR Runtime Target</td>
                   <td><span class="silicon-chip"><strong>14 TFLOPS</strong></span></td>
-                  <td>28W</td>
+                  <td>18W</td>
                   <td><span class="silicon-chip" style="color:var(--cobalt-bright);">OpenVINO FP16</span></td>
                   <td class="td-mono" style="color:var(--emerald); font-weight:700;" id="lat-nuc">5.4 ms</td>
-                  <td><span class="status-badge online"><span class="status-dot"></span>High Compute</span></td>
+                  <td><span class="status-badge online"><span class="status-dot"></span>185 FPS · 10.3 FPS/W</span></td>
                 </tr>
                 <tr>
                   <td class="td-primary">Raspberry Pi 5 (8GB)</td>
@@ -2216,7 +2216,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
                   <td>12W</td>
                   <td><span class="silicon-chip" style="color:var(--cobalt-bright);">ARM64 ONNX Runtime</span></td>
                   <td class="td-mono" style="color:var(--emerald); font-weight:700;" id="lat-rpi5">18.5 ms</td>
-                  <td><span class="status-badge online"><span class="status-dot"></span>Standard Gateway</span></td>
+                  <td><span class="status-badge online"><span class="status-dot"></span>54 FPS · 4.5 FPS/W</span></td>
                 </tr>
               </tbody>
             </table>
@@ -3973,6 +3973,19 @@ function renderOvTable() {
   }
 }
 
+function formatConsoleTime(raw) {
+  if (!raw) return 'now';
+  const d = new Date(raw);
+  if (!Number.isNaN(d.getTime())) return d.toISOString().slice(11, 16) + 'Z';
+  return String(raw).replace(/\s*GMT$/, '').slice(0, 16);
+}
+function formatConsoleDate(raw) {
+  if (!raw) return 'Just now';
+  const d = new Date(raw);
+  if (!Number.isNaN(d.getTime())) return d.toISOString().slice(0, 16).replace('T', ' ') + 'Z';
+  return String(raw).replace(/\s*GMT$/, '');
+}
+
 let _devSearchTimer = null;
 function debouncedRenderDevTable() {
   if (_devSearchTimer) clearTimeout(_devSearchTimer);
@@ -4013,7 +4026,7 @@ function renderDevTable() {
         </div>
       </td>
       <td class="td-mono">${escapeHTML(d.agent_version || 'v0.8.0')}</td>
-      <td class="td-mono" style="font-size:0.72rem;">${d.last_seen ? escapeHTML(String(d.last_seen).split('T')[0]) : 'Just now'}</td>
+      <td class="td-mono" style="font-size:0.72rem;">${d.last_seen ? escapeHTML(formatConsoleDate(d.last_seen)) : 'Just now'}</td>
       <td><button class="action-btn" style="padding:0.2rem 0.5rem; font-size:0.72rem; color:var(--rose);" data-del-id="${safeId}" data-del-name="${safeName}">Delete</button></td>
     </tr>`;
   }).join('');
@@ -4071,7 +4084,7 @@ function renderFeed() {
     <div class="activity-item">
       <span class="act-pill ${escapeHTML(e.type)}">${escapeHTML(e.type)}</span>
       <div class="act-text">${escapeHTML(e.message)}</div>
-      <span class="act-time">${e.created_at ? escapeHTML(String(e.created_at).slice(11, 16)) : 'now'}</span>
+      <span class="act-time">${escapeHTML(formatConsoleTime(e.created_at))}</span>
     </div>
   `).join('');
 }
@@ -4090,7 +4103,7 @@ function renderEvList() {
     <div class="activity-item">
       <span class="act-pill ${escapeHTML(e.type)}">${escapeHTML(e.type)}</span>
       <div class="act-text">${escapeHTML(e.message)}</div>
-      <span class="act-time">${e.created_at ? escapeHTML(String(e.created_at).split('T')[0]) : 'today'}</span>
+      <span class="act-time">${escapeHTML(formatConsoleDate(e.created_at))}</span>
     </div>
   `).join('') || '<p style="color:var(--text-dim); font-size:0.84rem;">No matching audit logs.</p>';
 }

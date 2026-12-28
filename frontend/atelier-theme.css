@@ -320,8 +320,15 @@ footer a { color: #E5E7EB !important; }
 .hero-vignette { background: linear-gradient(180deg, rgba(13, 15, 18, 0.4) 0%, rgba(13, 15, 18, 0.18) 50%, rgba(13, 15, 18, 0.72) 100%) !important; }
 
 /* Dashboard */
-.mission-control-ribbon { background: #E6E4DD !important; color: #3F434A !important; border-bottom: 1px solid rgba(13, 15, 18, 0.14) !important; }
+header.topbar h1, header.topbar h2, .topbar h1, .topbar h2, .topbar .page-title, nav:not(.sidebar) h1 {
+  color: #F1EFE8 !important;
+}
+.mission-control-ribbon { background: #E6E4DD !important; color: #3F434A !important; border-bottom: 1px solid rgba(13, 15, 18, 0.14) !important; gap: 16px !important; flex-wrap: wrap !important; }
+.mission-control-ribbon .ribbon-group { display: flex !important; align-items: center !important; gap: 12px !important; flex-wrap: wrap !important; }
 .zulu-badge, .security-chip { background: #FFFFFF !important; border: 1px solid rgba(13, 15, 18, 0.2) !important; color: #0D0F12 !important; border-radius: 2px !important; }
+.zulu-clock { color: #0D0F12 !important; }
+.mlops-empty-actions { margin-top: 0.9rem !important; display: flex !important; gap: 8px !important; justify-content: center !important; flex-wrap: wrap !important; }
+.mlops-empty-desc { margin-bottom: 0.5rem !important; }
 .btn-emergency-rollback { background: #FFFFFF !important; color: #A12020 !important; border: 1px solid rgba(161, 32, 32, 0.4) !important; border-radius: 2px !important; }
 .radar-panel-tactical, .airgap-canary-panel { background: #FFFFFF !important; border: 1px solid rgba(13, 15, 18, 0.14) !important; border-radius: 0 !important; box-shadow: none !important; }
 .radar-panel-tactical::before, .radar-panel-tactical::after { display: none !important; }
