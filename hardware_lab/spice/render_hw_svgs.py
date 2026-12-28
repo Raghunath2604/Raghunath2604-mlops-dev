@@ -12,7 +12,7 @@ import math
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT_DIRS = [ROOT / 'docs' / 'assets', ROOT / 'frontend' / 'assets' / 'hw']
+OUT_DIRS = [ROOT / 'docs' / 'assets', ROOT / 'frontend' / 'hw']
 for d in OUT_DIRS:
   d.mkdir(parents=True, exist_ok=True)
 
