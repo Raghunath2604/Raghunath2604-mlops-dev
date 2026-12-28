@@ -40,8 +40,11 @@ def _register_tenant(client, prefix="d10"):
 
 
 @pytest.fixture
-def client():
+def client(monkeypatch):
+    monkeypatch.setattr(api_mod, "DB_PATH", str(_TMP_DB))
     api_mod.app.config["TESTING"] = True
+    with api_mod.app.app_context():
+        api_mod.init_db()
     with api_mod.app.test_client() as c:
         yield c
 

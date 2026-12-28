@@ -203,3 +203,38 @@ def test_agent_version_skew_n_minus_2_compatibility(d7_env, monkeypatch):
             json={"device_id": "d7-too-old", "hw_class": "rpi5", "agent_version": "0.5.0"},
         )
         assert r_too_old.status_code == 426 and r_too_old.get_json()["code"] == "UPGRADE_REQUIRED"
+
+
+def test_bsdiff40_seek_and_edge_roundtrips():
+    """Regression: SequenceMatcher trailing seek (a_idx != old_pos, b_idx == new_pos) must match byte-for-byte."""
+    import random
+    import ota_crypto
+
+    cases = [
+        (b"", b""),
+        (b"", b"abc"),
+        (b"abc", b""),
+        (b"abc", b"abc"),
+        (b"0123456789", b"01256789"),
+        (b"0123456789", b"012993456789"),
+        (b"X" * 64 + b"abcdefg" + b"Y" * 64, b"X" * 64 + b"bcdefgX" + b"Y" * 64),
+    ]
+    # Exact pattern triggered by fine-tuned float32 weight slice (matching bytes shifted inside 40B diff)
+    prefix = bytes(range(256)) * 4
+    suffix = bytes(reversed(range(256))) * 4
+    old_mid = b"AAAAAA\x01" + b"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\x02"
+    new_mid = b"x" * 30 + b"\x01" + b"y" * 8 + b"\x02"
+    cases.append((prefix + old_mid + suffix, prefix + new_mid + suffix))
+
+    rng = random.Random(2026)
+    for _ in range(40):
+        base = bytes(rng.getrandbits(8) for _ in range(rng.randint(120, 1200)))
+        s = rng.randint(0, len(base) - 20)
+        e = rng.randint(s, min(len(base), s + 60))
+        rep = bytes(rng.getrandbits(8) for _ in range(rng.randint(0, 60)))
+        cases.append((base, base[:s] + rep + base[e:]))
+
+    for idx, (old_b, new_b) in enumerate(cases):
+        patch = ota_crypto.generate_bsdiff4_patch(old_b, new_b)
+        rebuilt = ota_crypto.apply_bsdiff4_patch(old_b, patch)
+        assert rebuilt == new_b, f"BSDIFF40 mismatch on case {idx} (old={len(old_b)}B new={len(new_b)}B)"

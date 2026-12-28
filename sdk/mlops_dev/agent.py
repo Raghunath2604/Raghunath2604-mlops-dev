@@ -25,10 +25,16 @@ import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
+
+# Prevent sibling `sdk/mlops_dev/http.py` from shadowing stdlib `http` when run directly.
+if __package__ in (None, ""):
+    _this_dir = os.path.normcase(os.path.realpath(str(Path(__file__).resolve().parent)))
+    sys.path[:] = [p for p in sys.path if os.path.normcase(os.path.realpath(p or ".")) != _this_dir]
+
 import urllib.error
 import urllib.request
 from email.utils import parsedate_to_datetime
-from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 BSDIFF_MAGIC = b"BSDIFF40"

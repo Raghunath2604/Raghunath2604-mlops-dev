@@ -482,12 +482,13 @@ def generate_bsdiff4_patch(old_data: bytes, new_data: bytes) -> bytes:
         old_pos = 0
         new_pos = 0
         for a_idx, b_idx, size in sm.get_matching_blocks():
-            if b_idx > new_pos:
+            if b_idx > new_pos or a_idx != old_pos:
                 gap_len = b_idx - new_pos
                 ctrl_buf.extend(_offtout(0))
                 ctrl_buf.extend(_offtout(gap_len))
                 ctrl_buf.extend(_offtout(a_idx - old_pos))
-                extra_buf.extend(new_mid[new_pos:b_idx])
+                if gap_len > 0:
+                    extra_buf.extend(new_mid[new_pos:b_idx])
                 new_pos = b_idx
                 old_pos = a_idx
             if size > 0:
