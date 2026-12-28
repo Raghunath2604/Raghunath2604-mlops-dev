@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "author": "mlopsde.me",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-dht22", "id": "dht", "top": -110, "left": 180, "attrs": { "temperature": "54.2", "humidity": "45" } },
+    { "type": "wokwi-potentiometer", "id": "pot_kl", "top": -10, "left": -180, "attrs": { "label": "KL_DRIFT (0-1.00)" } },
+    { "type": "wokwi-potentiometer", "id": "pot_ram", "top": 120, "left": -180, "attrs": { "label": "RAM_PCT (0-100%)" } },
+    { "type": "wokwi-pushbutton", "id": "btn_rb", "top": 200, "left": 180, "attrs": { "color": "red", "label": "MANUAL ROLLBACK" } },
+    { "type": "wokwi-resistor", "id": "r_a", "top": 40, "left": 200, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "r_b", "top": 90, "left": 200, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "r_f", "top": 140, "left": 200, "attrs": { "value": "220" } },
+    { "type": "wokwi-led", "id": "led_slot_a", "top": 20, "left": 285, "attrs": { "color": "green", "label": "SLOT_A" } },
+    { "type": "wokwi-led", "id": "led_slot_b", "top": 70, "left": 285, "attrs": { "color": "yellow", "label": "SLOT_B" } },
+    { "type": "wokwi-led", "id": "led_fault", "top": 120, "left": 285, "attrs": { "color": "red", "label": "FAULT" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "dht:VCC", "esp:3V3", "red", [] ],
+    [ "dht:GND", "esp:GND.1", "black", [] ],
+    [ "dht:SDA", "esp:15", "green", [] ],
+    [ "pot_kl:VCC", "esp:3V3", "red", [] ],
+    [ "pot_kl:GND", "esp:GND.1", "black", [] ],
+    [ "pot_kl:SIG", "esp:34", "orange", [] ],
+    [ "pot_ram:VCC", "esp:3V3", "red", [] ],
+    [ "pot_ram:GND", "esp:GND.1", "black", [] ],
+    [ "pot_ram:SIG", "esp:35", "purple", [] ],
+    [ "btn_rb:1.l", "esp:32", "red", [] ],
+    [ "btn_rb:2.l", "esp:GND.2", "black", [] ],
+    [ "esp:25", "r_a:1", "green", [] ],
+    [ "r_a:2", "led_slot_a:A", "green", [] ],
+    [ "led_slot_a:C", "esp:GND.2", "black", [] ],
+    [ "esp:26", "r_b:1", "gold", [] ],
+    [ "r_b:2", "led_slot_b:A", "gold", [] ],
+    [ "led_slot_b:C", "esp:GND.2", "black", [] ],
+    [ "esp:27", "r_f:1", "red", [] ],
+    [ "r_f:2", "led_fault:A", "red", [] ],
+    [ "led_fault:C", "esp:GND.2", "black", [] ]
+  ],
+  "dependencies": {}
+}

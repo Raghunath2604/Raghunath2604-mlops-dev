@@ -1,0 +1,47 @@
+* mlopsde.me Hardware Watchdog, NTC Thermal RC & 5V Brownout SPICE Netlist
+* Compatible with CircuitLab, EasyEDA (LTspice mode), LTspice, and ngspice.
+* Matches edge-agent/cgroup.go: ThermalWarn=78C, ThermalCrit=85C, 5V brownout<4.65V.
+
+.title mlopsde.me Thermal RC + Brownout Watchdog Circuit
+
+* --- 1. 5V DIN/USB-PD Power Rail with 4.40V Brownout Dip (t = 4ms..8ms) ---
+V5V vin 0 PWL(0 5.0 3.9m 5.0 4.0m 4.40 8.0m 4.40 8.1m 5.0 15m 5.0)
+R_rail vin v5_bus 0.08
+C_bulk v5_bus 0 470u
+C_dec  v5_bus 0 100n
+* Idealized 3.3V logic rail for MCU/watchdog comparator reference
+V3V3 v33 0 DC 3.3
+
+* Brownout threshold divider: triggers when v5_bus < 4.65V (v_sense < 1.20V)
+R_bo1 v5_bus bo_sense 28.7k
+R_bo2 bo_sense 0 10.0k
+
+* --- 2. Jetson AGX Orin First-Order Thermal RC Analog (1V = 1C, 1A = 1W) ---
+* Matches robotics_lab/bench_profile.py: R_th = 1.02 K/W, P = 32W, tau = 6.0s
+V_amb   t_amb 0 DC 24.0
+I_load  t_amb t_j PWL(0 20.8 2s 32.0 15s 32.0)
+R_th    t_j   t_amb 1.02
+C_th    t_j   t_amb 5.882
+
+* --- 3. 10k NTC Thermistor Divider (3.3V -> 10k pullup -> NTC -> GND) ---
+* R_ntc values at key gates (B=3950, R25=10k):
+*   25C: 10000 ohm  -> v_ntc = 1.650 V
+*   78C:  1389 ohm  -> v_ntc = 0.402 V  (TEMP_WARN -> batch 4 -> 1)
+*   85C:  1089 ohm  -> v_ntc = 0.324 V  (TEMP_CRIT -> Slot B -> A rollback)
+R_pu   v33 ntc_node 10k
+R_ntc  ntc_node 0 1089
+
+* --- 4. Slot A / Slot B LED Indicators (220 ohm series resistors, ~6 mA) ---
+V_slot_a slot_a_gpio 0 DC 3.3
+R_led_a  slot_a_gpio led_a_a 220
+D_led_a  led_a_a 0 LED_GREEN
+
+V_slot_b slot_b_gpio 0 DC 0.0
+R_led_b  slot_b_gpio led_b_a 220
+D_led_b  led_b_a 0 LED_AMBER
+
+.model LED_GREEN D(IS=1e-18 N=2.0 RS=4)
+.model LED_AMBER D(IS=1e-18 N=1.9 RS=4)
+
+.tran 0.1m 15m
+.end

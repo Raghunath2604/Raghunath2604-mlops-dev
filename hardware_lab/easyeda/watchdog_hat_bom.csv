@@ -1,0 +1,20 @@
+Designator,Quantity,Value / Part,Package,LCSC Ref (Search),Purpose,Notes
+J1,1,2x20 Pin Header 2.54mm Female,HDR-TH_40P-P2.54,C124375,RPi 5 / Jetson 40-pin carrier header,I2C + 5V + 3.3V + GND + GPIO
+U1,1,INA219AIDCNR,SOT-23-8,C87469,I2C current/voltage/power monitor,Measures live Watts for FPS/W telemetry (addr 0x40)
+U2,1,TPS3808G50DBVR,SOT-23-6,C52786,5V brownout / supervisor IC,Asserts RESET_N below 4.65V with adjustable delay
+U3,1,ESP32-WROOM-32E (optional MCU),SMD-38,C701341,Optional companion telemetry MCU,Runs hardware_lab/wokwi/sketch.ino watchdog
+D1,1,SMBJ5.0A TVS Diode,SMB (DO-214AA),C88547,5V rail ESD & surge protection,Place immediately at J1 5V entry
+D2,1,Green 0603 LED,LED-0603,C72043,Slot A Active indicator,Pair with R4 220 ohm
+D3,1,Amber/Yellow 0603 LED,LED-0603,C72038,Slot B Canary indicator,Pair with R5 220 ohm
+D4,1,Red 0603 LED,LED-0603,C2286,Fault / Throttle indicator,Pair with R6 220 ohm
+R1,1,0.1 ohm 1% 1W Shunt,2512,C169185,INA219 current sense resistor,0-3.2A range (up to 16W @ 5V; use 0.05 ohm for 32W Orin)
+R2,1,10k NTC Thermistor B=3950,0603 or leaded probe,C13564,Heatsink junction thermal probe,78C=1.39k warn / 85C=1.09k crit
+R3,1,10k 1% Resistor,0603,C25804,NTC divider pull-up to 3.3V,Keep trace away from shunt R1
+R4,1,220 ohm 1% Resistor,0603,C22962,Slot A LED current limiter,~5.9 mA @ 3.3V
+R5,1,220 ohm 1% Resistor,0603,C22962,Slot B LED current limiter,~5.9 mA @ 3.3V
+R6,1,220 ohm 1% Resistor,0603,C22962,Fault LED current limiter,~5.9 mA @ 3.3V
+R7,1,4.7k 1% Resistor,0603,C23162,I2C SDA pull-up to 3.3V,Standard 400 kHz Fast-Mode
+R8,1,4.7k 1% Resistor,0603,C23162,I2C SCL pull-up to 3.3V,Standard 400 kHz Fast-Mode
+C1,1,470uF 10V Electrolytic,SMD 6.3x7.7,C134786,5V bulk holdup cap,Damps load transients on boot
+C2,3,100nF 16V X7R,0603,C14663,Decoupling caps (U1 U2 U3),Place <3mm from VDD pins
+SW1,1,Tactile Pushbutton 6x6mm,SW-TH_6x6,C318884,Manual Slot B->A Rollback trigger,GPIO32 active-low with pull-up

@@ -1,0 +1,34 @@
+{
+  "project": "mlopsde.me Hardware Watchdog & Power Telemetry HAT",
+  "version": "1.0",
+  "voltage_domains": {
+    "V5_IN": "5.0V (max 5.25V, SMBJ5.0A TVS clamped)",
+    "V3V3": "3.3V regulated logic & ADC reference"
+  },
+  "nets": [
+    { "name": "V5_BUS", "pins": ["J1.2", "J1.4", "D1.K", "C1.+", "R1.1", "U1.VIN+", "U2.VDD"] },
+    { "name": "V5_LOAD", "pins": ["R1.2", "U1.VIN-"] },
+    { "name": "V3V3", "pins": ["J1.1", "U1.VS", "R3.1", "R7.1", "R8.1", "C2.1", "U3.3V3"] },
+    { "name": "GND", "pins": ["J1.6", "J1.9", "J1.14", "J1.20", "D1.A", "C1.-", "U1.GND", "U2.GND", "U3.GND", "R2.2", "D2.C", "D3.C", "D4.C", "SW1.2"] },
+    { "name": "I2C_SDA", "pins": ["J1.3", "U1.SDA", "R7.2", "U3.GPIO21"] },
+    { "name": "I2C_SCL", "pins": ["J1.5", "U1.SCL", "R8.2", "U3.GPIO22"] },
+    { "name": "NTC_SENSE", "pins": ["R3.2", "R2.1", "U3.GPIO34"] },
+    { "name": "BROWNOUT_RESET_N", "pins": ["U2.RESET_N", "U3.GPIO33"] },
+    { "name": "SLOT_A_LED", "pins": ["U3.GPIO25", "R4.1"] },
+    { "name": "SLOT_A_ANODE", "pins": ["R4.2", "D2.A"] },
+    { "name": "SLOT_B_LED", "pins": ["U3.GPIO26", "R5.1"] },
+    { "name": "SLOT_B_ANODE", "pins": ["R5.2", "D3.A"] },
+    { "name": "FAULT_LED", "pins": ["U3.GPIO27", "R6.1"] },
+    { "name": "FAULT_ANODE", "pins": ["R6.2", "D4.A"] },
+    { "name": "MANUAL_ROLLBACK_N", "pins": ["U3.GPIO32", "SW1.1"] }
+  ],
+  "watchdog_gates": {
+    "kl_warn": 0.40,
+    "kl_alert": 0.70,
+    "temp_warn_c": 78.0,
+    "temp_crit_c": 85.0,
+    "mem_warn_pct": 80.0,
+    "mem_crit_pct": 90.0,
+    "brownout_v": 4.65
+  }
+}
