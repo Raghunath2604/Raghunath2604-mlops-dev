@@ -19,15 +19,15 @@
   --bg-deep: #F1EFE8;
   --bg-surface: #FFFFFF;
   --bg-card: #F1EFE8;
-  --bg-card-hover: #F2F0EA;
-  --border-glass: rgba(17, 18, 20, 0.1);
+  --bg-card-hover: #E6E4DD;
+  --border-glass: rgba(13, 15, 18, 0.16);
   --border-focus: #0D0F12;
   --cyan-glow: #0D0F12;
-  --cobalt: #111214;
-  --text-main: #111214;
-  --text-muted: #4D515A;
-  --text-dim: #767A84;
-  --radius: 14px;
+  --cobalt: #0D0F12;
+  --text-main: #0D0F12;
+  --text-muted: #3F434A;
+  --text-dim: #595E67;
+  --radius: 0px;
 }
 
 body {
@@ -40,16 +40,15 @@ body {
   flex-direction: column;
 }
 
-/* Nav */
+/* Nav — unified v6 obsidian header */
 .pg-nav {
-  height: 60px;
+  height: 58px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 clamp(1.25rem, 4vw, 3rem);
-  border-bottom: 1px solid rgba(17, 18, 20, 0.08);
-  background: rgba(250, 249, 246, 0.94);
-  backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(241, 239, 232, 0.14);
+  background: #0D0F12;
   position: sticky;
   top: 0;
   z-index: 100;
@@ -59,20 +58,21 @@ body {
   align-items: center;
   gap: 8px;
   text-decoration: none;
-  color: #111214;
-  font-family: 'Inter','Inter', sans-serif;
-  font-weight: 700;
-  font-size: 1rem;
+  color: #F1EFE8;
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  font-size: 0.96rem;
 }
 .nav-badge {
-  background: #EAE8E3;
-  border: 1px solid rgba(17, 18, 20, 0.09);
-  color: #0D0F12;
+  background: rgba(241, 239, 232, 0.08);
+  border: 1px solid rgba(241, 239, 232, 0.22);
+  color: #E5E7EB;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.68rem;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-weight: 600;
+  font-size: 0.66rem;
+  padding: 2px 7px;
+  border-radius: 0;
+  font-weight: 500;
+  letter-spacing: 0.08em;
 }
 .nav-links {
   display: flex;
@@ -80,26 +80,26 @@ body {
   gap: 1.25rem;
 }
 .nav-links a {
-  color: #4D515A;
+  color: #C9CDD4;
   text-decoration: none;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   font-weight: 500;
   transition: color 0.15s;
 }
-.nav-links a:hover { color: #111214; }
+.nav-links a:hover { color: #FFFFFF; }
 .btn-launch {
-  background: #111214;
-  color: #FFFFFF !important;
-  border: none;
+  background: #F1EFE8;
+  color: #0D0F12 !important;
+  border: 1px solid #F1EFE8;
   padding: 7px 14px;
-  border-radius: 999px;
+  border-radius: 2px;
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
-  transition: all 0.15s;
+  transition: background 0.15s;
 }
-.btn-launch:hover { background: #0D0F12; }
+.btn-launch:hover { background: #FFFFFF; }
 
 /* Main Layout */
 .pg-container {
@@ -235,18 +235,94 @@ body {
   pointer-events: none;
 }
 .hud-pill {
-  background: rgba(11, 11, 12, 0.78);
+  background: rgba(13, 15, 18, 0.88);
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(241, 239, 232, 0.22);
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: 0;
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.72rem;
-  color: var(--cyan-glow);
+  color: #F1EFE8;
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
+.twin-band {
+  margin-top: 2rem;
+  background: #FFFFFF;
+  border: 1px solid rgba(13, 15, 18, 0.18);
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+}
+@media (max-width: 960px) {
+  .twin-band { grid-template-columns: 1fr; }
+}
+.twin-col {
+  padding: 1.5rem;
+}
+.twin-col + .twin-col {
+  border-left: 1px solid rgba(13, 15, 18, 0.14);
+  background: #F7F6F1;
+}
+@media (max-width: 960px) {
+  .twin-col + .twin-col { border-left: 0; border-top: 1px solid rgba(13, 15, 18, 0.14); }
+}
+.twin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.twin-btn {
+  background: #FFFFFF;
+  color: #0D0F12;
+  border: 1px solid rgba(13, 15, 18, 0.24);
+  padding: 0.5rem 0.8rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.twin-btn:hover { background: #E6E4DD; border-color: #0D0F12; }
+.twin-btn.primary { background: #0D0F12; color: #F1EFE8; border-color: #0D0F12; text-decoration: none; display: inline-flex; align-items: center; }
+.twin-btn.primary:hover { background: #242830; }
+.twin-btn.danger { color: #A12020; border-color: rgba(161, 32, 32, 0.4); }
+.twin-btn.danger:hover { background: rgba(161, 32, 32, 0.08); }
+.twin-ledger {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.9rem;
+  font-size: 0.8rem;
+}
+.twin-ledger th, .twin-ledger td {
+  padding: 0.55rem 0.45rem;
+  border-bottom: 1px solid rgba(13, 15, 18, 0.12);
+  text-align: left;
+}
+.twin-ledger th {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #595E67;
+}
+.twin-ledger td.mono { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; }
+.twin-status-bar {
+  margin-top: 0.9rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid rgba(13, 15, 18, 0.18);
+  background: #FFFFFF;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.74rem;
+  color: #0D0F12;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.twin-status-bar.warn { border-color: rgba(154, 91, 10, 0.45); background: #FEF1D8; color: #7C4706; }
+.twin-status-bar.crit { border-color: rgba(161, 32, 32, 0.48); background: #FDE2DD; color: #A12020; }
 .hud-status-bottom {
   position: absolute;
   bottom: 14px;
@@ -446,13 +522,13 @@ input[type="range"]::-webkit-slider-thumb {
         
         <!-- Live HUD Overlays -->
         <div class="hud-telemetry">
-          <div class="hud-pill" id="hud-engine" style="color:#FFFFFF;">TensorRT 10 · FP16 Engine</div>
-          <div class="hud-pill" style="color:#0D0F12;" id="hud-target">Target: NVIDIA Jetson AGX Orin (64GB)</div>
+          <div class="hud-pill" id="hud-engine" style="color:#F1EFE8;">TensorRT 10.0 · FP16 Engine</div>
+          <div class="hud-pill" style="color:#D1D5DB;" id="hud-target">Target: NVIDIA Jetson AGX Orin (64GB)</div>
         </div>
 
         <div class="hud-status-bottom">
-          <div class="hud-pill" style="color:#FFFFFF;" id="hud-scenario-info">Scenario: Automated Optical Inspection (AOI) Solder Defect Detector</div>
-          <div class="hud-pill" style="color:#4ADE80;" id="hud-detections-count">3 Objects Tracked</div>
+          <div class="hud-pill" style="color:#F1EFE8;" id="hud-scenario-info">Scenario: Automated Optical Inspection (AOI) Solder Defect Detector</div>
+          <div class="hud-pill" style="color:#6EE7B7;" id="hud-detections-count">3 Objects Tracked</div>
         </div>
       </div>
     </div>
@@ -471,10 +547,11 @@ input[type="range"]::-webkit-slider-thumb {
           <select class="select-input" id="hw-select" onchange="updateSiliconProfile()">
             <option value="orin" selected>NVIDIA Jetson AGX Orin (275 TOPS)</option>
             <option value="orin_nano">NVIDIA Jetson Orin Nano (40 TOPS)</option>
-            <option value="hailo">Raspberry Pi AI Kit (Hailo-8L 13 TOPS)</option>
-            <option value="rknn">Rockchip RK3588 (RKNN 6 TOPS)</option>
+            <option value="hailo">Raspberry Pi 5 + Hailo-8 (26 TOPS)</option>
+            <option value="rknn">Orange Pi 5 / ROCK 5B RK3588 (6 TOPS)</option>
             <option value="coral">Google Coral Edge TPU (4 TOPS)</option>
-            <option value="openvino">Intel Core Ultra (OpenVINO NPU)</option>
+            <option value="openvino">Intel Core / Arc iGPU (OpenVINO IR)</option>
+            <option value="coreml">Apple Silicon Neural Engine (CoreML 8)</option>
           </select>
         </div>
 
@@ -537,6 +614,84 @@ input[type="range"]::-webkit-slider-thumb {
       </div>
     </div>
   </div>
+
+  <!-- Hardware Bench Twin & Live Slot A/B Watchdog -->
+  <section class="twin-band" aria-label="Edge Hardware Bench Twin and Watchdog">
+    <div class="twin-col">
+      <div class="ctrl-title" style="margin-bottom:0.35rem;">
+        <span>■ Real-World Edge Hardware Bench Twin</span>
+        <span style="font-family:'JetBrains Mono',monospace; color:#147A53; font-size:0.68rem;">SI-CALIBRATED MJCF</span>
+      </div>
+      <p style="font-size:0.86rem; color:#3F434A; max-width:640px;">
+        Inspect the physical optical granite bench, SMT inspection gantry, PCB conveyor sled, and hinged dual-blade Slot A/B enclosure. Board dimensions, TDP, and inference speeds match <code>/benchmarks</code> and the Go daemon thresholds in <code>edge-agent/drift.go</code>.
+      </p>
+      <table class="twin-ledger">
+        <thead>
+          <tr>
+            <th>Hardware</th>
+            <th>Dimensions</th>
+            <th>Engine</th>
+            <th>Latency / FPS</th>
+            <th>TDP</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>NVIDIA Jetson AGX Orin</td>
+            <td class="mono">110×110×71.65 mm</td>
+            <td>TensorRT 10.0 FP16</td>
+            <td class="mono">2.8 ms · 357 FPS</td>
+            <td class="mono">32 W</td>
+          </tr>
+          <tr>
+            <td>Raspberry Pi 5 + Hailo-8</td>
+            <td class="mono">85×56×22 mm</td>
+            <td>HailoRT HEF INT8</td>
+            <td class="mono">6.1 ms · 163 FPS</td>
+            <td class="mono">8.5 W</td>
+          </tr>
+          <tr>
+            <td>Radxa ROCK 5B (RK3588)</td>
+            <td class="mono">100×72×20 mm</td>
+            <td>RKNN-Toolkit2 INT8</td>
+            <td class="mono">8.2 ms · 121 FPS</td>
+            <td class="mono">7.2 W</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="twin-actions">
+        <a href="/dl/bench_twin.xml" download="bench_twin.xml" class="twin-btn primary">Download bench_twin.xml</a>
+        <a href="https://live.mujoco.org" target="_blank" rel="noopener noreferrer" class="twin-btn">Open MuJoCo Live ↗</a>
+        <a href="/benchmarks" class="twin-btn">Full Benchmarks</a>
+      </div>
+      <p style="font-size:0.74rem; color:#595E67; margin-top:0.65rem;">
+        Zero install: download <code>bench_twin.xml</code> and drag it directly onto MuJoCo Live in your browser, or run <code>robotics_lab/bench_twin_bridge.py --selftest</code> locally.
+      </p>
+    </div>
+
+    <div class="twin-col">
+      <div class="ctrl-title" style="margin-bottom:0.35rem;">
+        <span>Live Slot A/B Watchdog Probe</span>
+        <span style="font-family:'JetBrains Mono',monospace; color:#595E67; font-size:0.68rem;">POST /v1/public/watchdog-step</span>
+      </div>
+      <p style="font-size:0.83rem; color:#3F434A;">
+        Real control-plane gate parity: graceful <code>batch 4→1</code> throttle at <strong>78°C / 80% RAM</strong>; atomic Slot B→A rollback at <strong>85°C / 90% RAM / KL ≥ 0.70</strong> (measured median <strong>294 ms</strong>).
+      </p>
+      <div class="twin-actions">
+        <button type="button" class="twin-btn" onclick="runWatchdogProbe(62.4, 58.2, 0.04, 'nominal')">Nominal (58°C)</button>
+        <button type="button" class="twin-btn" onclick="runWatchdogProbe(83.5, 79.4, 0.14, 'throttle')">Warn (79°C / 84%)</button>
+        <button type="button" class="twin-btn danger" onclick="runWatchdogProbe(74.0, 89.5, 0.18, 'thermal')">Thermal (89.5°C)</button>
+        <button type="button" class="twin-btn danger" onclick="runWatchdogProbe(68.0, 62.0, 0.82, 'kl')">KL Drift (0.82)</button>
+      </div>
+      <div id="twin-wd-status" class="twin-status-bar">
+        <span>ZONE: NOMINAL · SLOT A</span>
+        <span>BATCH: 4 · ROLLBACK: 0 ms</span>
+      </div>
+      <div id="twin-wd-detail" style="font-family:'JetBrains Mono',monospace; font-size:0.72rem; color:#595E67; margin-top:0.55rem;">
+        Action: maintain_throughput · Signature: Ed25519 (mlops-ctrl-v1)
+      </div>
+    </div>
+  </section>
 </main>
 
 <script>
@@ -561,13 +716,36 @@ Object.entries(scenarioSrcMap).forEach(([k, src]) => {
 });
 
 const profiles = {
-  orin: { name: "NVIDIA Jetson AGX Orin", lat: 2.8, fps: 357, power: "14.2 W", mem: "218 MB", engine: "TensorRT 10 · FP16" },
-  orin_nano: { name: "NVIDIA Jetson Orin Nano", lat: 6.4, fps: 156, power: "7.8 W", mem: "184 MB", engine: "TensorRT 10 · FP16" },
-  hailo: { name: "Raspberry Pi 5 + Hailo-8L", lat: 5.1, fps: 196, power: "3.2 W", mem: "96 MB", engine: "Hailo HEF Runtime" },
-  rknn: { name: "Rockchip RK3588 (RKNN)", lat: 7.9, fps: 126, power: "5.4 W", mem: "142 MB", engine: "RKNN NPU V2" },
+  orin: { name: "NVIDIA Jetson AGX Orin", lat: 2.8, fps: 357, power: "32 W", mem: "218 MB", engine: "TensorRT 10.0 · FP16" },
+  orin_nano: { name: "NVIDIA Jetson Orin Nano", lat: 6.4, fps: 156, power: "15 W", mem: "184 MB", engine: "TensorRT 10.0 · FP16" },
+  hailo: { name: "Raspberry Pi 5 + Hailo-8", lat: 6.1, fps: 163, power: "8.5 W", mem: "96 MB", engine: "HailoRT HEF · INT8" },
+  rknn: { name: "Orange Pi 5 / ROCK 5B (RK3588)", lat: 8.2, fps: 121, power: "7.2 W", mem: "142 MB", engine: "RKNN-Toolkit2 · INT8" },
   coral: { name: "Google Coral Edge TPU", lat: 9.8, fps: 102, power: "2.1 W", mem: "48 MB", engine: "EdgeTPU INT8 Delegate" },
-  openvino: { name: "Intel Core Ultra NPU", lat: 4.6, fps: 217, power: "11.0 W", mem: "160 MB", engine: "OpenVINO 2026.1" }
+  openvino: { name: "Intel Core / Arc iGPU", lat: 5.4, fps: 185, power: "18 W", mem: "160 MB", engine: "OpenVINO IR · FP16" },
+  coreml: { name: "Apple Silicon Neural Engine", lat: 3.4, fps: 294, power: "9 W", mem: "152 MB", engine: "CoreML 8 · .mlpackage" }
 };
+
+async function runWatchdogProbe(ramPct, tempC, klScore, label) {
+  const bar = document.getElementById('twin-wd-status');
+  const detail = document.getElementById('twin-wd-detail');
+  if (!bar || !detail) return;
+  detail.textContent = `Probing ${label} against /v1/public/watchdog-step...`;
+  try {
+    const res = await fetch('/v1/public/watchdog-step', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ram_pct: ramPct, temp_c: tempC, kl_score: klScore })
+    });
+    const d = await res.json();
+    bar.className = 'twin-status-bar' + (d.rollback_triggered ? ' crit' : (d.zone === 'degraded_throttle' ? ' warn' : ''));
+    const slotLabel = d.rollback_triggered ? 'ROLLED BACK → SLOT A' : 'ACTIVE SLOT B';
+    bar.innerHTML = `<span>ZONE: ${String(d.zone || 'nominal').toUpperCase()} · ${slotLabel}</span><span>BATCH: ${d.recommended_batch_size} · ROLLBACK: ${d.rollback_ms} ms</span>`;
+    detail.textContent = `ram=${d.ram_pct}% · temp=${d.temp_c}°C · KL=${d.kl_score} · action=${d.degrade_action} · sig=${d.signature_verified}`;
+  } catch (e) {
+    bar.className = 'twin-status-bar warn';
+    detail.textContent = 'Live API probe unreachable right now — retry in a moment.';
+  }
+}
 
 function switchScenario(sc) {
   currentScenario = sc;
@@ -664,7 +842,7 @@ function renderSimulation() {
       ctx.fillRect(0, 0, w, h);
     }
 
-    ctx.strokeStyle = 'rgba(13, 15, 18, 0.14)';
+    ctx.strokeStyle = 'rgba(241, 239, 232, 0.08)';
     ctx.lineWidth = 1;
     for (let x = 0; x < w; x += 60) {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
@@ -678,42 +856,42 @@ function renderSimulation() {
     if (currentScenario === 'robotics') {
       const dx = Math.sin(time) * 18;
       detections = [
-        { label: "RETAIL-SHELF-BAY", conf: 0.98, x: w * 0.18 + dx, y: h * 0.22, w: 230, h: 240, color: "#0D0F12" },
-        { label: "EDGE-CAMERA-SENSOR", conf: 0.94, x: w * 0.54, y: h * 0.18, w: 170, h: 140, color: "#16A34A" },
-        { label: "AISLE-FLOW-NODE", conf: 0.87, x: w * 0.68 - dx * 0.5, y: h * 0.48, w: 140, h: 165, color: "#0D0F12" }
+        { label: "RETAIL-SHELF-BAY", conf: 0.98, x: w * 0.18 + dx, y: h * 0.22, w: 230, h: 240, color: "#F1EFE8", textColor: "#0D0F12" },
+        { label: "EDGE-CAMERA-SENSOR", conf: 0.94, x: w * 0.54, y: h * 0.18, w: 170, h: 140, color: "#147A53", textColor: "#FFFFFF" },
+        { label: "AISLE-FLOW-NODE", conf: 0.87, x: w * 0.68 - dx * 0.5, y: h * 0.48, w: 140, h: 165, color: "#F1EFE8", textColor: "#0D0F12" }
       ];
     } else if (currentScenario === 'pcb') {
       const dy = Math.sin(time * 1.1) * 12;
       detections = [
-        { label: "SMT-PCB-UNIT-OK", conf: 0.99, x: w * 0.44, y: h * 0.64 + dy * 0.4, w: 220, h: 150, color: "#16A34A" },
-        { label: "GIGE-VISION-OPTIC", conf: 0.93, x: w * 0.34, y: h * 0.24, w: 120, h: 170, color: "#0D0F12" },
-        { label: "DIN-GATEWAY-ORIN", conf: 0.89, x: w * 0.72, y: h * 0.14, w: 185, h: 195, color: "#0D0F12" }
+        { label: "SMT-PCB-UNIT-OK", conf: 0.99, x: w * 0.44, y: h * 0.64 + dy * 0.4, w: 220, h: 150, color: "#147A53", textColor: "#FFFFFF" },
+        { label: "GIGE-VISION-OPTIC", conf: 0.93, x: w * 0.34, y: h * 0.24, w: 120, h: 170, color: "#F1EFE8", textColor: "#0D0F12" },
+        { label: "DIN-GATEWAY-ORIN", conf: 0.89, x: w * 0.72, y: h * 0.14, w: 185, h: 195, color: "#F1EFE8", textColor: "#0D0F12" }
       ];
     } else if (currentScenario === 'adas') {
       const dx = Math.cos(time * 0.8) * 10;
       detections = [
-        { label: "DICOM-SCAN-VIEW", conf: 0.99, x: w * 0.14 + dx * 0.4, y: h * 0.16, w: 290, h: 210, color: "#16A34A" },
-        { label: "FANLESS-MEDICAL-NODE", conf: 0.94, x: w * 0.48, y: h * 0.56, w: 190, h: 125, color: "#0D0F12" }
+        { label: "DICOM-SCAN-VIEW", conf: 0.99, x: w * 0.14 + dx * 0.4, y: h * 0.16, w: 290, h: 210, color: "#147A53", textColor: "#FFFFFF" },
+        { label: "FANLESS-MEDICAL-NODE", conf: 0.94, x: w * 0.48, y: h * 0.56, w: 190, h: 125, color: "#F1EFE8", textColor: "#0D0F12" }
       ];
     } else {
       const dx = Math.sin(time * 0.9) * 14;
       detections = [
-        { label: "FIELD-LTE-GATEWAY", conf: 0.98, x: w * 0.52, y: h * 0.32, w: 235, h: 265, color: "#0D0F12" },
-        { label: "QUADROTOR-EDGE-UNIT", conf: 0.93, x: w * 0.12 + dx, y: h * 0.19, w: 260, h: 145, color: "#16A34A" }
+        { label: "FIELD-LTE-GATEWAY", conf: 0.98, x: w * 0.52, y: h * 0.32, w: 235, h: 265, color: "#F1EFE8", textColor: "#0D0F12" },
+        { label: "QUADROTOR-EDGE-UNIT", conf: 0.93, x: w * 0.12 + dx, y: h * 0.19, w: 260, h: 145, color: "#147A53", textColor: "#FFFFFF" }
       ];
     }
 
     const filtered = detections.filter(d => d.conf >= confGate);
     filtered.forEach(d => {
       ctx.strokeStyle = d.color;
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2;
       ctx.strokeRect(d.x, d.y, d.w, d.h);
       const tagText = `${d.label} [${(d.conf * 100).toFixed(0)}%]`;
       ctx.font = 'bold 11px "JetBrains Mono", monospace';
       const tw = ctx.measureText(tagText).width + 16;
       ctx.fillStyle = d.color;
       ctx.fillRect(d.x, Math.max(22, d.y) - 20, tw, 20);
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = d.textColor || '#FFFFFF';
       ctx.fillText(tagText, d.x + 8, Math.max(22, d.y) - 6);
     });
 

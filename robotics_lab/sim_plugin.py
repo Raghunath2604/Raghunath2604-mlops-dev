@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import math
 import os
+from bench_profile import BOARD_SPECS, WATCHDOG_THRESHOLDS, evaluate_watchdog_decision, step_thermal_rc
 import messages as user_messages
 import mujoco
 from mujoco.studio import messages
@@ -23,51 +24,6 @@ from mujoco.studio import plugin
 SCENE_XML = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), 'scene.xml'
 )
-
-BOARD_SPECS = {
-    'jetson_agx_orin': {
-        'label': 'Jetson AGX Orin 64GB',
-        'runtime': 'TensorRT 10.0 FP16',
-        'dims': (0.110, 0.110, 0.07165),
-        'pos': (-0.34, -0.23, 0.0),
-        'mass': 0.78,
-        'base_latency_ms': 2.8,
-        'base_fps': 357.0,
-        'power_w': 32.0,
-        'thermal_r': 1.02,
-        'thermal_tau_s': 6.0,
-        'pcb_rgba': (0.10, 0.12, 0.14, 1.0),
-        'sink_rgba': (0.18, 0.20, 0.24, 1.0),
-    },
-    'rpi5_hailo': {
-        'label': 'Raspberry Pi 5 + Hailo-8',
-        'runtime': 'HailoRT HEF INT8',
-        'dims': (0.085, 0.056, 0.022),
-        'pos': (-0.10, -0.23, 0.0),
-        'mass': 0.11,
-        'base_latency_ms': 6.1,
-        'base_fps': 163.0,
-        'power_w': 8.5,
-        'thermal_r': 2.65,
-        'thermal_tau_s': 4.5,
-        'pcb_rgba': (0.09, 0.34, 0.22, 1.0),
-        'sink_rgba': (0.62, 0.64, 0.68, 1.0),
-    },
-    'rock5b_rk3588': {
-        'label': 'Radxa ROCK 5B (RK3588)',
-        'runtime': 'RKNN-Toolkit2 INT8',
-        'dims': (0.100, 0.072, 0.020),
-        'pos': (0.14, -0.23, 0.0),
-        'mass': 0.14,
-        'base_latency_ms': 8.2,
-        'base_fps': 121.0,
-        'power_w': 7.2,
-        'thermal_r': 2.78,
-        'thermal_tau_s': 4.8,
-        'pcb_rgba': (0.11, 0.19, 0.35, 1.0),
-        'sink_rgba': (0.28, 0.30, 0.34, 1.0),
-    },
-}
 
 
 def _add_box_pair(
@@ -610,7 +566,11 @@ class SimPlugin(plugin.SimPlugin):
   slot_a_tag: str = 'defect-detector:v2.3-trt'
   slot_b_tag: str = 'idle'
   watchdog_state: str = 'HEALTHY'
+  batch_size: int = 4
+  degrade_action: str = 'none'
+  trigger_reason: str = ''
   kl_divergence: float = 0.018
+  p95_override_ms: float | None = None
   fault_active: str = 'none'
   last_rollback_ms: float = 294.0
   rollback_started_at: float | None = None
@@ -632,7 +592,11 @@ class SimPlugin(plugin.SimPlugin):
     self.active_slot = 'A'
     self.slot_b_tag = 'idle'
     self.watchdog_state = 'HEALTHY'
+    self.batch_size = 4
+    self.degrade_action = 'none'
+    self.trigger_reason = ''
     self.kl_divergence = 0.018
+    self.p95_override_ms = None
     self.fault_active = 'none'
     self.rollback_started_at = None
 
@@ -686,7 +650,7 @@ class SimPlugin(plugin.SimPlugin):
       self.slot_b_tag = 'defect-detector:v2.4-canary'
       self.active_slot = 'B'
     if event.fault_kind == 'kl_drift':
-      self.kl_divergence = 0.64
+      self.kl_divergence = max(WATCHDOG_THRESHOLDS['kl_alert'] + 0.12, 0.82)
     elif event.fault_kind == 'thermal_spike':
       if self.board_temps is not None:
         self.board_temps[self.selected_board] = max(
@@ -694,7 +658,9 @@ class SimPlugin(plugin.SimPlugin):
         )
     elif event.fault_kind == 'oom_fault':
       if self.board_ram is not None:
-        self.board_ram[self.selected_board] = 98.2
+        self.board_ram[self.selected_board] = 94.2
+    elif event.fault_kind == 'latency_breach':
+      self.p95_override_ms = 168.0
     self.watchdog_state = 'ROLLING_BACK'
     self.rollback_started_at = None
 
@@ -742,17 +708,24 @@ class SimPlugin(plugin.SimPlugin):
         self.watchdog_state = 'ROLLED_BACK'
         self.fault_active = 'none'
         self.kl_divergence = 0.019
+        self.p95_override_ms = None
         self.rollback_started_at = None
 
     load_frac = max(0.05, min(1.0, self.workload_pct / 100.0))
     rows: list[user_messages.BoardTelemetry] = []
+    sel_batch = 4
+    sel_degrade = 'none'
+    sel_reason = ''
     for key, info in BOARD_SPECS.items():
-      target_temp = (
-          self.ambient_temp_c
-          + info['power_w'] * info['thermal_r'] * (0.42 + 0.58 * load_frac)
+      cur_temp = step_thermal_rc(
+          self.board_temps[key],
+          self.ambient_temp_c,
+          info['power_w'],
+          info['thermal_r'],
+          info['thermal_tau_s'],
+          load_frac,
+          dt,
       )
-      cur_temp = self.board_temps[key]
-      cur_temp += (target_temp - cur_temp) * (dt / info['thermal_tau_s'])
       self.board_temps[key] = cur_temp
 
       throttle = 1.0
@@ -760,9 +733,25 @@ class SimPlugin(plugin.SimPlugin):
         throttle = max(0.62, 1.0 - (cur_temp - 82.0) * 0.035)
       fps = info['base_fps'] * (0.85 + 0.15 * load_frac) * throttle
       latency_ms = info['base_latency_ms'] / max(0.5, throttle)
+      p95_ms = self.p95_override_ms if (self.p95_override_ms is not None and key == self.selected_board) else latency_ms * 1.18
       ram_target = 26.0 + 36.0 * load_frac if key == 'jetson_agx_orin' else 22.0 + 30.0 * load_frac
       if self.fault_active != 'oom_fault' or key != self.selected_board:
         self.board_ram[key] += (ram_target - self.board_ram[key]) * (dt / 1.5)
+      verdict = evaluate_watchdog_decision(
+          kl_score=self.kl_divergence if key == self.selected_board else 0.019,
+          temp_c=cur_temp,
+          mem_used_pct=self.board_ram[key],
+          p95_latency_ms=p95_ms,
+      )
+      if key == self.selected_board:
+        sel_batch = verdict.recommended_batch_size
+        sel_degrade = verdict.degrade_action
+        sel_reason = verdict.reason
+        if verdict.should_rollback and self.watchdog_state not in ('ROLLING_BACK', 'ROLLED_BACK'):
+          self.watchdog_state = 'ROLLING_BACK'
+          self.rollback_started_at = None
+        elif verdict.status == 'warning' and self.watchdog_state in ('HEALTHY', 'CANARY'):
+          self.watchdog_state = 'DEGRADED'
       rows.append(
           user_messages.BoardTelemetry(
               board_key=key,
@@ -773,8 +762,13 @@ class SimPlugin(plugin.SimPlugin):
               fps=round(fps, 1),
               latency_ms=round(latency_ms, 2),
               power_w=round(info['power_w'] * (0.55 + 0.45 * load_frac), 1),
+              batch_size=verdict.recommended_batch_size,
+              degrade_action=verdict.degrade_action,
           )
       )
+    self.batch_size = sel_batch
+    self.degrade_action = sel_degrade
+    self.trigger_reason = sel_reason
 
     sled_adr = int(model.joint('pcb_sled_slide').qposadr[0])
     lid_adr = int(model.joint('enclosure_lid_hinge').qposadr[0])
@@ -785,6 +779,9 @@ class SimPlugin(plugin.SimPlugin):
             slot_a_tag=self.slot_a_tag,
             slot_b_tag=self.slot_b_tag,
             watchdog_state=self.watchdog_state,
+            batch_size=self.batch_size,
+            degrade_action=self.degrade_action,
+            trigger_reason=self.trigger_reason,
             kl_divergence=round(self.kl_divergence, 3),
             last_rollback_ms=self.last_rollback_ms,
             fault_active=self.fault_active,

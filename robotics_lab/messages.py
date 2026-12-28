@@ -20,7 +20,7 @@ class BenchConfig(messages.Snapshot):
 class FaultInjectEvent(messages.Event):
   """UI -> sim: inject a real-world hardware fault on the canary slot."""
 
-  fault_kind: str = 'kl_drift'  # 'kl_drift' | 'thermal_spike' | 'oom_fault'
+  fault_kind: str = 'kl_drift'  # 'kl_drift' | 'thermal_spike' | 'oom_fault' | 'latency_breach'
 
 
 @dataclasses.dataclass(frozen=True)
@@ -52,6 +52,8 @@ class BoardTelemetry(messages.Snapshot):
   fps: float = 0.0
   latency_ms: float = 0.0
   power_w: float = 0.0
+  batch_size: int = 4
+  degrade_action: str = 'none'
 
 
 @dataclasses.dataclass(frozen=True)
@@ -62,7 +64,10 @@ class BenchTelemetry(messages.Snapshot):
   active_slot: str = 'A'
   slot_a_tag: str = 'defect-detector:v2.3-trt'
   slot_b_tag: str = 'idle'
-  watchdog_state: str = 'HEALTHY'  # HEALTHY | CANARY | ROLLING_BACK | ROLLED_BACK
+  watchdog_state: str = 'HEALTHY'  # HEALTHY | CANARY | DEGRADED | ROLLING_BACK | ROLLED_BACK
+  batch_size: int = 4
+  degrade_action: str = 'none'
+  trigger_reason: str = ''
   kl_divergence: float = 0.018
   last_rollback_ms: float = 294.0
   fault_active: str = 'none'

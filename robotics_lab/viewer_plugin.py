@@ -75,11 +75,12 @@ class ViewerPlugin(plugin.ViewerPlugin):
       self._push_config()
 
     if self.telemetry.boards and imgui.BeginTable(
-        'BoardTelemetryTable###BoardTelemetryTable', 5
+        'BoardTelemetryTable###BoardTelemetryTable', 6
     ):
       imgui.TableSetupColumn('Board')
       imgui.TableSetupColumn('Temp')
       imgui.TableSetupColumn('RAM')
+      imgui.TableSetupColumn('Batch')
       imgui.TableSetupColumn('FPS')
       imgui.TableSetupColumn('Latency')
       imgui.TableHeadersRow()
@@ -92,6 +93,8 @@ class ViewerPlugin(plugin.ViewerPlugin):
         imgui.TableNextColumn()
         imgui.TextUnformatted(f'{b.ram_pct:.0f}%')
         imgui.TableNextColumn()
+        imgui.TextUnformatted(str(b.batch_size))
+        imgui.TableNextColumn()
         imgui.TextUnformatted(f'{b.fps:.0f}')
         imgui.TableNextColumn()
         imgui.TextUnformatted(f'{b.latency_ms:.2f} ms')
@@ -99,13 +102,18 @@ class ViewerPlugin(plugin.ViewerPlugin):
 
   def _build_watchdog_gui(self) -> None:
     t = self.telemetry
-    imgui.SeparatorText('Slot A/B Watchdog')
-    imgui.TextUnformatted(f'State: {t.watchdog_state}  |  Active Slot: {t.active_slot}')
+    imgui.SeparatorText('Slot A/B Watchdog (edge-agent parity)')
+    imgui.TextUnformatted(
+        f'State: {t.watchdog_state}  |  Slot: {t.active_slot}  |  Batch: {t.batch_size}'
+    )
+    imgui.TextUnformatted('Gates: KL>=0.70 | Temp>=85C | RAM>=90% | P95>150ms')
     imgui.TextUnformatted(f'Slot A: {t.slot_a_tag}')
     imgui.TextUnformatted(f'Slot B: {t.slot_b_tag}')
     imgui.TextUnformatted(
         f'KL Drift: {t.kl_divergence:.3f}  |  Last Rollback: {t.last_rollback_ms:.1f} ms'
     )
+    if t.trigger_reason:
+      imgui.TextUnformatted(f'Trigger: {t.trigger_reason}')
 
     if imgui.Button('Deploy Canary (Slot B)###DeployCanaryBtn'):
       self.viewer.send_to_sim(user_messages.DeployCanaryEvent())
@@ -113,14 +121,16 @@ class ViewerPlugin(plugin.ViewerPlugin):
     if imgui.Button('Force Rollback###ForceRollbackBtn'):
       self.viewer.send_to_sim(user_messages.ManualRollbackEvent())
 
-    if imgui.Button('Inject KL Drift###FaultKLBtn'):
+    if imgui.Button('Inject KL Drift (0.82)###FaultKLBtn'):
       self.viewer.send_to_sim(user_messages.FaultInjectEvent(fault_kind='kl_drift'))
     imgui.SameLine()
-    if imgui.Button('Inject Thermal Spike###FaultThermalBtn'):
+    if imgui.Button('Thermal Spike (89.5C)###FaultThermalBtn'):
       self.viewer.send_to_sim(user_messages.FaultInjectEvent(fault_kind='thermal_spike'))
-    imgui.SameLine()
-    if imgui.Button('Inject OOM###FaultOOMBtn'):
+    if imgui.Button('OOM Fault (94.2%)###FaultOOMBtn'):
       self.viewer.send_to_sim(user_messages.FaultInjectEvent(fault_kind='oom_fault'))
+    imgui.SameLine()
+    if imgui.Button('P95 Spike (168ms)###FaultLatencyBtn'):
+      self.viewer.send_to_sim(user_messages.FaultInjectEvent(fault_kind='latency_breach'))
 
     imgui.Separator()
     if imgui.Button('Reset Bench###ResetBenchBtn'):
