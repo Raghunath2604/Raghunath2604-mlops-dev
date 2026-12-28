@@ -105,7 +105,7 @@ body {
 .pg-container {
   max-width: 1360px;
   margin: 0 auto;
-  padding: 1.8rem 1.5rem 3rem;
+  padding: 1.8rem 1.5rem 4.5rem;
   width: 100%;
   flex: 1;
 }
@@ -149,11 +149,12 @@ body {
 /* Viewport Card */
 .viewport-card {
   background: #FFFFFF;
-  border: 1px solid rgba(17, 18, 20, 0.1);
-  border-radius: var(--radius);
+  border: 1px solid rgba(13, 15, 18, 0.16);
+  border-radius: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  height: 100%;
 }
 .viewport-toolbar {
   padding: 0.75rem 1.1rem;
@@ -169,49 +170,50 @@ body {
   display: flex;
   align-items: center;
   gap: 4px;
-  background: #EAE8E3;
-  border: 1px solid rgba(17, 18, 20, 0.08);
-  padding: 4px;
-  border-radius: 8px;
+  background: #E6E4DD;
+  border: 1px solid rgba(13, 15, 18, 0.14);
+  padding: 3px;
+  border-radius: 0;
   flex-wrap: wrap;
 }
 .sc-btn {
   background: transparent;
   border: 1px solid transparent;
-  color: #4D515A;
+  color: #3F434A;
   font-family: 'Inter', sans-serif;
   font-size: 0.76rem;
   font-weight: 600;
   padding: 5px 10px;
-  border-radius: 6px;
+  border-radius: 0;
   cursor: pointer;
   transition: all 0.15s;
 }
-.sc-btn:hover { color: #111214; }
+.sc-btn:hover { color: #0D0F12; }
 .sc-btn.active {
-  background: #111214;
-  color: #FFFFFF;
-  border-color: #111214;
+  background: #0D0F12;
+  color: #F1EFE8;
+  border-color: #0D0F12;
 }
 .toolbar-action-btn {
   background: #FFFFFF;
-  border: 1px solid rgba(17, 18, 20, 0.16);
-  color: #111214;
+  border: 1px solid rgba(13, 15, 18, 0.24);
+  color: #0D0F12;
   font-family: 'Inter', sans-serif;
   font-size: 0.76rem;
   font-weight: 600;
   padding: 5px 11px;
-  border-radius: 7px;
+  border-radius: 0;
   cursor: pointer;
   transition: background 0.15s;
 }
-.toolbar-action-btn:hover { background: #F4F3EE; }
+.toolbar-action-btn:hover { background: #E6E4DD; }
 
 .canvas-frame {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
-  background: #0B0B0C;
+  flex: 1;
+  min-height: 360px;
+  background: #0D0F12;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -277,10 +279,11 @@ body {
   background: #FFFFFF;
   color: #0D0F12;
   border: 1px solid rgba(13, 15, 18, 0.24);
-  padding: 0.5rem 0.8rem;
+  padding: 0.45rem 0.68rem;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
 }
@@ -374,10 +377,10 @@ body {
 }
 .select-input {
   background: #F1EFE8;
-  border: 1px solid rgba(17, 18, 20, 0.15);
-  color: #111214;
+  border: 1px solid rgba(13, 15, 18, 0.2);
+  color: #0D0F12;
   padding: 0.55rem 0.8rem;
-  border-radius: 8px;
+  border-radius: 0;
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.78rem;
   outline: none;
@@ -387,19 +390,19 @@ body {
 /* Range Slider */
 input[type="range"] {
   -webkit-appearance: none;
-  background: rgba(17, 18, 20, 0.12);
-  height: 6px;
-  border-radius: 3px;
+  background: rgba(13, 15, 18, 0.2);
+  height: 2px;
+  border-radius: 0;
   outline: none;
 }
 input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 0;
   background: #0D0F12;
+  border: 1px solid #F1EFE8;
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(13, 15, 18, 0.35);
 }
 
 /* Metric Display Boxes */
@@ -411,8 +414,8 @@ input[type="range"]::-webkit-slider-thumb {
 }
 .metric-box {
   background: #F1EFE8;
-  border: 1px solid rgba(17, 18, 20, 0.08);
-  border-radius: 10px;
+  border: 1px solid rgba(13, 15, 18, 0.14);
+  border-radius: 0;
   padding: 0.75rem;
   text-align: center;
 }
@@ -420,7 +423,7 @@ input[type="range"]::-webkit-slider-thumb {
   font-family: 'JetBrains Mono', monospace;
   font-size: 1.15rem;
   font-weight: 700;
-  color: #111214;
+  color: #0D0F12;
 }
 .metric-box-val.green { color: #135D33; }
 .metric-box-val.blue { color: #0D0F12; }
@@ -436,15 +439,15 @@ input[type="range"]::-webkit-slider-thumb {
 .btn-export {
   width: 100%;
   background: #0D0F12;
-  border: none;
-  color: #FFFFFF;
+  border: 1px solid #0D0F12;
+  color: #F1EFE8;
   font-family: 'Inter', sans-serif;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 0.84rem;
   padding: 0.72rem;
-  border-radius: 10px;
+  border-radius: 0;
   cursor: pointer;
-  transition: opacity 0.15s;
+  transition: background 0.15s;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -496,7 +499,7 @@ input[type="range"]::-webkit-slider-thumb {
     </div>
     <div style="display:flex; gap:0.5rem; align-items:center;">
       <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#135D33;"></span>
-      <span style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:#4D515A;">Measured Silicon Envelope · 6 Targets</span>
+      <span style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:#3F434A;">Measured Silicon Envelope · 7 Profiles</span>
     </div>
   </div>
 
@@ -539,12 +542,12 @@ input[type="range"]::-webkit-slider-thumb {
       <div class="ctrl-panel">
         <div class="ctrl-title">
           <span>Target Silicon Acceleration</span>
-          <span style="font-family:'JetBrains Mono',monospace; color:var(--cyan-glow); font-size:0.7rem;">17 ARCHS</span>
+          <span style="font-family:'JetBrains Mono',monospace; color:var(--text-dim); font-size:0.7rem;">7 PROFILES</span>
         </div>
         
         <div class="form-field">
-          <label>Hardware Target Architecture</label>
-          <select class="select-input" id="hw-select" onchange="updateSiliconProfile()">
+          <label for="hw-select">Hardware Target Architecture</label>
+          <select class="select-input" id="hw-select" onchange="onHardwareChange()">
             <option value="orin" selected>NVIDIA Jetson AGX Orin (275 TOPS)</option>
             <option value="orin_nano">NVIDIA Jetson Orin Nano (40 TOPS)</option>
             <option value="hailo">Raspberry Pi 5 + Hailo-8 (26 TOPS)</option>
@@ -556,7 +559,7 @@ input[type="range"]::-webkit-slider-thumb {
         </div>
 
         <div class="form-field">
-          <label>Quantization Precision</label>
+          <label for="quant-select">Quantization Precision</label>
           <select class="select-input" id="quant-select" onchange="updateSiliconProfile()">
             <option value="fp16" selected>FP16 Half-Precision (Balanced)</option>
             <option value="int8">INT8 Quantized (Ultra-Low Power)</option>
@@ -591,15 +594,15 @@ input[type="range"]::-webkit-slider-thumb {
         </div>
 
         <div class="form-field">
-          <label>
+          <label for="slider-conf">
             <span>Confidence Threshold</span>
-            <span id="val-conf" style="font-family:'JetBrains Mono',monospace; color:var(--cyan-glow);">0.65</span>
+            <span id="val-conf" style="font-family:'JetBrains Mono',monospace; color:#0D0F12;">0.65</span>
           </label>
           <input type="range" min="0.10" max="0.95" step="0.05" value="0.65" id="slider-conf" oninput="document.getElementById('val-conf').innerText = this.value;"/>
         </div>
 
         <div class="form-field">
-          <label>
+          <label for="slider-iou">
             <span>NMS IOU Overlap Gate</span>
             <span id="val-iou" style="font-family:'JetBrains Mono',monospace; color:#0D0F12;">0.45</span>
           </label>
@@ -678,10 +681,10 @@ input[type="range"]::-webkit-slider-thumb {
         Real control-plane gate parity: graceful <code>batch 4→1</code> throttle at <strong>78°C / 80% RAM</strong>; atomic Slot B→A rollback at <strong>85°C / 90% RAM / KL ≥ 0.70</strong> (measured median <strong>294 ms</strong>).
       </p>
       <div class="twin-actions">
-        <button type="button" class="twin-btn" onclick="runWatchdogProbe(62.4, 58.2, 0.04, 'nominal')">Nominal (58°C)</button>
-        <button type="button" class="twin-btn" onclick="runWatchdogProbe(83.5, 79.4, 0.14, 'throttle')">Warn (79°C / 84%)</button>
-        <button type="button" class="twin-btn danger" onclick="runWatchdogProbe(74.0, 89.5, 0.18, 'thermal')">Thermal (89.5°C)</button>
-        <button type="button" class="twin-btn danger" onclick="runWatchdogProbe(68.0, 62.0, 0.82, 'kl')">KL Drift (0.82)</button>
+        <button type="button" class="twin-btn" onclick="runWatchdogProbe(62.4, 58.2, 0.04, 'nominal')">Nominal</button>
+        <button type="button" class="twin-btn" onclick="runWatchdogProbe(83.5, 79.4, 0.14, 'throttle')">Warn 79°C</button>
+        <button type="button" class="twin-btn danger" onclick="runWatchdogProbe(74.0, 89.5, 0.18, 'thermal')">Thermal 89.5°C</button>
+        <button type="button" class="twin-btn danger" onclick="runWatchdogProbe(68.0, 62.0, 0.82, 'kl')">KL Drift 0.82</button>
       </div>
       <div id="twin-wd-status" class="twin-status-bar">
         <span>ZONE: NOMINAL · SLOT A</span>
@@ -716,13 +719,13 @@ Object.entries(scenarioSrcMap).forEach(([k, src]) => {
 });
 
 const profiles = {
-  orin: { name: "NVIDIA Jetson AGX Orin", lat: 2.8, fps: 357, power: "32 W", mem: "218 MB", engine: "TensorRT 10.0 · FP16" },
-  orin_nano: { name: "NVIDIA Jetson Orin Nano", lat: 6.4, fps: 156, power: "15 W", mem: "184 MB", engine: "TensorRT 10.0 · FP16" },
-  hailo: { name: "Raspberry Pi 5 + Hailo-8", lat: 6.1, fps: 163, power: "8.5 W", mem: "96 MB", engine: "HailoRT HEF · INT8" },
-  rknn: { name: "Orange Pi 5 / ROCK 5B (RK3588)", lat: 8.2, fps: 121, power: "7.2 W", mem: "142 MB", engine: "RKNN-Toolkit2 · INT8" },
-  coral: { name: "Google Coral Edge TPU", lat: 9.8, fps: 102, power: "2.1 W", mem: "48 MB", engine: "EdgeTPU INT8 Delegate" },
-  openvino: { name: "Intel Core / Arc iGPU", lat: 5.4, fps: 185, power: "18 W", mem: "160 MB", engine: "OpenVINO IR · FP16" },
-  coreml: { name: "Apple Silicon Neural Engine", lat: 3.4, fps: 294, power: "9 W", mem: "152 MB", engine: "CoreML 8 · .mlpackage" }
+  orin: { name: "NVIDIA Jetson AGX Orin", lat: 2.8, fps: 357, power: "32 W", mem: "218 MB", engine: "TensorRT 10.0", baseQuant: "fp16" },
+  orin_nano: { name: "NVIDIA Jetson Orin Nano", lat: 6.4, fps: 156, power: "15 W", mem: "184 MB", engine: "TensorRT 10.0", baseQuant: "fp16" },
+  hailo: { name: "Raspberry Pi 5 + Hailo-8", lat: 6.1, fps: 163, power: "8.5 W", mem: "96 MB", engine: "HailoRT HEF", baseQuant: "int8" },
+  rknn: { name: "Orange Pi 5 / ROCK 5B (RK3588)", lat: 8.2, fps: 121, power: "7.2 W", mem: "142 MB", engine: "RKNN-Toolkit2", baseQuant: "int8" },
+  coral: { name: "Google Coral Edge TPU", lat: 9.8, fps: 102, power: "2.1 W", mem: "48 MB", engine: "EdgeTPU Delegate", baseQuant: "int8" },
+  openvino: { name: "Intel Core / Arc iGPU", lat: 5.4, fps: 185, power: "18 W", mem: "160 MB", engine: "OpenVINO IR", baseQuant: "fp16" },
+  coreml: { name: "Apple Silicon Neural Engine", lat: 3.4, fps: 294, power: "9 W", mem: "152 MB", engine: "CoreML 8", baseQuant: "fp16" }
 };
 
 async function runWatchdogProbe(ramPct, tempC, klScore, label) {
@@ -762,17 +765,25 @@ function switchScenario(sc) {
   document.getElementById('hud-scenario-info').innerText = `Scenario: ${titles[sc]}`;
 }
 
+function onHardwareChange() {
+  const hw = document.getElementById('hw-select').value;
+  const p = profiles[hw] || profiles.orin;
+  const qs = document.getElementById('quant-select');
+  if (qs && p.baseQuant) qs.value = p.baseQuant;
+  updateSiliconProfile();
+}
+
 function updateSiliconProfile() {
   const hw = document.getElementById('hw-select').value;
   const quant = document.getElementById('quant-select').value;
   const p = profiles[hw] || profiles.orin;
-  
-  let mult = 1.0;
-  if (quant === 'int8') mult = 0.65;
-  if (quant === 'fp32') mult = 1.9;
+
+  const qScale = { int8: 0.65, fp16: 1.0, fp32: 1.9 };
+  const baseScale = qScale[p.baseQuant || 'fp16'] || 1.0;
+  const mult = (qScale[quant] || 1.0) / baseScale;
 
   const lat = (p.lat * mult).toFixed(1);
-  const fps = Math.round(1000 / parseFloat(lat));
+  const fps = Math.abs(mult - 1.0) < 0.01 ? p.fps : Math.round(p.fps / mult);
 
   document.getElementById('metric-lat').innerText = `${lat} ms`;
   document.getElementById('metric-fps').innerText = `${fps} FPS`;
