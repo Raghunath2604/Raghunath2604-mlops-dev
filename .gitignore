@@ -51,3 +51,8 @@ edge-agent/dist/
 # Pytest cache
 .pytest_cache/
 scratch/
+
+# Release binaries & tarballs live on immutable GitHub Releases (never commit 28 MB blobs to git)
+frontend/dl/*.tar.gz
+frontend/dl/*.sha256
+frontend/dl/SHA256SUMS.txt

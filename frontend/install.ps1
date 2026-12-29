@@ -59,7 +59,9 @@ $Downloaded = $false
 $Headers = @{ "User-Agent" = "mlops-installer-win/0.8.0"; "Accept" = "*/*" }
 
 if (-not $PythonAgent) {
-    $PkgUrl = "$CdnOrigin/dl/mlopsd-windows-amd64.tar.gz"
+    $ReleaseTag = if ([string]::IsNullOrWhiteSpace($env:MLOPS_RELEASE_TAG)) { "v0.8.1" } else { $env:MLOPS_RELEASE_TAG }
+    $ReleaseBase = if ([string]::IsNullOrWhiteSpace($env:MLOPS_CDN_URL)) { "https://github.com/Raghunath2604/Raghunath2604-mlops-dev/releases/download/$ReleaseTag" } else { "$($env:MLOPS_CDN_URL.TrimEnd('/'))/dl" }
+    $PkgUrl = "$ReleaseBase/mlopsd-windows-amd64.tar.gz"
     $SumUrl = "$PkgUrl.sha256"
     $TmpPkg = Join-Path $env:TEMP ("mlopsd-win-" + [System.Guid]::NewGuid().ToString("N") + ".tar.gz")
     $TmpExt = Join-Path $env:TEMP ("mlopsd-ext-" + [System.Guid]::NewGuid().ToString("N"))

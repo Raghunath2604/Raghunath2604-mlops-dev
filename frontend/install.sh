@@ -143,7 +143,9 @@ sha256_file() {
 }
 
 REPO_URL="https://github.com/Raghunath2604/Raghunath2604-mlops-dev"
-DL_ARCHIVE_URL="$CDN_ORIGIN/dl/mlopsd-${GOOS_NAME}-${GOARCH}.tar.gz"
+RELEASE_TAG="${MLOPS_RELEASE_TAG:-v0.8.1}"
+RELEASE_BASE="${MLOPS_CDN_URL:-$REPO_URL/releases/download/${RELEASE_TAG}}"
+DL_ARCHIVE_URL="${RELEASE_BASE}/mlopsd-${GOOS_NAME}-${GOARCH}.tar.gz"
 DL_SUM_URL="$DL_ARCHIVE_URL.sha256"
 TMP_PKG="${TMPDIR:-/tmp}/mlopsd.tgz.$$"
 TMP_SUM="${TMPDIR:-/tmp}/mlopsd.sha256.$$"

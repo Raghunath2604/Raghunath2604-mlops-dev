@@ -236,6 +236,16 @@
       "source": "/docs/api",
       "destination": "/api-reference.html",
       "permanent": false
+    },
+    {
+      "source": "/dl/v([0-9]+\\.[0-9]+\\.[0-9]+)/(.+)",
+      "destination": "https://github.com/Raghunath2604/Raghunath2604-mlops-dev/releases/download/v$1/$2",
+      "statusCode": 302
+    },
+    {
+      "source": "/dl/(mlopsd-.+|mlops-sdk\\.tar\\.gz.*|edge-agent-src\\.tar\\.gz.*|SHA256SUMS\\.txt|install\\.sh\\.sha256|sbom\\.cdx\\.json)",
+      "destination": "https://github.com/Raghunath2604/Raghunath2604-mlops-dev/releases/download/v0.8.1/$1",
+      "statusCode": 302
     }
   ],
   "headers": [
