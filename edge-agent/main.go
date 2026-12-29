@@ -650,6 +650,7 @@ func registerDevice(cfg AgentConfig, profile SiliconProfile) {
 			"accelerators":         profile.Accelerators,
 			"available_runtimes":   profile.AvailableRuntimes,
 			"peripherals":          profile.Peripherals,
+			"driver_versions":      profile.DriverVersions,
 			"hardware_fingerprint": profile.HardwareFingerprint,
 			"preferred_format":     profile.PreferredFormat,
 			"gguf":                 profile.SupportsGGUF,

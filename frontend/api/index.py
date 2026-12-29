@@ -4778,7 +4778,7 @@ def agent_register():
         if not g.is_admin and existing.get("owner_id") != owner:
             return jsonify({"error": "Device ID belongs to another organization"}), 403
         meta = safe_json(existing.get("metadata"))
-        for mk in ("board", "accelerators", "available_runtimes", "peripherals", "gguf", "lora_swap", "mtls"):
+        for mk in ("board", "accelerators", "available_runtimes", "peripherals", "driver_versions", "gguf", "lora_swap", "mtls"):
             if mk in incoming_meta:
                 meta[mk] = incoming_meta[mk]
         meta["is_live_agent"] = True
@@ -4800,7 +4800,7 @@ def agent_register():
         if quota_err is not None:
             return quota_err
         meta = {"arch": arch, "is_live_agent": True}
-        for mk in ("board", "accelerators", "available_runtimes", "peripherals", "gguf", "lora_swap", "mtls"):
+        for mk in ("board", "accelerators", "available_runtimes", "peripherals", "driver_versions", "gguf", "lora_swap", "mtls"):
             if mk in incoming_meta:
                 meta[mk] = incoming_meta[mk]
         if preferred_format:
@@ -4910,6 +4910,45 @@ def _record_canary_rollback_and_maybe_pause(db, tenant_id: str, dev_id: str, mod
         return {"paused": False}
 
 
+def _extract_abi_constraints(model_meta: dict) -> dict:
+    """Collect explicit BSP/driver ABI constraints (e.g. l4t, cuda, hailo, rknpu, kernel) from model metadata."""
+    out = {}
+    nested = model_meta.get("abi_constraints")
+    if isinstance(nested, dict):
+        for k, v in nested.items():
+            if v is not None and str(v).strip():
+                out[str(k).strip().lower()] = str(v).strip()
+    for key in ("l4t", "cuda", "hailo", "rknpu", "kernel"):
+        flat = model_meta.get(f"requires_{key}")
+        if flat is not None and str(flat).strip():
+            out[key] = str(flat).strip()
+    return out
+
+
+def _evaluate_abi_compatibility(dev_meta: dict, model_meta: dict) -> dict:
+    """Check whether a device's reported driver_versions satisfy model ABI requirements before OTA download."""
+    required = _extract_abi_constraints(model_meta or {})
+    raw_dev = (dev_meta or {}).get("driver_versions")
+    dev_drivers = {str(k).strip().lower(): str(v).strip() for k, v in raw_dev.items()} if isinstance(raw_dev, dict) else {}
+    reasons = []
+    for k, req in required.items():
+        actual = dev_drivers.get(k, "")
+        if not actual:
+            reasons.append(f"ABI unknown: device did not report '{k}' required by artifact ('{req}')")
+            continue
+        norm_act = actual.lstrip("# ").lower()
+        norm_req = req.lstrip("# ").lower()
+        # Match exact, prefix (e.g. '12.2' matches '12.2.140'), or substring release token (e.g. 'r36' matches 'r36 (release)...')
+        if not (norm_act == norm_req or norm_act.startswith(norm_req) or (k == "l4t" and norm_req in norm_act)):
+            reasons.append(f"ABI mismatch: device {k}='{actual}' does not satisfy required '{req}'")
+    return {
+        "compatible": len(reasons) == 0,
+        "reasons": reasons,
+        "required": required,
+        "device_drivers": dev_drivers,
+    }
+
+
 def _resolve_pending_deployment_for_device(db, dev_owner, hw, dev_id, meta, active_model, active_tag, quarantined_dep=""):
     dep = db_query(
         db,
@@ -4941,6 +4980,22 @@ def _resolve_pending_deployment_for_device(db, dev_owner, hw, dev_id, meta, acti
     m_size = int((m_row.get("size_bytes") if m_row else 0) or 0)
     m_sha = (m_row.get("sha256") if m_row else "") or ""
     m_meta = safe_json(m_row.get("metadata") if m_row else "{}")
+    abi = _evaluate_abi_compatibility(meta, m_meta)
+    if not abi["compatible"]:
+        try:
+            _append_audit_entry(
+                db,
+                dev_owner,
+                "abi_blocked",
+                device_id=dev_id,
+                model_name=dep["model_name"],
+                model_tag=dep["model_tag"],
+                status="blocked",
+                msg="; ".join(abi["reasons"]),
+            )
+        except Exception:
+            pass
+        return None
     sig_b64 = m_meta.get("signature_ed25519") or ""
     if not sig_b64 and m_sha:
         try:
@@ -5081,7 +5136,7 @@ def agent_heartbeat(device_id=None):
         dev_name = str(data.get("name") or dev_id)[:120]
         os_info = str(data.get("os") or "unknown")[:64]
         init_meta = {"is_live_agent": True}
-        for mk in ("arch", "preferred_format", "agent_version"):
+        for mk in ("arch", "preferred_format", "agent_version", "driver_versions"):
             if data.get(mk) is not None:
                 init_meta[mk] = data.get(mk)
         db_query(
@@ -5125,7 +5180,7 @@ def agent_heartbeat(device_id=None):
             meta["last_heartbeat_ts"] = float(event_ts)
         for fld in (
             "ram_mb", "cpu_pct", "gpu_pct", "temp_c", "active_slot", "agent_version",
-            "arch", "preferred_format", "p50_latency_ms", "p95_latency_ms", "p99_latency_ms",
+            "arch", "preferred_format", "driver_versions", "p50_latency_ms", "p95_latency_ms", "p99_latency_ms",
             "fps", "degraded_batch", "quarantined_model", "quarantined_tag"
         ):
             if data.get(fld) is not None:
@@ -6755,6 +6810,103 @@ def deployments_get(dep_id):
 
     row["health_gate"] = json.loads(row.get("health_gate") or "{}")
     return jsonify({"data": row})
+
+@app.route("/v1/deployments/preflight", methods=["GET", "POST"])
+@require_auth
+def deployments_preflight():
+    """Pre-rollout fleet ABI compatibility, offline status & delta-readiness check (zero bytes pushed)."""
+    data = request.get_json(silent=True) or {} if request.method == "POST" else {}
+    raw_model = (data.get("model") or request.args.get("model") or "").strip()
+    model_name = (data.get("model_name") or request.args.get("model_name") or "").strip()
+    model_tag = (data.get("model_tag") or request.args.get("model_tag") or "").strip()
+    if raw_model and not model_name:
+        if ":" in raw_model:
+            model_name, model_tag = raw_model.split(":", 1)
+        else:
+            model_name, model_tag = raw_model, (model_tag or "latest")
+    if not model_name:
+        return jsonify({"error": "model (or model_name) is required"}), 400
+    model_tag = model_tag or "latest"
+    target = (data.get("target") or request.args.get("target") or "all").strip() or "all"
+
+    db = get_db()
+    m_rows = db_query(
+        db,
+        "SELECT variant, format, size_bytes, sha256, metadata FROM models WHERE owner_id=? AND name=? AND tag=? AND deleted_at IS NULL",
+        (g.tenant_id, model_name, model_tag),
+        fetchall=True,
+    ) or []
+    if not m_rows:
+        return jsonify({"error": f"Model {model_name}:{model_tag} not found for tenant"}), 404
+
+    if target == "all":
+        devs = db_query(
+            db,
+            "SELECT id, name, hw_class, status, model_name, model_tag, metadata FROM devices WHERE owner_id=? AND deleted_at IS NULL",
+            (g.tenant_id,),
+            fetchall=True,
+        ) or []
+    else:
+        devs = db_query(
+            db,
+            "SELECT id, name, hw_class, status, model_name, model_tag, metadata FROM devices WHERE owner_id=? AND deleted_at IS NULL AND (id=? OR hw_class=?)",
+            (g.tenant_id, target, target),
+            fetchall=True,
+        ) or []
+
+    results = []
+    compatible_count = 0
+    blocked_count = 0
+    offline_count = 0
+    delta_ready_count = 0
+
+    for d in devs:
+        d_meta = safe_json(d.get("metadata"))
+        hw = d.get("hw_class") or ""
+        pref = d_meta.get("preferred_format") or hw or "all"
+        chosen = next((m for m in m_rows if m.get("variant") == pref), None)
+        if not chosen:
+            chosen = next((m for m in m_rows if m.get("variant") == hw), None)
+        if not chosen:
+            chosen = next((m for m in m_rows if m.get("variant") == "all"), None) or m_rows[0]
+        m_meta = safe_json(chosen.get("metadata"))
+        abi = _evaluate_abi_compatibility(d_meta, m_meta)
+        active_tag = d_meta.get("reported_tag") or d.get("model_tag") or ""
+        delta_ok = bool(m_meta.get("patch_from_tag") and m_meta.get("patch_from_tag") == active_tag)
+        if abi["compatible"]:
+            compatible_count += 1
+        else:
+            blocked_count += 1
+        if (d.get("status") or "").lower() == "offline":
+            offline_count += 1
+        if delta_ok:
+            delta_ready_count += 1
+        results.append({
+            "device_id": d.get("id"),
+            "name": d.get("name"),
+            "hw_class": hw,
+            "status": d.get("status") or "unknown",
+            "variant": chosen.get("variant") or "all",
+            "compatible": abi["compatible"],
+            "reasons": abi["reasons"],
+            "required_abi": abi["required"],
+            "device_drivers": abi["device_drivers"],
+            "delta_available": delta_ok,
+            "full_size_bytes": int(chosen.get("size_bytes") or 0),
+        })
+
+    return jsonify({
+        "model": f"{model_name}:{model_tag}",
+        "target": target,
+        "total_devices": len(results),
+        "compatible_count": compatible_count,
+        "blocked_count": blocked_count,
+        "offline_count": offline_count,
+        "delta_ready_count": delta_ready_count,
+        "safe_to_deploy": blocked_count == 0 and len(results) > 0,
+        "devices": results,
+    })
+
 
 @app.route("/v1/deployments/rollback", methods=["POST"])
 @require_auth

@@ -240,6 +240,14 @@ class Client:
         data = self._http.request("POST", "/deployments", json=payload)
         return Deployment.from_dict(data["data"], http=self._http)
 
+    def preflight(self, model: str, target: str = "all") -> Dict[str, Any]:
+        """Run pre-rollout fleet ABI compatibility and delta-readiness check without pushing bytes."""
+        return self._http.request(
+            "POST",
+            "/deployments/preflight",
+            json={"model": model, "target": target},
+        )
+
     def rollback(
         self,
         device_id: Optional[str] = None,

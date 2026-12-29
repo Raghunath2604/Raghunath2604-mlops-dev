@@ -238,3 +238,59 @@ def test_bsdiff40_seek_and_edge_roundtrips():
         patch = ota_crypto.generate_bsdiff4_patch(old_b, new_b)
         rebuilt = ota_crypto.apply_bsdiff4_patch(old_b, patch)
         assert rebuilt == new_b, f"BSDIFF40 mismatch on case {idx} (old={len(old_b)}B new={len(new_b)}B)"
+
+
+def test_abi_compatibility_gate_blocks_incompatible_sync_and_preflight(d7_env):
+    """Jetson JetPack 6 passes; JetPack 5 and unknown-ABI devices are blocked before download."""
+    with srv.app.app_context():
+        db = srv.get_db()
+        db.execute(
+            "INSERT OR REPLACE INTO models (id, owner_id, name, tag, format, variant, size_bytes, sha256, metadata) "
+            "VALUES (?, 'd7_tenant', 'trt-jp6', 'v2.0', 'tensorrt', 'all', 4096, ?, ?)",
+            ("m_trt_jp6", "d" * 64, json.dumps({"abi_constraints": {"l4t": "R36", "cuda": "12.2"}, "patch_from_tag": "v1.0"})),
+        )
+        db.execute(
+            "INSERT OR REPLACE INTO devices (id, owner_id, name, hw_class, status, model_name, model_tag, metadata) "
+            "VALUES ('jp6-ok', 'd7_tenant', 'Orin-JP6', 'jetson_orin', 'online', 'trt-jp6', 'v1.0', ?)",
+            (json.dumps({"driver_versions": {"l4t": "# R36 (release), REVISION: 3.0", "cuda": "12.2.140"}}),),
+        )
+        db.execute(
+            "INSERT OR REPLACE INTO devices (id, owner_id, name, hw_class, status, model_name, model_tag, metadata) "
+            "VALUES ('jp5-old', 'd7_tenant', 'Orin-JP5', 'jetson_orin', 'online', 'trt-jp6', 'v1.0', ?)",
+            (json.dumps({"driver_versions": {"l4t": "# R35 (release), REVISION: 4.1", "cuda": "11.4.315"}}),),
+        )
+        db.execute(
+            "INSERT OR REPLACE INTO devices (id, owner_id, name, hw_class, status, model_name, model_tag, metadata) "
+            "VALUES ('jp-unk', 'd7_tenant', 'Orin-Unk', 'jetson_orin', 'online', 'trt-jp6', 'v1.0', '{}')",
+        )
+        if hasattr(db, "commit"):
+            db.commit()
+
+    with srv.app.test_client() as c:
+        r_pf = c.post(
+            "/v1/deployments/preflight",
+            headers=d7_env["hdr"],
+            json={"model": "trt-jp6:v2.0", "target": "jetson_orin"},
+        )
+        assert r_pf.status_code == 200
+        pf = r_pf.get_json()
+        by_id = {d["device_id"]: d for d in pf["devices"]}
+        assert by_id["jp6-ok"]["compatible"] is True and by_id["jp6-ok"]["delta_available"] is True
+        assert by_id["jp5-old"]["compatible"] is False and any("cuda" in r for r in by_id["jp5-old"]["reasons"])
+        assert by_id["jp-unk"]["compatible"] is False and any("unknown" in r for r in by_id["jp-unk"]["reasons"])
+        assert pf["safe_to_deploy"] is False and pf["blocked_count"] >= 2
+
+        # Queue rollout and verify /v1/sync delivers to jp6-ok ONLY, blocking jp5-old & jp-unk
+        r_dep = c.post(
+            "/v1/deployments",
+            headers=d7_env["hdr"],
+            json={"model_name": "trt-jp6", "model_tag": "v2.0", "target": "jetson_orin"},
+        )
+        assert r_dep.status_code in (200, 201)
+
+        s_ok = c.get("/v1/sync?device_id=jp6-ok&model_name=trt-jp6&model_tag=v1.0", headers=d7_env["hdr"]).get_json()
+        s_old = c.get("/v1/sync?device_id=jp5-old&model_name=trt-jp6&model_tag=v1.0", headers=d7_env["hdr"]).get_json()
+        s_unk = c.get("/v1/sync?device_id=jp-unk&model_name=trt-jp6&model_tag=v1.0", headers=d7_env["hdr"]).get_json()
+        assert s_ok["deployment"] is not None and s_ok["deployment"]["model_tag"] == "v2.0"
+        assert s_old["deployment"] is None
+        assert s_unk["deployment"] is None

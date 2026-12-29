@@ -272,6 +272,27 @@ def cmd_deploy(args):
     import time
     client = get_client(args.api_key, args.url)
 
+    if getattr(args, 'preflight', False):
+        pf = client.preflight(model=args.model, target=args.target)
+        if getattr(args, 'json', False):
+            print(json.dumps(pf, indent=2))
+            if not pf.get("safe_to_deploy", False):
+                sys.exit(2)
+            return
+        print(f"\n  Preflight {pf.get('model')} → {pf.get('target')}  "
+              f"({pf.get('compatible_count')}/{pf.get('total_devices')} compatible, "
+              f"{pf.get('blocked_count')} ABI-blocked, {pf.get('delta_ready_count')} delta-ready)")
+        for d in pf.get("devices", []):
+            badge = "PASS   " if d.get("compatible") else "BLOCKED"
+            delta = " [delta]" if d.get("delta_available") else ""
+            extra = f" — {'; '.join(d.get('reasons', []))}" if d.get("reasons") else ""
+            print(f"    [{badge}] {d.get('device_id')} ({d.get('hw_class')}, {d.get('status')}){delta}{extra}")
+        if not pf.get("safe_to_deploy", False):
+            err("Preflight failed: incompatible or missing target devices. Rollout aborted.")
+            sys.exit(2)
+        ok("Preflight passed — safe to deploy.")
+        return
+
     stages = None
     if hasattr(args, 'stages') and args.stages:
         stages = []
@@ -755,6 +776,7 @@ Discord: https://discord.gg/Tb47N9NaPk
     dp.add_argument("--health-gate",    dest="health_gate", action="append", metavar="metric=value")
     dp.add_argument("--stage-interval", dest="stage_interval")
     dp.add_argument("--no-wait",        dest="no_wait", action="store_true")
+    dp.add_argument("--preflight",      dest="preflight", action="store_true", help="Run ABI compatibility & delta-readiness check without deploying")
     dp.add_argument("--poll",           type=float, default=5.0)
     dp.add_argument("--timeout",        type=float, default=600.0)
 
