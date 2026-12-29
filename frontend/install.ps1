@@ -65,12 +65,13 @@ if (-not $PythonAgent) {
     $TmpExt = Join-Path $env:TEMP ("mlopsd-ext-" + [System.Guid]::NewGuid().ToString("N"))
     try {
         Write-Host "Pulling verified static Go daemon (windows/amd64)..."
-        Invoke-WebRequest -Uri $PkgUrl -OutFile $TmpPkg -Headers $Headers -UseBasicParsing
         if ([string]::IsNullOrWhiteSpace($Sha256)) {
             $SumRaw = (Invoke-WebRequest -Uri $SumUrl -Headers $Headers -UseBasicParsing).Content
             $SumTxt = if ($SumRaw -is [byte[]]) { [System.Text.Encoding]::UTF8.GetString($SumRaw) } else { [string]$SumRaw }
             $Sha256 = ($SumTxt.Trim() -split '\s+')[0].ToLowerInvariant()
         }
+        $FetchUrl = if (-not [string]::IsNullOrWhiteSpace($Sha256)) { "${PkgUrl}?v=$($Sha256.Substring(0, [Math]::Min(12, $Sha256.Length)))" } else { $PkgUrl }
+        Invoke-WebRequest -Uri $FetchUrl -OutFile $TmpPkg -Headers $Headers -UseBasicParsing
         $Actual = (Get-FileHash -Path $TmpPkg -Algorithm SHA256).Hash.ToLowerInvariant()
         if ($Actual -ne $Sha256.ToLowerInvariant()) {
             throw "SHA-256 mismatch! Expected $Sha256, got $Actual"

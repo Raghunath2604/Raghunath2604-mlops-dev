@@ -156,10 +156,14 @@ if [ "$FORCE_PYTHON" -eq 0 ] && command -v curl >/dev/null 2>&1 && command -v ta
     if { [ "$GOOS_NAME" = "linux" ] && { [ "$GOARCH" = "arm64" ] || [ "$GOARCH" = "amd64" ] || [ "$GOARCH" = "arm" ]; }; } || \
        { [ "$GOOS_NAME" = "darwin" ] && { [ "$GOARCH" = "arm64" ] || [ "$GOARCH" = "amd64" ]; }; }; then
         echo "Pulling verified static Go daemon (${GOOS_NAME}/${GOARCH})..."
-        if curl -fsSL --retry 2 --connect-timeout 10 -H "User-Agent: mlops-installer/0.8.0" "$DL_ARCHIVE_URL" -o "$TMP_PKG" 2>/dev/null; then
-            if [ -z "$EXPECTED_SHA256" ] && curl -fsSL --connect-timeout 6 -H "User-Agent: mlops-installer/0.8.0" "$DL_SUM_URL" -o "$TMP_SUM" 2>/dev/null; then
-                EXPECTED_SHA256=$(awk '{print $1}' "$TMP_SUM" | tr '[:upper:]' '[:lower:]')
-            fi
+        if [ -z "$EXPECTED_SHA256" ] && curl -fsSL --connect-timeout 6 -H "User-Agent: mlops-installer/0.8.0" "$DL_SUM_URL" -o "$TMP_SUM" 2>/dev/null; then
+            EXPECTED_SHA256=$(awk '{print $1}' "$TMP_SUM" | tr '[:upper:]' '[:lower:]')
+        fi
+        DL_FETCH_URL="$DL_ARCHIVE_URL"
+        if [ -n "$EXPECTED_SHA256" ]; then
+            DL_FETCH_URL="${DL_ARCHIVE_URL}?v=$(printf '%s' "$EXPECTED_SHA256" | cut -c1-12)"
+        fi
+        if curl -fsSL --retry 2 --connect-timeout 10 -H "User-Agent: mlops-installer/0.8.0" "$DL_FETCH_URL" -o "$TMP_PKG" 2>/dev/null; then
             ACTUAL_SHA256=$(sha256_file "$TMP_PKG" || true)
             if [ -n "$EXPECTED_SHA256" ] && [ -n "$ACTUAL_SHA256" ]; then
                 if [ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]; then
