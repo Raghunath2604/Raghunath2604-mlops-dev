@@ -6288,10 +6288,11 @@ def models_delete(name, tag):
 
     want_hard = request.args.get("hard", "").lower() in ("1", "true") and g.is_admin
     if want_hard:
-        db_query(db, "DELETE FROM models WHERE name=? AND tag=?", (name, tag), commit=True)
-        db_query(db, "DELETE FROM model_blobs WHERE name=? AND tag=?", (name, tag), commit=True)
-        _invalidate_model_cache(g.tenant_id, name)
-        return jsonify({"deleted": f"{name}:{tag}", "soft_deleted": False})
+        target_owner = (request.args.get("owner_id") or "").strip() or g.tenant_id
+        db_query(db, "DELETE FROM models WHERE name=? AND tag=? AND owner_id=?", (name, tag, target_owner), commit=True)
+        db_query(db, "DELETE FROM model_blobs WHERE name=? AND tag=? AND owner_id=?", (name, tag, target_owner), commit=True)
+        _invalidate_model_cache(target_owner, name)
+        return jsonify({"deleted": f"{name}:{tag}", "owner_id": target_owner, "soft_deleted": False})
 
     recovery_days = _safe_int(request.args.get("recovery_days", 30), 30, 7, 30)
     purge_dt = (datetime.now(timezone.utc) + timedelta(days=recovery_days)).strftime("%Y-%m-%d %H:%M:%S")

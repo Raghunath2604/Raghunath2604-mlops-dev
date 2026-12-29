@@ -55,9 +55,10 @@ type SiliconProfile struct {
 	BoardModel          string   `json:"board_model"`
 	PreferredFormat     string   `json:"preferred_format"`
 	Accelerators        []string `json:"accelerators"`
-	AvailableRuntimes   []string `json:"available_runtimes"`
-	Peripherals         []string `json:"peripherals,omitempty"`
-	HardwareFingerprint string   `json:"hardware_fingerprint,omitempty"`
+	AvailableRuntimes   []string          `json:"available_runtimes"`
+	Peripherals         []string          `json:"peripherals,omitempty"`
+	DriverVersions      map[string]string `json:"driver_versions,omitempty"`
+	HardwareFingerprint string            `json:"hardware_fingerprint,omitempty"`
 	SupportsGGUF        bool     `json:"supports_gguf"`
 	SupportsMLC         bool     `json:"supports_mlc"`
 	SupportsTRTLLM      bool     `json:"supports_trtllm"`
@@ -300,6 +301,47 @@ func ProbeHardware(fs FSReader) SiliconProfile {
 			periphs = periphs[:16]
 		}
 		p.Peripherals = periphs
+	}
+	// Capture exact OS/BSP/driver ABI versions to prevent JetPack/CUDA/Hailo/RKNN mismatches.
+	drvVers := map[string]string{}
+	readFirstLine := func(path string) string {
+		b, err := fs.ReadFile(path)
+		if err != nil {
+			return ""
+		}
+		line := strings.TrimSpace(strings.SplitN(string(b), "\n", 2)[0])
+		if len(line) > 120 {
+			line = line[:120]
+		}
+		return line
+	}
+	for k, path := range map[string]string{
+		"l4t":    "/etc/nv_tegra_release",
+		"kernel": "/proc/sys/kernel/osrelease",
+		"hailo":  "/sys/module/hailo_pci/version",
+		"rknpu":  "/sys/kernel/debug/rknpu/version",
+	} {
+		if v := readFirstLine(path); v != "" {
+			drvVers[k] = v
+		}
+	}
+	if b, err := fs.ReadFile("/usr/local/cuda/version.json"); err == nil {
+		rawStr := string(b)
+		if idx := strings.Index(rawStr, `"version"`); idx >= 0 {
+			seg := rawStr[idx:]
+			if col := strings.Index(seg, ":"); col >= 0 {
+				val := strings.Trim(seg[col+1:], " \t\r\n\",{}")
+				if sp := strings.IndexAny(val, ",\n\r\""); sp >= 0 {
+					val = val[:sp]
+				}
+				if val != "" {
+					drvVers["cuda"] = strings.TrimSpace(val)
+				}
+			}
+		}
+	}
+	if len(drvVers) > 0 {
+		p.DriverVersions = drvVers
 	}
 	p.HardwareFingerprint = computeHWFingerprint(fs, p.BoardModel)
 	return p

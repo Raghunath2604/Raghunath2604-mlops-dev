@@ -314,3 +314,44 @@ def test_iam_policy_templates_valid_and_least_privilege():
         assert doc["Version"] == "2012-10-17"
         effects = {s["Effect"] for s in doc["Statement"]}
         assert "Allow" in effects and "Deny" in effects
+
+
+def test_admin_hard_delete_is_tenant_scoped(client):
+    """Regression: admin ?hard=true delete must NOT wipe another tenant's models/model_blobs with same name:tag."""
+    with api_mod.app.app_context():
+        db = api_mod.get_db()
+        admin_tok = f"adm_{os.urandom(8).hex()}"
+        api_mod.db_query(
+            db,
+            "INSERT OR REPLACE INTO api_keys (id, key_hash, name, role, approval_status, device_limit) VALUES (?, ?, ?, 'admin', 'approved', 50)",
+            ("tenant_adm", hashlib.sha256(admin_tok.encode()).hexdigest(), "adm@mlopsde.me"),
+            commit=True,
+        )
+        for tid in ("tenant_a_del", "tenant_b_keep"):
+            api_mod.db_query(
+                db,
+                "INSERT OR REPLACE INTO models (id, owner_id, name, tag, format, variant, size_bytes, sha256, metadata) VALUES (?, ?, 'shared-net', 'v1.0', 'onnx', 'all', 12, 'a'*64, '{}')"
+                .replace("'a'*64", "'" + ("a" * 64) + "'"),
+                (f"m_{tid}", tid),
+                commit=True,
+            )
+            api_mod.db_query(
+                db,
+                "INSERT OR REPLACE INTO model_blobs (id, owner_id, name, tag, variant, kind, filename, payload_b64) VALUES (?, ?, 'shared-net', 'v1.0', 'all', 'model', 'm.onnx', 'YWJj')",
+                (f"mb_{tid}", tid),
+                commit=True,
+            )
+
+    r = client.delete(
+        "/v1/models/shared-net/v1.0?hard=true&owner_id=tenant_a_del",
+        headers={"Authorization": f"Bearer {admin_tok}"},
+    )
+    assert r.status_code == 200
+    assert r.get_json()["owner_id"] == "tenant_a_del"
+
+    with api_mod.app.app_context():
+        db = api_mod.get_db()
+        a_left = db.execute("SELECT COUNT(*) FROM models WHERE owner_id='tenant_a_del' AND name='shared-net'").fetchone()[0]
+        b_left = db.execute("SELECT COUNT(*) FROM models WHERE owner_id='tenant_b_keep' AND name='shared-net'").fetchone()[0]
+        b_blob = db.execute("SELECT COUNT(*) FROM model_blobs WHERE owner_id='tenant_b_keep' AND name='shared-net'").fetchone()[0]
+        assert a_left == 0 and b_left == 1 and b_blob == 1

@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"flag"
@@ -297,14 +298,27 @@ func main() {
 		if serr != nil || info.Size() == 0 {
 			return fmt.Errorf("staged artifact empty or unreadable: %v", serr)
 		}
-		if strings.HasSuffix(strings.ToLower(binPath), ".gguf") && info.Size() >= 4 {
-			hdr := make([]byte, 4)
-			if f, ferr := os.Open(binPath); ferr == nil {
-				_, _ = io.ReadFull(f, hdr)
-				_ = f.Close()
-				if string(hdr) != "GGUF" {
-					return fmt.Errorf("invalid GGUF header magic in %s:%s", modelName, tag)
-				}
+		lower := strings.ToLower(binPath)
+		head := make([]byte, 8)
+		n := 0
+		if f, ferr := os.Open(binPath); ferr == nil {
+			n, _ = io.ReadFull(f, head)
+			_ = f.Close()
+		}
+		// Reject raw Python pickle streams disguised as model binaries (proto 2-5 start with 0x80 0x02..0x05).
+		if n >= 2 && head[0] == 0x80 && head[1] >= 2 && head[1] <= 5 {
+			return fmt.Errorf("refusing pickle-serialized payload disguised as %s:%s", modelName, tag)
+		}
+		if strings.HasSuffix(lower, ".gguf") && n >= 4 && string(head[:4]) != "GGUF" {
+			return fmt.Errorf("invalid GGUF header magic in %s:%s", modelName, tag)
+		}
+		if strings.HasSuffix(lower, ".safetensors") {
+			if n < 8 {
+				return fmt.Errorf("truncated SafeTensors header in %s:%s", modelName, tag)
+			}
+			hdrLen := binary.LittleEndian.Uint64(head[:8])
+			if hdrLen == 0 || hdrLen > uint64(info.Size()-8) {
+				return fmt.Errorf("invalid SafeTensors header length %d in %s:%s", hdrLen, modelName, tag)
 			}
 		}
 		return nil
@@ -849,24 +863,32 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 		manifest.Variant = "all"
 	}
 	aModel, aTag, aSlot, _, _, _ := rm.Snapshot()
-	dlURL := fmt.Sprintf("%s/models/%s/%s/download?variant=%s", cfg.APIURL, manifest.ModelName, manifest.Tag, manifest.Variant)
+	fullURL := fmt.Sprintf("%s/models/%s/%s/download?variant=%s", cfg.APIURL, manifest.ModelName, manifest.Tag, manifest.Variant)
+	dlURL := fullURL
 	if aTag != "" && aModel == manifest.ModelName {
 		dlURL += "&from_tag=" + aTag
 	}
 
-	req, _ := http.NewRequest("GET", dlURL, nil)
-	req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
-	client := newControlPlaneClient(*cfg, 120*time.Second)
-	resp, err := client.Do(req)
-	if err != nil {
-		return err
+	downloadBytes := func(urlStr string) ([]byte, *http.Response, error) {
+		rReq, _ := http.NewRequest("GET", urlStr, nil)
+		rReq.Header.Set("Authorization", "Bearer "+cfg.APIKey)
+		cl := newControlPlaneClient(*cfg, 120*time.Second)
+		rResp, rErr := cl.Do(rReq)
+		if rErr != nil {
+			return nil, nil, rErr
+		}
+		defer rResp.Body.Close()
+		if rResp.StatusCode != 200 {
+			return nil, rResp, fmt.Errorf("download failed HTTP %d", rResp.StatusCode)
+		}
+		b, readErr := io.ReadAll(rResp.Body)
+		if readErr != nil {
+			return nil, rResp, readErr
+		}
+		return b, rResp, nil
 	}
-	defer resp.Body.Close()
 
-	if resp.StatusCode != 200 {
-		return fmt.Errorf("download failed HTTP %d", resp.StatusCode)
-	}
-	payload, err := io.ReadAll(resp.Body)
+	payload, resp, err := downloadBytes(dlURL)
 	if err != nil {
 		return err
 	}
@@ -894,17 +916,43 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 	var targetBytes []byte
 	isPatch := resp.Header.Get("X-MLOps-Is-Delta") == "true" || strings.HasPrefix(string(payload), bsdiffMagic) || IsZstdFrame(payload)
 	if isPatch {
+		fallbackNeeded := ""
 		curPath := slots.ActiveBinaryPath(manifest.ModelName)
 		if curPath == "" {
-			return fmt.Errorf("delta patch received without base slot binary for %s", manifest.ModelName)
+			fallbackNeeded = fmt.Sprintf("missing base slot binary for %s", manifest.ModelName)
+		} else {
+			tmpOut := curPath + ".patched.tmp"
+			rebuilt, derr := ApplyDeltaAuto(curPath, payload, tmpOut)
+			_ = os.Remove(tmpOut)
+			if derr != nil {
+				fallbackNeeded = derr.Error()
+			} else if manifest.SHA256 != "" {
+				sum := sha256.Sum256(rebuilt)
+				if !strings.EqualFold(hex.EncodeToString(sum[:]), strings.TrimSpace(manifest.SHA256)) {
+					fallbackNeeded = "reconstructed delta SHA-256 mismatch"
+				} else {
+					targetBytes = rebuilt
+					log.Printf("[OTA] Applied binary delta patch (%s -> %s)", FormatSizeHuman(int64(len(payload))), FormatSizeHuman(int64(len(targetBytes))))
+				}
+			} else {
+				targetBytes = rebuilt
+				log.Printf("[OTA] Applied binary delta patch (%s -> %s)", FormatSizeHuman(int64(len(payload))), FormatSizeHuman(int64(len(targetBytes))))
+			}
 		}
-		tmpOut := curPath + ".patched.tmp"
-		defer os.Remove(tmpOut)
-		targetBytes, err = ApplyDeltaAuto(curPath, payload, tmpOut)
-		if err != nil {
-			return fmt.Errorf("delta reconstruction failed: %w", err)
+		if fallbackNeeded != "" {
+			log.Printf("[OTA] Delta fallback (%s) -> fetching full artifact for %s:%s", fallbackNeeded, manifest.ModelName, manifest.Tag)
+			fullBytes, fullResp, ferr := downloadBytes(fullURL)
+			if ferr != nil {
+				return fmt.Errorf("delta failed (%s) and full fallback failed: %w", fallbackNeeded, ferr)
+			}
+			if hSig := fullResp.Header.Get("X-MLOps-Signature-Ed25519"); hSig != "" {
+				manifest.Signature = hSig
+			}
+			if hSHA := fullResp.Header.Get("X-MLOps-SHA256"); hSHA != "" {
+				manifest.SHA256 = hSHA
+			}
+			targetBytes = fullBytes
 		}
-		log.Printf("[OTA] Applied binary delta patch (%s -> %s)", FormatSizeHuman(int64(len(payload))), FormatSizeHuman(int64(len(targetBytes))))
 	} else {
 		targetBytes = payload
 	}
