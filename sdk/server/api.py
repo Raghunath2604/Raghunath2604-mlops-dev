@@ -50,6 +50,7 @@ from resilience import (
     CircuitOpenError,
     all_breaker_snapshots,
     compute_backoff_seconds,
+    delete_s3_prefix,
     get_breaker,
     presign_s3_url,
     s3_configured,
@@ -5640,13 +5641,25 @@ def get_or_delete_account():
             ("team_members", "tenant_id"),
             ("webhooks", "tenant_id"),
             ("tenant_api_keys", "tenant_id"),
+            ("ring_buffer_uploads", "tenant_id"),
         ):
             try:
                 db_query(db, f"DELETE FROM {tbl} WHERE {col} = ?", (g.tenant_id,), commit=True)
             except Exception:
                 pass
+        from werkzeug.utils import secure_filename
+        safe_tenant_ns = secure_filename(str(g.tenant_id))
+        storage_cleanup = {"models": {"configured": False, "deleted": 0, "errors": 0}, "ring_buffers": {"configured": False, "deleted": 0, "errors": 0}}
+        if safe_tenant_ns:
+            for bucket_label, ns in (("models", "models"), ("ring_buffers", "ring-buffers")):
+                try:
+                    storage_cleanup[bucket_label] = delete_s3_prefix(f"{ns}/{safe_tenant_ns}/")
+                except Exception as _s3_del_err:
+                    app.logger.warning(f"GDPR S3 cleanup warning ({ns}/{safe_tenant_ns}/): {_s3_del_err}")
+                    storage_cleanup[bucket_label] = {"configured": s3_configured(), "deleted": 0, "errors": 1}
         deletion_scope = "organization_and_account"
     else:
+        storage_cleanup = None
         db_query(db, "DELETE FROM team_members WHERE user_id = ?", (g.user_id,), commit=True)
         deletion_scope = "member_account_only"
 
@@ -5655,7 +5668,10 @@ def get_or_delete_account():
     db_query(db, "DELETE FROM auth_lockouts WHERE bucket = ?", (f"email:{acct_email}",), commit=True)
     db_query(db, "DELETE FROM api_keys WHERE id = ?", (g.user_id,), commit=True)
     _append_audit_entry(db, pseudo_id, "account_deleted", pseudo_id, status="success", msg=f"GDPR/DPDP self-serve deletion completed ({deletion_scope})")
-    resp = make_response(jsonify({"success": True, "deleted": True, "scope": deletion_scope, "audit_ref": pseudo_id}))
+    del_payload = {"success": True, "deleted": True, "scope": deletion_scope, "audit_ref": pseudo_id}
+    if storage_cleanup is not None:
+        del_payload["storage_cleanup"] = storage_cleanup
+    resp = make_response(jsonify(del_payload))
     is_secure = _is_secure_cookie_request()
     resp.delete_cookie("np_token", path="/", samesite="Lax", secure=is_secure, httponly=True)
     resp.delete_cookie("mlops_csrf", path="/", samesite="Lax", secure=is_secure, httponly=False)
@@ -5874,6 +5890,61 @@ def models_download(name, tag):
                 download_name = fname or f"{clean_name}-{clean_tag}.bin"
 
     if not target_file and target_bytes is None:
+        if meta.get("storage") == "s3_presigned" and meta.get("object_key"):
+            obj_key = str(meta.get("object_key") or "").lstrip("/")
+            expected_owner_prefix = f"models/{clean_owner}/"
+            if not obj_key.startswith(expected_owner_prefix) and not g.is_admin:
+                return jsonify({"error": "Invalid object_key namespace for model owner", "code": "FORBIDDEN_NAMESPACE"}), 403
+            signed_get = presign_s3_url(obj_key, method="GET", expires_in=900)
+            if not signed_get:
+                return jsonify({
+                    "error": "Direct S3/R2 downloads are not configured (set S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_REGION).",
+                    "code": "STORAGE_NOT_CONFIGURED",
+                }), 503
+            sig_b64 = meta.get("signature_ed25519") or ""
+            pub_b64 = meta.get("public_key_ed25519") or ""
+            sha256_val = row.get("sha256") or ""
+            size_bytes = int(row.get("size_bytes") or 0)
+            if (not sig_b64 or not pub_b64) and sha256_val:
+                try:
+                    sig_b64, pub_b64 = sign_artifact(name, tag, variant, sha256_val, size_bytes)
+                except Exception:
+                    try:
+                        pub_b64 = get_signing_key_info().get("public_key_ed25519") or ""
+                    except Exception:
+                        pub_b64 = ""
+            dl_url = signed_get["upload_url"]
+            want_json = (request.args.get("format") or "").strip().lower() == "json" or (
+                request.args.get("redirect", "").strip().lower() in ("0", "false", "no")
+            )
+            if want_json:
+                resp = make_response(jsonify({
+                    "success": True,
+                    "storage": "s3_presigned",
+                    "object_key": obj_key,
+                    "download_url": dl_url,
+                    "expires_in": signed_get["expires_in"],
+                    "sha256": sha256_val,
+                    "size_bytes": size_bytes,
+                    "signature_ed25519": sig_b64,
+                    "public_key_ed25519": pub_b64,
+                    "variant": str(variant or "all"),
+                    "is_delta": False,
+                }), 200)
+            else:
+                resp = make_response("", 302)
+                resp.headers["Location"] = dl_url
+            if sig_b64:
+                resp.headers["X-MLOps-Signature-Ed25519"] = sig_b64
+            if pub_b64:
+                resp.headers["X-MLOps-Public-Key"] = pub_b64
+            if sha256_val:
+                resp.headers["X-MLOps-SHA256"] = sha256_val
+            resp.headers["X-MLOps-Size-Bytes"] = str(size_bytes)
+            resp.headers["X-MLOps-Variant"] = str(variant or "all")
+            resp.headers["X-MLOps-Is-Delta"] = "false"
+            resp.headers["X-MLOps-Storage"] = "s3_presigned"
+            return resp
         return jsonify({"error": "Model file missing on server"}), 404
 
     sig_b64 = meta.get("signature_ed25519") or ""
