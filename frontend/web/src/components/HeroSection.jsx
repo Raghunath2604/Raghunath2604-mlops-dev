@@ -2,9 +2,9 @@ import React from 'react';
 import { ArrowDown } from 'lucide-react';
 
 const LEDGER_ITEMS = [
-  { metric: '97.1%', caption: 'Reference bsdiff4 delta target (99.77% on uncompressed .onnx test).' },
-  { metric: '294ms', caption: 'Target median local A/B slot rollback (field-board CSVs pending).' },
-  { metric: '4.5 MB', caption: 'Static CGO-free Go daemon compressed archive (.tar.gz).' },
+  { metric: '99.77%', caption: 'Host ONNX BSDIFF40 delta saved (105,140 B -> 241 B; 7.32% zip .pt).' },
+  { metric: '<300ms', caption: 'Atomic A/B slot rollback target (physical board CSVs pending).' },
+  { metric: '4.5 MB', caption: 'Static CGO-free Go daemon compressed archive (.tar.gz, v0.8.1).' },
   { metric: '6', caption: 'Heterogeneous silicon targets managed from one manifest.' },
 ];
 
@@ -45,7 +45,7 @@ export function HeroSection({ sessionUser = null }) {
             <div className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#F1EFE8]/72">
               {sessionUser
                 ? `WORKSPACE · ${String(sessionUser.tier || 'starter').toUpperCase()}`
-                : 'EDGE CONTROL PLANE · V0.8.0 · APACHE 2.0'}
+                : 'EDGE CONTROL PLANE · V0.8.1 · APACHE 2.0'}
             </div>
 
             <h1 className="hero-h font-normal text-[clamp(2.65rem,5.2vw,4.5rem)] leading-[1.03] tracking-[-0.032em] text-[#F1EFE8]">

@@ -21,7 +21,7 @@
 
 ### Built-In Technical Differentiators
 1. **Multi-Silicon Compiler Profiles:** TensorRT, Hailo-8 HEF, Rockchip RK3588, OpenVINO IR, CoreML, and GGUF + LoRA.
-2. **Cryptographic OTA & Reproducible Agent (`v0.8.0`):** Ed25519 signing, SHA-256 verification, atomic A/B symlink swaps, CycloneDX 1.5 SBOM.
+2. **Cryptographic OTA & Reproducible Agent (`v0.8.1`):** Ed25519 signing, SHA-256 verification, BSP/driver ABI gating, atomic A/B symlink swaps, CycloneDX 1.5 SBOM (19 immutable GitHub Release assets).
 3. **Read-Only SQL Copilot:** Sandboxed `SELECT`-only views with `LIMIT 100` and `2000ms` statement timeout.
 
 ### Proposed Pilot Guarantee (To Confirm Before Publishing on Site)

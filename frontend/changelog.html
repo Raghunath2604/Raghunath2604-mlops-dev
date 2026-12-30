@@ -172,6 +172,28 @@ footer a{color:#0D0F12;text-decoration:none}
 
 <div class="timeline">
 
+  <!-- v0.8.1 -->
+  <div class="cl-entry rv d1">
+    <div class="cl-date-col">
+      <span class="cl-version">v0.8.1</span>
+      <span class="cl-date">Dec 2026</span>
+      <div class="cl-dot cl-dot-major"></div>
+    </div>
+    <div class="cl-content">
+      <div class="cl-title">Immutable GitHub Releases, ABI Compatibility Gate, BSDIFF40 seek fix &amp; tenant isolation hardening</div>
+      <div class="cl-tags">
+        <span class="cl-tag tag-feature">RELEASE</span>
+        <span class="cl-tag tag-security">SECURITY</span>
+      </div>
+      <p class="cl-desc">Moved all 19 Go edge-agent, SDK, SBOM, and checksum artifacts to immutable GitHub Releases (<code>v0.8.1</code>), added server-side BSP/driver ABI gating (<code>/v1/deployments/preflight</code>), fixed a pure-Python <code>BSDIFF40</code> seek corruption bug and cross-tenant hard-delete scoping, and disabled the demo sandbox in production.</p>
+      <ul class="cl-items">
+        <li><strong>BSP/driver ABI gate &amp; delta fallback</strong> — blocks incompatible L4T/CUDA/Hailo/RKNN rollouts pre-download and automatically falls back from delta to full artifact if patching fails</li>
+        <li><strong>Verified CI matrix</strong> — 76/76 backend tests, 9/9 live Playwright E2E, 8/8 server parity, and real <code>linux/arm64</code> QEMU OTA + rollback execution</li>
+        <li><strong>Honest benchmark copy</strong> — removed unverified field-board median claims pending physical Jetson/RPi 5/RK3588 CSV logs</li>
+      </ul>
+    </div>
+  </div>
+
   <!-- v0.8.0 -->
   <div class="cl-entry rv d1">
     <div class="cl-date-col">

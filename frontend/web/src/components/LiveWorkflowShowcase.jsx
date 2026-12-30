@@ -15,7 +15,7 @@ const STEPS = [
   { id: 'compile', num: '03', title: 'Generate six silicon profiles', method: 'POST /v1/compiler/compile' },
   { id: 'fleet', num: '04', title: 'Read fleet drift snapshot', method: 'GET /v1/public/preview' },
   { id: 'copilot', num: '05', title: 'Execute read-only SQL query', method: 'POST /v1/public/copilot' },
-  { id: 'rollback', num: '06', title: 'Simulate 294ms rollback', method: 'POST /v1/public/watchdog-step' },
+  { id: 'rollback', num: '06', title: 'Simulate A/B rollback', method: 'POST /v1/public/watchdog-step' },
 ];
 
 export function LiveWorkflowShowcase({ standalone = false }) {
@@ -110,7 +110,7 @@ export function LiveWorkflowShowcase({ standalone = false }) {
                 diagramTab === 'canary' ? 'bg-[#0D0F12] border-[#0D0F12] text-[#F1EFE8]' : 'border-[rgba(13,15,18,0.28)] text-[#0D0F12] hover:border-[#0D0F12]'
               }`}
             >
-              294ms Rollback
+              A/B Rollback
             </button>
             <a href="/architecture-dynamic.svg?v=6" target="_blank" rel="noreferrer" className="cta-outline !h-9 !px-3 !text-[12px]">
               <ExternalLink size={12} /> SVG
@@ -123,7 +123,7 @@ export function LiveWorkflowShowcase({ standalone = false }) {
           {diagramTab === 'arch' ? (
             <img
               src="/architecture-dynamic.svg?v=6"
-              alt="mlopsde.me v0.8.0 system architecture schematic"
+              alt="mlopsde.me v0.8.1 system architecture schematic"
               width="1280"
               height="740"
               loading="lazy"
@@ -132,7 +132,7 @@ export function LiveWorkflowShowcase({ standalone = false }) {
           ) : (
             <img
               src="/canary-workflow-dynamic.svg?v=6"
-              alt="Six-step canary rollout and 294ms rollback schematic"
+              alt="Six-step canary rollout and atomic A/B rollback schematic"
               width="1280"
               height="540"
               loading="lazy"

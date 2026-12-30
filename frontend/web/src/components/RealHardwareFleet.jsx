@@ -49,7 +49,7 @@ const EDGE_DEVICES = [
     width: 600,
     height: 600,
     alt: 'NVIDIA Jetson Developer Kit with passive anodized heatsink',
-    spec: '472 GFLOPS FP16 · 294ms rollback',
+    spec: '472 GFLOPS FP16 · A/B rollback target',
     compilerMatch: 'NVIDIA Jetson Orin',
     presetId: 'phi',
     featured: false,

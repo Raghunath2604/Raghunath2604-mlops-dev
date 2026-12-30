@@ -85,7 +85,7 @@ export function Footer() {
 
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 font-mono-tech text-[11px] text-[#A8ADB8]">
           <span>&copy; {new Date().getFullYear()} {PRODUCT_CONFIG.brand.legalEntity}</span>
-          <span>Apache 2.0 Edge Agent · v0.8.0 · Wikimedia Commons CC BY/BY-SA board photos</span>
+          <span>Apache 2.0 Edge Agent · v0.8.1 · Wikimedia Commons CC BY/BY-SA board photos</span>
         </div>
       </div>
     </footer>

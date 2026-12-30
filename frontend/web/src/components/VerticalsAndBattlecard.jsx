@@ -3,8 +3,8 @@ import { ArrowRight } from 'lucide-react';
 
 const COMPARISON_ROWS = [
   { capability: 'Compile Once, Deploy Anywhere', mlops: 'TensorRT, Hailo HEF, RKNN, OpenVINO, CoreML + GGUF', aws: 'ONNX / Neo partial', ei: 'MCU / EON focus', wb: 'Experiment tracking only' },
-  { capability: 'Local Fault Recovery', mlops: '294ms Local Rollback (zero cloud dependency)', aws: 'Manual fleet re-deploy', ei: 'Device reboot required', wb: 'No device daemon' },
-  { capability: 'OTA Binary Transfer', mlops: '97.1% Bandwidth Saved (bsdiff4 + 14.2 MB LoRA)', aws: 'Full artifact pulls', ei: 'Full firmware image', wb: 'No delta patching' },
+  { capability: 'Local Fault Recovery', mlops: 'Atomic A/B Rollback (<300ms target, zero cloud)', aws: 'Manual fleet re-deploy', ei: 'Device reboot required', wb: 'No device daemon' },
+  { capability: 'OTA Binary Transfer', mlops: 'BSDIFF40 Delta (99.77% on uncompressed ONNX) + fallback', aws: 'Full artifact pulls', ei: 'Full firmware image', wb: 'No delta patching' },
   { capability: 'Cryptographic Verification', mlops: 'Ed25519 Signed Manifests + SLSA L3 Provenance', aws: 'IAM / S3 presigned', ei: 'Cloud build token', wb: 'Artifact hashes only' },
   { capability: 'Unified Vision + SLM Lifecycle', mlops: 'ONNX + GGUF (Qwen 2.5, Phi-3.5) + LoRA Swap', aws: 'Separate containers', ei: 'Classifier / keyword only', wb: 'Cloud training focus' },
   { capability: 'Thermal & Unified RAM Watchdog', mlops: 'batch=4->1 throttle at 80%/78°C + <300ms OOM save', aws: 'CloudWatch polling', ei: 'None', wb: 'None' },
@@ -37,7 +37,7 @@ export function VerticalsAndBattlecard() {
             <p className="font-serif-editorial text-[16.5px] leading-[1.58] text-[#3F434A]">
               Defect-detection cameras on air-gapped PoE LANs across Jetson Orin and RK3588. When a
               new model trips lighting drift or memory pressure, the agent reverts the active slot
-              locally (294ms target) without halting the conveyor PLC.
+              locally (&lt;300ms target) without halting the conveyor PLC.
             </p>
             <a href="/use-cases/manufacturing" className="arrow-link text-[#0D0F12] pt-2">
               <span>Read factory architecture</span>

@@ -67,7 +67,7 @@ function buildFallbackCopilot(question = '') {
       cached_fallback: true,
       tools_invoked: ['execute_readonly_sql'],
       answer:
-        'Cached read-only sandbox snapshot: jetson-orin-fab-01 triggered a deterministic atomic A/B rollback in 294ms (within <300ms target) after KL divergence exceeded 0.45. Live PostgreSQL diagnostics reconnect automatically once the API responds.',
+        'Cached read-only sandbox snapshot: jetson-orin-fab-01 simulated an atomic A/B rollback (<300ms target; field-board logs pending) after KL divergence exceeded 0.45. Live PostgreSQL diagnostics reconnect automatically once the API responds.',
     };
   }
   return {

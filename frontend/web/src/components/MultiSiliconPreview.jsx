@@ -205,7 +205,7 @@ export function MultiSiliconPreview({ standalone = false }) {
         <div className="pt-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-5 space-y-1">
             <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#B8BBC2]">
-              Install Go Daemon · v0.8.0
+              Install Go Daemon · v0.8.1
             </div>
             <p className="font-serif-editorial text-[14.5px] text-[#C9CDD4]">
               Supports <span className="font-mono-tech text-[12px]">--dry-run</span> and <span className="font-mono-tech text-[12px]">--probe-only</span> before writing to disk.

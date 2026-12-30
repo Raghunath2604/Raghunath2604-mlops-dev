@@ -1,10 +1,10 @@
 <div align="center">
   <img src="https://raw.githubusercontent.com/Raghunath2604/Raghunath2604-mlops-dev/main/brand/logo-128-dark.svg" width="96" alt="mlopsde.me logo" />
   <h1>mlopsde.me</h1>
-  <p><strong>Compile once. Never brick the edge.</strong> Offline-first Edge AI control plane, Python SDK/CLI, and static Go runtime (<code>v0.8.0</code>) with Ed25519-signed <code>bsdiff4</code> deltas and &lt;300ms local rollback.</p>
+  <p><strong>Compile once. Never brick the edge.</strong> Offline-first Edge AI control plane, Python SDK/CLI, and static Go runtime (<code>v0.8.1</code>) with Ed25519-signed <code>BSDIFF40</code> deltas, driver ABI gating, and atomic A/B rollback.</p>
 
   <a href="https://mlopsde.me"><img src="https://img.shields.io/badge/Website-mlopsde.me-C2410C?style=flat-square" alt="Website" /></a>
-  <a href="https://github.com/Raghunath2604/Raghunath2604-mlops-dev/releases/tag/v0.8.0"><img src="https://img.shields.io/badge/Release-v0.8.0-111214?style=flat-square" alt="Release v0.8.0" /></a>
+  <a href="https://github.com/Raghunath2604/Raghunath2604-mlops-dev/releases/tag/v0.8.1"><img src="https://img.shields.io/badge/Release-v0.8.1-111214?style=flat-square" alt="Release v0.8.1" /></a>
   <a href="https://pypi.org/project/mlops-dev/"><img src="https://img.shields.io/pypi/v/mlops-dev?style=flat-square" alt="PyPI" /></a>
   <a href="https://github.com/Raghunath2604/Raghunath2604-mlops-dev/actions"><img src="https://img.shields.io/badge/CI-GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white" alt="CI" /></a>
   <a href="https://discord.gg/Tb47N9NaPk"><img src="https://img.shields.io/badge/Discord-Community-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord" /></a>
@@ -15,7 +15,7 @@
 
 ## Quick Install
 
-Install the static CGO-free Go edge agent (`v0.8.0` — `linux/arm64`, `linux/amd64`, `darwin/arm64`, verified via `SHA256SUMS.txt` & CycloneDX 1.5 SBOM):
+Install the static CGO-free Go edge agent (`v0.8.1` — `linux/arm64`, `linux/amd64`, `linux/arm`, `darwin/arm64`, `windows/amd64`, immutable GitHub Releases verified via `SHA256SUMS.txt` & CycloneDX 1.5 SBOM):
 
 ```bash
 curl -fsSL https://mlopsde.me/install.sh | sh
@@ -33,7 +33,7 @@ pip install mlops-dev
 
 <p align="center">
   <a href="https://mlopsde.me/workflow">
-    <img src="docs/assets/architecture-dynamic.svg" alt="mlopsde.me v0.8.0 dynamic system architecture" width="100%" />
+    <img src="docs/assets/architecture-dynamic.svg" alt="mlopsde.me v0.8.1 dynamic system architecture" width="100%" />
   </a>
 </p>
 
@@ -55,7 +55,7 @@ pip install mlops-dev
 
 ## Key Components
 
-- **Edge Daemon (`edge-agent/`):** Statically compiled **Go 1.26** binary (`cgroups v2` resource limits, SQLite WAL offline ring buffer via `modernc.org/sqlite v1.64.0`, Ed25519 signature verification, `bsdiff4` / `zstd` delta patching, and local rollback across `slots/{A,B}`). Measured `97.1%` smaller deltas and `294ms` median local rollback on Jetson Orin.
+- **Edge Daemon (`edge-agent/`):** Statically compiled **Go 1.26** binary (`4.5 MB` ARM64 `.tar.gz`, `cgroups v2` resource limits, SQLite WAL offline ring buffer via `modernc.org/sqlite`, Ed25519 signature verification, `BSDIFF40` delta patching with automatic full-artifact fallback, BSP/driver ABI probing, and atomic A/B rollback across `slots/{A,B}`). Verified `99.77%` delta reduction (`105,140 B → 241 B`) on uncompressed host ONNX weights (`7.32%` on zip-compressed `.pt`) and real `linux/arm64` QEMU OTA + rollback in CI; `<300ms` local rollback is the target pending physical field-board CSV logs.
 - **Control Plane (`sdk/server/` ↔ `frontend/api/`):** Multi-tenant Flask + Gunicorn/Gevent API backed by Neon PostgreSQL and Redis for model metadata, device heartbeats, Ed25519 OTA signing (`ota_crypto.py`), read-only SQL Copilot (`LIMIT 100`, `2000ms` timeout), billing webhooks (`billing.py`), and append-only SHA-256 audit chains. All 8 server pairs stay byte-identical (enforced in CI).
 - **Python SDK & CLI (`sdk/mlops_dev/`):** Published as `mlops-dev` on PyPI (`mlops` CLI + `MLOpsClient` / `MLOpsAgent`).
 - **Frontend (`frontend/`):** Static Swiss Hardware Atelier marketing site, docs, status page, and RBAC console built with `esbuild`, `vite@8`, `tailwindcss@4`, and `react@18.3.1` (Lighthouse `a11y=100`, `seo=100`, `perf=98–100`).
@@ -76,7 +76,7 @@ pip install mlops-dev
 ├── sdk/
 │   ├── mlops_dev/    # Python SDK & CLI package
 │   ├── server/       # Flask control-plane API & OTA crypto (8/8 parity with frontend/api/)
-│   └── tests/        # SDK & API test suite (67 tests)
+│   └── tests/        # SDK & API test suite (76 tests)
 ├── frontend/         # Live mlopsde.me web app, docs, legal pages, and Vercel API mirror
 ├── founder/          # Business plan, CFO unit economics, pitch, brand, and pilot playbook
 ├── tests/            # Playwright E2E smoke tests
