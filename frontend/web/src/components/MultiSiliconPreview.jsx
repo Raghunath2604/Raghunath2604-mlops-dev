@@ -165,7 +165,7 @@ export function MultiSiliconPreview({ standalone = false }) {
               {(data?.targets || []).map((t) => {
                 const isHl = highlightedTarget && t.target.includes(highlightedTarget);
                 const shortT = String(t.target || '').replace('SLM & VLA Models (GGUF / MLC / TensorRT-LLM + LoRA)', 'Edge SLM / VLA (GGUF + LoRA)');
-                const shortE = String(t.silicon || '').replace('LLAMA.CPP · MLC · TENSORRT-LLM · BSDIFF4 LORA', 'llama.cpp · LoRA').replace('HAILO HEF (DATAFLOW V3.28)', 'Hailo HEF v3.28').replace('COREML 8 (.MLPACKAGE)', 'CoreML 8').replace('OPENVINO IR 2024.4', 'OpenVINO 2024.4').replace('RKNN-TOOLKIT2 V2.0', 'RKNN v2.0').replace('TENSORRT 10.0', 'TensorRT 10.0');
+                const shortE = String(t.silicon || '').replace(/LLAMA\.CPP\s*·\s*MLC\s*·\s*TENSORRT-LLM\s*·\s*BSDIFF40?\s*LORA/i, 'llama.cpp · BSDIFF40 LoRA').replace(/HAILO HEF \(DATAFLOW V3\.28\)/i, 'Hailo HEF v3.28').replace(/COREML 8 \(\.MLPACKAGE\)/i, 'CoreML 8').replace(/OPENVINO IR 2024\.4/i, 'OpenVINO 2024.4').replace(/RKNN-TOOLKIT2 V2\.0/i, 'RKNN v2.0').replace(/TENSORRT 10\.0/i, 'TensorRT 10.0');
                 const isLlm = selectedPreset.id === 'qwen' || String(t.target || '').toLowerCase().includes('slm') || String(t.binary || '').endsWith('.gguf');
                 const precMult = precision === 'int8' ? 0.72 : precision === 'q4_k_m' ? 0.61 : 1.0;
                 const sizeMult = precision === 'int8' ? 0.54 : precision === 'q4_k_m' ? 0.34 : 1.0;

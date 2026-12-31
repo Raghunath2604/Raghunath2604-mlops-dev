@@ -3,7 +3,7 @@ import { PRODUCT_CONFIG } from '../lib/productConfig';
 
 export function Footer() {
   return (
-    <footer className="bg-[#1F2227] text-white pt-16 pb-12 px-5 sm:px-8 border-t border-white/10">
+    <footer className="bg-[#1F2227] text-white pt-16 pb-20 sm:pb-16 px-5 sm:px-8 border-t border-white/10">
       <div className="max-w-[1320px] mx-auto space-y-12">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-10 pb-12 border-b border-white/10 text-[14px]">
           <div className="col-span-2 md:col-span-1 space-y-4">
@@ -11,7 +11,7 @@ export function Footer() {
             <p className="text-[13.5px] text-[#B8BEC8] leading-relaxed max-w-[260px]">
               Safe OTA updates, driver ABI gating, and atomic A/B rollback for physical AI fleets. Engineered in Bengaluru.
             </p>
-            <code className="block font-mono-tech text-[11px] text-[#F5B700] bg-black/35 px-3 py-2 rounded-[6px] w-fit">
+            <code className="block font-mono-tech text-[10.5px] whitespace-nowrap overflow-x-auto max-w-full text-[#F5B700] bg-black/35 px-3 py-2 rounded-[6px] w-fit">
               curl -fsSL https://mlopsde.me/install.sh | sh
             </code>
           </div>

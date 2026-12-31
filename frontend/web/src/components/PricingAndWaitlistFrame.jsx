@@ -190,6 +190,7 @@ export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null
                 id="pilot-name"
                 name="name"
                 type="text"
+                autoComplete="name"
                 aria-label="Engineer or company name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -201,6 +202,7 @@ export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null
                   id="pilot-email"
                   name="email"
                   type="email"
+                  autoComplete="email"
                   required
                   aria-label="Work email"
                   aria-invalid={Boolean(emailErr)}
@@ -216,6 +218,8 @@ export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null
             </div>
 
             <select
+              id="pilot-vertical"
+              name="vertical"
               aria-label="Deployment focus"
               value={vertical}
               onChange={(e) => setVertical(e.target.value)}

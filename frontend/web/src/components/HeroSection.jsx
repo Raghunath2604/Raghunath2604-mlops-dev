@@ -96,10 +96,10 @@ export function HeroSection() {
         />
 
         <div className="relative z-10 max-w-[920px] mx-auto px-6 text-center">
-          <h1 className="hero-h font-bold text-[clamp(2.5rem,5vw,3.9rem)] leading-[1.12] tracking-[-0.025em] text-white drop-shadow-[0_2px_24px_rgba(0,0,0,0.45)]">
+          <h1 className="hero-h font-bold text-[clamp(2.2rem,5vw,3.9rem)] leading-[1.12] tracking-[-0.025em] text-white drop-shadow-[0_2px_24px_rgba(0,0,0,0.45)]">
             Engineered for Edge AI,
             <br />
-            Built to Never Brick.
+            Built to Never&nbsp;Brick.
           </h1>
         </div>
 
@@ -183,7 +183,7 @@ export function HeroSection() {
                 99.77%
               </div>
               <div className="text-[16px] font-medium text-[#0D0F12] mt-3">
-                delta saved on host ONNX test (7.32% zip .pt)
+                delta saved on host ONNX (7.32% zip&nbsp;.pt)
               </div>
             </div>
             <div className="sm:pl-10 sm:border-l sm:border-[#ECE6E4]">

@@ -102,7 +102,7 @@ export function VerticalsAndBattlecard() {
                             {item.desc}
                           </p>
                           <a href={item.href} className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#0D0F12] hover:text-[#B45309]">
-                            <span>Explore {item.title.toLowerCase()}</span>
+                            <span>Explore {item.title}</span>
                             <ArrowRight size={14} />
                           </a>
                         </div>

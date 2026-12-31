@@ -159,7 +159,9 @@ export function RealHardwareFleet() {
                   className={`pointer-events-none select-none absolute object-contain transition-transform duration-500 group-hover:scale-105 ${
                     tile.wide
                       ? 'right-6 sm:right-14 top-1/2 -translate-y-1/2 h-[92%] w-auto'
-                      : 'right-4 sm:right-6 top-2 h-[80%] w-auto'
+                      : tile.id === 'jetson'
+                        ? 'right-3 sm:right-5 -top-3 h-[78%] w-auto'
+                        : 'right-4 sm:right-6 top-2 h-[80%] w-auto'
                   }`}
                   style={{ mixBlendMode: 'multiply' }}
                 />
