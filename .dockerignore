@@ -1,0 +1,14 @@
+.git
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.venv
+**/venv
+**/.env*
+**/.mlops_*
+**/*.db
+**/*.db-*
+**/*.log
+**/playwright-report
+**/test-results
+**/.vercel

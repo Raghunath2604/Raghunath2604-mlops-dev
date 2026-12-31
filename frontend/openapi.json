@@ -34,12 +34,15 @@
       "post": { "summary": "Create a new workspace account", "security": [], "responses": { "200": { "description": "Created" }, "400": { "description": "Validation or CAPTCHA error" } } }
     },
     "/devices": {
-      "get": { "summary": "Cursor-paginated list of tenant edge devices", "parameters": [{ "name": "limit", "in": "query", "schema": { "type": "integer", "default": 50 } }, { "name": "cursor", "in": "query", "schema": { "type": "string" } }], "responses": { "200": { "description": "Device page with next_cursor and has_more" } } },
+      "get": { "summary": "Cursor-paginated list of tenant edge devices", "parameters": [{ "name": "limit", "in": "query", "schema": { "type": "integer", "default": 100, "minimum": 1, "maximum": 500 } }, { "name": "offset", "in": "query", "schema": { "type": "integer", "default": 0 } }, { "name": "cursor", "in": "query", "schema": { "type": "string" } }, { "name": "status", "in": "query", "schema": { "type": "string" } }, { "name": "q", "in": "query", "description": "Literal case-insensitive search of device ID, name, or hardware class", "schema": { "type": "string" } }], "responses": { "200": { "description": "Device page with data, total matching records, next_cursor and has_more" } } },
       "post": { "summary": "Register an edge device (soft quota warnings at 80%/100% + 7-day grace)", "responses": { "200": { "description": "Registered" }, "402": { "description": "Quota exceeded after grace window" } } }
     },
     "/models": {
-      "get": { "summary": "List tenant model registry artifacts", "responses": { "200": { "description": "Model list" } } },
+      "get": { "summary": "Paginated tenant model registry versions", "parameters": [{ "name": "limit", "in": "query", "schema": { "type": "integer", "default": 500, "minimum": 1, "maximum": 500 } }, { "name": "offset", "in": "query", "schema": { "type": "integer", "default": 0 } }], "responses": { "200": { "description": "Model groups with version rows, limit, offset, has_more, next_offset. A model group can span pages." } } },
       "post": { "summary": "Register a new model version (Ed25519-signed)", "responses": { "201": { "description": "Created" } } }
+    },
+    "/admin/users": {
+      "get": { "summary": "Platform administrator: paginated operators", "parameters": [{ "name": "limit", "in": "query", "schema": { "type": "integer", "default": 50, "minimum": 1, "maximum": 200 } }, { "name": "offset", "in": "query", "schema": { "type": "integer", "default": 0 } }, { "name": "q", "in": "query", "schema": { "type": "string" } }, { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["all", "approved", "pending", "rejected"] } }], "responses": { "200": { "description": "Users with OAuth provider details, total, limit, offset, and has_more" }, "403": { "description": "Administrator clearance required" } } }
     },
     "/deployments": {
       "get": { "summary": "Cursor-paginated OTA deployment history", "responses": { "200": { "description": "Deployments page" } } },

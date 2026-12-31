@@ -602,6 +602,7 @@ html, body {
   gap: 6px;
   transition: all 0.15s;
 }
+.action-btn[hidden] { display: none !important; }
 .action-btn:hover {
   color: var(--text-main);
   border-color: rgba(255, 255, 255, 0.18);
@@ -1657,7 +1658,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
 <div id="auth-screen">
   <div class="auth-card">
     <div class="auth-header">
-      <div class="auth-logo-box" style="background:transparent;border:none;box-shadow:none"><img src="/logo.svg?v=6" alt="mlopsde.me" style="width:36px;height:36px;display:block;flex-shrink:0;border-radius:8px;" width="36" height="36" /></div>
+      <div class="auth-logo-box" style="background:transparent;border:none;box-shadow:none"><img src="/logo.svg?v=6" alt="mlopsde.me" style="width:36px;height:36px;display:block;flex-shrink:0;border-radius:8px;" width="36" height="36" width="36" height="36" /></div>
       <div class="auth-title-wrap">
         <span class="auth-title-text">mlopsde.me</span>
         <span class="auth-subtitle-text">Fleet Control Plane Access</span>
@@ -2233,8 +2234,8 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
             <button class="action-btn" onclick="filterDev('offline',this)">Offline</button>
             <button class="action-btn" onclick="filterDev('updating',this)">Updating</button>
           </div>
-          <div style="display:flex; gap:0.6rem; align-items:center;">
-            <input class="form-control" style="width:220px; padding:0.42rem 0.8rem;" id="dev-search" placeholder="Search devices or chipset…" oninput="debouncedRenderDevTable()"/>
+          <div style="display:flex; flex-wrap:wrap; gap:0.6rem; align-items:center; min-width:0;">
+            <input class="form-control" style="width:min(220px,100%); min-width:0; padding:0.42rem 0.8rem;" id="dev-search" placeholder="Search loaded devices…" aria-label="Search loaded devices" maxlength="200" oninput="debouncedRenderDevTable()"/>
             <button class="action-btn primary" onclick="openAddDev()">+ Register Device</button>
           </div>
         </div>
@@ -2257,6 +2258,10 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
               <tbody id="dev-tbody"></tbody>
             </table>
           </div>
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;">
+                <span id="dev-page-status" role="status" aria-live="polite" style="font-size:0.78rem;color:var(--text-dim);"></span>
+                <button type="button" class="action-btn" id="dev-page-more" onclick="loadDevices(true)" hidden>Load more devices</button>
+              </div>
         </div>
       </section>
 
@@ -2269,6 +2274,10 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
               <span class="panel-tag">Canary Pipeline</span>
             </div>
             <div class="panel-body" id="dep-list"></div>
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;">
+                <span id="dep-page-status" role="status" aria-live="polite" style="font-size:0.78rem;color:var(--text-dim);"></span>
+                <button type="button" class="action-btn" id="dep-page-more" onclick="loadDeployments(true)" hidden>Load more rollouts</button>
+              </div>
           </div>
 
           <div class="panel">
@@ -2352,6 +2361,10 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
               <tbody id="models-tbody"></tbody>
             </table>
           </div>
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;">
+                <span id="models-page-status" role="status" aria-live="polite" style="font-size:0.78rem;color:var(--text-dim);"></span>
+                <button type="button" class="action-btn" id="models-page-more" onclick="loadModels(true)" hidden>Load more versions</button>
+              </div>
         </div>
       </section>
 
@@ -2815,6 +2828,7 @@ function escapeHTML(str) {
 const _apiCache = new Map();
 const _apiInflight = new Map();
 const API_STALE_MS = 5000;
+let _apiEpoch = 0;
 
 function _getCsrfCookie() {
   const m = document.cookie.match(/(?:^|;\s*)mlops_csrf=([^;]+)/);
@@ -2826,13 +2840,16 @@ async function apiFetch(path, opts={}) {
   const isGet = method === 'GET' && !opts.body;
   const cacheKey = `cookie:${path}`;
   if (!isGet) {
+    _apiEpoch++;
     _apiCache.clear();
+    _apiInflight.clear();
   } else {
     const cached = _apiCache.get(cacheKey);
     if (cached && (Date.now() - cached.ts) < API_STALE_MS) return cached.data;
     if (_apiInflight.has(cacheKey)) return _apiInflight.get(cacheKey);
   }
 
+  const epoch = _apiEpoch;
   const exec = (async () => {
     const isFormData = (typeof FormData !== 'undefined') && (opts.body instanceof FormData);
     const csrfTok = !isGet ? _getCsrfCookie() : '';
@@ -2841,21 +2858,21 @@ async function apiFetch(path, opts={}) {
     const h = {...baseHeaders, ...csrfHeaders, ...(opts.headers||{})};
     const ctrl = !opts.signal && typeof AbortController !== 'undefined' ? new AbortController() : null;
     const tid = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
-    let res;
+    let res, text;
     try {
       res = await fetch(API + path, {...opts, headers:h, credentials:'include', signal: opts.signal || (ctrl ? ctrl.signal : undefined)});
+      text = await res.text(); // Timeout includes reading the response body.
     } catch (netErr) {
-      if (tid) clearTimeout(tid);
       if (window.mlopsUI && netErr.name !== 'AbortError') window.mlopsUI.reportNetworkResult(false);
       const err = Object.assign(
         new Error(netErr.name === 'AbortError' ? 'Request timed out waiting for the control plane. Retry shortly.' : 'Network unavailable. Check connectivity and retry.'),
         {status: netErr.name === 'AbortError' ? 504 : 0, code: netErr.name === 'AbortError' ? 'DEADLINE_EXCEEDED' : 'UNAVAILABLE', requestId: ''}
       );
       throw err;
+    } finally {
+      if (tid) clearTimeout(tid);
     }
-    if (tid) clearTimeout(tid);
     const reqId = res.headers.get('X-Request-Id') || '';
-    const text = await res.text().catch(()=>'');
     let d = {};
     if (text) {
       try { d = JSON.parse(text); } catch(_) { d = { error: text.slice(0, 180) }; }
@@ -2868,7 +2885,10 @@ async function apiFetch(path, opts={}) {
       const err = Object.assign(new Error(info.message), { status: res.status, code: info.code, requestId: info.requestId });
       throw err;
     }
-    if (isGet) _apiCache.set(cacheKey, { ts: Date.now(), data: d });
+    if (isGet && epoch === _apiEpoch) {
+      if (_apiCache.size >= 256) _apiCache.delete(_apiCache.keys().next().value);
+      _apiCache.set(cacheKey, { ts: Date.now(), data: d });
+    }
     return d;
   })();
 
@@ -2877,10 +2897,16 @@ async function apiFetch(path, opts={}) {
     try {
       return await exec;
     } finally {
-      _apiInflight.delete(cacheKey);
+      if (_apiInflight.get(cacheKey) === exec) _apiInflight.delete(cacheKey);
     }
   }
-  return exec;
+  try {
+    return await exec;
+  } finally {
+    _apiEpoch++;
+    _apiCache.clear();
+    _apiInflight.clear();
+  }
 }
 
 function showToast(msg, type='ok', opts={}) {
@@ -3443,6 +3469,7 @@ async function loadInvoicesAndPrefs() {
   }
   try {
     const p = await apiFetch('/notifications/preferences');
+    if (ST._savingNotifPrefs) return;
     const map = { 'pref-drift-email': 'drift_email', 'pref-rollback-email': 'rollback_email', 'pref-billing-email': 'billing_email', 'pref-slack-webhook': 'slack_webhook', 'pref-generic-webhook': 'generic_webhook', 'pref-marketing-email': 'marketing_email' };
     Object.entries(map).forEach(([id, key]) => { const el = document.getElementById(id); if (el && typeof p[key] === 'boolean') el.checked = p[key]; });
     ST._lastNotifPrefs = Object.fromEntries(Object.entries(map).map(([id, key]) => {
@@ -3454,28 +3481,29 @@ async function loadInvoicesAndPrefs() {
 
 async function saveNotifPrefs() {
   const map = { 'pref-drift-email': 'drift_email', 'pref-rollback-email': 'rollback_email', 'pref-billing-email': 'billing_email', 'pref-slack-webhook': 'slack_webhook', 'pref-generic-webhook': 'generic_webhook', 'pref-marketing-email': 'marketing_email' };
+  if (ST._savingNotifPrefs) return;
   const prevPrefs = ST._lastNotifPrefs ? { ...ST._lastNotifPrefs } : null;
-  const payload = {};
-  Object.entries(map).forEach(([id, key]) => {
-    payload[key] = !!document.getElementById(id)?.checked;
-  });
-  // Optimistic UI update: reflect new preference immediately, revert cleanly on server failure.
-  ST._lastNotifPrefs = { ...payload };
-  const seq = (ST._notifPrefSeq = (ST._notifPrefSeq || 0) + 1);
+  if (!prevPrefs) {
+    showToast('Preferences are not loaded yet. Refresh settings and try again.', 'warn');
+    await loadInvoicesAndPrefs();
+    return;
+  }
+  const fields = Object.entries(map).map(([id, key]) => [document.getElementById(id), key]).filter(([el]) => el);
+  const payload = Object.fromEntries(fields.map(([el, key]) => [key, !!el.checked]));
+  // The checkbox changes immediately. Serialize updates so failure never rolls
+  // back to an unconfirmed optimistic value or races another PUT.
+  ST._savingNotifPrefs = true;
+  fields.forEach(([el]) => { el.disabled = true; });
   try {
     await apiFetch('/notifications/preferences', { method: 'PUT', body: JSON.stringify(payload) });
-    if (ST._notifPrefSeq === seq) {
-      showToast('Notification preferences saved', 'ok');
-    }
+    ST._lastNotifPrefs = { ...payload };
+    showToast('Notification preferences saved', 'ok');
   } catch (e) {
-    if (ST._notifPrefSeq === seq && prevPrefs) {
-      ST._lastNotifPrefs = { ...prevPrefs };
-      Object.entries(map).forEach(([id, key]) => {
-        const el = document.getElementById(id);
-        if (el && typeof prevPrefs[key] === 'boolean') el.checked = prevPrefs[key];
-      });
-    }
-    showToast('Unable to save notification preferences — reverted to previous state', 'err');
+    fields.forEach(([el, key]) => { el.checked = prevPrefs[key]; });
+    showToast('Save could not be confirmed. Previous displayed preferences restored; refresh to verify.', 'err');
+  } finally {
+    ST._savingNotifPrefs = false;
+    fields.forEach(([el]) => { el.disabled = false; });
   }
 }
 
@@ -3848,7 +3876,54 @@ async function loadSummary() {
   } catch(e) { console.error(e); }
 }
 
-async function loadDevices() {
+const consolePages = {
+  dev: {count: 1, busy: false, more: false},
+  dep: {count: 1, busy: false, more: false},
+  models: {count: 1, busy: false, more: false}
+};
+function updateConsolePage(key, loaded, total) {
+  const state = consolePages[key];
+  const text = document.getElementById(`${key}-page-status`);
+  const btn = document.getElementById(`${key}-page-more`);
+  if (text) text.textContent = total != null ? `${loaded} of ${total} loaded` : `${loaded} loaded`;
+  if (btn) {
+    btn.hidden = !state.more || state.count >= 10;
+    btn.disabled = state.busy;
+  }
+  if (text && state.more && state.count >= 10) text.textContent += ' · browser limit reached; use API for more';
+}
+async function readConsolePages(key, path, limit, offsetBased, append) {
+  const state = consolePages[key];
+  if (state.busy) return null;
+  state.busy = true;
+  const previousCount = state.count;
+  if (append) state.count = Math.min(10, state.count + 1);
+  const btn = document.getElementById(`${key}-page-more`);
+  if (btn) btn.disabled = true;
+  try {
+    let token = null, total = null, data = [];
+    for (let i = 0; i < state.count; i++) {
+      const p = new URLSearchParams({limit: String(limit)});
+      if (token != null) p.set(offsetBased ? 'offset' : 'cursor', String(token));
+      const page = await apiFetch(`${path}?${p}`);
+      if (Array.isArray(page.data)) data.push(...page.data);
+      total = page.total ?? total;
+      const next = offsetBased ? page.next_offset : page.next_cursor;
+      token = page.has_more && next != null && next !== token ? next : null;
+      if (token === null) break;
+    }
+    state.more = token !== null;
+    return {data, total};
+  } catch (e) {
+    state.count = previousCount;
+    throw e;
+  } finally {
+    state.busy = false;
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function loadDevices(append = false) {
   const ovTb = document.getElementById('ov-tbody');
   const devTb = document.getElementById('dev-tbody');
   if (!ST.devices.length) {
@@ -3856,9 +3931,11 @@ async function loadDevices() {
     if (devTb) devTb.innerHTML = '<tr><td colspan="8"><div class="mlops-skeleton mlops-skeleton-row"></div><div class="mlops-skeleton mlops-skeleton-row"></div></td></tr>';
   }
   try {
-    const r = await apiFetch('/devices');
-    ST.devices = r.data || [];
-    document.getElementById('sb-dev-count').textContent = ST.devices.length;
+    const r = await readConsolePages('dev', '/devices', 100, false, append);
+    if (!r) return;
+    ST.devices = [...new Map(r.data.map(d => [d.id, d])).values()];
+    document.getElementById('sb-dev-count').textContent = r.total ?? ST.devices.length;
+    updateConsolePage('dev', ST.devices.length, r.total);
     renderOvTable();
     renderDevTable();
     renderDrift();
@@ -3866,20 +3943,33 @@ async function loadDevices() {
     if (!driftChart || (driftChart.data?.labels?.[0] === 'No Active Nodes' && ST.devices.length)) {
       initChart();
     }
-  } catch(e) { console.error(e); }
+  } catch(e) {
+    if (!ST.devices.length) {
+      if (devTb) devTb.innerHTML = '<tr><td colspan="8">Devices unavailable. <button class="action-btn" onclick="loadDevices()">Retry</button></td></tr>';
+      if (ovTb) ovTb.innerHTML = '<tr><td colspan="5">Fleet unavailable. <button class="action-btn" onclick="loadDevices()">Retry</button></td></tr>';
+    }
+    if (append) showToast('Unable to load another page. Retry shortly.', 'err');
+    console.error(e);
+  }
 }
 
-async function loadDeployments() {
+async function loadDeployments(append = false) {
   const depEl = document.getElementById('dep-list');
   if (depEl && !ST.deployments.length) {
     depEl.innerHTML = '<div class="mlops-skeleton mlops-skeleton-row"></div><div class="mlops-skeleton mlops-skeleton-row"></div>';
   }
   try {
-    const r = await apiFetch('/deployments');
-    ST.deployments = r.data || [];
+    const r = await readConsolePages('dep', '/deployments', 20, false, append);
+    if (!r) return;
+    ST.deployments = [...new Map(r.data.map(d => [d.id, d])).values()];
+    updateConsolePage('dep', ST.deployments.length);
     renderDepList();
     updateCanaryBanner();
-  } catch(e) { console.error(e); }
+  } catch(e) {
+    if (!ST.deployments.length) document.getElementById('dep-list').innerHTML = 'Rollouts unavailable. <button class="action-btn" onclick="loadDeployments()">Retry</button>';
+    if (append) showToast('Unable to load another page. Retry shortly.', 'err');
+    console.error(e);
+  }
 }
 
 function updateCanaryBanner() {
@@ -3918,16 +4008,28 @@ async function loadEvents() {
   } catch(e) { console.error(e); }
 }
 
-async function loadModels() {
+async function loadModels(append = false) {
   const mTb = document.getElementById('models-tbody');
   if (mTb && !ST.models.length) {
     mTb.innerHTML = '<tr><td colspan="6"><div class="mlops-skeleton mlops-skeleton-row"></div><div class="mlops-skeleton mlops-skeleton-row"></div></td></tr>';
   }
   try {
-    const r = await apiFetch('/models');
-    ST.models = r.data || [];
+    const r = await readConsolePages('models', '/models', 100, true, append);
+    if (!r) return;
+    const groups = new Map();
+    r.data.forEach(group => {
+      const previous = groups.get(group.name);
+      const versions = [...(previous?.versions || []), ...(group.versions || [])];
+      groups.set(group.name, {...group, id: previous?.id || group.id, versions: [...new Map(versions.map(v => [v.id, v])).values()]});
+    });
+    ST.models = [...groups.values()];
+    updateConsolePage('models', ST.models.reduce((n, g) => n + g.versions.length, 0));
     renderModelsTable(ST.models);
-  } catch(e) { console.error(e); }
+  } catch(e) {
+    if (!ST.models.length) document.getElementById('models-tbody').innerHTML = '<tr><td colspan="6">Models unavailable. <button class="action-btn" onclick="loadModels()">Retry</button></td></tr>';
+    if (append) showToast('Unable to load another page. Retry shortly.', 'err');
+    console.error(e);
+  }
 }
 
 function renderOvTable() {
@@ -4048,6 +4150,10 @@ function renderDevTable() {
 
 function filterDev(filter, btn) {
   ST.devFilter = filter;
+  if (filter === 'all' && !btn) {
+    const search = document.getElementById('dev-search');
+    if (search) search.value = '';
+  }
   document.querySelectorAll('#page-devices .action-btn').forEach(b => b.classList.remove('primary'));
   if (btn) btn.classList.add('primary');
   renderDevTable();

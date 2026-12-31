@@ -363,7 +363,8 @@ except ImportError:
 
 try:
     from argon2 import PasswordHasher as _Argon2PasswordHasher  # type: ignore
-    _argon2_hasher = _Argon2PasswordHasher()
+    from argon2 import Type as _Argon2Type
+    _argon2_hasher = _Argon2PasswordHasher(type=_Argon2Type.ID)
 except ImportError:
     _argon2_hasher = None
 
@@ -529,7 +530,7 @@ def _append_audit_entry(db, owner_id: str, event_type: str, device_id: str = "",
     return aud_id
 
 def _is_secure_cookie_request() -> bool:
-    if request.is_secure or request.headers.get("X-Forwarded-Proto", "").split(",")[0].strip().lower() == "https":
+    if _is_production_env() or request.is_secure or request.headers.get("X-Forwarded-Proto", "").split(",")[0].strip().lower() == "https":
         return True
     host = (request.headers.get("X-Forwarded-Host") or request.headers.get("Host") or "").split(":")[0].lower()
     if host in ("localhost", "127.0.0.1", "[::1]") or app.config.get("TESTING"):
@@ -848,15 +849,41 @@ def _check_rbac_and_scope():
 
     return None
 
+def _admin_bootstrap_password() -> str:
+    configured = os.environ.get("ADMIN_BOOTSTRAP_PASSWORD")
+    if not _is_production_env():
+        return configured or "demo1234"
+    if configured:
+        if len(configured) < 16 or configured == "demo1234":
+            raise ValueError("ADMIN_BOOTSTRAP_PASSWORD must be a strong secret of at least 16 characters")
+        return configured
+    # Keep required system admin row without an accessible default credential.
+    return secrets.token_urlsafe(32)
+
+
 def _hash_password(password: str) -> str:
     pw_bytes = (password or "").encode("utf-8")
     if _argon2_hasher is not None:
         return _argon2_hasher.hash(password or "")
+    if _is_production_env():
+        raise RuntimeError("Argon2id dependency required for production password hashing")
     if bcrypt is not None:
         return bcrypt.hashpw(pw_bytes, bcrypt.gensalt(rounds=10)).decode("utf-8")
     salt = secrets.token_hex(16)
     dk = hashlib.pbkdf2_hmac("sha256", pw_bytes, salt.encode("utf-8"), 200000).hex()
     return f"pbkdf2_sha256${salt}${dk}"
+
+def _password_needs_upgrade(stored_hash: str) -> bool:
+    """Upgrade legacy hashes or outdated Argon2 parameters, not every login."""
+    if _argon2_hasher is not None:
+        if not str(stored_hash or "").startswith("$argon2id$"):
+            return True
+        try:
+            return _argon2_hasher.check_needs_rehash(stored_hash)
+        except (ValueError, TypeError):
+            return True
+    return not str(stored_hash or "").startswith(("$argon2", "$2a$", "$2b$", "$2y$", "pbkdf2_sha256$"))
+
 
 def _verify_password(password: str, stored_hash: str, email: str = "") -> bool:
     if not password or not stored_hash:
@@ -1038,6 +1065,10 @@ _METRICS_LOCK = threading.Lock()
 _HTTP_REQUESTS_TOTAL = 0
 _HTTP_ERRORS_5XX_TOTAL = 0
 _HTTP_LATENCIES_MS = _deque(maxlen=512)
+_HTTP_DURATION_BUCKETS_S = (0.005, 0.01, 0.025, 0.05, 0.1, 0.15, 0.25, 0.3, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0)
+_HTTP_DURATION_COUNTS = [0] * len(_HTTP_DURATION_BUCKETS_S)
+_HTTP_DURATION_SUM = 0.0
+_HTTP_DURATION_COUNT = 0
 _LAST_UPTIME_WRITE_TS = 0.0
 
 
@@ -1286,6 +1317,18 @@ class DBWrapper:
 
 _db_initialized = False
 
+
+class DatabaseUnavailable(RuntimeError):
+    """Control plane must not silently switch to a private local database."""
+
+
+@app.errorhandler(DatabaseUnavailable)
+def _database_unavailable(_exc):
+    return jsonify({"error": "Shared database unavailable; retry shortly.",
+                    "code": "UNAVAILABLE", "request_id": getattr(g, "request_id", None),
+                    "trace_id": getattr(g, "trace_id", None)}), 503
+
+
 def get_db():
     global _db_initialized
     if "db" not in g:
@@ -1302,9 +1345,11 @@ def get_db():
                 conn.autocommit = True
                 g.db = DBWrapper(conn, True, pool=pool)
                 connected = True
-            except Exception as e:
-                print(f"Warning: PostgreSQL pool connection failed: {e}. Falling back to SQLite.")
+            except Exception:
+                raise DatabaseUnavailable("PostgreSQL connection unavailable") from None
         if not connected:
+            if _is_production_env():
+                raise DatabaseUnavailable("DATABASE_URL is required in production")
             import sqlite3
             from pathlib import Path
             new_db = not Path(DB_PATH).exists()
@@ -1322,8 +1367,12 @@ def get_db():
             try:
                 init_db()
                 _db_initialized = True
-            except Exception as e:
-                print(f"init_db error: {e}")
+            except Exception:
+                if connected or _is_production_env():
+                    g.db.close()
+                    del g.db
+                    raise DatabaseUnavailable("Shared database initialization failed") from None
+                raise
     return g.db
 
 
@@ -1342,7 +1391,7 @@ def close_db(e=None):
 
 def _init_postgres(db_url):
     if db_url:
-        db = psycopg2.connect(db_url)
+        db = psycopg2.connect(db_url, connect_timeout=max(2, int(os.environ.get("PG_CONNECT_TIMEOUT", "5"))))
         db.autocommit = True
         cursor = db.cursor()
         # Postgres syntax
@@ -1755,6 +1804,8 @@ def _init_postgres(db_url):
 
         # Domain 8: multi-tenant composite indexes, native telemetry range partition table & immutable audit triggers
         for _idx_sql in (
+            "CREATE INDEX IF NOT EXISTS idx_oauth_accounts_user_id ON oauth_accounts (user_id)",
+            "CREATE INDEX IF NOT EXISTS idx_api_keys_created_id ON api_keys (created_at DESC, id DESC)",
             "CREATE INDEX IF NOT EXISTS idx_devices_owner_status ON devices (owner_id, status)",
             "CREATE INDEX IF NOT EXISTS idx_devices_owner_id ON devices (owner_id, id)",
             "CREATE INDEX IF NOT EXISTS idx_events_owner_device_ts ON events (owner_id, device_id, ts DESC)",
@@ -1846,7 +1897,7 @@ def _init_postgres(db_url):
         # Seed initial admin user if missing (password hashed cleanly with bcrypt/PBKDF2)
         cursor.execute("SELECT id FROM api_keys WHERE id = 'admin'")
         if not cursor.fetchone():
-            init_admin_pw = os.environ.get("ADMIN_BOOTSTRAP_PASSWORD", "demo1234")
+            init_admin_pw = _admin_bootstrap_password()
             pw_hash = _hash_password(init_admin_pw)
             key_hash = hashlib.sha256(secrets.token_bytes(32)).hexdigest()
             cursor.execute('''
@@ -1911,10 +1962,12 @@ def init_db():
         try:
             _init_postgres(db_url)
             connected_pg = True
-        except Exception as e:
-            print(f"Warning: PostgreSQL init failed: {e}. Falling back to SQLite.")
+        except Exception:
+            raise DatabaseUnavailable("PostgreSQL initialization unavailable") from None
 
     if not connected_pg:
+        if _is_production_env():
+            raise DatabaseUnavailable("DATABASE_URL is required in production")
         db = sqlite3.connect(str(DB_PATH))
         db.row_factory = sqlite3.Row
         db.executescript('''
@@ -2260,6 +2313,8 @@ def init_db():
             except Exception:
                 pass # Already exists or unsupported
         for _idx_sql in (
+            "CREATE INDEX IF NOT EXISTS idx_oauth_accounts_user_id ON oauth_accounts (user_id)",
+            "CREATE INDEX IF NOT EXISTS idx_api_keys_created_id ON api_keys (created_at DESC, id DESC)",
             "CREATE INDEX IF NOT EXISTS idx_devices_owner_status ON devices (owner_id, status)",
             "CREATE INDEX IF NOT EXISTS idx_devices_owner_id ON devices (owner_id, id)",
             "CREATE INDEX IF NOT EXISTS idx_events_owner_device_ts ON events (owner_id, device_id, ts DESC)",
@@ -2333,7 +2388,7 @@ def init_db():
         # Seed initial admin if missing (no hardcoded plaintext bypass)
         row = db.execute("SELECT id FROM api_keys WHERE id = 'admin'").fetchone()
         if not row:
-            init_admin_pw = os.environ.get("ADMIN_BOOTSTRAP_PASSWORD", "demo1234")
+            init_admin_pw = _admin_bootstrap_password()
             pw_hash = _hash_password(init_admin_pw)
             key_hash = hashlib.sha256(secrets.token_bytes(32)).hexdigest()
             db.execute('''
@@ -2551,6 +2606,8 @@ def require_admin(f):
                 "fix": "Sign in as an Admin or pass an admin Bearer API key in the Authorization header.",
                 "doc_url": "https://mlopsde.me/api-reference#authentication",
             }), 401
+        if row.get("approval_status") not in (None, "approved"):
+            return jsonify({"error": "Account approval required"}), 403
         _populate_request_context(row)
         if getattr(g, "auth_mode", "") == "device_token":
             return jsonify({"error": "Device tokens cannot access administrator routes.", "code": "INSUFFICIENT_SCOPE"}), 403
@@ -3216,6 +3273,11 @@ def _clean_field(mapping, key, lower=False):
     return text.lower() if lower else text
 
 
+def _literal_search_pattern(value: str) -> str:
+    """Escape LIKE metacharacters while retaining parameterized SQL."""
+    return "%" + value.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
+
+
 def _device_effective_status(row, now_utc=None):
     """Compute effective device health uniformly across KPI summaries and device tables."""
     import datetime as _dt
@@ -3365,11 +3427,15 @@ def auth_login():
         cand = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, password_hash, key_hash, session_version FROM api_keys WHERE LOWER(name) = ? LIMIT 1", (email,), fetchone=True)
         if cand:
             stored_pw = cand.get("password_hash") or cand.get("key_hash") or ""
-            if _verify_password(password, stored_pw, email=email):
+            default_admin_password = (_is_production_env() and password == "demo1234"
+                                      and (cand.get("id") == "admin" or cand.get("role") == "admin"))
+            if not default_admin_password and _verify_password(password, stored_pw, email=email):
                 row = cand
-                if not cand.get("password_hash") or not str(cand.get("password_hash")).startswith(("$2a$", "$2b$", "$2y$", "pbkdf2_sha256$")):
+                if _password_needs_upgrade(cand.get("password_hash")):
                     try:
-                        db_query(db, "UPDATE api_keys SET password_hash = ? WHERE id = ?", (_hash_password(password), cand["id"]), commit=True)
+                        # Compare-and-swap: a concurrent password reset must not be overwritten.
+                        db_query(db, "UPDATE api_keys SET password_hash = ? WHERE id = ? AND COALESCE(password_hash, '') = ?",
+                                 (_hash_password(password), cand["id"], cand.get("password_hash") or ""), commit=True)
                     except Exception:
                         pass
     elif key:
@@ -3829,6 +3895,75 @@ def _init_trace_context(incoming_tp: str):
     return trace_id, span_id, f"00-{trace_id}-{span_id}-{flags}"
 
 
+# OTLP tracing is opt-in: no collector traffic when there is no endpoint.
+# Keep provider per process (Gunicorn workers initialize lazily after fork).
+_OTEL_TRACER = None
+_OTEL_CONFIGURED = False
+_OTEL_LOCK = threading.Lock()
+
+
+def _get_otel_tracer():
+    global _OTEL_TRACER, _OTEL_CONFIGURED
+    if _OTEL_TRACER is not None:
+        return _OTEL_TRACER
+    if _OTEL_CONFIGURED or not (os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT") or os.environ.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT")):
+        return None
+    with _OTEL_LOCK:
+        if _OTEL_CONFIGURED:
+            return _OTEL_TRACER
+        _OTEL_CONFIGURED = True
+        try:
+            from opentelemetry.sdk.resources import Resource
+            from opentelemetry.sdk.trace import TracerProvider
+            from opentelemetry.sdk.trace.export import BatchSpanProcessor
+            from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+            provider = TracerProvider(resource=Resource.create({"service.name": os.environ.get("OTEL_SERVICE_NAME", "mlops-control-plane")}))
+            provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(timeout=3)))
+            _OTEL_TRACER = provider.get_tracer("mlops-control-plane")
+        except Exception as exc:
+            # Never log endpoint headers, credentials, or exception messages.
+            _emit_json_log("otel_initialization_failed", level="WARN", error_type=type(exc).__name__)
+    return _OTEL_TRACER
+
+
+def _start_request_trace(raw_traceparent):
+    tracer = _get_otel_tracer()
+    if tracer is not None:
+        try:
+            from opentelemetry import trace
+            from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
+            parent = TraceContextTextMapPropagator().extract({"traceparent": raw_traceparent or ""})
+            route = request.url_rule.rule if request.url_rule else None
+            # Only route templates; no URL query, raw identifiers, bodies or headers.
+            span = tracer.start_span(f"{request.method} {route or 'unmatched'}", context=parent,
+                                     kind=trace.SpanKind.SERVER)
+            g._otel_span = span
+            span.set_attribute("http.request.method", request.method)
+            if route:
+                span.set_attribute("http.route", route)
+            ctx = span.get_span_context()
+            if ctx.is_valid:
+                tid, sid = f"{ctx.trace_id:032x}", f"{ctx.span_id:016x}"
+                return tid, sid, f"00-{tid}-{sid}-{int(ctx.trace_flags):02x}"
+        except Exception as exc:
+            _emit_json_log("otel_span_failed", level="WARN", error_type=type(exc).__name__)
+    return _init_trace_context(raw_traceparent)
+
+
+def _finish_request_trace(exc=None):
+    span = getattr(g, "_otel_span", None)
+    if span is None:
+        return
+    g._otel_span = None
+    try:
+        from opentelemetry.trace import Status, StatusCode
+        if exc is not None:
+            span.set_status(Status(StatusCode.ERROR))
+        span.end()
+    except Exception:
+        pass
+
+
 @app.after_request
 def _attach_request_id_header(response):
     rid = getattr(g, "request_id", None)
@@ -3886,6 +4021,7 @@ def _body_size_limit_for_request() -> int:
 
 @app.teardown_request
 def _track_inflight_end(_exc=None):
+    _finish_request_trace(_exc)
     global _inflight_requests
     if getattr(g, "_counted_inflight", False):
         g._counted_inflight = False
@@ -3897,6 +4033,15 @@ def _track_inflight_end(_exc=None):
 
 @app.after_request
 def _attach_rate_limit_headers(response):
+    span = getattr(g, "_otel_span", None)
+    if span is not None:
+        try:
+            from opentelemetry.trace import Status, StatusCode
+            span.set_attribute("http.response.status_code", response.status_code)
+            if response.status_code >= 500:
+                span.set_status(Status(StatusCode.ERROR))
+        except Exception:
+            pass
     lim = getattr(g, "_rl_limit", None)
     rem = getattr(g, "_rl_remaining", None)
     if lim is not None and rem is not None and "X-RateLimit-Limit" not in response.headers:
@@ -3913,7 +4058,7 @@ def _attach_rate_limit_headers(response):
 
     p = request.path or ""
     if p.startswith(("/v1/", "/api/", "/auth/", "/agent/", "/readyz")):
-        global _HTTP_REQUESTS_TOTAL, _HTTP_ERRORS_5XX_TOTAL
+        global _HTTP_REQUESTS_TOTAL, _HTTP_ERRORS_5XX_TOTAL, _HTTP_DURATION_SUM, _HTTP_DURATION_COUNT
         t0 = getattr(g, "_req_t0", None)
         lat_ms = round((time.perf_counter() - t0) * 1000.0, 2) if t0 is not None else None
         with _METRICS_LOCK:
@@ -3922,6 +4067,12 @@ def _attach_rate_limit_headers(response):
                 _HTTP_ERRORS_5XX_TOTAL += 1
             if lat_ms is not None:
                 _HTTP_LATENCIES_MS.append(lat_ms)
+                duration_s = lat_ms / 1000.0
+                _HTTP_DURATION_SUM += duration_s
+                _HTTP_DURATION_COUNT += 1
+                for i, bound in enumerate(_HTTP_DURATION_BUCKETS_S):
+                    if duration_s <= bound:
+                        _HTTP_DURATION_COUNTS[i] += 1
         if p not in ("/v1/health", "/api/healthz", "/readyz") or response.status_code >= 500:
             _emit_json_log(
                 "http_request",
@@ -3943,6 +4094,13 @@ def _attach_rate_limit_headers(response):
 def _canonicalize_mlops_host():
     global _inflight_requests
     g._req_t0 = time.perf_counter()
+    incoming_rid = (request.headers.get("X-Request-Id") or "").strip()
+    if incoming_rid and len(incoming_rid) <= 64 and all(c.isalnum() or c in "-_" for c in incoming_rid):
+        g.request_id = incoming_rid
+    else:
+        g.request_id = f"req_{secrets.token_hex(6)}"
+    g.trace_id, g.span_id, g.traceparent = _start_request_trace(request.headers.get("traceparent", ""))
+
     if _draining and (request.path or "").rstrip("/") not in ("/v1/health", "/api/healthz", "/readyz"):
         return jsonify({"error": "Server shutting down gracefully; retry against healthy replica.", "code": "SERVER_DRAINING"}), 503
     with _shutdown_cond:
@@ -3959,12 +4117,6 @@ def _canonicalize_mlops_host():
                 "max_bytes": cap,
             }), 413
 
-    incoming_rid = (request.headers.get("X-Request-Id") or "").strip()
-    if incoming_rid and len(incoming_rid) <= 64 and all(c.isalnum() or c in "-_" for c in incoming_rid):
-        g.request_id = incoming_rid
-    else:
-        g.request_id = f"req_{secrets.token_hex(6)}"
-    g.trace_id, g.span_id, g.traceparent = _init_trace_context(request.headers.get("traceparent", ""))
 
     host = (request.headers.get("X-Forwarded-Host") or request.headers.get("Host") or "").split(":")[0].lower()
     if host == "www.mlopsde.me" and request.method in ("GET", "HEAD"):
@@ -5240,17 +5392,24 @@ def agent_heartbeat(device_id=None):
                 (dev_owner, conf_model, conf_tag),
                 fetchall=True,
             ) or []
+            # One aggregate read, independent of the number of active deployments.
+            # Offline peers do not block activation (same rule as before).
+            group_targets = {d.get("target") for d in running_deps}
+            fleet_ready = hw_ready = False
+            if group_targets.intersection({"all", hw}):
+                counts = db_query(
+                    db,
+                    "SELECT COUNT(*) AS fleet_unready, SUM(CASE WHEN hw_class=? THEN 1 ELSE 0 END) AS hw_unready "
+                    "FROM devices WHERE owner_id=? AND deleted_at IS NULL AND COALESCE(status, '') <> 'offline' "
+                    "AND (COALESCE(model_name, '') <> ? OR COALESCE(model_tag, '') <> ?)",
+                    (hw, dev_owner, conf_model, conf_tag), fetchone=True,
+                ) or {}
+                fleet_ready = int(counts.get("fleet_unready") or 0) == 0
+                hw_ready = int(counts.get("hw_unready") or 0) == 0
             for dep_row in running_deps:
-                tgt = (dep_row.get("target") if isinstance(dep_row, dict) else dep_row[1]) or ""
+                tgt = dep_row.get("target") or ""
                 if tgt in ("all", hw, dev_id):
-                    if tgt == dev_id:
-                        all_converged = True
-                    elif tgt == hw:
-                        peer_rows = db_query(db, "SELECT model_name, model_tag, status FROM devices WHERE owner_id=? AND hw_class=?", (dev_owner, hw), fetchall=True) or []
-                        all_converged = all((p.get("status") == "offline") or (p.get("model_name") == conf_model and p.get("model_tag") == conf_tag) for p in peer_rows)
-                    else:
-                        peer_rows = db_query(db, "SELECT model_name, model_tag, status FROM devices WHERE owner_id=?", (dev_owner,), fetchall=True) or []
-                        all_converged = all((p.get("status") == "offline") or (p.get("model_name") == conf_model and p.get("model_tag") == conf_tag) for p in peer_rows)
+                    all_converged = (tgt == dev_id) or (hw_ready if tgt == hw else fleet_ready)
                     if all_converged:
                         dep_id = dep_row.get("id") if isinstance(dep_row, dict) else dep_row[0]
                         db_query(db, "UPDATE deployments SET status='completed' WHERE id=? AND owner_id=?", (dep_id, dev_owner), commit=True)
@@ -5316,54 +5475,57 @@ def devices_list():
     limit = _safe_int(request.args.get("limit", 100), 100, 1, 500)
     offset = _safe_int(request.args.get("offset", 0), 0, 0, 1000000)
     cursor_pair = decode_cursor(request.args.get("cursor"))
-    q = "SELECT * FROM devices WHERE deleted_at IS NULL"
+    conditions = ["deleted_at IS NULL"]
     params = []
     if not g.is_admin:
-        q += " AND owner_id=?"
+        conditions.append("owner_id=?")
         params.append(g.tenant_id)
-    if request.args.get("hw_class"):
-        q += " AND hw_class=?"
-        params.append(request.args["hw_class"])
-    if request.args.get("model"):
-        q += " AND model_name=?"
-        params.append(request.args["model"])
+    for arg, column in (("hw_class", "hw_class"), ("model", "model_name")):
+        if request.args.get(arg):
+            conditions.append(f"{column}=?")
+            params.append(request.args[arg])
+    search = (request.args.get("q") or "").strip().lower()[:200]
+    if search:
+        pattern = _literal_search_pattern(search)
+        conditions.append("(LOWER(COALESCE(name, '')) LIKE ? ESCAPE '!' OR LOWER(id) LIKE ? ESCAPE '!' OR LOWER(COALESCE(hw_class, '')) LIKE ? ESCAPE '!')")
+        params.extend([pattern, pattern, pattern])
+    now_utc = datetime.now(timezone.utc)
     req_status = (request.args.get("status") or "").strip()
+    if req_status:
+        # Match _device_effective_status: explicit error/drift/warning/updating
+        # survive heartbeat age; unparseable or absent timestamps keep raw status.
+        from datetime import timedelta
+        cutoff = (now_utc - timedelta(days=1)).replace(tzinfo=None).isoformat(sep=" ")
+        stale = "last_seen < ?" if getattr(db, "is_pg", False) else "julianday(last_seen) < julianday(?)"
+        conditions.append(f"""CASE
+          WHEN status IN ('error', 'drift', 'warning', 'updating') THEN status
+          WHEN {stale} THEN 'offline'
+          ELSE COALESCE(NULLIF(status, ''), 'offline') END = ?""")
+        params.extend([cutoff, req_status])
+    where = " AND ".join(conditions)
+    count = db_query(db, "SELECT COUNT(*) AS total FROM devices WHERE " + where, params, fetchone=True)
+    total = int(count["total"]) if count else 0
     if cursor_pair:
-        q += " AND id > ?"
+        where += " AND id > ?"
         params.append(cursor_pair[1])
-    # Bounded SQL scan: avoid unbounded SELECT * across large fleets
-    sql_cap = min(2000, max(limit + 1, offset + limit + 1)) if req_status else (limit + 1 if cursor_pair else offset + limit + 1)
-    q += " ORDER BY id ASC LIMIT ?"
-    params.append(sql_cap)
-    rows = [row_to_dict(r) for r in db.execute(q, params).fetchall()]
-
-    filtered_rows = []
-    for r in rows:
+        offset = 0
+    rows = db_query(db, "SELECT * FROM devices WHERE " + where + " ORDER BY id ASC LIMIT ? OFFSET ?",
+                    [*params, limit + 1, offset], fetchall=True) or []
+    has_more = len(rows) > limit
+    page = []
+    for row in rows[:limit]:
+        r = dict(row)
         meta = safe_json(r.get("metadata"))
-        r["metadata"] = meta
-        for k, v in meta.items():
+        r["metadata"] = meta if isinstance(meta, dict) else {}
+        for k, v in r["metadata"].items():
             if k not in r:
                 r[k] = v
-        r["status"] = _device_effective_status(r)
-        if req_status and r["status"] != req_status:
-            continue
-        filtered_rows.append(r)
+        r["status"] = _device_effective_status(r, now_utc)
+        page.append(r)
+    next_cursor = encode_cursor(page[-1]["id"], page[-1]["id"]) if has_more and page else None
+    return jsonify({"data": page, "total": total, "limit": limit, "offset": offset,
+                    "has_more": has_more, "next_cursor": next_cursor})
 
-    if cursor_pair:
-        page_slice = filtered_rows[:limit]
-        has_more = len(filtered_rows) > limit
-    else:
-        page_slice = filtered_rows[offset:offset + limit]
-        has_more = len(filtered_rows) > (offset + limit)
-    next_cursor = encode_cursor(page_slice[-1]["id"], page_slice[-1]["id"]) if (has_more and page_slice) else None
-    return jsonify({
-        "data": page_slice,
-        "total": len(filtered_rows) if not has_more and not cursor_pair else max(len(filtered_rows), offset + len(page_slice) + (1 if has_more else 0)),
-        "limit": limit,
-        "offset": offset,
-        "has_more": has_more,
-        "next_cursor": next_cursor,
-    })
 
 @app.route("/v1/devices/<device_id>")
 @require_auth
@@ -5762,22 +5924,31 @@ def _load_model_blob(db, owner_id: str, name: str, tag: str, variant: str, kind:
 def models_list():
     db = get_db()
     include_deleted = request.args.get("include_deleted", "").lower() in ("1", "true")
-    del_clause = "" if include_deleted else " AND deleted_at IS NULL"
-    if g.is_admin:
-        rows = db_query(db, f"SELECT * FROM models WHERE 1=1{del_clause} ORDER BY name, created_at DESC LIMIT 500", fetchall=True)
-    else:
-        rows = db_query(db, f"SELECT * FROM models WHERE owner_id=?{del_clause} ORDER BY name, created_at DESC LIMIT 500", (g.tenant_id,), fetchall=True)
-        
-    # Group by name
+    limit = _safe_int(request.args.get("limit", 500), 500, 1, 500)
+    offset = _safe_int(request.args.get("offset", 0), 0, 0, 1000000)
+    conditions = ["1=1"]
+    params = []
+    if not include_deleted:
+        conditions.append("deleted_at IS NULL")
+    if not g.is_admin:
+        conditions.append("owner_id=?")
+        params.append(g.tenant_id)
+    where = " AND ".join(conditions)
+    rows = db_query(db, "SELECT * FROM models WHERE " + where + " ORDER BY name, created_at DESC, id DESC LIMIT ? OFFSET ?",
+                    [*params, limit + 1, offset], fetchall=True) or []
+    has_more = len(rows) > limit
     groups = {}
-    for row in rows:
+    for row in rows[:limit]:
         d = dict(row)
         d["metadata"] = safe_json(d.get("metadata"))
         name = d["name"]
         if name not in groups:
             groups[name] = {"id": d["id"], "name": name, "versions": []}
         groups[name]["versions"].append(d)
-    return jsonify({"data": list(groups.values())})
+    # Pagination counts version rows, not model groups. A group can span pages.
+    return jsonify({"data": list(groups.values()), "limit": limit, "offset": offset,
+                    "has_more": has_more, "next_offset": offset + limit if has_more else None})
+
 
 @app.route("/v1/models/<name>")
 @require_auth
@@ -8511,7 +8682,10 @@ def trigger_webhooks(tenant_id, event_type, payload):
     except Exception as e:
         app.logger.warning(f"Webhook enqueue failed: {e}")
 
-init_db()
+try:
+    init_db()
+except DatabaseUnavailable:
+    print("Shared database not ready at startup; readiness will retry.", file=sys.stderr)
 # ── Phase 3: Teams & Integrations ─────────────────────────────────
 
 def _check_invite_domain_allowed(db, tenant_id: str, email: str) -> bool:
@@ -8783,6 +8957,9 @@ def prometheus_metrics():
         req_total = _HTTP_REQUESTS_TOTAL
         err_5xx = _HTTP_ERRORS_5XX_TOTAL
         samples = sorted(_HTTP_LATENCIES_MS)
+        bucket_counts = list(_HTTP_DURATION_COUNTS)
+        duration_sum = _HTTP_DURATION_SUM
+        duration_count = _HTTP_DURATION_COUNT
 
     def _quantile(vals, q: float) -> float:
         if not vals:
@@ -8818,6 +8995,17 @@ def prometheus_metrics():
         f'mlops_job_queue_depth{{status="pending"}} {pending_ct}',
         f'mlops_job_queue_depth{{status="dead"}} {dead_ct}',
         f"mlops_inflight_requests {_inflight_requests}",
+    ]
+    lines += [
+        "# HELP mlops_http_request_duration_seconds Cumulative API latency histogram per process.",
+        "# TYPE mlops_http_request_duration_seconds histogram",
+    ]
+    lines += [f'mlops_http_request_duration_seconds_bucket{{le="{bound:g}"}} {count}'
+              for bound, count in zip(_HTTP_DURATION_BUCKETS_S, bucket_counts)]
+    lines += [
+        f'mlops_http_request_duration_seconds_bucket{{le="+Inf"}} {duration_count}',
+        f"mlops_http_request_duration_seconds_sum {duration_sum:.6f}",
+        f"mlops_http_request_duration_seconds_count {duration_count}",
     ]
     devices = db_query(db, "SELECT * FROM devices WHERE owner_id = ?", (g.tenant_id,), fetchall=True) or []
     for d in devices:
@@ -8933,21 +9121,41 @@ def admin_overview():
 @require_admin
 def list_users():
     db = get_db()
-    users = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, device_limit, avatar_url, email_verified, created_at FROM api_keys ORDER BY created_at DESC", fetchall=True)
-    user_list = []
-    for u in users:
-        d = dict(u) if hasattr(u, 'keys') else {
-            "id": u[0], "name": u[1], "role": u[2], "approval_status": u[3],
-            "subscription_tier": u[4] if len(u)>4 else 'pro',
-            "device_limit": u[5] if len(u)>5 else 25,
-            "avatar_url": u[6] if len(u)>6 else '',
-            "email_verified": bool(u[7]) if len(u)>7 else False,
-            "created_at": str(u[8]) if len(u)>8 else ''
-        }
-        oa_rows = db_query(db, "SELECT provider, provider_user_id, email FROM oauth_accounts WHERE user_id = ?", (d["id"],), fetchall=True) or []
-        d["oauth_providers"] = [dict(r) if hasattr(r, 'keys') else {"provider": r[0], "provider_user_id": r[1], "email": r[2]} for r in oa_rows]
-        user_list.append(d)
-    return jsonify({"success": True, "users": user_list})
+    limit = _safe_int(request.args.get("limit", 50), 50, 1, 200)
+    offset = _safe_int(request.args.get("offset", 0), 0, 0, 1000000)
+    conditions = ["1=1"]
+    params = []
+    q = (request.args.get("q") or "").strip().lower()[:200]
+    status = (request.args.get("status") or "").strip().lower()
+    if q:
+        conditions.append("(LOWER(COALESCE(name, '')) LIKE ? ESCAPE '!' OR LOWER(id) LIKE ? ESCAPE '!')")
+        pattern = _literal_search_pattern(q)
+        params.extend([pattern, pattern])
+    if status and status != "all":
+        if status not in ("pending", "approved", "rejected"):
+            return jsonify({"error": "Invalid operator status"}), 400
+        conditions.append("approval_status=?")
+        params.append(status)
+    where = " AND ".join(conditions)
+    count = db_query(db, "SELECT COUNT(*) AS total FROM api_keys WHERE " + where, params, fetchone=True)
+    total = int(count["total"]) if count else 0
+    users = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, device_limit, avatar_url, email_verified, created_at FROM api_keys WHERE "
+                     + where + " ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
+                     [*params, limit, offset], fetchall=True) or []
+    user_list = [dict(u) for u in users]
+    by_id = {u["id"]: u for u in user_list}
+    for u in user_list:
+        u["oauth_providers"] = []
+    if by_id:
+        markers = ",".join("?" for _ in by_id)
+        accounts = db_query(db, f"SELECT user_id, provider, provider_user_id, email FROM oauth_accounts WHERE user_id IN ({markers}) ORDER BY provider, provider_user_id",
+                            list(by_id), fetchall=True) or []
+        for account in accounts:
+            row = dict(account)
+            by_id[row.pop("user_id")]["oauth_providers"].append(row)
+    return jsonify({"success": True, "users": user_list, "total": total,
+                    "limit": limit, "offset": offset, "has_more": offset + len(user_list) < total})
+
 
 @app.route('/v1/admin/users/<uid>/approve', methods=['POST'])
 @require_admin
@@ -9289,6 +9497,13 @@ def simulation_start():
     interval = _safe_float(data.get("interval", 3.0), 3.0, 1.0, 60.0)
     db = get_db()
     count = 0
+    node_ids = [node.device_id for node in sim.nodes.values()]
+    existing_by_id = {}
+    for offset in range(0, len(node_ids), 200):
+        chunk = node_ids[offset:offset + 200]
+        markers = ",".join("?" for _ in chunk)
+        existing_by_id.update({r["id"]: r for r in
+            (db_query(db, f"SELECT id, owner_id FROM devices WHERE id IN ({markers})", chunk, fetchall=True) or [])})
     for node in sim.nodes.values():
         prof = getattr(node, "profile", {}) or {}
         meta_json = json.dumps({
@@ -9305,7 +9520,7 @@ def simulation_start():
         os_info = f"{prof.get('os', 'linux')} {prof.get('arch', 'arm64')}"
         drift_val = float(getattr(node, "drift_score", 0.02))
         lat_val = float(prof.get("base_latency_ms", 5.0))
-        existing = db_query(db, "SELECT id, owner_id FROM devices WHERE id=?", (node.device_id,), fetchone=True)
+        existing = existing_by_id.get(node.device_id)
         if not existing:
             db_query(
                 db,
