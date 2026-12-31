@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
+import { useReducedMotion } from '../lib/useScrollMotion';
 
 const CHAPTER_DURATION_MS = 6500;
 
@@ -43,34 +44,27 @@ const CHAPTERS = [
 ];
 
 export function PromoReelBand() {
-  const videoRef = useRef(null);
+  const videoRefs = useRef([]);
   const [activeIdx, setActiveIdx] = useState(0);
   const [userPaused, setUserPaused] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
   const [progress, setProgress] = useState(0);
+  const reducedMotion = useReducedMotion();
 
   const chapter = CHAPTERS[activeIdx];
   const shouldPlay = !userPaused && !reducedMotion;
 
+  // Keep ALL 4 <video> elements mounted and crossfade opacity (fixes Atomberg's grey flash & ERR_ABORTED!)
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReducedMotion(mq.matches);
-    const onChange = (e) => setReducedMotion(e.matches);
-    mq.addEventListener?.('change', onChange);
-    return () => mq.removeEventListener?.('change', onChange);
-  }, []);
-
-  useEffect(() => {
-    const v = videoRef.current;
-    if (!v) return;
-    if (shouldPlay) {
-      v.muted = true;
-      const p = v.play();
-      if (p && typeof p.catch === 'function') p.catch(() => {});
-    } else {
-      v.pause();
-    }
+    videoRefs.current.forEach((v, idx) => {
+      if (!v) return;
+      if (idx === activeIdx && shouldPlay) {
+        v.muted = true;
+        const p = v.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } else {
+        v.pause();
+      }
+    });
   }, [shouldPlay, activeIdx]);
 
   useEffect(() => {
@@ -95,46 +89,56 @@ export function PromoReelBand() {
     <section
       id="film"
       aria-label="Four-stage edge lifecycle film"
-      className="relative bg-[#14171C] text-white h-[600px] sm:h-[650px] lg:h-[710px] w-full overflow-hidden"
+      className="relative bg-[#14171C] text-white h-[600px] sm:h-[660px] lg:h-[730px] w-full overflow-hidden"
     >
-      <img
-        src={chapter.poster}
-        alt={chapter.alt}
-        width="1280"
-        height="540"
-        loading="lazy"
-        decoding="async"
-        className="absolute inset-0 w-full h-full object-cover object-center"
-      />
-      {!reducedMotion && (
-        <video
-          key={chapter.id}
-          ref={videoRef}
-          src={chapter.src}
-          poster={chapter.poster}
-          width="1280"
-          height="540"
-          autoPlay
-          loop
-          muted
-          playsInline
-          preload="metadata"
-          disablePictureInPicture
-          aria-hidden="true"
-          className="absolute inset-0 w-full h-full object-cover object-center"
-        />
-      )}
+      {/* All 4 chapter videos stay mounted for instant, zero-flash opacity crossfade */}
+      {CHAPTERS.map((ch, idx) => {
+        const isActive = idx === activeIdx;
+        return (
+          <div
+            key={ch.id}
+            className="absolute inset-0 transition-opacity duration-500 ease-out"
+            style={{ opacity: isActive ? 1 : 0, pointerEvents: isActive ? 'auto' : 'none' }}
+            aria-hidden={!isActive}
+          >
+            <img
+              src={ch.poster}
+              alt={isActive ? ch.alt : ''}
+              width="1280"
+              height="540"
+              loading={idx === 0 ? 'eager' : 'lazy'}
+              decoding="async"
+              className="absolute inset-0 w-full h-full object-cover object-center"
+            />
+            {!reducedMotion && (
+              <video
+                ref={(el) => { videoRefs.current[idx] = el; }}
+                src={ch.src}
+                poster={ch.poster}
+                width="1280"
+                height="540"
+                loop
+                muted
+                playsInline
+                preload={idx === 0 ? 'auto' : 'metadata'}
+                disablePictureInPicture
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover object-center"
+              />
+            )}
+          </div>
+        );
+      })}
 
       <div
         aria-hidden="true"
         className="absolute inset-0"
         style={{
           background:
-            'linear-gradient(180deg, rgba(13,15,18,0.82) 0%, rgba(13,15,18,0.28) 40%, rgba(13,15,18,0.42) 64%, rgba(13,15,18,0.88) 100%)',
+            'linear-gradient(180deg, rgba(13,15,18,0.82) 0%, rgba(13,15,18,0.26) 40%, rgba(13,15,18,0.44) 64%, rgba(13,15,18,0.88) 100%)',
         }}
       />
 
-      {/* Generous top padding clears fixed 72px header completely — zero clipped chapter titles */}
       <div className="relative z-10 max-w-[1320px] mx-auto h-full px-5 sm:px-8 pt-24 sm:pt-28 pb-12 sm:pb-16 flex flex-col justify-between">
         <div role="tablist" aria-label="Edge lifecycle chapters" className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-5">
           {CHAPTERS.map((ch, idx) => {
@@ -147,17 +151,17 @@ export function PromoReelBand() {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => { setActiveIdx(idx); setProgress(0); }}
-                className="group text-left cursor-pointer bg-transparent border-0 p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F5B700]"
+                className="group text-left cursor-pointer bg-transparent border-0 p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#FDB913]"
               >
                 <span
-                  className={`block font-bold text-[clamp(1.5rem,2.3vw,2.05rem)] leading-tight tracking-[-0.025em] pb-2.5 transition-colors ${
-                    isActive ? 'text-[#F5B700]' : 'text-white/75 group-hover:text-white'
+                  className={`block font-display font-bold text-[clamp(1.5rem,2.3vw,2.05rem)] leading-tight tracking-[-0.025em] pb-2.5 transition-colors ${
+                    isActive ? 'text-[#F7A83E]' : 'text-white/55 group-hover:text-white'
                   }`}
                 >
                   {ch.tab}
                 </span>
-                <div className="w-full h-[2px] bg-white/25 overflow-hidden rounded-full">
-                  <div className="h-full bg-[#F5B700] origin-left" style={{ width: `${fillPct}%` }} />
+                <div className="w-full h-[2px] bg-white/20 overflow-hidden rounded-full">
+                  <div className="h-full bg-[#FDB913] origin-left" style={{ width: `${fillPct}%` }} />
                 </div>
               </button>
             );
@@ -165,17 +169,17 @@ export function PromoReelBand() {
         </div>
 
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div className="max-w-[600px] space-y-3">
-            <h2 className="font-bold text-[clamp(1.9rem,3.3vw,2.85rem)] leading-[1.08] tracking-[-0.025em] text-white">
+          <div className="max-w-[620px] space-y-3">
+            <h2 className="font-display font-bold text-[clamp(1.9rem,3.3vw,2.85rem)] leading-[1.08] tracking-[-0.025em] text-white">
               {chapter.heading}
             </h2>
-            <p className="text-[16.5px] sm:text-[18.5px] font-normal leading-[1.48] text-white/86 max-w-[540px]">
+            <p className="text-[16.5px] sm:text-[19px] font-light leading-[1.48] text-white/90 max-w-[560px]">
               {chapter.caption}
             </p>
           </div>
 
           <div className="flex items-center gap-4 shrink-0">
-            <a href="/demo" className="arrow-link text-white hover:text-[#F5B700]">
+            <a href="/demo" className="arrow-link text-white hover:text-[#FDB913]">
               <span>Watch 40s film</span>
               <span className="arrow-line" aria-hidden="true" />
             </a>
@@ -184,7 +188,7 @@ export function PromoReelBand() {
               onClick={() => setUserPaused((p) => !p)}
               aria-label={userPaused ? 'Play lifecycle film' : 'Pause lifecycle film'}
               aria-pressed={userPaused}
-              className="seg-inline w-10 h-10 rounded-full border border-white/35 text-white hover:border-[#F5B700] hover:text-[#F5B700] inline-flex items-center justify-center cursor-pointer transition-colors"
+              className="seg-inline w-10 h-10 rounded-full border border-white/35 text-white hover:border-[#FDB913] hover:text-[#FDB913] inline-flex items-center justify-center cursor-pointer transition-colors"
             >
               {userPaused || reducedMotion ? <Play size={14} /> : <Pause size={14} />}
             </button>

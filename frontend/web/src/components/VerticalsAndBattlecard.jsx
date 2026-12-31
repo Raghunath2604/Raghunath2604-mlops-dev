@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
+import { useInViewOnce, useReducedMotion } from '../lib/useScrollMotion';
 
 const INDUSTRIES = [
   {
@@ -7,6 +8,7 @@ const INDUSTRIES = [
     label: 'Industrial Vision',
     title: 'Factory Quality Inspection',
     desc: 'Deploy defect-detection models on air-gapped PoE LANs across Jetson Orin and RK3588. Atomic slot rollback keeps conveyor lines running if a bad update triggers drift.',
+    video: '/videos/ch2-delta.mp4?v=2',
     image: '/factory-editorial-v6.webp',
     alt: 'Industrial optical vision camera mounted on an aluminum factory gantry inspecting a PCB assembly line',
     href: '/use-cases/manufacturing',
@@ -16,6 +18,7 @@ const INDUSTRIES = [
     label: 'Autonomous Drones',
     title: 'UAV & Field Robotics Fleets',
     desc: 'Built for metered LTE and satcom links. Ship compact BSDIFF40 binary deltas with delta-to-full fallback and buffer telemetry offline in SQLite WAL until docking.',
+    video: '/videos/ch3-rollback.mp4?v=2',
     image: '/field-compute-v6.webp',
     alt: 'Rugged CNC aluminum autonomous robotics field compute enclosure on dark concrete surface',
     href: '/benchmarks',
@@ -51,16 +54,29 @@ const COMPARISON_ROWS = [
 
 export function VerticalsAndBattlecard() {
   const [activeIdx, setActiveIdx] = useState(0);
+  const [userPicked, setUserPicked] = useState(false);
+  const headRef = useRef(null);
+  const headIn = useInViewOnce(headRef);
+  const reduced = useReducedMotion();
   const current = INDUSTRIES[activeIdx];
+
+  // Auto-cycle like Atomberg (5.5s) until user clicks manually
+  useEffect(() => {
+    if (reduced || userPicked) return undefined;
+    const id = window.setInterval(() => {
+      setActiveIdx((i) => (i + 1) % INDUSTRIES.length);
+    }, 5500);
+    return () => window.clearInterval(id);
+  }, [reduced, userPicked]);
 
   return (
     <>
-      {/* 1. Pure White Interactive Industries Split (Atomberg rounded-20px left frame + amber-bar list) */}
+      {/* 1. Pure White Interactive Industries Split w/ live looping left <video> (Atomberg pattern) */}
       <section id="verticals" className="bg-white text-[#0D0F12] py-24 md:py-28">
         <div className="max-w-[1320px] mx-auto px-5 sm:px-8 space-y-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
             <div className="lg:col-span-6">
-              <div className="rounded-[20px] overflow-hidden bg-[#14171C] h-[420px] sm:h-[520px] lg:h-[580px]">
+              <div className="rounded-[20px] overflow-hidden bg-[#232529] relative h-[420px] sm:h-[520px] lg:h-[580px]">
                 <img
                   key={current.id}
                   src={current.image}
@@ -69,14 +85,32 @@ export function VerticalsAndBattlecard() {
                   height="720"
                   loading="lazy"
                   decoding="async"
-                  className="w-full h-full object-cover object-center transition-opacity duration-500"
+                  className="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-500"
                 />
+                {!reduced && current.video && (
+                  <video
+                    key={current.video}
+                    src={current.video}
+                    poster={current.image}
+                    width="1280"
+                    height="540"
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                    preload="metadata"
+                    disablePictureInPicture
+                    aria-hidden="true"
+                    className="absolute inset-0 w-full h-full object-cover object-center"
+                  />
+                )}
               </div>
             </div>
 
-            <div className="lg:col-span-6 space-y-10">
-              <h2 className="font-bold text-[clamp(2.1rem,3.4vw,3rem)] leading-[1.12] tracking-[-0.025em] text-[#0D0F12]">
-                Powering edge AI across <span className="amber-pill">industries.</span>
+            <div ref={headRef} className="lg:col-span-6 space-y-10">
+              <h2 className="font-display font-bold text-[clamp(2.1rem,3.4vw,3rem)] leading-[1.12] tracking-[-0.025em] text-[#0D0F12]">
+                Powering edge AI across{' '}
+                <span className={`amber-pill amber-pill-anim ${headIn ? 'is-visible' : ''}`}>industries.</span>
               </h2>
 
               <div role="tablist" aria-label="Deployment industries" className="space-y-1">
@@ -88,12 +122,12 @@ export function VerticalsAndBattlecard() {
                       type="button"
                       role="tab"
                       aria-selected={isActive}
-                      onClick={() => setActiveIdx(idx)}
+                      onClick={() => { setUserPicked(true); setActiveIdx(idx); }}
                       className={`w-full text-left pl-6 py-4 border-l-[3px] transition-colors cursor-pointer bg-transparent ${
-                        isActive ? 'border-[#F5B700]' : 'border-[#E5E7EB] hover:border-[#B8BEC8]'
+                        isActive ? 'border-[#FDB913]' : 'border-[#ECE6E4] hover:border-[#B8BEC8]'
                       }`}
                     >
-                      <div className={`text-[19px] font-bold tracking-[-0.015em] ${isActive ? 'text-[#0D0F12]' : 'text-[#666B75]'}`}>
+                      <div className={`text-[20px] font-medium tracking-[-0.015em] ${isActive ? 'text-[#0D0F12] font-semibold' : 'text-[#666B75]'}`}>
                         {item.label}
                       </div>
                       {isActive && (
@@ -117,7 +151,7 @@ export function VerticalsAndBattlecard() {
           {/* 2. Clean Borderless Horizontal Comparison Ledger (preserves #comparison Playwright contract) */}
           <div id="comparison" className="space-y-6 pt-4">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b border-[#0D0F12]/15">
-              <h2 className="font-bold text-[clamp(1.75rem,2.6vw,2.25rem)] tracking-[-0.025em] text-[#0D0F12]">
+              <h2 className="font-display font-bold text-[clamp(1.75rem,2.6vw,2.25rem)] tracking-[-0.025em] text-[#0D0F12]">
                 Platform Comparison
               </h2>
               <span className="font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#666B75]">
@@ -136,9 +170,9 @@ export function VerticalsAndBattlecard() {
                     <th className="py-3.5 px-4 font-normal">WEIGHTS &amp; BIASES</th>
                   </tr>
                 </thead>
-                <tbody className="text-[14px] divide-y divide-[#ECEEF1]">
+                <tbody className="text-[14px] divide-y divide-[#ECE6E4]">
                   {COMPARISON_ROWS.map((row) => (
-                    <tr key={row.capability} className="hover:bg-[#F6F7F9] transition-colors">
+                    <tr key={row.capability} className="hover:bg-[#F7F7F9] transition-colors">
                       <td className="py-4 pr-4 font-semibold text-[#0D0F12]">{row.capability}</td>
                       <td className="py-4 px-4 font-semibold text-[#0D0F12]">{row.mlops}</td>
                       <td className="py-4 px-4 text-[#666B75]">{row.aws}</td>
@@ -153,34 +187,34 @@ export function VerticalsAndBattlecard() {
         </div>
       </section>
 
-      {/* 3. Full-Bleed Dark Editorial Band (Atomberg "Co-creation at speed & scale" homage) */}
-      <section className="relative bg-[#0D0F12] text-white h-[520px] sm:h-[580px] w-full overflow-hidden flex items-center">
+      {/* 3. Full-Bleed Dark Editorial Band (Solid #232529 fallback + #F7A83E headline like Atomberg) */}
+      <section className="relative bg-[#232529] text-white h-[540px] sm:h-[600px] w-full overflow-hidden flex items-center">
         <img
-          src="/factory-editorial-v6.webp"
+          src="/lab-bench-real.webp"
           alt=""
           aria-hidden="true"
-          width="1280"
-          height="720"
+          width="1200"
+          height="800"
           loading="lazy"
           decoding="async"
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-55"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-50"
         />
         <div
           aria-hidden="true"
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(90deg, rgba(13,15,18,0.92) 0%, rgba(13,15,18,0.72) 52%, rgba(13,15,18,0.28) 100%)',
+              'linear-gradient(90deg, rgba(13,15,18,0.92) 0%, rgba(13,15,18,0.68) 54%, rgba(13,15,18,0.28) 100%)',
           }}
         />
         <div className="relative z-10 max-w-[1320px] w-full mx-auto px-5 sm:px-8">
-          <div className="max-w-[650px] border-l-[3px] border-[#F5B700] pl-7 sm:pl-9 space-y-6">
-            <h2 className="font-bold text-[clamp(2.2rem,4.2vw,3.65rem)] leading-[1.08] tracking-[-0.025em] text-[#F5B700]">
+          <div className="max-w-[680px] border-l-[3px] border-[#FDB913] pl-7 sm:pl-9 space-y-6">
+            <h2 className="font-display font-bold text-[clamp(2.2rem,4.3vw,3.8rem)] leading-[1.1] tracking-[-0.025em] text-[#F7A83E]">
               Built to deploy.
               <br />
               Built to recover.
             </h2>
-            <p className="text-[17px] sm:text-[19px] leading-[1.52] text-white/90 max-w-[540px]">
+            <p className="text-[17px] sm:text-[19px] font-light leading-[1.52] text-white/92 max-w-[560px]">
               One static Apache 2.0 Go agent, zero cloud lock-in, and verified ARM64 releases —
               self-host inside your factory LAN or run on our portable control plane.
             </p>

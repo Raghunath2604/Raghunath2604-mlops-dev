@@ -104,7 +104,7 @@ export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null
                 <div
                   key={tier.name}
                   className={`rounded-[16px] p-7 flex flex-col justify-between ${
-                    tier.highlight ? 'bg-[#1F2227] text-white' : 'bg-[#F6F7F9] text-[#0D0F12]'
+                    tier.highlight ? 'bg-[#232529] text-white' : 'bg-[#F7F7F9] text-[#0D0F12]'
                   }`}
                 >
                   <div>
@@ -163,8 +163,8 @@ export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null
         </div>
       </section>
 
-      {/* 2. Atomberg-Inspired Clean Contact / Pilot Close Band (#F6F7F9) */}
-      <section id="get-in-touch" className="bg-[#F6F7F9] text-[#0D0F12] py-20 md:py-28">
+      {/* 2. Atomberg-Inspired Clean Contact / Pilot Close Band (#F7F7F9) */}
+      <section id="get-in-touch" className="bg-[#F7F7F9] text-[#0D0F12] py-20 md:py-28">
         <div id="waitlist" className="max-w-[1320px] mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           <div className="lg:col-span-6 space-y-5">
             <h2 className="font-bold text-[clamp(2.2rem,3.6vw,3.15rem)] leading-[1.12] tracking-[-0.025em] text-[#0D0F12]">

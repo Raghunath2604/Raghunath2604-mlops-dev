@@ -1,13 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { BrandMark } from './BrandMark';
+import { useScrollProgressBar } from '../lib/useScrollMotion';
 
 export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUser = null, onLogout }) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const menuBtnRef = useRef(null);
+  const progressRef = useRef(null);
   const isAdmin = Boolean(sessionUser && sessionUser.is_admin === true);
   const userLabel = sessionUser ? (sessionUser.name || sessionUser.email || 'Workspace').split('@')[0] : '';
+
+  useScrollProgressBar(progressRef);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -45,7 +49,7 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
       <div className="max-w-[1320px] h-full mx-auto px-5 sm:px-8 flex items-center justify-between gap-6">
         <a href="/" className="flex items-center gap-2.5 shrink-0 text-[#0D0F12]" aria-label="mlopsde.me Home">
           <BrandMark size={24} />
-          <span className="font-bold text-[17px] tracking-[-0.03em]">mlopsde.me</span>
+          <span className="font-display font-bold text-[18px] tracking-[-0.03em]">mlopsde.me</span>
         </a>
 
         <nav className="hidden md:flex items-center gap-8" aria-label="Primary navigation">
@@ -78,7 +82,7 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
               </button>
               <a
                 href="/dashboard"
-                className="cta-amber !h-[40px] !px-5 !text-[13.5px]"
+                className="cta-amber !h-[42px] !px-5 !text-[14px]"
                 title={healthStatus === 'ok' ? 'Workspace online' : 'Syncing'}
               >
                 My Workspace
@@ -89,7 +93,7 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
               <a href="/login" className="text-[14px] font-medium text-[#4B505A] hover:text-[#0D0F12] transition-colors">
                 Sign in
               </a>
-              <a href="/#get-in-touch" className="cta-amber !h-[42px] !px-6 !text-[14px]">
+              <a href="/#get-in-touch" className="cta-amber !h-[44px] !px-6 !text-[14.5px]">
                 Get in touch
               </a>
             </>
@@ -109,13 +113,21 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
         </button>
       </div>
 
+      {/* Subtle Signal Amber scroll progress hairline */}
+      <div
+        ref={progressRef}
+        aria-hidden="true"
+        className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#FDB913] origin-left pointer-events-none"
+        style={{ transform: 'scaleX(0)' }}
+      />
+
       {mobileOpen && (
         <div
           id="mobile-nav-drawer"
           role="dialog"
           aria-modal="true"
           aria-label="Mobile navigation"
-          className="md:hidden bg-white border-b border-[#E5E7EB] shadow-lg px-5 py-4 space-y-1"
+          className="md:hidden bg-white border-b border-[#E5E5E5] shadow-lg px-5 py-4 space-y-1"
         >
           {[...navItems, { label: 'Architecture', href: '/workflow' }, { label: 'Benchmarks', href: '/benchmarks' }, { label: 'Status', href: '/status' }].map((item) => (
             <a

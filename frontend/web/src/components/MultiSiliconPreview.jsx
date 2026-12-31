@@ -88,17 +88,17 @@ export function MultiSiliconPreview({ standalone = false }) {
     <section
       ref={sectionRef}
       id="compiler"
-      className={`bg-[#1F2227] text-white ${standalone ? 'pt-32 pb-24' : 'py-20 md:py-24'}`}
+      className={`bg-[#232529] text-white ${standalone ? 'pt-32 pb-24' : 'py-20 md:py-24'}`}
     >
       <div className="max-w-[1320px] mx-auto px-5 sm:px-8 space-y-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end pb-8 border-b border-white/12">
           <div className="lg:col-span-7 space-y-3">
             {standalone ? (
-              <h1 className="hero-h font-bold text-[clamp(2.2rem,3.8vw,3.2rem)] leading-[1.08] tracking-[-0.025em] text-white">
+              <h1 className="hero-h font-display font-bold text-[clamp(2.2rem,3.8vw,3.2rem)] leading-[1.08] tracking-[-0.025em] text-white">
                 One manifest. <span className="amber-pill">Six targets.</span>
               </h1>
             ) : (
-              <h2 className="font-bold text-[clamp(2rem,3.3vw,2.75rem)] leading-[1.1] tracking-[-0.025em] text-white">
+              <h2 className="font-display font-bold text-[clamp(2rem,3.3vw,2.75rem)] leading-[1.1] tracking-[-0.025em] text-white">
                 One manifest. <span className="amber-pill">Six targets.</span>
               </h2>
             )}

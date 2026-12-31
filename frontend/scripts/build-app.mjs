@@ -25,7 +25,7 @@ const LANDING_HERO_SHELL = `
           <path d="M8.5 26V10.5L18 19L27.5 10.5V26" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="square" stroke-linejoin="miter" />
           <rect x="16" y="23" width="4" height="3" fill="#F5B700" />
         </svg>
-        <span class="font-bold text-[17px] tracking-[-0.03em]">mlopsde.me</span>
+        <span class="font-display font-bold text-[18px] tracking-[-0.03em]">mlopsde.me</span>
       </a>
       <nav class="hidden md:flex items-center gap-8" aria-label="Primary navigation">
         <a href="/#solutions" class="text-[14px] font-medium text-[#4B505A]">Solutions</a>
@@ -45,10 +45,10 @@ const LANDING_HERO_SHELL = `
         <img src="/hero-obsidian-v6.webp" srcset="/hero-obsidian-v6-800.webp 800w, /hero-obsidian-v6.webp 1344w" sizes="100vw" alt="Matte-black CNC anodized edge AI compute hardware chassis" width="1344" height="756" fetchpriority="high" decoding="sync" class="absolute inset-0 w-full h-full object-cover object-center" />
         <div aria-hidden="true" class="absolute inset-0" style="background:linear-gradient(180deg, rgba(13,15,18,0.46) 0%, rgba(13,15,18,0.52) 50%, rgba(13,15,18,0.68) 100%)"></div>
         <div class="relative z-10 max-w-[920px] mx-auto px-6 text-center">
-          <h1 class="hero-h font-bold text-[clamp(2.5rem,5vw,3.9rem)] leading-[1.12] tracking-[-0.025em] text-white">Engineered for Edge AI,<br />Built to Never Brick.</h1>
+          <h1 class="hero-h font-display font-bold text-[clamp(2.25rem,5vw,3.9rem)] leading-[1.14] tracking-[-0.028em] text-white">Engineered for Edge AI,<br />Built to Never&nbsp;Brick.</h1>
         </div>
       </section>
-      <section class="bg-[#1F2227] text-white">
+      <section class="bg-[#232529] text-[#FFF4F4]">
         <div class="max-w-[1320px] mx-auto px-5 sm:px-8 py-10 md:py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           <div><div class="font-bold text-[15px] text-[#FFFDF9]">Ed25519 Signed OTA</div><div class="text-[13px] text-[#B8BEC8] mt-1">SHA-256 &amp; CycloneDX 1.5 SBOM</div></div>
           <div><div class="font-bold text-[15px] text-[#FFFDF9]">Apache 2.0 Go Agent</div><div class="text-[13px] text-[#B8BEC8] mt-1">v0.8.1 · 19 immutable release assets</div></div>

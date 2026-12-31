@@ -1,25 +1,28 @@
 @import "tailwindcss";
 
 :root {
-  --charcoal: #1F2227;
+  /* Atomberg-calibrated exact showroom tokens */
+  --charcoal: #232529;
   --obsidian: #0D0F12;
   --white: #FFFFFF;
-  --surface: #F6F7F9;
-  --amber: #F5B700;
-  --amber-num: #F59E0B;
+  --surface: #F7F7F9;
+  --amber: #FDB913;
+  --amber-num: #F7A83E;
   --amber-deep: #D99B00;
 
   --ink: #0D0F12;
   --ink-2: #4B505A;
   --ink-muted: #666B75;
 
-  --hairline: #E5E7EB;
-  --hairline-dark: rgba(255, 255, 255, 0.12);
+  --hairline: #E5E5E5;
+  --hairline-soft: #ECE6E4;
+  --hairline-dark: rgba(255, 255, 255, 0.14);
 
   --signal-ok: #147A53;
   --signal-warn: #B45309;
   --signal-err: #A12020;
 
+  --font-display: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -40,7 +43,10 @@
     overflow-x: hidden;
     font-synthesis: none;
   }
-  h1, h2, h3 { text-wrap: balance; }
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
   section[id] { scroll-margin-top: 72px; }
 }
 
@@ -49,22 +55,40 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Legacy class alias mapped cleanly to Inter so secondary pages stay unified in 2 voices */
 .font-serif-editorial {
   font-family: var(--font-sans);
   font-weight: 400;
 }
 
-/* Signature Atomberg inline headline highlight pill */
+/* Signature Atomberg inline headline highlight pill with smooth left-to-right wipe */
 .amber-pill {
+  position: relative;
   display: inline-block;
-  background-color: var(--amber);
+  z-index: 0;
   color: #0D0F12;
-  border-radius: 9999px;
-  padding: 0.04em 0.42em 0.1em;
+  padding: 0.02em 0.42em 0.08em;
   line-height: 1.08;
+  font-family: var(--font-display);
   font-weight: 700;
   white-space: nowrap;
+  isolation: isolate;
+}
+.amber-pill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--amber);
+  border-radius: 9999px;
+  transform-origin: left center;
+  transform: scaleX(1);
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.amber-pill-anim::before {
+  transform: scaleX(0);
+}
+.amber-pill-anim.is-visible::before {
+  transform: scaleX(1);
 }
 
 /* Solid Obsidian capsule primary CTA (preserves rgb(13, 15, 18) contract) */
@@ -73,49 +97,49 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 46px;
-  padding: 0 26px;
+  height: 48px;
+  padding: 0 28px;
   background-color: #0D0F12;
   color: #FFFFFF;
-  font-family: var(--font-sans);
-  font-weight: 600;
-  font-size: 14.5px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
   line-height: 1;
   border-radius: 9999px;
   border: 1px solid #0D0F12;
   cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 0.18s ease, transform 0.18s ease;
+  transition: background-color 0.2s ease, transform 0.2s ease;
 }
 .cta-primary:hover {
   background-color: #2A2E35;
   transform: translateY(-1px);
 }
 
-/* Signature Signal Amber capsule CTA */
+/* Signature Signal Amber capsule CTA (#FDB913) */
 .cta-amber {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 44px;
-  padding: 0 24px;
+  height: 46px;
+  padding: 0 26px;
   background-color: var(--amber);
   color: #0D0F12;
-  font-family: var(--font-sans);
+  font-family: var(--font-display);
   font-weight: 700;
-  font-size: 14px;
+  font-size: 14.5px;
   line-height: 1;
   border-radius: 9999px;
   border: none;
   cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 0.18s ease, transform 0.18s ease;
+  transition: background-color 0.2s ease, transform 0.2s ease;
 }
 .cta-amber:hover {
-  background-color: #FFC61A;
+  background-color: #FFC629;
   transform: translateY(-1px);
 }
 
@@ -124,24 +148,24 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 44px;
-  padding: 0 22px;
+  height: 46px;
+  padding: 0 24px;
   background-color: #FFFFFF;
   color: #0D0F12;
-  font-family: var(--font-sans);
-  font-weight: 600;
-  font-size: 14px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14.5px;
   line-height: 1;
   border-radius: 9999px;
   border: 1px solid #FFFFFF;
   cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 0.18s ease, transform 0.18s ease;
+  transition: background-color 0.2s ease, transform 0.2s ease;
 }
 .cta-light:hover {
-  background-color: #F5B700;
-  border-color: #F5B700;
+  background-color: var(--amber);
+  border-color: var(--amber);
 }
 
 .cta-outline-dark {
@@ -149,20 +173,20 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 44px;
-  padding: 0 20px;
+  height: 46px;
+  padding: 0 22px;
   background-color: transparent;
   color: #FFFFFF;
-  font-family: var(--font-sans);
-  font-weight: 500;
-  font-size: 14px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 14.5px;
   line-height: 1;
   border-radius: 9999px;
   border: 1px solid rgba(255, 255, 255, 0.34);
   cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
-  transition: border-color 0.18s ease, background-color 0.18s ease;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 .cta-outline-dark:hover {
   border-color: #FFFFFF;
@@ -174,23 +198,23 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 44px;
-  padding: 0 20px;
+  height: 46px;
+  padding: 0 22px;
   background-color: transparent;
   color: #0D0F12;
-  font-family: var(--font-sans);
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-weight: 700;
   font-size: 14px;
   line-height: 1;
   border-radius: 9999px;
-  border: 1px solid #D4D7DD;
+  border: 1px solid #D4D4D4;
   cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 0.18s ease, border-color 0.18s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 .cta-outline:hover {
-  background-color: #F6F7F9;
+  background-color: #F7F7F9;
   border-color: #0D0F12;
 }
 
@@ -198,6 +222,7 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  font-family: var(--font-display);
   font-size: 14.5px;
   font-weight: 600;
   text-decoration: none;
@@ -210,7 +235,7 @@
   height: 1.5px;
   background: currentColor;
   position: relative;
-  transition: width 0.2s ease;
+  transition: width 0.22s ease;
 }
 .arrow-link .arrow-line::after {
   content: '';
@@ -230,34 +255,103 @@
 /* Crisp solid opaque white Atomberg-style header (zero ghosting behind scrolled text) */
 #nav {
   background: #FFFFFF;
-  border-bottom: 1px solid #E5E7EB;
+  border-bottom: 1px solid #E5E5E5;
   transition: box-shadow 0.22s ease;
 }
 #nav.scrolled {
   background: #FFFFFF;
-  box-shadow: 0 4px 20px rgba(13, 15, 18, 0.08);
+  box-shadow: 0 4px 24px rgba(13, 15, 18, 0.08);
 }
 
-/* Brushed-silver studio showcase tile over dark #1F2227 section (keeps dark & silver renders razor sharp) */
+/* Atomberg pixel-sampled brushed studio tile backdrop (#A0A0A0 -> #525252 -> #212121 style,
+ * brightened at top so mix-blend-multiply keeps dark AND silver PCB hardware gleaming!) */
 .metal-tile {
-  background: linear-gradient(155deg, #F2F4F7 0%, #DFE3EA 46%, #B4BAC5 100%);
+  background: linear-gradient(160deg, #F4F5F7 0%, #D9DDE3 48%, #9EA5B1 100%);
   border-radius: 24px;
   overflow: hidden;
-  transition: transform 0.28s ease, box-shadow 0.28s ease;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.36s ease;
 }
 .metal-tile:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.34);
+  transform: translateY(-4px);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.42);
 }
 
-/* Subtle horizontal scroll reveal (progressive, never hides on JS failure) */
+/* Hover photo swap + text lift (-14px) matching Atomberg Core Tech interaction */
+.metal-tile-photo {
+  opacity: 0;
+  transform: scale(1.06);
+  transition: opacity 0.48s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.metal-tile:hover .metal-tile-photo,
+.metal-tile:focus-visible .metal-tile-photo {
+  opacity: 1;
+  transform: scale(1.0);
+}
+.metal-tile-board {
+  transition: opacity 0.42s ease, transform 0.58s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.metal-tile:hover .metal-tile-board,
+.metal-tile:focus-visible .metal-tile-board {
+  opacity: 0.14;
+  transform: scale(1.05);
+}
+.metal-tile-copy {
+  transform: translateY(0);
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.metal-tile:hover .metal-tile-copy,
+.metal-tile:focus-visible .metal-tile-copy {
+  transform: translateY(-6px);
+}
+.metal-tile-sub {
+  opacity: 0.85;
+  transition: opacity 0.35s ease, color 0.35s ease;
+}
+.metal-tile:hover .metal-tile-sub,
+.metal-tile:focus-visible .metal-tile-sub {
+  opacity: 1;
+  color: #FFFFFF;
+}
+
+/* White solution cards with smooth 3D lift */
 .studio-card {
   background: #FFFFFF;
   border-radius: 16px;
-  transition: transform 0.25s ease;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s ease;
 }
 .studio-card:hover {
-  transform: translateY(-3px);
+  transform: translateY(-6px);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.28);
+}
+
+/* Progressive scroll-reveal motion (safe: defaults visible, animates smoothly on entry) */
+@keyframes v8SlideUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 32px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+.v8-reveal-ready {
+  opacity: 0;
+  transform: translate3d(0, 32px, 0);
+}
+.v8-reveal-in {
+  animation: v8SlideUp 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Subtle 3D float for cutaway & hero hardware */
+.hw-3d-stage {
+  perspective: 1400px;
+  transform-style: preserve-3d;
+}
+.hw-3d-object {
+  will-change: transform;
+  transform-style: preserve-3d;
+  transition: transform 0.14s ease-out;
 }
 
 /* Minimal range slider */
@@ -266,7 +360,7 @@ input[type='range'].studio-slider {
   appearance: none;
   width: 100%;
   height: 2px;
-  background: #D4D7DD;
+  background: #D4D4D4;
   outline: none;
   cursor: pointer;
 }
@@ -277,33 +371,33 @@ input[type='range'].studio-slider::-webkit-slider-thumb {
   height: 14px;
   border-radius: 9999px;
   background: #0D0F12;
-  border: 2px solid #F5B700;
+  border: 2px solid #FDB913;
 }
 input[type='range'].studio-slider::-moz-range-thumb {
   width: 14px;
   height: 14px;
   border-radius: 9999px;
   background: #0D0F12;
-  border: 2px solid #F5B700;
+  border: 2px solid #FDB913;
 }
 
 ::-webkit-scrollbar { width: 7px; height: 7px; }
-::-webkit-scrollbar-track { background: #1F2227; }
-::-webkit-scrollbar-thumb { background: #4B505A; border-radius: 9999px; }
+::-webkit-scrollbar-track { background: #232529; }
+::-webkit-scrollbar-thumb { background: #525760; border-radius: 9999px; }
 
 @keyframes mlops-shimmer {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
 .mlops-skeleton {
-  background: linear-gradient(90deg, #ECEEF1 25%, #F6F7F9 50%, #ECEEF1 75%);
+  background: linear-gradient(90deg, #ECEEF1 25%, #F7F7F9 50%, #ECEEF1 75%);
   background-size: 200% 100%;
   animation: mlops-shimmer 1.35s ease-in-out infinite;
 }
 
 :focus-visible { outline: 2px solid #0D0F12; outline-offset: 2px; }
-.bg-\[\#1F2227\] :focus-visible, .bg-\[\#0D0F12\] :focus-visible {
-  outline: 2px solid #F5B700;
+.bg-\[\#232529\] :focus-visible, .bg-\[\#0D0F12\] :focus-visible {
+  outline: 2px solid #FDB913;
 }
 
 html, body { max-width: 100%; overflow-x: clip; }
@@ -318,6 +412,8 @@ pre { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
   html { scroll-behavior: auto !important; }
+  .amber-pill-anim::before { transform: scaleX(1) !important; }
+  .v8-reveal-ready { opacity: 1 !important; transform: none !important; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

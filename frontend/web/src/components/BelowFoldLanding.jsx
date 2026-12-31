@@ -1,6 +1,7 @@
 import React from 'react';
 import { ErrorBoundary } from './ErrorBoundary';
 import { PromoReelBand } from './PromoReelBand';
+import { ExplodedHardwareStage } from './ExplodedHardwareStage';
 import { RealHardwareFleet } from './RealHardwareFleet';
 import { MultiSiliconPreview } from './MultiSiliconPreview';
 import { VerticalsAndBattlecard } from './VerticalsAndBattlecard';
@@ -15,6 +16,9 @@ export function BelowFoldLanding({ preview, sessionUser }) {
     <>
       <ErrorBoundary name="Lifecycle Video Stage" compact>
         <PromoReelBand />
+      </ErrorBoundary>
+      <ErrorBoundary name="Interactive 3D Hardware Stack" compact>
+        <ExplodedHardwareStage />
       </ErrorBoundary>
       <ErrorBoundary name="Full Stack Solutions & Silicon" compact>
         <RealHardwareFleet />
