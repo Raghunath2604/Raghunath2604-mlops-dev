@@ -20,10 +20,12 @@ const LANDING_HERO_SHELL = `
   <header id="nav" class="fixed top-0 left-0 right-0 z-50 h-[72px]">
     <div class="max-w-[1320px] h-full mx-auto px-5 sm:px-8 flex items-center justify-between gap-6">
       <a href="/" class="flex items-center gap-2.5 shrink-0 text-[#0D0F12]" aria-label="mlopsde.me Home">
-        <svg width="24" height="24" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect width="36" height="36" rx="4" fill="#0D0F12" />
-          <path d="M8.5 26V10.5L18 19L27.5 10.5V26" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="square" stroke-linejoin="miter" />
-          <rect x="16" y="23" width="4" height="3" fill="#F5B700" />
+        <svg width="28" height="28" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="100" height="100" rx="22" fill="#0F1015" />
+          <g transform="translate(10 10) scale(0.8)">
+            <path d="M 14.0 13.75 L 36.25 14.0 L 43.25 15.5 L 51.25 19.0 L 54.25 21.0 L 58.5 24.75 L 62.25 29.5 L 65.25 34.75 L 58.25 38.0 L 32.75 49.5 L 41.0 40.75 Z" fill="#FD562A" />
+            <path d="M 74.25 37.25 L 79.0 37.5 L 82.5 39.0 L 83.75 40.0 L 91.0 41.0 L 92.25 41.25 L 92.0 41.5 L 81.5 46.0 L 79.5 49.0 L 76.5 52.25 L 70.75 56.5 L 66.25 58.75 L 60.5 60.75 L 52.75 62.5 L 48.0 63.0 L 47.0 63.5 L 12.75 86.25 L 16.75 80.5 L 29.0 63.25 L 8.0 55.5 L 31.75 55.5 L 64.75 40.25 L 70.5 38.0 Z" fill="#FD562A" />
+          </g>
         </svg>
         <span class="font-display font-bold text-[18px] tracking-[-0.03em]">mlopsde.me</span>
       </a>

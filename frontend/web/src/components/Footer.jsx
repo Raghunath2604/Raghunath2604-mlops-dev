@@ -1,5 +1,6 @@
 import React from 'react';
 import { PRODUCT_CONFIG } from '../lib/productConfig';
+import { BrandMark } from './BrandMark';
 
 export function Footer() {
   return (
@@ -7,9 +8,12 @@ export function Footer() {
       <div className="max-w-[1320px] mx-auto space-y-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1.55fr_1fr_1fr_1fr] gap-10 pb-12 border-b border-white/10 text-[14px]">
           <div className="space-y-4 min-w-0">
-            <div className="font-display font-bold text-[19px] tracking-[-0.03em] text-white">mlopsde.me</div>
+            <a href="/" className="inline-flex items-center gap-2.5 text-white">
+              <BrandMark size={26} />
+              <span className="font-display font-bold text-[19px] tracking-[-0.03em]">mlopsde.me</span>
+            </a>
             <p className="text-[13.5px] text-[#FFF4F4]/68 leading-relaxed max-w-[300px]">
-              Safe OTA updates, driver ABI gating, and atomic A/B rollback for physical AI fleets. Engineered in Bengaluru.
+              Where models meet reality. Safe OTA updates, driver ABI gating, and atomic A/B rollback for physical AI fleets.
             </p>
             <code className="block font-mono-tech text-[10.5px] whitespace-nowrap text-[#FDB913] bg-black/40 px-3 py-2.5 rounded-[6px] w-fit max-w-full overflow-x-auto">
               curl -fsSL https://mlopsde.me/install.sh | sh
@@ -22,7 +26,7 @@ export function Footer() {
             <div><a href="/compiler" className="hover:text-[#F5B700]">Compiler</a></div>
             <div><a href="/benchmarks" className="hover:text-[#F5B700]">Benchmarks</a></div>
             <div><a href="/pricing" className="hover:text-[#F5B700]">Pricing</a></div>
-            <div><a href="/status" className="hover:text-[#F5B700]">Status</a></div>
+            <div><a href="/docs" className="hover:text-[#F5B700]">Docs</a></div>
           </div>
 
           <div className="space-y-2.5 text-[#C9CDD4]">

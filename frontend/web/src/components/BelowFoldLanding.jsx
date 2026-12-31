@@ -5,6 +5,7 @@ import { ExplodedHardwareStage } from './ExplodedHardwareStage';
 import { RealHardwareFleet } from './RealHardwareFleet';
 import { MultiSiliconPreview } from './MultiSiliconPreview';
 import { VerticalsAndBattlecard } from './VerticalsAndBattlecard';
+import { BrandFormationBand } from './BrandFormationBand';
 import { PricingAndWaitlistFrame } from './PricingAndWaitlistFrame';
 import { LiveWorkflowShowcase } from './LiveWorkflowShowcase';
 import { Footer } from './Footer';
@@ -31,6 +32,9 @@ export function BelowFoldLanding({ preview, sessionUser }) {
       </ErrorBoundary>
       <ErrorBoundary name="Licensing & Pilot Contact" compact>
         <PricingAndWaitlistFrame preview={preview} sessionUser={sessionUser} />
+      </ErrorBoundary>
+      <ErrorBoundary name="Brand Formation" compact>
+        <BrandFormationBand />
       </ErrorBoundary>
       <Footer />
     </>
