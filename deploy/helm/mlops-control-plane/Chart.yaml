@@ -1,0 +1,9 @@
+apiVersion: v2
+name: mlops-control-plane
+description: Self-hosted / air-gapped Kubernetes Helm chart for the mlopsde.me Edge AI control plane.
+type: application
+version: 0.1.0
+appVersion: "0.8.1"
+home: https://mlopsde.me
+sources:
+  - https://github.com/Raghunath2604/Raghunath2604-mlops-dev
