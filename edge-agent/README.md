@@ -11,6 +11,18 @@ Never install infrastructure binaries blindly via `curl | sudo bash` — inspect
 - **`db.go`:** Pure-Go SQLite (`modernc.org/sqlite`) in WAL mode with bounded FIFO ring buffers (`events`, `incidents`, and perceptual-hash deduplicated `hard_examples`) surviving multi-day offline blackouts without SD/eMMC wear-out.
 - **`drift.go` & `runtime.go`:** Fixed-point KL-divergence (`0.70` alert), confidence, P95 latency (`150ms`), and crash circuit breaker triggering `<300 ms` deterministic fallback to the previous healthy slot.
 - **`probe.go`:** Hardware auto-detector inspecting `/dev/nvhost-ctrl` (Jetson), `/dev/hailo0` (Hailo-8/8L), `/dev/rknpu` (Rockchip RK3588), `/dev/apex_0` (Coral TPU), `/dev/dri/renderD128` (Intel OpenVINO), Apple CoreML, and `llama-server` / `mlc_llm` / `trtllm-build`.
+- **`crypto_zero_trust.go` & `attest.go`:** AES-256-GCM model encryption at rest (`MLOPSENC1`), multi-key Ed25519 `TrustedKeyring` with emergency `revoked_kids` revocation, fsynced monotonic anti-rollback version counters, and Linux TPM 2.0 / ATECC608 probe + Ed25519 challenge-response attestation.
+- **`fuzz_test.go`:** Native Go fuzz targets (`FuzzApplyBSDiff4Patch`, `FuzzDecryptModelAtRest`).
+
+## Outbound-Only Network Egress Allowlist
+
+No inbound WAN firewall ports are required. Local telemetry binds strictly to loopback (`127.0.0.1:9109`). Allow **outbound TCP 443 only** to:
+
+| Destination | Purpose |
+| :--- | :--- |
+| `mlopsde.me:443` | Control-plane sync, heartbeats, signed OTA metadata, audit logs |
+| `github.com:443` & `release-assets.githubusercontent.com:443` | Optional binary downloads, `SHA256SUMS.txt`, and `sbom.cdx.json` |
+| `<your-bucket>.r2.cloudflarestorage.com:443` or `s3.<region>.amazonaws.com:443` | Optional BYO S3/R2 presigned artifact & active-learning transfers |
 
 ## Reproducible Build & Verification
 

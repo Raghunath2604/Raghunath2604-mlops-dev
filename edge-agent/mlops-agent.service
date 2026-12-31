@@ -6,8 +6,14 @@ Wants=network-online.target
 
 [Service]
 Type=notify
+# Default runs as root only for cgroups v2 slice creation under /sys/fs/cgroup.
+# Recommended least-privilege mode once cgroups v2 delegation is configured:
+#   User=mlops
+#   Group=mlops
+#   SupplementaryGroups=video render
 User=root
 WorkingDirectory=/var/lib/mlops
+StateDirectory=mlops
 EnvironmentFile=-/etc/mlops/agent.env
 ExecStart=/usr/local/bin/mlops-agent
 Restart=always
@@ -17,6 +23,21 @@ NotifyAccess=main
 MemoryHigh=2G
 MemoryMax=3G
 CPUQuota=80%
+
+# Systemd sandboxing & blast-radius reduction
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=read-only
+ReadWritePaths=/var/lib/mlops
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictRealtime=true
+LockPersonality=true
+SystemCallArchitectures=native
+
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=mlops-agent
