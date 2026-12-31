@@ -88,55 +88,51 @@ export function MultiSiliconPreview({ standalone = false }) {
     <section
       ref={sectionRef}
       id="compiler"
-      className={`bg-[#111317] text-[#F1EFE8] ${standalone ? 'pt-28 pb-24' : 'py-20 md:py-28'} border-b border-white/10`}
+      className={`bg-[#1F2227] text-white ${standalone ? 'pt-32 pb-24' : 'py-20 md:py-24'}`}
     >
-      <div className="max-w-[1360px] mx-auto px-5 sm:px-8 md:px-10 space-y-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end pb-8 border-b border-white/14">
+      <div className="max-w-[1320px] mx-auto px-5 sm:px-8 space-y-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end pb-8 border-b border-white/12">
           <div className="lg:col-span-7 space-y-3">
-            <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#B8BBC2]">
-              ■ Multi-Silicon Compiler Matrix
-            </div>
             {standalone ? (
-              <h1 className="hero-h font-normal text-[clamp(2.2rem,3.8vw,3.3rem)] leading-[1.05] tracking-[-0.03em] text-[#F1EFE8]">
-                One source artifact. Six hardware targets.
+              <h1 className="hero-h font-bold text-[clamp(2.2rem,3.8vw,3.2rem)] leading-[1.08] tracking-[-0.025em] text-white">
+                One manifest. <span className="amber-pill">Six targets.</span>
               </h1>
             ) : (
-              <h2 className="font-normal text-[clamp(2rem,3.6vw,3.1rem)] leading-[1.06] tracking-[-0.03em] text-[#F1EFE8]">
-                One source artifact. Six hardware targets.
+              <h2 className="font-bold text-[clamp(2rem,3.3vw,2.75rem)] leading-[1.1] tracking-[-0.025em] text-white">
+                One manifest. <span className="amber-pill">Six targets.</span>
               </h2>
             )}
           </div>
-          <p className="lg:col-span-5 font-serif-editorial text-[16px] leading-[1.55] text-[#C9CDD4] max-w-[440px]">
-            Upload ONNX, GGUF, or SafeTensors once. Output SLSA Level 3 signed profiles for
-            TensorRT, Hailo HEF, RKNN, OpenVINO, CoreML, and quantized LoRA patches.
+          <p className="lg:col-span-5 text-[15.5px] leading-[1.52] text-[#C9CDD4] max-w-[440px]">
+            Inspect target manifest profiles for TensorRT, Hailo HEF, RKNN, OpenVINO, CoreML, and
+            GGUF + LoRA. Native vendor compilation runs via <code>scripts/compiler_worker.py</code> on GPU runners with <code>/opt/toolchain</code>.
           </p>
         </div>
 
-        {/* Crisp monochrome dark controls */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           {PRESET_MODELS.map((preset) => (
             <button
               key={preset.id}
               type="button"
               onClick={() => { setSelectedPreset(preset); setPrecision(preset.precision); handleCompile(preset, preset.precision); }}
-              className={`seg-inline px-3 h-9 font-mono-tech text-[12px] border cursor-pointer transition-colors ${
+              className={`seg-inline px-4 h-10 rounded-full font-mono-tech text-[12px] cursor-pointer transition-colors border-0 ${
                 selectedPreset.id === preset.id
-                  ? 'bg-[#F1EFE8] border-[#F1EFE8] text-[#0D0F12]'
-                  : 'border-white/20 text-[#F1EFE8]/75 hover:border-white/50 hover:text-white'
+                  ? 'bg-white text-[#0D0F12] font-semibold'
+                  : 'bg-white/10 text-white/80 hover:bg-white/18 hover:text-white'
               }`}
             >
               {preset.label}
             </button>
           ))}
 
-          <div className="inline-flex border border-white/20">
+          <div className="inline-flex bg-white/8 p-1 rounded-full">
             {['fp16', 'int8', 'q4_k_m'].map((p) => (
               <button
                 key={p}
                 type="button"
                 onClick={() => { setPrecision(p); handleCompile(selectedPreset, p); }}
-                className={`seg-inline px-2.5 h-9 font-mono-tech text-[11px] uppercase cursor-pointer transition-colors ${
-                  precision === p ? 'bg-white/15 text-white font-medium' : 'text-[#C9CDD4] hover:text-white'
+                className={`seg-inline px-3 h-8 rounded-full font-mono-tech text-[11px] uppercase cursor-pointer transition-colors ${
+                  precision === p ? 'bg-[#F5B700] text-[#0D0F12] font-bold' : 'text-[#C9CDD4] hover:text-white'
                 }`}
               >
                 {p}
@@ -144,9 +140,9 @@ export function MultiSiliconPreview({ standalone = false }) {
             ))}
           </div>
 
-          <button type="button" onClick={() => handleCompile(selectedPreset, precision, true)} disabled={loading} className="cta-light !h-9 !px-4 !text-[12.5px] disabled:opacity-60">
+          <button type="button" onClick={() => handleCompile(selectedPreset, precision, true)} disabled={loading} className="cta-amber !h-10 !px-5 !text-[13px] disabled:opacity-60">
             {loading ? <LoadingSpinner /> : <Play size={12} />}
-            {loading ? 'Running...' : 'Compile'}
+            {loading ? 'Running…' : 'Inspect Profile'}
           </button>
         </div>
 
@@ -191,7 +187,7 @@ export function MultiSiliconPreview({ standalone = false }) {
                     <td className="py-4 pr-4 font-medium text-[#F1EFE8] whitespace-nowrap">{shortT}</td>
                     <td className="py-4 px-3 text-[#D1D5DB] whitespace-nowrap">{shortE}</td>
                     <td className="py-4 px-3 font-mono-tech text-[12px] text-[#F1EFE8] whitespace-nowrap">{dispLat}ms{isLlm ? '/tok' : ''} · {dispThru}</td>
-                    <td className="py-4 px-3 font-mono-tech text-[12px] text-[#6EE7B7] whitespace-nowrap">{dispGain}</td>
+                    <td className="py-4 px-3 font-mono-tech text-[12px] text-[#F5B700] whitespace-nowrap">{dispGain}</td>
                     <td className="py-4 px-3 font-mono-tech text-[12px] text-[#E5E7EB] whitespace-nowrap">{dispSize}</td>
                     <td className="py-4 pl-3 font-mono-tech text-[11.5px] text-[#B8BBC2] whitespace-nowrap">{t.binary}</td>
                   </tr>
@@ -201,33 +197,33 @@ export function MultiSiliconPreview({ standalone = false }) {
           </table>
         </div>
 
-        {/* Clean installer line tucked right below the compiler matrix where engineers want it */}
+        {/* Clean installer line tucked below the matrix */}
         <div className="pt-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-5 space-y-1">
-            <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#B8BBC2]">
+            <div className="font-bold text-[14px] text-white">
               Install Go Daemon · v0.8.1
             </div>
-            <p className="font-serif-editorial text-[14.5px] text-[#C9CDD4]">
-              Supports <span className="font-mono-tech text-[12px]">--dry-run</span> and <span className="font-mono-tech text-[12px]">--probe-only</span> before writing to disk.
+            <p className="text-[13.5px] text-[#B8BEC8]">
+              Supports <code className="font-mono-tech text-[12px] text-[#F5B700]">--dry-run</code> and <code className="font-mono-tech text-[12px] text-[#F5B700]">--probe-only</code> before writing to disk.
             </p>
           </div>
           <div className="lg:col-span-7 flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="flex-1 flex items-center justify-between gap-2 border border-white/22 bg-[#0D0F12] px-3.5 h-11 min-w-0">
-              <code className="font-mono-tech text-[11px] sm:text-[12px] text-[#F1EFE8] overflow-x-auto whitespace-nowrap min-w-0 flex-1">
+            <div className="flex-1 flex items-center justify-between gap-2 rounded-full bg-[#0D0F12] px-5 h-12 min-w-0">
+              <code className="font-mono-tech text-[11.5px] sm:text-[12px] text-[#F5B700] overflow-x-auto whitespace-nowrap min-w-0 flex-1">
                 {installCmd}
               </code>
-              <button type="button" onClick={copyInstall} aria-label="Copy install command" className="seg-inline text-[#F1EFE8]/70 hover:text-white shrink-0 cursor-pointer p-1">
+              <button type="button" onClick={copyInstall} aria-label="Copy install command" className="seg-inline text-white/75 hover:text-[#F5B700] shrink-0 cursor-pointer p-1">
                 {copied ? <Check size={14} className="text-[#6EE7B7]" /> : <Copy size={14} />}
               </button>
             </div>
-            <div className="inline-flex border border-white/20 shrink-0 self-start">
+            <div className="inline-flex bg-white/10 p-1 rounded-full shrink-0 self-start">
               {[{ id: 'posix', l: 'sh' }, { id: 'win', l: 'ps1' }].map((o) => (
                 <button
                   key={o.id}
                   type="button"
                   onClick={() => setOsTab(o.id)}
-                  className={`seg-inline px-3 h-11 font-mono-tech text-[11px] cursor-pointer ${
-                    osTab === o.id ? 'bg-[#F1EFE8] text-[#0D0F12]' : 'text-[#C9CDD4] hover:text-white'
+                  className={`seg-inline px-4 h-10 rounded-full font-mono-tech text-[11.5px] cursor-pointer ${
+                    osTab === o.id ? 'bg-[#F5B700] text-[#0D0F12] font-bold' : 'text-[#C9CDD4] hover:text-white'
                   }`}
                 >
                   {o.l}

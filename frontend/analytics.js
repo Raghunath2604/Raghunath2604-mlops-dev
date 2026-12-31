@@ -104,12 +104,12 @@
     b.id = 'cookie-banner';
     b.setAttribute('role', 'dialog');
     b.setAttribute('aria-label', 'Cookie consent');
-    b.style.cssText = 'position:fixed;bottom:10px;right:12px;z-index:9000;max-width:calc(100vw - 24px);background:#0D0F12;border:1px solid rgba(241,239,232,0.22);padding:6px 10px 6px 12px;display:flex;align-items:center;gap:10px;flex-wrap:nowrap;color:#E5E7EB;font-family:Inter,system-ui,sans-serif;font-size:11.5px;line-height:1.2;white-space:nowrap;';
+    b.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:9000;max-width:calc(100vw - 28px);background:rgba(31,34,39,0.92);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.12);border-radius:9999px;padding:5px 6px 5px 14px;display:flex;align-items:center;gap:10px;flex-wrap:nowrap;color:#E5E7EB;font-family:Inter,system-ui,sans-serif;font-size:11.5px;line-height:1.2;white-space:nowrap;';
     b.innerHTML =
-      '<span>Privacy-first analytics. <a href="/privacy" style="color:#F1EFE8;text-decoration:underline;text-underline-offset:2px;">Policy</a></span>' +
-      '<div style="display:flex;gap:6px;flex-shrink:0;">' +
-      '<button type="button" id="mlops-cb-accept" style="background:#F1EFE8;color:#0D0F12;border:1px solid #F1EFE8;border-radius:2px;padding:4px 10px;font-size:11px;font-weight:500;cursor:pointer;">Accept</button>' +
-      '<button type="button" id="mlops-cb-decline" style="background:transparent;color:#E5E7EB;border:1px solid rgba(241,239,232,0.34);border-radius:2px;padding:4px 10px;font-size:11px;font-weight:500;cursor:pointer;">Decline</button>' +
+      '<span>Privacy-first analytics · <a href="/privacy" style="color:#F5B700;text-decoration:underline;text-underline-offset:2px;">Policy</a></span>' +
+      '<div style="display:flex;gap:4px;flex-shrink:0;">' +
+      '<button type="button" id="mlops-cb-accept" style="background:#F5B700;color:#0D0F12;border:none;border-radius:9999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;">OK</button>' +
+      '<button type="button" id="mlops-cb-decline" style="background:transparent;color:#C9CDD4;border:1px solid rgba(255,255,255,0.22);border-radius:9999px;padding:4px 9px;font-size:11px;font-weight:500;cursor:pointer;">No</button>' +
       '</div>';
     document.body.appendChild(b);
     document.getElementById('mlops-cb-accept').onclick = function () {
@@ -142,7 +142,7 @@
     var dsn = window.MLOPS_SENTRY_DSN || 'https://13b6c2f4a266a52b52d3b1de69641bf2@o4512635448459264.ingest.de.sentry.io/4512635467726928';
     if (!dsn || window.__mlopsErrBound) return;
     window.__mlopsErrBound = true;
-    var release = window.MLOPS_RELEASE || '0.8.0';
+    var release = window.MLOPS_RELEASE || '0.8.1';
     function report(kind, message, stack) {
       try {
         var m = String(dsn).match(/^https?:\/\/([^@]+)@([^/]+)\/(\d+)/);

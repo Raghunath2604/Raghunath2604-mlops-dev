@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 740" width="1280" height="740" role="img" aria-labelledby="arch-title arch-desc">
-  <title id="arch-title">mlopsde.me v0.8.0 — Edge AI Control Plane Architecture</title>
-  <desc id="arch-desc">Technical schematic showing 6 edge silicon targets running the Go 1.26 edge agent connected through Cloudflare to the Flask control plane, Ed25519 bsdiff4 OTA pipeline, Neon PostgreSQL, Redis, Sentry, and dual-gateway billing.</desc>
+  <title id="arch-title">mlopsde.me v0.8.1 — Edge AI Control Plane Architecture</title>
+  <desc id="arch-desc">Technical schematic showing 6 edge silicon targets running the Go 1.26 edge agent connected through Cloudflare to the Flask control plane, Ed25519 BSDIFF40 OTA pipeline, Neon PostgreSQL, Redis, Sentry, and dual-gateway billing.</desc>
   <defs>
     <style>
       .f-disp { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
@@ -49,7 +49,7 @@
     <text x="137" y="15.5" class="f-mono" font-size="9.5" font-weight="500" fill="#F1EFE8">PHASE 2 ACTIVE</text>
 
     <rect x="266" y="0" width="96" height="24" fill="#F1EFE8"/>
-    <text x="283" y="15.5" class="f-mono" font-size="9.5" font-weight="600" fill="#0D0F12">v0.8.0 GO</text>
+    <text x="283" y="15.5" class="f-mono" font-size="9.5" font-weight="600" fill="#0D0F12">v0.8.1 GO</text>
   </g>
 
   <!-- Column Indices -->
@@ -93,7 +93,7 @@
   <!-- Obsidian Go Edge Agent Node -->
   <rect x="48" y="314" width="262" height="244" fill="#0D0F12"/>
   <circle cx="63" cy="336" r="3.2" fill="#34D399" class="pulse-dot"/>
-  <text x="73" y="340" class="f-disp" font-size="13" font-weight="500" fill="#F1EFE8">mlops-agent v0.8.0</text>
+  <text x="73" y="340" class="f-disp" font-size="13" font-weight="500" fill="#F1EFE8">mlops-agent v0.8.1</text>
   <text x="234" y="340" class="f-mono" font-size="9" fill="#B8BBC2">Go 1.26</text>
   <text x="60" y="357" class="f-mono" font-size="8.6" fill="#9CA3AF" letter-spacing="0.04em">CGO-FREE · SBOM · CGROUPS V2 · 30s</text>
 
@@ -110,7 +110,7 @@
     <rect x="123" y="46" width="115" height="50" fill="#171A20" stroke="#F1EFE8" stroke-opacity="0.22"/>
     <text x="132" y="63" class="f-mono" font-size="9" font-weight="600" fill="#F1EFE8">SLOT B (BACKUP)</text>
     <text x="132" y="77" class="f-mono" font-size="8.8" fill="#C9CDD4">model v1.9-int8</text>
-    <text x="132" y="89" class="f-mono" font-size="8" fill="#9CA3AF">294ms rollback</text>
+    <text x="132" y="89" class="f-mono" font-size="8" fill="#9CA3AF"><300ms target</text>
 
     <rect x="0" y="104" width="238" height="36" fill="#171A20" stroke="#F1EFE8" stroke-opacity="0.14"/>
     <text x="10" y="120" class="f-mono" font-size="9.4" font-weight="500" fill="#F1EFE8">Thermal / RAM / KL Watchdog</text>
@@ -144,7 +144,7 @@
     <rect x="190" y="0" width="178" height="62" fill="#F1EFE8" stroke="#0D0F12" stroke-opacity="0.18"/>
     <text x="202" y="21" class="f-disp" font-size="12" font-weight="500" fill="#0D0F12">Auto-Compiler + Delta</text>
     <text x="202" y="37" class="f-mono" font-size="8.8" fill="#0D0F12">ONNX → INT8/FP16 + SLSA</text>
-    <text x="202" y="50" class="f-mono" font-size="8.8" fill="#595E67">bsdiff4 patches (-97.1%)</text>
+    <text x="202" y="50" class="f-mono" font-size="8.8" fill="#595E67">BSDIFF40 deltas</text>
 
     <rect x="0" y="72" width="180" height="62" fill="#F1EFE8" stroke="#147A53" stroke-opacity="0.4"/>
     <text x="12" y="93" class="f-disp" font-size="12" font-weight="500" fill="#0D0F12">Ed25519 Manifest Signer</text>
@@ -217,7 +217,7 @@
   <path d="M 448 424 L 382 424 L 382 372 L 326 372" fill="none" stroke="#0D0F12" stroke-width="1.8" class="dash-flow" marker-end="url(#arr-ink)"/>
   <rect x="335" y="432" width="104" height="28" fill="#0D0F12"/>
   <text x="343" y="445" class="f-mono" font-size="8.1" font-weight="500" fill="#F1EFE8">ED25519 + DELTA</text>
-  <text x="343" y="455" class="f-mono" font-size="7.8" fill="#B8BBC2">97.1% smaller</text>
+  <text x="343" y="455" class="f-mono" font-size="7.8" fill="#B8BBC2">99.77% on ONNX</text>
 
   <path d="M 852 292 L 902 292 L 902 169 L 948 169" fill="none" stroke="#147A53" stroke-width="1.5" class="dash-flow" marker-end="url(#arr-green)"/>
   <path d="M 852 292 L 948 292" fill="none" stroke="#0D0F12" stroke-width="1.5" class="dash-flow" marker-end="url(#arr-ink)"/>
@@ -240,7 +240,7 @@
 
     <rect x="20" y="38" width="560" height="48" fill="#F1EFE8" stroke="#147A53" stroke-opacity="0.5"/>
     <text x="34" y="58" class="f-mono" font-size="9.5" font-weight="600" fill="#147A53">PHASE 1 — CORE PLATFORM &amp; OTA (LIVE)</text>
-    <text x="34" y="75" class="f-sans" font-size="11" fill="#0D0F12">Go 1.26 Agent · Ed25519 + bsdiff4 · Slots A/B · Neon Postgres · Auth/RBAC · Audit Chain</text>
+    <text x="34" y="75" class="f-sans" font-size="11" fill="#0D0F12">Go 1.26 Agent · Ed25519 + BSDIFF40 · Slots A/B · Neon Postgres · Auth/RBAC · Audit Chain</text>
 
     <rect x="596" y="38" width="388" height="48" fill="#0D0F12"/>
     <text x="610" y="58" class="f-mono" font-size="9.5" font-weight="500" fill="#F1EFE8">PHASE 2 — ACCELERATION &amp; COPILOT (LIVE)</text>
@@ -251,6 +251,6 @@
     <text x="1014" y="75" class="f-sans" font-size="10.8" fill="#595E67">eBPF · Wasm · RTSP/WebRTC</text>
   </g>
 
-  <text x="32" y="725" class="f-mono" font-size="9" fill="#595E67">https://mlopsde.me · Apache 2.0 Go Agent (v0.8.0) · CycloneDX 1.5 SBOM · 67/67 SDK Tests · 9/9 Playwright E2E</text>
+  <text x="32" y="725" class="f-mono" font-size="9" fill="#595E67">https://mlopsde.me · Apache 2.0 Go Agent (v0.8.1) · CycloneDX 1.5 SBOM · 67/67 SDK Tests · 9/9 Playwright E2E</text>
   <text x="1038" y="725" class="f-mono" font-size="9" fill="#595E67">mlopsde.me · Bengaluru, India</text>
 </svg>

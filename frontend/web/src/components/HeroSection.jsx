@@ -1,105 +1,200 @@
-import React from 'react';
-import { ArrowDown } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { CheckCircle2, Cpu, Pause, Play, ShieldCheck, Layers } from 'lucide-react';
 
-const LEDGER_ITEMS = [
-  { metric: '99.77%', caption: 'Host ONNX BSDIFF40 delta saved (105,140 B -> 241 B; 7.32% zip .pt).' },
-  { metric: '<300ms', caption: 'Atomic A/B slot rollback target (physical board CSVs pending).' },
-  { metric: '4.5 MB', caption: 'Static CGO-free Go daemon compressed archive (.tar.gz, v0.8.1).' },
-  { metric: '6', caption: 'Heterogeneous silicon targets managed from one manifest.' },
+const AWARDS_STRIP = [
+  {
+    icon: ShieldCheck,
+    title: 'Ed25519 Signed OTA',
+    sub: 'SHA-256 & CycloneDX 1.5 SBOM',
+  },
+  {
+    icon: Layers,
+    title: 'Apache 2.0 Go Agent',
+    sub: 'v0.8.1 · 19 immutable release assets',
+  },
+  {
+    icon: Cpu,
+    title: 'BSP & Driver ABI Gate',
+    sub: 'Blocks bad rollouts pre-download',
+  },
+  {
+    icon: CheckCircle2,
+    title: 'ARM64 QEMU Verified',
+    sub: '81/81 tests · 8/8 server parity',
+  },
 ];
 
-export function HeroSection({ sessionUser = null }) {
+export function HeroSection() {
+  const videoRef = useRef(null);
+  const [paused, setPaused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReducedMotion(mq.matches);
+    const onChange = (e) => setReducedMotion(e.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (paused || reducedMotion) {
+      v.pause();
+    } else {
+      v.muted = true;
+      const p = v.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    }
+  }, [paused, reducedMotion]);
+
   return (
     <>
+      {/* 1. Full-bleed live looping video hero (Atomberg centered confidence) */}
       <section
         id="overview"
         data-testid="hero-media-frame"
-        className="relative bg-[#0D0F12] text-[#F1EFE8] min-h-[580px] h-[78svh] max-h-[710px] w-full overflow-hidden flex flex-col justify-end"
+        className="relative mt-[72px] w-full h-[64svh] min-h-[470px] max-h-[630px] bg-[#0D0F12] overflow-hidden flex items-center justify-center"
       >
-        {/* Full-bleed dark CNC anodized hardware macro photograph */}
         <img
           src="/hero-obsidian-v6.webp"
           srcSet="/hero-obsidian-v6-800.webp 800w, /hero-obsidian-v6.webp 1344w"
           sizes="100vw"
-          alt="Matte-black CNC-machined anodized aluminum edge AI compute chassis on dark basalt stone"
+          alt="Matte-black CNC anodized edge AI compute hardware chassis"
           width="1344"
           height="756"
-          fetchPriority="high"
+          fetchpriority="high"
           decoding="sync"
-          className="absolute inset-0 w-full h-full object-cover object-right md:object-center"
+          className="absolute inset-0 w-full h-full object-cover object-center"
         />
-
-        {/* Subtle editorial scrim preserving hardware detail while guaranteeing crisp AA contrast */}
+        {!reducedMotion && (
+          <video
+            ref={videoRef}
+            src="/videos/ch1-compile.mp4?v=2"
+            poster="/hero-obsidian-v6.webp"
+            width="1280"
+            height="540"
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="auto"
+            disablePictureInPicture
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover object-center"
+          />
+        )}
         <div
           aria-hidden="true"
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(90deg, rgba(10,12,15,0.9) 0%, rgba(10,12,15,0.62) 44%, rgba(10,12,15,0.12) 100%), linear-gradient(180deg, rgba(10,12,15,0.48) 0%, rgba(10,12,15,0.05) 38%, rgba(10,12,15,0.88) 100%)',
+              'linear-gradient(180deg, rgba(13,15,18,0.46) 0%, rgba(13,15,18,0.52) 50%, rgba(13,15,18,0.68) 100%)',
           }}
         />
 
-        {/* Monumental silent lockup (a16z / Harbinger / Applied Intuition restraint) */}
-        <div className="relative z-10 max-w-[1360px] w-full mx-auto px-5 sm:px-8 md:px-10 pb-12 sm:pb-16 pt-28 flex flex-col md:flex-row md:items-end justify-between gap-10">
-          <div className="max-w-[680px] space-y-6">
-            <div className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#F1EFE8]/72">
-              {sessionUser
-                ? `WORKSPACE · ${String(sessionUser.tier || 'starter').toUpperCase()}`
-                : 'EDGE CONTROL PLANE · V0.8.1 · APACHE 2.0'}
+        <div className="relative z-10 max-w-[920px] mx-auto px-6 text-center">
+          <h1 className="hero-h font-bold text-[clamp(2.5rem,5vw,3.9rem)] leading-[1.12] tracking-[-0.025em] text-white drop-shadow-[0_2px_24px_rgba(0,0,0,0.45)]">
+            Engineered for Edge AI,
+            <br />
+            Built to Never Brick.
+          </h1>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setPaused((p) => !p)}
+          aria-label={paused ? 'Play hero film' : 'Pause hero film'}
+          aria-pressed={paused}
+          className="seg-inline absolute bottom-5 right-5 z-10 w-9 h-9 rounded-full bg-black/45 border border-white/25 text-white/90 hover:bg-black/70 hover:text-white inline-flex items-center justify-center cursor-pointer transition-colors"
+        >
+          {paused || reducedMotion ? <Play size={13} /> : <Pause size={13} />}
+        </button>
+      </section>
+
+      {/* 2. Deep Slate Charcoal Proof Strip (lands cleanly inside initial 1440×900 fold) */}
+      <section className="bg-[#1F2227] text-white">
+        <div className="max-w-[1320px] mx-auto px-5 sm:px-8 py-10 md:py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+          {AWARDS_STRIP.map(({ icon: Icon, title, sub }) => (
+            <div key={title} className="flex items-start gap-4">
+              <div className="shrink-0 mt-0.5 text-[#F5B700]" aria-hidden="true">
+                <Icon size={28} strokeWidth={1.6} />
+              </div>
+              <div>
+                <div className="font-bold text-[15px] leading-snug text-[#FFFDF9]">{title}</div>
+                <div className="text-[13px] text-[#B8BEC8] mt-1 leading-snug">{sub}</div>
+              </div>
             </div>
-
-            <h1 className="hero-h font-normal text-[clamp(2.65rem,5.2vw,4.5rem)] leading-[1.03] tracking-[-0.032em] text-[#F1EFE8]">
-              <span className="block">Physical AI runs</span>
-              <span className="block">where the cloud</span>
-              <span className="block">cannot.</span>
-            </h1>
-
-            <div className="flex flex-wrap items-center gap-x-8 gap-y-4 pt-2">
-              <a
-                href={sessionUser ? '/dashboard' : '/login'}
-                className="arrow-link text-[#F1EFE8]"
-              >
-                <span>{sessionUser ? 'Open workspace' : 'Deploy first node'}</span>
-                <span className="arrow-line" aria-hidden="true" />
-              </a>
-              <a
-                href="#film"
-                className="text-[13.5px] text-[#F1EFE8]/78 hover:text-[#F1EFE8] transition-colors"
-              >
-                Watch product film
-              </a>
-            </div>
-          </div>
-
-          <a
-            href="#silicon"
-            className="hidden md:inline-flex items-center gap-4 font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#F1EFE8]/70 hover:text-[#F1EFE8] transition-colors shrink-0 pb-1"
-            aria-label="Scroll to supported hardware"
-          >
-            <span>01 / 06</span>
-            <span className="w-8 h-px bg-[#F1EFE8]/35" aria-hidden="true" />
-            <span>Scroll</span>
-            <ArrowDown size={13} />
-          </a>
+          ))}
         </div>
       </section>
 
-      {/* Band 2 — Archival Bone Swiss Ledger (General Catalyst style, 0px hairlines) */}
-      <section className="bg-[#F1EFE8] text-[#0D0F12] border-b border-[rgba(13,15,18,0.16)]">
-        <div className="max-w-[1360px] mx-auto px-5 sm:px-8 md:px-10 py-8 md:py-9 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[rgba(13,15,18,0.14)]">
-          {LEDGER_ITEMS.map((item, idx) => (
-            <div
-              key={item.metric}
-              className={`${idx % 2 === 1 ? 'pl-5 lg:pl-8' : ''} ${idx > 0 ? 'lg:pl-8' : ''} ${idx < 3 ? 'lg:pr-8' : ''} ${idx >= 2 ? 'pt-6 lg:pt-0' : 'pb-6 lg:pb-0'}`}
-            >
-              <div className="font-normal text-[clamp(2rem,3vw,2.65rem)] leading-none tracking-[-0.03em] text-[#0D0F12] tabular-nums">
-                {item.metric}
-              </div>
-              <p className="font-serif-editorial text-[14.5px] leading-[1.45] text-[#3F434A] mt-3 max-w-[230px]">
-                {item.caption}
+      {/* 3. Pure White Studio Innovation Hub + Floating 3D Cutaway + Oversized Amber KPIs */}
+      <section className="bg-white text-[#0D0F12] py-20 md:py-28">
+        <div className="max-w-[1320px] mx-auto px-5 sm:px-8 space-y-16 md:space-y-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-6 space-y-6">
+              <h2 className="font-bold text-[clamp(2.2rem,3.6vw,3.15rem)] leading-[1.12] tracking-[-0.028em] text-[#0D0F12]">
+                The <span className="amber-pill">control plane</span> for
+                physical AI fleets.
+              </h2>
+              <p className="text-[17px] sm:text-[18.5px] leading-[1.52] text-[#4B505A] max-w-[540px]">
+                Ship Ed25519-signed binary deltas, gate driver mismatches before download, and
+                recover faulty models locally across NVIDIA Jetson, Raspberry Pi 5 + Hailo-8,
+                Rockchip RK3588, OpenVINO, and Apple Silicon.
               </p>
+              <div className="flex flex-wrap items-center gap-5 pt-2">
+                <a href="/dashboard" className="cta-primary">
+                  Deploy First Node
+                </a>
+                <a href="/workflow" className="arrow-link text-[#0D0F12]">
+                  <span>Inspect live flow</span>
+                  <span className="arrow-line" aria-hidden="true" />
+                </a>
+              </div>
             </div>
-          ))}
+
+            <div className="lg:col-span-6">
+              <img
+                src="/studio/cutaway-module.webp"
+                alt="Cutaway 3D render of an anodized aluminum edge AI compute module revealing silicon accelerator and copper heat-pipe"
+                width="1200"
+                height="675"
+                loading="eager"
+                decoding="async"
+                className="w-full h-auto block object-contain"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-10 sm:gap-0 pt-2">
+            <div className="sm:pr-10">
+              <div className="font-bold text-[clamp(2.85rem,4.6vw,4.5rem)] leading-none tracking-[-0.03em] text-[#F59E0B] tabular-nums">
+                4.5 MB
+              </div>
+              <div className="text-[16px] font-medium text-[#0D0F12] mt-3">
+                static ARM64 Go daemon (.tar.gz)
+              </div>
+            </div>
+            <div className="sm:pl-10 sm:pr-10 sm:border-l sm:border-[#ECE6E4]">
+              <div className="font-bold text-[clamp(2.85rem,4.6vw,4.5rem)] leading-none tracking-[-0.03em] text-[#F59E0B] tabular-nums">
+                99.77%
+              </div>
+              <div className="text-[16px] font-medium text-[#0D0F12] mt-3">
+                delta saved on host ONNX test (7.32% zip .pt)
+              </div>
+            </div>
+            <div className="sm:pl-10 sm:border-l sm:border-[#ECE6E4]">
+              <div className="font-bold text-[clamp(2.85rem,4.6vw,4.5rem)] leading-none tracking-[-0.03em] text-[#F59E0B] tabular-nums">
+                6
+              </div>
+              <div className="text-[16px] font-medium text-[#0D0F12] mt-3">
+                silicon targets from one manifest
+              </div>
+            </div>
+          </div>
         </div>
       </section>
     </>

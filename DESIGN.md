@@ -1,29 +1,29 @@
-# mlopsde.me Design System (`v6` — Monolithic Obsidian × Archival Bone × Sharp Swiss Industrial)
+# mlopsde.me Design System (`v7` — Industrial Hardware Showroom · Atomberg × Swiss Atelier)
 
-Editorial hardware-systems design language grounded in live teardowns of `harbinger.industries`, `generalcatalyst.com`, `a16z.com`, `anduril.com`, `appliedintuition.com`, `goaugment.com`, and `atomberginnovation.com`. Full-bleed physical hardware photography, tonal alternation (`Obsidian → Bone → White → Bone → Gunmetal → Stone → Bone → White → Obsidian`), radical hero silence, `0–4px` sharp corners, and three-voice typography.
+Inspired directly by `atomberginnovation.com`: live full-bleed looping hardware video hero, clean minimal header, pure `#FFFFFF` ↔ deep slate charcoal `#1F2227` polarity flips, **2-voice typography** (`Inter` bold display/body + `JetBrains Mono` strictly for specs/CLI), **one warm Signal Amber accent** (`#F5B700` with `#0D0F12` ink — `11.1:1` AAA contrast), cohesive studio-lit 3D industrial hardware renders on pure `#FFFFFF`, zero wireframe box soup, and instant proof inside the initial `900px` fold.
 
 ## Tokens
 | Role | Value | Usage |
 | --- | --- | --- |
-| Obsidian canvas | `#0D0F12` | Full-bleed hero, primary buttons, dark plates, footer, cookie bar |
-| Gunmetal surface | `#111317` | Compiler matrix dark band |
-| Archival Bone | `#F1EFE8` | Swiss proof ledger, schematic parchment plate, watchdog/pricing/static pages |
-| Stone | `#E6E4DD` | Editorial documentary splits, subtle surfaces |
-| Pure White | `#FFFFFF` | Silicon bento, hairline tables, sharp cards |
-| Primary ink | `#0D0F12` | Headlines, buttons, active outlines |
-| Secondary ink | `#3F434A` | Body copy, serif captions |
-| Muted ink | `#595E67` | Monospace indices, table labels |
-| Hairline borders | `rgba(13,15,18,0.14)` / `rgba(241,239,232,0.14)` | Exposed Swiss rules |
-| Semantic status only | `#147A53` / `#9A5B0A` / `#A12020` | Healthy / Degraded / Fault states |
+| Deep Slate Charcoal | `#1F2227` | Credibility strip, Solutions band, Silicon bento, Footer |
+| Obsidian Hero Scrim | `#0D0F12` | Live video hero vignette, primary buttons (`.cta-primary`) |
+| Pure Studio White | `#FFFFFF` | Header, Innovation Hub cutaway split, Solution cards, Industries, Pricing |
+| Soft Cool Surface | `#F6F7F9` | Partner / Pilot contact form close band |
+| Signal Amber (Primary Accent) | `#F5B700` | Inline headline highlight pills, header pill CTA, active video chapter bar, active industry bar |
+| Warm Amber Numeral | `#F59E0B` | Oversized KPI numerals on white (`4.5 MB`, `99.77%`, `6`) |
+| Primary Ink | `#0D0F12` | Headlines, buttons, card titles |
+| Secondary Ink | `#4B505A` | Body copy, captions |
+| Subtle Hairlines | `#E5E7EB` / `rgba(255,255,255,0.12)` | Header divider, KPI left rules only (zero box soup) |
 
-Zero SaaS cobalt (`#1D4ED8`), zero v0 orange (`#FF5A1F`/`#C2410C`), zero rounded-xl card soup, zero fake 3-dot hero terminals.
+Zero SaaS cobalt (`#1D4ED8`), zero v0 orange (`#FF5A1F`), zero mixed Wikimedia stock photos, zero fake hero terminals.
 
-## Typography
-- **Display & UI:** `Inter` (`400` monumental display & body, `500` controls & headings, `-0.025em` to `-0.032em` tracking).
-- **Editorial Micro-Voice:** `Newsreader` (`14pt` static optical serif, `400`, captions, documentary prose, ledger notes).
-- **Specs & Telemetry:** `JetBrains Mono` (`tabular-nums`, uppercase indices, CLI, SHA-256, latency).
+## Typography (Strictly 2 Voices)
+- **Display, UI & Body:** `Inter` (`700` bold display headlines/CTAs/metrics, `600` card titles, `400/500` clean editorial body — zero serif fragmentation on marketing pages).
+- **Specs & CLI Only:** `JetBrains Mono` (`tabular-nums`, commands, SHA-256, compile artifacts).
 
 ## Radii
-- Cards, tables, media plates, bento cells: `0px`
-- Buttons, inputs, brand mark: `2px`
-- Floating navigation capsule: `4px`
+- Pill CTAs & headline highlight pills: `9999px`
+- Core Silicon metal-gradient bento tiles: `24px`
+- Industries looping video frame: `20px`
+- Borderless white Solution cards: `16px`
+- Form inputs & sharp console controls: `4–6px`

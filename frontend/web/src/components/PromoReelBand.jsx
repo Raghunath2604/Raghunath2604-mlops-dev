@@ -6,62 +6,51 @@ const CHAPTER_DURATION_MS = 6500;
 const CHAPTERS = [
   {
     id: 'compile',
-    num: '01',
     tab: 'Compile.',
-    heading: 'One static binary across six silicon targets.',
-    caption: 'A single ~4.5 MB CGO-free Go daemon compiles and verifies TensorRT, Hailo HEF, RKNN, OpenVINO, CoreML, and GGUF artifacts.',
+    heading: 'One manifest. Six silicon targets.',
+    caption: 'A single 4.5 MB static Go daemon targets TensorRT, Hailo-8 HEF, Rockchip RK3588, OpenVINO, CoreML, and quantized GGUF + LoRA.',
     src: '/videos/ch1-compile.mp4?v=2',
     poster: '/videos/ch1-compile-poster.webp?v=2',
-    alt: 'Low-key macro cinematography of a matte-black CNC anodized edge AI chassis with braided coax connectors',
-    meta: '4.5 MB .TGZ · BOOT 38MS · ZERO KUBERNETES',
+    alt: 'Macro cinematography of a CNC anodized edge AI compute chassis',
   },
   {
     id: 'delta',
-    num: '02',
     tab: 'Delta.',
-    heading: 'Smaller Ed25519-signed BSDIFF40 OTA updates.',
-    caption: 'Ship signed BSDIFF40 binary deltas (99.77% smaller on uncompressed host ONNX weights; 7.32% on zip .pt) with automatic full-artifact fallback.',
+    heading: 'Signed binary deltas over flaky links.',
+    caption: 'Ship Ed25519-signed BSDIFF40 deltas (99.77% smaller on uncompressed host ONNX weights; 7.32% on zip .pt) with automatic full-artifact fallback.',
     src: '/videos/ch2-delta.mp4?v=2',
     poster: '/videos/ch2-delta-poster.webp?v=2',
-    alt: 'Macro cinematography of an automated SMT optical inspection gantry with white coaxial ring light over a dark PCB',
-    meta: 'BSDIFF4 · SHA-256 · ED25519 MANIFEST',
+    alt: 'Automated SMT optical inspection gantry over dark PCB',
   },
   {
     id: 'rollback',
-    num: '03',
     tab: 'Rollback.',
-    heading: 'Atomic local A/B recovery with zero cloud.',
-    caption: 'When drift, unified RAM, or die temperature breaches threshold, the local watchdog atomically reverts slots offline (field-board CSVs pending).',
+    heading: 'Zero-brick local A/B recovery.',
+    caption: 'Driver ABI preflight blocks bad rollouts pre-download. If warmup or drift checks trip, the watchdog reverts slots locally offline.',
     src: '/videos/ch3-rollback.mp4?v=2',
     poster: '/videos/ch3-rollback-poster.webp?v=2',
-    alt: 'Open matte-black CNC field compute enclosure with dual side-by-side hot-swap blade modules and emerald status LED',
-    meta: 'TARGET <300MS · ATOMIC A/B · NO BRICK',
+    alt: 'Dual side-by-side hot-swap field compute blades inside anodized enclosure',
   },
   {
     id: 'sync',
-    num: '04',
     tab: 'Sync.',
-    heading: 'Reliable telemetry from factory line to field.',
-    caption: '500 MB SQLite WAL ring buffers deduplicate hard examples offline and sync cleanly to your S3 bucket or control plane.',
+    heading: 'Built for offline factories and fleets.',
+    caption: '500 MB SQLite WAL ring buffers capture hard examples through WAN outages and sync cleanly to your S3 or R2 bucket.',
     src: '/videos/ch4-sync.mp4?v=2',
     poster: '/videos/ch4-sync-poster.webp?v=2',
-    alt: 'Tracking shot of an industrial factory PCB optical vision gantry camera line in low-key lighting',
-    meta: '500 MB WAL · APPEND-ONLY SHA-256 AUDIT',
+    alt: 'Industrial PCB optical vision gantry camera line in studio lighting',
   },
 ];
 
 export function PromoReelBand() {
-  const sectionRef = useRef(null);
   const videoRef = useRef(null);
   const [activeIdx, setActiveIdx] = useState(0);
-  const [hasApproached, setHasApproached] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [progress, setProgress] = useState(0);
 
   const chapter = CHAPTERS[activeIdx];
-  const shouldPlay = hasApproached && isVisible && !userPaused && !reducedMotion;
+  const shouldPlay = !userPaused && !reducedMotion;
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return undefined;
@@ -72,41 +61,9 @@ export function PromoReelBand() {
     return () => mq.removeEventListener?.('change', onChange);
   }, []);
 
-  // Lazy-attach video near viewport & pause cleanly offscreen (Atomberg behavior without LCP penalty)
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el || typeof IntersectionObserver !== 'function') {
-      setHasApproached(true);
-      setIsVisible(true);
-      return undefined;
-    }
-    const approachIo = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setHasApproached(true);
-          approachIo.disconnect();
-        }
-      },
-      { rootMargin: '320px 0px' }
-    );
-    const visIo = new IntersectionObserver(
-      (entries) => {
-        setIsVisible(entries.some((e) => e.isIntersecting));
-      },
-      { threshold: 0.18 }
-    );
-    approachIo.observe(el);
-    visIo.observe(el);
-    return () => {
-      approachIo.disconnect();
-      visIo.disconnect();
-    };
-  }, []);
-
-  // Play / pause synced to visibility & user control
   useEffect(() => {
     const v = videoRef.current;
-    if (!v || !hasApproached) return;
+    if (!v) return;
     if (shouldPlay) {
       v.muted = true;
       const p = v.play();
@@ -114,16 +71,14 @@ export function PromoReelBand() {
     } else {
       v.pause();
     }
-  }, [shouldPlay, hasApproached, activeIdx]);
+  }, [shouldPlay, activeIdx]);
 
-  // Smooth progress fill & auto-advance every 6.5s when playing
   useEffect(() => {
     if (!shouldPlay) return undefined;
     const start = performance.now();
     let rafId = 0;
     const tick = (now) => {
-      const elapsed = now - start;
-      const pct = Math.min(1, elapsed / CHAPTER_DURATION_MS);
+      const pct = Math.min(1, (now - start) / CHAPTER_DURATION_MS);
       setProgress(pct);
       if (pct >= 1) {
         setProgress(0);
@@ -136,19 +91,12 @@ export function PromoReelBand() {
     return () => window.cancelAnimationFrame(rafId);
   }, [shouldPlay, activeIdx]);
 
-  const handleSelect = (idx) => {
-    setActiveIdx(idx);
-    setProgress(0);
-  };
-
   return (
     <section
-      ref={sectionRef}
       id="film"
-      aria-label="Product Promo Film"
-      className="relative bg-[#0D0F12] text-[#F1EFE8] h-[540px] sm:h-[600px] lg:h-[680px] w-full overflow-hidden border-b border-white/10"
+      aria-label="Four-stage edge lifecycle film"
+      className="relative bg-[#14171C] text-white h-[600px] sm:h-[650px] lg:h-[710px] w-full overflow-hidden"
     >
-      {/* Background color-graded ambient chapter loop (poster renders immediately, MP4 lazy-loads near viewport) */}
       <img
         src={chapter.poster}
         alt={chapter.alt}
@@ -158,7 +106,7 @@ export function PromoReelBand() {
         decoding="async"
         className="absolute inset-0 w-full h-full object-cover object-center"
       />
-      {hasApproached && !reducedMotion && (
+      {!reducedMotion && (
         <video
           key={chapter.id}
           ref={videoRef}
@@ -171,35 +119,24 @@ export function PromoReelBand() {
           muted
           playsInline
           preload="metadata"
-          controlsList="nodownload noplaybackrate"
           disablePictureInPicture
           aria-hidden="true"
-          className="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-500"
+          className="absolute inset-0 w-full h-full object-cover object-center"
         />
       )}
 
-      {/* Editorial scrim guaranteeing crisp AA contrast over 3D mechanical footage (stronger on narrow mobile crop) */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-[#0A0C0F]/38 sm:bg-transparent"
-      />
       <div
         aria-hidden="true"
         className="absolute inset-0"
         style={{
           background:
-            'linear-gradient(180deg, rgba(10,12,15,0.82) 0%, rgba(10,12,15,0.34) 38%, rgba(10,12,15,0.44) 62%, rgba(10,12,15,0.92) 100%)',
+            'linear-gradient(180deg, rgba(13,15,18,0.82) 0%, rgba(13,15,18,0.28) 40%, rgba(13,15,18,0.42) 64%, rgba(13,15,18,0.88) 100%)',
         }}
       />
 
-      {/* Atomberg-inspired top chapter tracks + bottom editorial lockup */}
-      <div className="relative z-10 max-w-[1360px] mx-auto h-full px-5 sm:px-8 md:px-10 py-10 sm:py-12 lg:py-14 flex flex-col justify-between">
-        {/* Top 4 interactive chapters with thin 1px hairline progress fills */}
-        <div
-          role="tablist"
-          aria-label="Promo reel chapters"
-          className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-4"
-        >
+      {/* Generous top padding clears fixed 72px header completely — zero clipped chapter titles */}
+      <div className="relative z-10 max-w-[1320px] mx-auto h-full px-5 sm:px-8 pt-24 sm:pt-28 pb-12 sm:pb-16 flex flex-col justify-between">
+        <div role="tablist" aria-label="Edge lifecycle chapters" className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-5">
           {CHAPTERS.map((ch, idx) => {
             const isActive = idx === activeIdx;
             const fillPct = isActive ? (shouldPlay ? progress * 100 : 100) : 0;
@@ -209,61 +146,45 @@ export function PromoReelBand() {
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                onClick={() => handleSelect(idx)}
-                className="group text-left cursor-pointer bg-transparent border-0 p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F1EFE8]"
+                onClick={() => { setActiveIdx(idx); setProgress(0); }}
+                className="group text-left cursor-pointer bg-transparent border-0 p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F5B700]"
               >
-                <div className="flex items-baseline justify-between gap-2 pb-2.5">
-                  <span
-                    className={`font-normal text-[clamp(1.25rem,2.1vw,1.9rem)] leading-none tracking-[-0.025em] transition-colors ${
-                      isActive ? 'text-[#F1EFE8]' : 'text-[#F1EFE8]/72 group-hover:text-[#F1EFE8]'
-                    }`}
-                  >
-                    {ch.tab}
-                  </span>
-                  <span
-                    className={`font-mono-tech text-[10.5px] tracking-[0.08em] ${
-                      isActive ? 'text-[#F1EFE8]' : 'text-[#F1EFE8]/72'
-                    }`}
-                  >
-                    {ch.num}
-                  </span>
-                </div>
-                <div className="w-full h-px bg-[#F1EFE8]/24 relative overflow-hidden">
-                  <div
-                    className="h-full bg-[#F1EFE8] origin-left"
-                    style={{ width: `${fillPct}%` }}
-                  />
+                <span
+                  className={`block font-bold text-[clamp(1.5rem,2.3vw,2.05rem)] leading-tight tracking-[-0.025em] pb-2.5 transition-colors ${
+                    isActive ? 'text-[#F5B700]' : 'text-white/75 group-hover:text-white'
+                  }`}
+                >
+                  {ch.tab}
+                </span>
+                <div className="w-full h-[2px] bg-white/25 overflow-hidden rounded-full">
+                  <div className="h-full bg-[#F5B700] origin-left" style={{ width: `${fillPct}%` }} />
                 </div>
               </button>
             );
           })}
         </div>
 
-        {/* Bottom editorial headline + Newsreader caption + controls */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div className="max-w-[650px] space-y-3">
-            <div className="font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#C9CDD4]">
-              ■ {chapter.meta}
-            </div>
-            <h2 className="font-normal text-[clamp(1.65rem,3vw,2.6rem)] leading-[1.08] tracking-[-0.028em] text-[#F1EFE8]">
+          <div className="max-w-[600px] space-y-3">
+            <h2 className="font-bold text-[clamp(1.9rem,3.3vw,2.85rem)] leading-[1.08] tracking-[-0.025em] text-white">
               {chapter.heading}
             </h2>
-            <p className="font-serif-editorial text-[15.5px] sm:text-[16.5px] leading-[1.52] text-[#D1D5DB] max-w-[560px]">
+            <p className="text-[16.5px] sm:text-[18.5px] font-normal leading-[1.48] text-white/86 max-w-[540px]">
               {chapter.caption}
             </p>
           </div>
 
-          <div className="flex items-center gap-5 shrink-0">
-            <a href="/demo" className="arrow-link text-[#F1EFE8]">
-              <span>Full 40s film</span>
+          <div className="flex items-center gap-4 shrink-0">
+            <a href="/demo" className="arrow-link text-white hover:text-[#F5B700]">
+              <span>Watch 40s film</span>
               <span className="arrow-line" aria-hidden="true" />
             </a>
             <button
               type="button"
               onClick={() => setUserPaused((p) => !p)}
-              aria-label={userPaused ? 'Play promo reel' : 'Pause promo reel'}
+              aria-label={userPaused ? 'Play lifecycle film' : 'Pause lifecycle film'}
               aria-pressed={userPaused}
-              className="seg-inline w-10 h-10 inline-flex items-center justify-center rounded-[2px] border border-[#F1EFE8]/35 text-[#F1EFE8] hover:border-[#F1EFE8] hover:bg-[#F1EFE8]/10 transition-colors cursor-pointer"
+              className="seg-inline w-10 h-10 rounded-full border border-white/35 text-white hover:border-[#F5B700] hover:text-[#F5B700] inline-flex items-center justify-center cursor-pointer transition-colors"
             >
               {userPaused || reducedMotion ? <Play size={14} /> : <Pause size={14} />}
             </button>
