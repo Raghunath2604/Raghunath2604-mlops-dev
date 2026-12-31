@@ -152,7 +152,7 @@ footer a{color:#0D0F12;text-decoration:none}
     <li><strong>Usage data</strong> — when using the dashboard or API, we collect device telemetry, deployment logs, and drift metrics you choose to send us</li>
     <li><strong>Technical data</strong> — IP address, browser type, and page views collected automatically via analytics</li>
   </ul>
-  <p>We do not collect payment card data directly. Payments (when we charge) are processed by a third-party provider (Stripe or equivalent) subject to their own privacy policy.</p>
+  <p>We do not collect payment card data directly. Payments (when we charge) are processed by third-party payment processors — <strong>Stripe</strong> (USD card billing) and/or <strong>Razorpay</strong> (INR UPI/card/netbanking billing) — subject to their own privacy policies and PCI-DSS obligations.</p>
 
   <h2 id="use">3. How we use it</h2>
   <ul>
@@ -173,6 +173,7 @@ footer a{color:#0D0F12;text-decoration:none}
     <li><strong>Google Analytics</strong> — anonymised page view and behaviour analytics</li>
     <li><strong>Email provider</strong> — to send transactional emails (waitlist confirmations, updates)</li>
     <li><strong>Hosting provider</strong> — the infrastructure running our backend API</li>
+    <li><strong>Payment processors (Stripe &amp; Razorpay)</strong> — strictly for subscription checkout, invoicing, and fraud/webhook verification when you upgrade to a paid plan</li>
   </ul>
   <p>We do not share your data with any other third parties without your explicit consent.</p>
 

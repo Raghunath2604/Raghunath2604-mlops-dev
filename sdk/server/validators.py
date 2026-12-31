@@ -18,7 +18,7 @@ def clean_env(key: str, default: str = "") -> str:
 
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 _MODEL_TAG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
-_STRATEGIES = frozenset({"direct", "canary", "staged", "rolling", "blue_green"})
+_STRATEGIES = frozenset({"direct", "canary", "staged", "rolling", "blue_green", "shadow"})
 
 
 def validation_error(errors: Dict[str, str]) -> Tuple[Dict[str, Any], int]:

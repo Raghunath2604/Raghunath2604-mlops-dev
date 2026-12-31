@@ -67,9 +67,10 @@ def test_plan_catalog_and_dual_gateway_webhooks_unlock_tiers(client, monkeypatch
     assert r_up.status_code == 402
     assert r_up.get_json()["status"] == "checkout_required"
 
-    # Razorpay webhook unlocks growth (INR ₹7,999 -> 18% GST invoice) strictly on verified HMAC
+    # Razorpay webhook unlocks growth (INR ₹7,999 -> 18% GST invoice when GST-registered) strictly on verified HMAC
     rzp_secret = "rzp_d10_secret"
     monkeypatch.setenv("RAZORPAY_WEBHOOK_SECRET", rzp_secret)
+    monkeypatch.setenv("MLOPS_GST_REGISTERED", "true")
     rzp_payload = json.dumps({
         "event": "subscription.activated",
         "payload": {
