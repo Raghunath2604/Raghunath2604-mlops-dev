@@ -1,0 +1,133 @@
+name: PR Verification Gate
+
+on:
+  pull_request:
+    branches: [ main, master, staging ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-build-and-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout PR Code
+        uses: actions/checkout@v7
+
+      # --- FRONTEND / CONTROL-PLANE CHECKS (frontend/) ---
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Frontend Dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Run Frontend Syntax, Lint & Typecheck
+        working-directory: frontend
+        run: |
+          node --check analytics.js
+          node --check scripts/build-app.mjs
+          node --check scripts/generate-sitemap.mjs
+          if [ -f tsconfig.json ]; then npx tsc --noEmit; fi
+          npm run lint --if-present && npm run typecheck --if-present
+
+      - name: Run Frontend Automated Tests (if configured)
+        working-directory: frontend
+        run: npm test --if-present
+
+      - name: Verify Frontend Production Build (Zero Crash Check)
+        working-directory: frontend
+        run: npm run build
+
+      # --- PYTHON BACKEND, PARITY & SDK TESTS ---
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: |
+            requirements.txt
+            sdk/server/requirements.txt
+            frontend/requirements.txt
+
+      - name: Install Python Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -r frontend/requirements.txt
+          pip install pytest flake8 responses requests
+          pip install -e ./sdk
+
+      - name: Lint Python (Syntax & Undefined Names)
+        run: flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+
+      - name: Verify Backend 8/8 Parity & Server Import
+        run: |
+          python - <<'PY'
+          import hashlib, pathlib
+          pairs = [
+              ("frontend/api/index.py", "sdk/server/api.py"),
+              ("frontend/api/billing.py", "sdk/server/billing.py"),
+              ("frontend/api/ota_crypto.py", "sdk/server/ota_crypto.py"),
+              ("frontend/api/copilot.py", "sdk/server/copilot.py"),
+              ("frontend/api/email_service.py", "sdk/server/email_service.py"),
+              ("frontend/api/resilience.py", "sdk/server/resilience.py"),
+              ("frontend/api/model_safety.py", "sdk/server/model_safety.py"),
+              ("frontend/api/validators.py", "sdk/server/validators.py"),
+          ]
+          for a, b in pairs:
+              ha = hashlib.sha256(pathlib.Path(a).read_bytes()).hexdigest()
+              hb = hashlib.sha256(pathlib.Path(b).read_bytes()).hexdigest()
+              assert ha == hb, f"Backend parity drift detected between {a} and {b}"
+          import app
+          assert hasattr(app, "app"), "Root app.py missing Flask app"
+          print("BACKEND_PARITY_AND_IMPORTS_OK")
+          PY
+
+      - name: Run Python Automated Test Suite (pytest)
+        env:
+          TESTING: "true"
+        run: |
+          python frontend/api/index.py >/tmp/pr_gate_api.log 2>&1 &
+          API_PID=$!
+          trap "kill $API_PID >/dev/null 2>&1 || true" EXIT
+          READY=0
+          for i in $(seq 1 25); do
+            if curl -fsS http://127.0.0.1:8000/v1/health >/dev/null 2>&1; then
+              READY=1
+              echo "API server is ready"
+              break
+            fi
+            sleep 1
+          done
+          if [ "$READY" -ne 1 ]; then
+            echo "API server failed to start"
+            cat /tmp/pr_gate_api.log
+            exit 1
+          fi
+          pytest
+
+      # --- GO EDGE AGENT CHECKS (edge-agent/) ---
+      - name: Setup Go 1.26+
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.26'
+          check-latest: true
+          cache-dependency-path: edge-agent/go.sum
+
+      - name: Vet, Test & Build Go Edge Agent
+        working-directory: edge-agent
+        run: |
+          go vet ./...
+          go test ./...
+          go build ./...
