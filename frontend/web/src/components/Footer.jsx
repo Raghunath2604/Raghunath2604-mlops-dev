@@ -20,9 +20,9 @@ export function Footer() {
             <div className="text-[12px] font-bold uppercase tracking-[0.08em] text-white mb-3">Platform</div>
             <div><a href="/#solutions" className="hover:text-[#F5B700]">Solutions</a></div>
             <div><a href="/compiler" className="hover:text-[#F5B700]">Compiler</a></div>
-            <div><a href="/workflow" className="hover:text-[#F5B700]">Architecture</a></div>
             <div><a href="/benchmarks" className="hover:text-[#F5B700]">Benchmarks</a></div>
             <div><a href="/pricing" className="hover:text-[#F5B700]">Pricing</a></div>
+            <div><a href="/status" className="hover:text-[#F5B700]">Status</a></div>
           </div>
 
           <div className="space-y-2.5 text-[#C9CDD4]">

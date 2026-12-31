@@ -43,10 +43,10 @@
   <g transform="translate(886, 20)">
     <rect x="0" y="0" width="114" height="24" fill="none" stroke="#147A53" stroke-opacity="0.7"/>
     <circle cx="13" cy="12" r="3" fill="#34D399" class="pulse-dot"/>
-    <text x="23" y="15.5" class="f-mono" font-size="9.5" font-weight="500" fill="#A7F3D0">PHASE 1 LIVE</text>
+    <text x="23" y="15.5" class="f-mono" font-size="9.5" font-weight="500" fill="#A7F3D0">CORE RUNTIME</text>
 
     <rect x="124" y="0" width="132" height="24" fill="none" stroke="#F1EFE8" stroke-opacity="0.28"/>
-    <text x="137" y="15.5" class="f-mono" font-size="9.5" font-weight="500" fill="#F1EFE8">PHASE 2 ACTIVE</text>
+    <text x="137" y="15.5" class="f-mono" font-size="9.5" font-weight="500" fill="#F1EFE8">OTA &amp; COPILOT</text>
 
     <rect x="266" y="0" width="96" height="24" fill="#F1EFE8"/>
     <text x="283" y="15.5" class="f-mono" font-size="9.5" font-weight="600" fill="#0D0F12">v0.8.1 GO</text>
@@ -236,14 +236,14 @@
   <!-- BOTTOM DELIVERY BAND -->
   <g transform="translate(32, 600)">
     <rect width="1216" height="104" fill="#FFFFFF" stroke="#0D0F12" stroke-opacity="0.24"/>
-    <text x="20" y="25" class="f-mono" font-size="9.5" font-weight="500" fill="#595E67" letter-spacing="0.12em">DELIVERY READINESS — PHASE 1 &amp; PHASE 2</text>
+    <text x="20" y="25" class="f-mono" font-size="9.5" font-weight="500" fill="#595E67" letter-spacing="0.12em">PLATFORM CAPABILITIES — OVERVIEW</text>
 
     <rect x="20" y="38" width="560" height="48" fill="#F1EFE8" stroke="#147A53" stroke-opacity="0.5"/>
-    <text x="34" y="58" class="f-mono" font-size="9.5" font-weight="600" fill="#147A53">PHASE 1 — CORE PLATFORM &amp; OTA (LIVE)</text>
+    <text x="34" y="58" class="f-mono" font-size="9.5" font-weight="600" fill="#147A53">CORE PLATFORM &amp; SIGNED OTA</text>
     <text x="34" y="75" class="f-sans" font-size="11" fill="#0D0F12">Go 1.26 Agent · Ed25519 + BSDIFF40 · Slots A/B · Neon Postgres · Auth/RBAC · Audit Chain</text>
 
     <rect x="596" y="38" width="388" height="48" fill="#0D0F12"/>
-    <text x="610" y="58" class="f-mono" font-size="9.5" font-weight="500" fill="#F1EFE8">PHASE 2 — ACCELERATION &amp; COPILOT (LIVE)</text>
+    <text x="610" y="58" class="f-mono" font-size="9.5" font-weight="500" fill="#F1EFE8">ACCELERATION &amp; COPILOT</text>
     <text x="610" y="75" class="f-sans" font-size="11" fill="#C9CDD4">INT8/FP16 Auto-Compiler · SLSA L3 · Thermal/KL Guard · SQL Copilot</text>
 
     <rect x="1000" y="38" width="196" height="48" fill="none" stroke="#0D0F12" stroke-opacity="0.28" stroke-dasharray="4 3"/>
@@ -251,6 +251,6 @@
     <text x="1014" y="75" class="f-sans" font-size="10.8" fill="#595E67">eBPF · Wasm · RTSP/WebRTC</text>
   </g>
 
-  <text x="32" y="725" class="f-mono" font-size="9" fill="#595E67">https://mlopsde.me · Apache 2.0 Go Agent (v0.8.1) · CycloneDX 1.5 SBOM · 67/67 SDK Tests · 9/9 Playwright E2E</text>
+  <text x="32" y="725" class="f-mono" font-size="9" fill="#595E67">https://mlopsde.me · Apache 2.0 Go Agent (v0.8.1) · CycloneDX 1.5 SBOM · 81/81 SDK Tests · Verified CI</text>
   <text x="1038" y="725" class="f-mono" font-size="9" fill="#595E67">mlopsde.me · Bengaluru, India</text>
 </svg>

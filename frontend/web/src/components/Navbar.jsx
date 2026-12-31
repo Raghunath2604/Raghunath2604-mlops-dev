@@ -129,7 +129,7 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
           aria-label="Mobile navigation"
           className="md:hidden bg-white border-b border-[#E5E5E5] shadow-lg px-5 py-4 space-y-1"
         >
-          {[...navItems, { label: 'Architecture', href: '/workflow' }, { label: 'Benchmarks', href: '/benchmarks' }, { label: 'Status', href: '/status' }].map((item) => (
+          {[...navItems, { label: 'Compiler', href: '/compiler' }, { label: 'Benchmarks', href: '/benchmarks' }, { label: 'Status', href: '/status' }].map((item) => (
             <a
               key={item.label}
               href={item.href}

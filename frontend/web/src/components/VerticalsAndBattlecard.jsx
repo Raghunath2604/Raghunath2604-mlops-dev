@@ -77,16 +77,24 @@ export function VerticalsAndBattlecard() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
             <div className="lg:col-span-6">
               <div className="rounded-[20px] overflow-hidden bg-[#232529] relative h-[420px] sm:h-[520px] lg:h-[580px]">
-                <img
-                  key={current.id}
-                  src={current.image}
-                  alt={current.alt}
-                  width="1280"
-                  height="720"
-                  loading="lazy"
-                  decoding="async"
-                  className="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-500"
-                />
+                {/* Keep all 4 images mounted so tab cycling never re-requests media */}
+                {INDUSTRIES.map((item, idx) => {
+                  const isActive = idx === activeIdx;
+                  return (
+                    <img
+                      key={item.id}
+                      src={item.image}
+                      alt={isActive ? item.alt : ''}
+                      aria-hidden={!isActive}
+                      width="1280"
+                      height="720"
+                      loading={idx === 0 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      className="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-500"
+                      style={{ opacity: isActive ? 1 : 0 }}
+                    />
+                  );
+                })}
                 {!reduced && current.video && (
                   <video
                     key={current.video}
@@ -222,8 +230,8 @@ export function VerticalsAndBattlecard() {
               <a href="/dashboard" className="cta-amber">
                 Start Free (10 Devices)
               </a>
-              <a href="/workflow" className="cta-outline-dark">
-                Live Architecture
+              <a href="/benchmarks" className="cta-outline-dark">
+                View Benchmarks
               </a>
             </div>
           </div>

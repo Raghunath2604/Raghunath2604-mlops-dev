@@ -175,7 +175,7 @@ export function HeroSection() {
                   Deploy First Node
                 </a>
                 <a href="#hardware-stack" className="arrow-link text-[#0D0F12]">
-                  <span>Inspect 3D stack</span>
+                  <span>Explore hardware</span>
                   <span className="arrow-line" aria-hidden="true" />
                 </a>
               </div>

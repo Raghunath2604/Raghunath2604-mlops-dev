@@ -153,7 +153,7 @@ export function RealHardwareFleet() {
               Core <span className={`amber-pill amber-pill-anim ${silHeadIn ? 'is-visible' : ''}`}>silicon</span> targets
             </h2>
             <p className="text-[15px] text-[#FFF4F4]/70 max-w-[400px]">
-              Hover to preview real deployment hardware. Click any platform to inspect its compiler profile.
+              Hover or tap to preview real deployment hardware. Click any platform to inspect its compiler profile.
             </p>
           </div>
 

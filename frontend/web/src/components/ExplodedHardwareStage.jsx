@@ -70,7 +70,7 @@ export function ExplodedHardwareStage() {
     <section
       ref={trackRef}
       id="hardware-stack"
-      aria-label="Interactive 3D exploded hardware architecture"
+      aria-label="Interactive 3D product hardware showcase"
       className="relative bg-white text-[#0D0F12] md:h-[185vh]"
     >
       <div className="md:sticky md:top-[72px] md:min-h-[calc(100vh-72px)] flex items-center py-16 md:py-10">
@@ -78,10 +78,10 @@ export function ExplodedHardwareStage() {
           <div ref={headRef} className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
             <div className="space-y-2.5 max-w-[680px]">
               <div className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#666B75]">
-                Scroll to inspect · Interactive 3D stack
+                Scroll to explore · Product showcase
               </div>
               <h2 className="font-display font-bold text-[clamp(2rem,3.4vw,2.9rem)] leading-[1.1] tracking-[-0.028em] text-[#0D0F12]">
-                Built down to the <span className={`amber-pill amber-pill-anim ${inView ? 'is-visible' : ''}`}>silicon layer.</span>
+                Engineered <span className={`amber-pill amber-pill-anim ${inView ? 'is-visible' : ''}`}>inside and out.</span>
               </h2>
             </div>
             <div className="hidden md:flex items-center gap-3 font-mono-tech text-[11.5px] text-[#4B505A]">
@@ -122,7 +122,7 @@ export function ExplodedHardwareStage() {
                 {/* Precision amber laser callout pin tracking active hardware layer */}
                 <div
                   aria-hidden="true"
-                  className="hidden sm:flex items-center gap-2 pointer-events-none absolute right-[8%] transition-all duration-500 ease-out"
+                  className="hidden sm:flex items-center gap-2 pointer-events-none absolute right-[8%] transition-all duration-200 ease-out"
                   style={{ top: `${activeLayer.bandTopPct}%`, transform: 'translateY(-50%)' }}
                 >
                   <span className="relative flex h-3.5 w-3.5">
@@ -137,8 +137,8 @@ export function ExplodedHardwareStage() {
               </div>
             </div>
 
-            {/* Right: Synchronized 4-layer interactive engineering accordion */}
-            <div className="lg:col-span-5 space-y-1.5" role="tablist" aria-label="Edge hardware stack layers">
+            {/* Right: Synchronized 4-part interactive hardware showcase */}
+            <div className="lg:col-span-5 space-y-1.5" role="tablist" aria-label="Product hardware components">
               {LAYERS.map((layer, idx) => {
                 const isActive = idx === activeIdx;
                 return (
