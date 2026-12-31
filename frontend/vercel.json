@@ -121,6 +121,14 @@
       "destination": "/refunds.html"
     },
     {
+      "source": "/dpa",
+      "destination": "/dpa.html"
+    },
+    {
+      "source": "/security",
+      "destination": "/security.html"
+    },
+    {
       "source": "/thankyou",
       "destination": "/thankyou.html"
     },

@@ -6,7 +6,7 @@ Contact: mailto:security@mlopsde.me
 Preferred-Languages: en
 Canonical: https://mlopsde.me/.well-known/security.txt
 Expires: 2027-12-31T23:59:59.000Z
-Policy: https://mlopsde.me/privacy
+Policy: https://mlopsde.me/security
 
 # PGP Encryption Key:
 # Publish an armored ASCII public key at https://mlopsde.me/.well-known/pgp-key.asc
