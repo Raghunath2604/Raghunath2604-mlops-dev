@@ -1,0 +1,48 @@
+replicaCount: 2
+
+image:
+  repository: ghcr.io/raghunath2604/mlops-control-plane
+  tag: "0.8.1"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8000
+
+# Create a Kubernetes Secret beforehand containing DATABASE_URL, SESSION_SECRET,
+# ED25519_PRIVATE_KEY_B64, and optional REDIS_URL / S3_* keys. Never commit secrets here.
+existingSecret: "mlops-control-plane-env"
+
+env:
+  PORT: "8000"
+  TESTING: "false"
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: false
+  capabilities:
+    drop:
+      - ALL
+
+ingress:
+  enabled: false
+  className: ""
+  hosts:
+    - host: mlops.internal.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []

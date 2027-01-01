@@ -450,7 +450,7 @@ func (rm *RuntimeManager) TriggerDeterministicRollback(modelName, reason string,
 	}
 }
 
-// Handler returns the localhost HTTP handler exposing /health and /infer telemetry ingress.
+// Handler returns the localhost HTTP handler exposing /health, /metrics, /diagnostics, and /infer.
 func (rm *RuntimeManager) Handler() http.Handler {
 	localToken := strings.TrimSpace(os.Getenv("MLOPS_LOCAL_TOKEN"))
 	mux := http.NewServeMux()
@@ -469,6 +469,53 @@ func (rm *RuntimeManager) Handler() http.Handler {
 			"quarantined_tag":   qTag,
 			"hardware":          hw,
 			"drift":             dec,
+		})
+	})
+
+	// Prometheus text exposition endpoint (loopback only, zero inbound WAN exposure).
+	mux.HandleFunc("/metrics", func(w http.ResponseWriter, r *http.Request) {
+		hw := SampleHardwareHealth(rm.cgConfig)
+		dec := rm.watchdog.Evaluate(hw)
+		aModel, aTag, aSlot, _, _, _ := rm.Snapshot()
+		w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
+		var b strings.Builder
+		b.WriteString("# HELP mlops_agent_up 1 if the edge agent telemetry listener is up.\n")
+		b.WriteString("# TYPE mlops_agent_up gauge\n")
+		b.WriteString("mlops_agent_up 1\n")
+		b.WriteString("# HELP mlops_inference_latency_ms Sliding-window inference latency quantiles.\n")
+		b.WriteString("# TYPE mlops_inference_latency_ms gauge\n")
+		fmt.Fprintf(&b, "mlops_inference_latency_ms{quantile=\"0.5\"} %.3f\n", dec.P50LatencyMs)
+		fmt.Fprintf(&b, "mlops_inference_latency_ms{quantile=\"0.95\"} %.3f\n", dec.P95LatencyMs)
+		fmt.Fprintf(&b, "mlops_inference_latency_ms{quantile=\"0.99\"} %.3f\n", dec.P99LatencyMs)
+		fmt.Fprintf(&b, "mlops_inference_fps %.3f\n", dec.FPS)
+		fmt.Fprintf(&b, "mlops_drift_kl_score %.6f\n", dec.KLScore)
+		fmt.Fprintf(&b, "mlops_avg_confidence %.6f\n", dec.AvgConfidence)
+		fmt.Fprintf(&b, "mlops_crash_streak %d\n", dec.CrashStreak)
+		fmt.Fprintf(&b, "mlops_samples_in_window %d\n", dec.SamplesInWin)
+		fmt.Fprintf(&b, "mlops_memory_used_pct %.2f\n", hw.MemUsedPct)
+		fmt.Fprintf(&b, "mlops_cpu_used_pct %.2f\n", hw.CPUUsedPct)
+		if hw.TempPeakC >= 0 {
+			fmt.Fprintf(&b, "mlops_temp_peak_celsius %.2f\n", hw.TempPeakC)
+		}
+		fmt.Fprintf(&b, "mlops_model_info{device_id=\"%s\",model=\"%s\",tag=\"%s\",slot=\"%s\"} 1\n",
+			promEscapeLabel(rm.deviceID), promEscapeLabel(aModel), promEscapeLabel(aTag), promEscapeLabel(aSlot))
+		_, _ = w.Write([]byte(b.String()))
+	})
+
+	// Hardware fault & thermal diagnostics (parses NVIDIA Xid kernel errors without sudo).
+	mux.HandleFunc("/diagnostics", func(w http.ResponseWriter, r *http.Request) {
+		hw := SampleHardwareHealth(rm.cgConfig)
+		faults := ProbeGPUFaults()
+		if faults == nil {
+			faults = []GPUFault{}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+			"device_id":        rm.deviceID,
+			"hardware":         hw,
+			"gpu_faults":       faults,
+			"thermal_warning":  hw.ThermalWarning,
+			"thermal_critical": hw.ThermalCritical,
 		})
 	})
 

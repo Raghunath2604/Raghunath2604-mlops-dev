@@ -59,3 +59,9 @@ Whenever you edit any file in either directory, copy it to its twin before commi
 
 - Bugs & feature requests: open an issue using the repository templates.
 - Security vulnerabilities: **do not** open a public issue — email `security@mlopsde.me` (see [SECURITY.md](SECURITY.md)).
+
+## Branch Workflow & Developer Certificate of Origin (DCO 1.1)
+
+- **Branches:** `main` (locked production — PR + approval + 5 required checks, zero bypass) → `staging` (integration) → `feature/<name>` or `fix/<name>`. Open feature PRs against **`staging`**, never directly against `main`.
+- **DCO Sign-off:** External contributions must include a `Signed-off-by:` trailer (`git commit -s`) certifying that you have the right to submit the work under the repository's Apache 2.0 license ([developercertificate.org](https://developercertificate.org/)).
+- **Governance & BCDR:** See [docs/GOVERNANCE_BCDR_AND_COMPLIANCE.md](docs/GOVERNANCE_BCDR_AND_COMPLIANCE.md).

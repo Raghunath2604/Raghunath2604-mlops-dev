@@ -11,6 +11,7 @@ import hmac
 import html as _html
 import json
 import os
+import urllib.parse
 import urllib.request
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -41,6 +42,12 @@ STORAGE_OVERAGE_USD_PER_GB = 0.08
 GRACE_WINDOW_DAYS = 7
 DEFAULT_GST_RATE_PCT = 18.0
 DEFAULT_SAC_CODE = "998314"
+
+
+def _is_gst_registered() -> bool:
+    """Safe default False so unregistered individual founders never charge GST illegally."""
+    raw = _clean_env("MLOPS_GST_REGISTERED", "").lower()
+    return raw in ("1", "true", "yes", "on")
 
 PLAN_CATALOG: Dict[str, Dict[str, Any]] = {
     "free": {
@@ -250,7 +257,8 @@ def _record_invoice(
         )
     )
     country = str(tenant.get("billing_country") or ("IN" if curr == "INR" else "US")).upper()
-    gst_rate = DEFAULT_GST_RATE_PCT if (curr == "INR" or country == "IN") else 0.0
+    gst_registered = _is_gst_registered()
+    gst_rate = DEFAULT_GST_RATE_PCT if (gst_registered and (curr == "INR" or country == "IN")) else 0.0
     if gst_rate > 0:
         subtotal_minor = int(round(total_minor / (1.0 + gst_rate / 100.0)))
         tax_minor = max(0, total_minor - subtotal_minor)
@@ -300,7 +308,11 @@ def _record_invoice(
             tax_note = (
                 f"Includes {gst_rate:g}% GST (SAC {DEFAULT_SAC_CODE})"
                 if gst_rate > 0
-                else f"Zero-rated export of services (SAC {DEFAULT_SAC_CODE})"
+                else (
+                    f"Zero-rated export of services (SAC {DEFAULT_SAC_CODE})"
+                    if gst_registered
+                    else "Bill of Supply — not GST-registered (0% GST charged)"
+                )
             )
             email_mod.send_invoice_email(to_email, tenant_id, inv_num, total_disp, tax_note)
 
@@ -481,12 +493,15 @@ def _record_idem(db, db_query, tenant_scope: str, path: str, idem_key: str) -> b
 
 @billing_bp.route("/plans", methods=["GET"])
 def list_plans():
+    gst_registered = _is_gst_registered()
     return jsonify({
         "plans": list(PLAN_CATALOG.values()),
         "storage_overage_usd_per_gb": STORAGE_OVERAGE_USD_PER_GB,
-        "gst_rate_india_pct": DEFAULT_GST_RATE_PCT,
+        "gst_registered": gst_registered,
+        "gst_rate_india_pct": DEFAULT_GST_RATE_PCT if gst_registered else 0.0,
         "sac_code": DEFAULT_SAC_CODE,
         "grace_window_days": GRACE_WINDOW_DAYS,
+        "trial_days": {"stripe": 14, "razorpay": 0},
         "gateways": {
             "stripe": _stripe_configured(),
             "razorpay": _razorpay_configured(),
@@ -652,6 +667,53 @@ def create_razorpay_checkout():
     return _inner()
 
 
+@billing_bp.route("/razorpay/cancel", methods=["POST"])
+def cancel_razorpay_subscription():
+    from flask import g
+    get_db, require_auth, db_query = _get_api_helpers()
+
+    @require_auth
+    def _inner():
+        if getattr(g, "auth_mode", "") == "device_token" or (not getattr(g, "is_admin", False) and getattr(g, "tenant_role", "viewer") not in ("owner", "admin")):
+            return jsonify({"error": "Forbidden — Workspace Owner or Admin role required for billing.", "code": "FORBIDDEN_ROLE"}), 403
+        db = get_db()
+        tenant_id = getattr(g, "tenant_id", g.user_id)
+        row = _row_dict(db_query(db, "SELECT razorpay_subscription_id FROM api_keys WHERE id = ?", (tenant_id,), fetchone=True))
+        sub_id = str(row.get("razorpay_subscription_id") or "").strip()
+        if not sub_id:
+            return jsonify({"error": "No active Razorpay subscription found for this workspace."}), 404
+        if not _razorpay_configured():
+            return jsonify({"error": "Razorpay API credentials are not configured in this environment. Email billing@mlopsde.me to cancel."}), 503
+
+        key_id = _clean_env("RAZORPAY_KEY_ID")
+        key_secret = _clean_env("RAZORPAY_KEY_SECRET")
+        auth_b64 = base64.b64encode(f"{key_id}:{key_secret}".encode("utf-8")).decode("ascii")
+        payload = json.dumps({"cancel_at_cycle_end": 1}).encode("utf-8")
+        breaker, _ = _get_breaker("razorpay")
+
+        def _call():
+            req = urllib.request.Request(
+                f"https://api.razorpay.com/v1/subscriptions/{urllib.parse.quote(sub_id, safe='')}/cancel",
+                data=payload,
+                headers={"Authorization": f"Basic {auth_b64}", "Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+
+        try:
+            res = breaker.call(_call) if breaker else _call()
+            db_query(db, "UPDATE api_keys SET subscription_status='canceling' WHERE id=?", (tenant_id,), commit=True)
+            return jsonify({"status": "canceling", "gateway": "razorpay", "subscription_id": sub_id, "cancel_at_cycle_end": True, "remote_status": res.get("status")})
+        except Exception as e:
+            if type(e).__name__ == "CircuitOpenError":
+                return jsonify({"error": "Razorpay temporarily unavailable. Please retry shortly.", "code": "UPSTREAM_UNAVAILABLE"}), 503
+            print(f"[Billing] Razorpay cancel error: {e}")
+            return jsonify({"error": "Unable to cancel Razorpay subscription right now. Email billing@mlopsde.me."}), 500
+
+    return _inner()
+
+
 @billing_bp.route("/portal", methods=["POST"])
 def create_portal_session():
     from flask import g
@@ -663,9 +725,11 @@ def create_portal_session():
             return jsonify({"error": "Forbidden — Workspace Owner or Admin role required for billing.", "code": "FORBIDDEN_ROLE"}), 403
         db = get_db()
         tenant_id = getattr(g, "tenant_id", g.user_id)
-        user = db_query(db, "SELECT stripe_customer_id FROM api_keys WHERE id = ?", (tenant_id,), fetchone=True)
+        user = db_query(db, "SELECT stripe_customer_id, razorpay_subscription_id FROM api_keys WHERE id = ?", (tenant_id,), fetchone=True)
         if not user or not user.get("stripe_customer_id"):
-            return jsonify({"error": "No active Stripe customer profile found. Manage invoices directly below or subscribe first."}), 400
+            if user and user.get("razorpay_subscription_id"):
+                return jsonify({"error": "This workspace uses Razorpay INR billing. Use Cancel Razorpay Subscription or email billing@mlopsde.me.", "gateway": "razorpay"}), 400
+            return jsonify({"error": "No active billing profile found. Subscribe with Stripe (USD) or Razorpay (INR) first."}), 400
         if not _stripe_configured():
             return jsonify({"error": "Stripe billing portal is not enabled in this environment."}), 503
         try:
@@ -794,25 +858,36 @@ def get_invoice(invoice_ref: str):
         if (request.args.get("format") or "").lower() != "html":
             return jsonify(inv)
 
-        seller_name = _clean_env("SELLER_LEGAL_NAME", "mlopsde.me")
-        seller_gstin = _clean_env("SELLER_GSTIN", "Configure SELLER_GSTIN in production")
+        gst_registered = _is_gst_registered()
+        seller_name = _clean_env("SELLER_LEGAL_NAME", "mlopsde.me (operated by Raghunathareddy GR)")
+        seller_gstin = _clean_env("SELLER_GSTIN", "")
         curr = str(inv.get("currency") or "USD").upper()
         sym = "₹" if curr == "INR" else "$"
         sub = int(inv.get("subtotal_minor") or 0) / 100.0
         tax = int(inv.get("tax_minor") or 0) / 100.0
         tot = int(inv.get("total_minor") or 0) / 100.0
         rate = float(inv.get("gst_rate_pct") or 0.0)
-        tax_label = f"GST ({rate:g}% — IGST/CGST+SGST, SAC {inv.get('sac_code') or DEFAULT_SAC_CODE})" if rate > 0 else f"Tax (0% Export of Services, SAC {inv.get('sac_code') or DEFAULT_SAC_CODE})"
+        doc_title = "Tax Invoice" if (gst_registered and rate > 0) else "Invoice / Bill of Supply"
+        tax_label = (
+            f"GST ({rate:g}% — IGST/CGST+SGST, SAC {inv.get('sac_code') or DEFAULT_SAC_CODE})"
+            if rate > 0
+            else (
+                f"Tax (0% Export of Services, SAC {inv.get('sac_code') or DEFAULT_SAC_CODE})"
+                if gst_registered
+                else "GST (0% — Not GST-registered / Bill of Supply)"
+            )
+        )
+        seller_gstin_html = f" (GSTIN: {_html.escape(seller_gstin)})" if (gst_registered and seller_gstin) else " (Not GST-registered)"
         html_doc = f"""<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Invoice {_html.escape(str(inv['invoice_number']))}</title>
+<html lang="en"><head><meta charset="utf-8"><title>{doc_title} {_html.escape(str(inv['invoice_number']))}</title>
 <style>body{{font-family:system-ui,sans-serif;max-width:720px;margin:40px auto;padding:24px;color:#111214;}}
 table{{width:100%;border-collapse:collapse;margin-top:20px;}}th,td{{padding:10px;border-bottom:1px solid #e5e7eb;text-align:left;}}</style>
 </head><body>
-<h1>Tax Invoice</h1>
+<h1>{doc_title}</h1>
 <p><strong>Invoice #:</strong> {_html.escape(str(inv['invoice_number']))}<br>
 <strong>Period:</strong> {_html.escape(str(inv.get('period_label') or ''))}<br>
 <strong>Status:</strong> {_html.escape(str(inv.get('status') or 'paid').upper())}</p>
-<p><strong>Seller:</strong> {_html.escape(seller_name)} (GSTIN: {_html.escape(seller_gstin)})<br>
+<p><strong>Seller:</strong> {_html.escape(seller_name)}{seller_gstin_html}<br>
 <strong>Customer:</strong> {_html.escape(str(inv.get('customer_legal_name') or ''))}
 {(' · GSTIN: ' + _html.escape(str(inv['customer_gstin']))) if inv.get('customer_gstin') else ''}</p>
 <table><tr><th>Description</th><th>SAC</th><th style="text-align:right">Amount</th></tr>
@@ -982,7 +1057,7 @@ def billing_status():
             db_query(
                 db,
                 """SELECT subscription_tier, subscription_status, device_limit, stripe_customer_id,
-                          dunning_stage, dunning_grace_until, quota_grace_until,
+                          razorpay_subscription_id, dunning_stage, dunning_grace_until, quota_grace_until,
                           billing_legal_name, billing_gstin, billing_country
                    FROM api_keys WHERE id = ?""",
                 (g.tenant_id,),
@@ -1021,6 +1096,8 @@ def billing_status():
                 "country": user.get("billing_country") or "US",
             },
             "has_customer": bool(user.get("stripe_customer_id")),
+            "has_razorpay_subscription": bool(user.get("razorpay_subscription_id")),
+            "gst_registered": _is_gst_registered(),
             "stripe_configured": _stripe_configured(),
             "razorpay_configured": _razorpay_configured(),
             "email_provider": email_mod.get_email_provider() if email_mod else "unconfigured",

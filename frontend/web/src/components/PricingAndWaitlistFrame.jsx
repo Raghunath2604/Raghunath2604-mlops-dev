@@ -15,6 +15,9 @@ const INR_ADDON_MAP = {
 
 export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null }) {
   const [currency, setCurrency] = useState('USD');
+  const [roiFleet, setRoiFleet] = useState(50);
+  const [roiIncidents, setRoiIncidents] = useState(2);
+  const [roiTruckCost, setRoiTruckCost] = useState(1500);
   const [email, setEmail] = useState(sessionUser?.email || '');
   const [name, setName] = useState(sessionUser?.name || '');
   const [vertical, setVertical] = useState('industrial-vision');
@@ -41,7 +44,7 @@ export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null
     try {
       const resp = await joinWaitlist({ email: email.trim(), name: name.trim(), source: vertical });
       const pos = resp?.data?.position;
-      const msg = pos ? `Registered at queue position #${pos}. Confirmation sent.` : 'Registered for pilot onboarding.';
+      const msg = pos ? `Request received (#${pos}). We'll reply from hello@mlopsde.me.` : 'Request received. Confirmation sent.';
       setStatusMsg(msg);
       pushToast(msg, 'ok');
       setEmail('');
@@ -54,34 +57,35 @@ export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null
   };
 
   return (
-    <section id="pricing" className={`bg-white text-[#0D0F12] ${standalone ? 'pt-28 pb-24' : 'py-20 md:py-28'}`}>
-      <div className="max-w-[1360px] mx-auto px-5 sm:px-8 md:px-10 space-y-16">
-        <div className="space-y-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-[rgba(13,15,18,0.16)]">
+    <>
+      {/* 1. Clean Studio Pricing Band (zero wireframe soup; INR pass-through fixed!) */}
+      <section id="pricing" className={`bg-white text-[#0D0F12] ${standalone ? 'pt-32 pb-20' : 'py-24 md:py-28'}`}>
+        <div className="max-w-[1320px] mx-auto px-5 sm:px-8 space-y-14">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="space-y-3">
-              <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#595E67]">
-                ■ Fleet Licensing
-              </div>
               {standalone ? (
-                <h1 className="hero-h font-normal text-[clamp(2.2rem,3.8vw,3.3rem)] leading-[1.05] tracking-[-0.03em]">
-                  Scale from 10 pilot boards to 500 nodes.
+                <h1 className="hero-h font-bold text-[clamp(2.3rem,3.8vw,3.3rem)] leading-[1.08] tracking-[-0.025em]">
+                  Transparent <span className="amber-pill">pricing</span> for fleets.
                 </h1>
               ) : (
-                <h2 className="font-normal text-[clamp(2rem,3.6vw,3.1rem)] leading-[1.06] tracking-[-0.03em]">
-                  Scale from 10 pilot boards to 500 nodes.
+                <h2 className="font-bold text-[clamp(2.1rem,3.4vw,3rem)] leading-[1.1] tracking-[-0.025em]">
+                  Scale from 10 boards to <span className="amber-pill">500 nodes.</span>
                 </h2>
               )}
+              <p className="text-[16.5px] text-[#4B505A]">
+                Downgrade cleanly anytime — field nodes keep running offline without lockout.
+              </p>
             </div>
 
-            <div role="group" aria-label="Billing currency" className="inline-flex border border-[rgba(13,15,18,0.28)] w-fit">
+            <div role="group" aria-label="Billing currency" className="inline-flex bg-[#F0F1F4] p-1 rounded-full w-fit">
               {['USD', 'INR'].map((cur) => (
                 <button
                   key={cur}
                   type="button"
                   aria-pressed={currency === cur}
                   onClick={() => setCurrency(cur)}
-                  className={`seg-inline px-4 h-9 font-mono-tech text-[11px] uppercase tracking-[0.08em] cursor-pointer ${
-                    currency === cur ? 'bg-[#0D0F12] text-[#F1EFE8]' : 'text-[#3F434A] hover:text-[#0D0F12]'
+                  className={`seg-inline px-5 h-9 rounded-full text-[12.5px] font-bold tracking-[0.04em] cursor-pointer transition-colors ${
+                    currency === cur ? 'bg-[#0D0F12] text-white' : 'text-[#4B505A] hover:text-[#0D0F12]'
                   }`}
                 >
                   {cur}
@@ -90,38 +94,43 @@ export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 border border-[rgba(13,15,18,0.16)] divide-y md:divide-y-0 md:divide-x divide-[rgba(13,15,18,0.14)]">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
             {PRICING_TIERS.map((tier) => {
               const activeTierNorm = String(sessionUser?.tier || '').toLowerCase();
               const isCurrent = Boolean(sessionUser) && (activeTierNorm === tier.key || (tier.key === 'starter' && (activeTierNorm === 'free' || activeTierNorm === '')));
+              const baseHref = isCurrent ? '/dashboard?tab=settings' : tier.href;
+              const targetHref = !isCurrent && currency === 'INR' && baseHref.includes('upgrade=')
+                ? `${baseHref}&currency=INR`
+                : baseHref;
+
               return (
                 <div
                   key={tier.name}
-                  className={`p-7 flex flex-col justify-between ${
-                    tier.highlight ? 'bg-[#0D0F12] text-[#F1EFE8]' : 'bg-white text-[#0D0F12]'
+                  className={`rounded-[16px] p-7 flex flex-col justify-between ${
+                    tier.highlight ? 'bg-[#232529] text-white' : 'bg-[#F7F7F9] text-[#0D0F12]'
                   }`}
                 >
                   <div>
-                    <div className="flex items-center justify-between font-mono-tech text-[11px] uppercase tracking-[0.12em]">
-                      <span className={tier.highlight ? 'text-[#F1EFE8]/80' : 'text-[#595E67]'}>{tier.name}</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`font-bold text-[14px] ${tier.highlight ? 'text-white' : 'text-[#0D0F12]'}`}>{tier.name}</span>
                       {isCurrent ? (
-                        <span className="text-[#147A53]">Current</span>
+                        <span className="text-[11px] font-bold uppercase tracking-[0.06em] px-2.5 py-1 rounded-full bg-[#147A53] text-white">Current</span>
                       ) : tier.badge ? (
-                        <span className="text-[#F1EFE8]/70">Recommended</span>
+                        <span className="text-[11px] font-bold uppercase tracking-[0.06em] px-2.5 py-1 rounded-full bg-[#F5B700] text-[#0D0F12]">Popular</span>
                       ) : null}
                     </div>
                     <div className="mt-6 flex items-baseline gap-1.5">
-                      <span className="font-normal text-[44px] leading-none tracking-[-0.03em] tabular-nums">
+                      <span className="font-bold text-[44px] leading-none tracking-[-0.03em] tabular-nums">
                         {currency === 'INR' ? (INR_PRICE_MAP[tier.key] || tier.price) : tier.price}
                       </span>
-                      <span className={`font-mono-tech text-[11px] ${tier.highlight ? 'text-[#C9CDD4]' : 'text-[#595E67]'}`}>
+                      <span className={`text-[13px] font-medium ${tier.highlight ? 'text-[#B8BEC8]' : 'text-[#666B75]'}`}>
                         {tier.period}
                       </span>
                     </div>
-                    <div className={`mt-2 font-mono-tech text-[11.5px] ${tier.highlight ? 'text-[#F1EFE8]/75' : 'text-[#3F434A]'}`}>
+                    <div className={`mt-2 text-[13.5px] font-semibold ${tier.highlight ? 'text-[#F5B700]' : 'text-[#4B505A]'}`}>
                       {tier.devices}
                     </div>
-                    <ul className={`mt-7 pt-6 border-t ${tier.highlight ? 'border-white/15 text-[#F1EFE8]/82' : 'border-[rgba(13,15,18,0.12)] text-[#3F434A]'} space-y-2.5 text-[13px]`}>
+                    <ul className={`mt-6 pt-6 border-t ${tier.highlight ? 'border-white/12 text-[#D1D5DB]' : 'border-[#E2E4E9] text-[#4B505A]'} space-y-2.5 text-[13.5px]`}>
                       {tier.features.map((f) => (
                         <li key={f} className="leading-snug">&mdash; {f}</li>
                       ))}
@@ -129,78 +138,168 @@ export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null
                   </div>
 
                   <a
-                    href={isCurrent ? '/dashboard?tab=settings' : tier.href}
-                    className={`mt-8 w-full ${tier.highlight ? 'cta-light' : 'cta-outline'} justify-between`}
+                    href={targetHref}
+                    className={`mt-8 w-full ${tier.highlight ? 'cta-amber' : 'cta-outline'} justify-between`}
                   >
                     <span>{isCurrent ? 'Manage plan' : tier.cta}</span>
-                    <ArrowRight size={13} />
+                    <ArrowRight size={14} />
                   </a>
                 </div>
               );
             })}
           </div>
 
-          <div className="pt-4 grid grid-cols-1 md:grid-cols-4 gap-6 border-t border-[rgba(13,15,18,0.14)] text-[13px]">
-            <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#595E67] pt-1">
+          <div className="pt-6 grid grid-cols-1 md:grid-cols-4 gap-6 border-t border-[#E5E7EB] text-[13.5px]">
+            <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#666B75] pt-1 font-semibold">
               USAGE ADD-ONS
             </div>
             {USAGE_ADDONS.map((addon) => (
               <div key={addon.title} className="space-y-0.5">
-                <div className="font-mono-tech text-[13px] font-medium text-[#0D0F12] tabular-nums">
+                <div className="font-bold text-[15px] text-[#0D0F12] tabular-nums">
                   {currency === 'INR' ? (INR_ADDON_MAP[addon.title] || addon.rate) : addon.rate}
                 </div>
-                <div className="text-[#0D0F12]">{addon.title}</div>
-                <div className="font-serif-editorial text-[13px] text-[#595E67]">{addon.note}</div>
+                <div className="font-medium text-[#0D0F12]">{addon.title}</div>
+                <div className="text-[13px] text-[#666B75]">{addon.note}</div>
               </div>
             ))}
           </div>
-        </div>
 
-        {/* Pilot inquiry row */}
-        <div id="waitlist" className="pt-12 border-t border-[rgba(13,15,18,0.16)] grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-5 space-y-2">
-            <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#595E67]">■ Air-Gapped &amp; Enterprise Pilots</div>
-            <h3 className="font-normal text-[24px] tracking-[-0.025em]">Request pilot onboarding.</h3>
-            <p className="font-serif-editorial text-[15px] text-[#3F434A]">
-              Direct setup with engineering in Bengaluru. Or inspect the Apache 2.0 daemon on GitHub first.
+          {/* Enterprise & Annual Invoicing Strip + Illustrative ROI Calculator */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2">
+            <div className="lg:col-span-5 rounded-[16px] bg-[#232529] text-white p-7 flex flex-col justify-between gap-5">
+              <div className="space-y-2.5">
+                <div className="font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#F5B700]">Annual &amp; Enterprise</div>
+                <h3 className="font-display font-bold text-[22px] leading-tight">Need VPC / Air-Gapped or annual billing?</h3>
+                <p className="text-[14px] text-[#C9CDD4] leading-relaxed">
+                  Annual prepay includes <strong className="text-white">2 months free</strong> via invoice (USD/INR). Self-hosted Docker Compose &amp; Kubernetes Helm chart included for air-gapped fleets.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <a href="/#get-in-touch" className="cta-amber !h-[42px] !px-5 !text-[13.5px]">Request annual / Enterprise quote</a>
+                <a href="/vs-balena" className="inline-flex items-center h-[42px] px-4 rounded-full border border-white/25 text-[13px] font-semibold text-white hover:border-[#F5B700] hover:text-[#F5B700] transition-colors">Compare vs. Balena / Mender</a>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 rounded-[16px] bg-[#F7F7F9] border border-[#E5E7EB] p-7 space-y-4">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <div className="font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#666B75]">Truck-Roll ROI Estimator (Illustrative)</div>
+                  <div className="font-display font-bold text-[19px] text-[#0D0F12]">Compare avoided site visits against platform spend</div>
+                </div>
+                <div className="text-right">
+                  <div className="font-display font-bold text-[26px] leading-none text-[#135D33] tabular-nums">
+                    ${Math.max(0, roiIncidents * roiTruckCost - ((roiFleet <= 10 ? 0 : roiFleet <= 25 ? 49 : roiFleet <= 50 ? 99 : Math.ceil(roiFleet / 500) * 499) * 12)).toLocaleString()}/yr
+                  </div>
+                  <div className="text-[11.5px] text-[#666B75] mt-1">Est. net savings (USD, illustrative only)</div>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-[13px]">
+                <label className="space-y-1.5">
+                  <span className="font-semibold text-[#0D0F12]">Fleet size: <strong className="tabular-nums">{roiFleet}</strong> devices</span>
+                  <input type="range" min="10" max="500" step="10" value={roiFleet} onChange={(e) => setRoiFleet(Number(e.target.value))} className="w-full accent-[#0D0F12]" />
+                </label>
+                <label className="space-y-1.5">
+                  <span className="font-semibold text-[#0D0F12]">Avoided rollbacks/yr: <strong className="tabular-nums">{roiIncidents}</strong></span>
+                  <input type="range" min="1" max="12" step="1" value={roiIncidents} onChange={(e) => setRoiIncidents(Number(e.target.value))} className="w-full accent-[#0D0F12]" />
+                </label>
+                <label className="space-y-1.5">
+                  <span className="font-semibold text-[#0D0F12]">Cost / truck roll: <strong className="tabular-nums">${roiTruckCost.toLocaleString()}</strong></span>
+                  <input type="range" min="500" max="5000" step="250" value={roiTruckCost} onChange={(e) => setRoiTruckCost(Number(e.target.value))} className="w-full accent-[#0D0F12]" />
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Atomberg-Inspired Clean Contact / Pilot Close Band (#F7F7F9) */}
+      <section id="get-in-touch" className="bg-[#F7F7F9] text-[#0D0F12] py-20 md:py-28">
+        <div id="waitlist" className="max-w-[1320px] mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+          <div className="lg:col-span-6 space-y-5">
+            <h2 className="font-bold text-[clamp(2.2rem,3.6vw,3.15rem)] leading-[1.12] tracking-[-0.025em] text-[#0D0F12]">
+              Partner with us
+              <br />
+              <span className="amber-pill">to build</span> reliable edge AI
+            </h2>
+            <p className="text-[17px] leading-[1.55] text-[#4B505A] max-w-[460px]">
+              Running Jetson, Raspberry Pi 5 + Hailo-8, or RK3588 fleets in production? Tell us about
+              your boards and we&apos;ll help set up a free 10-device pilot directly from Bengaluru.
             </p>
+            <div className="pt-2 text-[14.5px] text-[#4B505A]">
+              Direct engineering email:{' '}
+              <a href={`mailto:${PRODUCT_CONFIG.brand.emails.general}`} className="font-semibold text-[#0D0F12] underline underline-offset-4">
+                {PRODUCT_CONFIG.brand.emails.general}
+              </a>
+            </div>
           </div>
 
-          <form onSubmit={handleWaitlistSubmit} className="lg:col-span-7 space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input id="pilot-name" name="name" type="text" aria-label="Engineer or company name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Name / organization" className="px-3.5 h-11 bg-white border border-[rgba(13,15,18,0.24)] text-[13.5px] focus:outline-none focus:border-[#0D0F12]" />
+          <form onSubmit={handleWaitlistSubmit} className="lg:col-span-6 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <input
+                id="pilot-name"
+                name="name"
+                type="text"
+                autoComplete="name"
+                aria-label="Engineer or company name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Name / Organization"
+                className="w-full h-[54px] px-4 bg-white border border-[#D4D7DD] rounded-[6px] text-[15px] text-[#0D0F12] placeholder:text-[#7A808B] focus:outline-none focus:border-[#0D0F12]"
+              />
               <div>
                 <input
                   id="pilot-email"
                   name="email"
                   type="email"
-                  aria-label="Work email address"
+                  autoComplete="email"
                   required
+                  aria-label="Work email"
+                  aria-invalid={Boolean(emailErr)}
                   value={email}
                   onChange={(e) => { setEmail(e.target.value); if (emailErr) setEmailErr(''); }}
-                  placeholder="you@company.com"
-                  className={`w-full px-3.5 h-11 bg-white border text-[13.5px] focus:outline-none ${emailErr ? 'border-[#A12020]' : 'border-[rgba(13,15,18,0.24)] focus:border-[#0D0F12]'}`}
+                  placeholder="Work Email *"
+                  className={`w-full h-[54px] px-4 bg-white border rounded-[6px] text-[15px] text-[#0D0F12] placeholder:text-[#7A808B] focus:outline-none focus:border-[#0D0F12] ${
+                    emailErr ? 'border-[#A12020]' : 'border-[#D4D7DD]'
+                  }`}
                 />
-                {emailErr && <div className="mt-1 text-[11px] text-[#A12020]">{emailErr}</div>}
+                {emailErr && <div className="text-[12px] text-[#A12020] mt-1">{emailErr}</div>}
               </div>
             </div>
-            <div className="flex flex-col sm:flex-row gap-3">
-              <select id="pilot-vertical" name="vertical" value={vertical} onChange={(e) => setVertical(e.target.value)} aria-label="Primary deployment vertical" className="flex-1 pl-3.5 pr-9 h-11 bg-white border border-[rgba(13,15,18,0.24)] text-[13.5px] focus:outline-none focus:border-[#0D0F12]">
-                <option value="industrial-vision">Industrial Vision &amp; Factory Automation</option>
-                <option value="drones-robotics">Autonomous Drones &amp; Field Robotics</option>
-                <option value="clinical-imaging">Clinical Imaging &amp; Diagnostics</option>
-                <option value="retail-pos">Retail Checkout &amp; Shelf Vision</option>
-              </select>
-              <button type="submit" disabled={submitting} className="cta-primary !h-11 !px-7 disabled:opacity-60">
-                {submitting && <LoadingSpinner />}
-                {submitting ? 'Sending...' : 'Request pilot'}
+
+            <select
+              id="pilot-vertical"
+              name="vertical"
+              aria-label="Deployment focus"
+              value={vertical}
+              onChange={(e) => setVertical(e.target.value)}
+              className="w-full h-[54px] px-4 bg-white border border-[#D4D7DD] rounded-[6px] text-[15px] text-[#0D0F12] focus:outline-none focus:border-[#0D0F12]"
+            >
+              <option value="industrial-vision">Industrial Vision &amp; Factory Automation</option>
+              <option value="autonomous-drones">Autonomous Drones &amp; Field Robotics</option>
+              <option value="medical-edge">Medical Edge Carts &amp; Imaging</option>
+              <option value="retail-vision">Multi-Site Retail Vision Analytics</option>
+              <option value="airgapped-enterprise">Air-Gapped On-Premises Pilot</option>
+            </select>
+
+            {errorObj && <ErrorBanner error={errorObj} onDismiss={() => setErrorObj(null)} />}
+            {statusMsg && (
+              <div className="px-4 py-3 rounded-[6px] bg-[#DFF3E4] text-[#135D33] text-[14px] font-medium">
+                {statusMsg}
+              </div>
+            )}
+
+            <div className="pt-2">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="cta-primary !h-[54px] !px-10 !text-[15.5px] disabled:opacity-60"
+              >
+                {submitting ? <><LoadingSpinner size={15} /> Sending…</> : 'Submit'}
               </button>
             </div>
-            {statusMsg && <div className="text-[13px] text-[#147A53] font-mono-tech">{statusMsg}</div>}
-            {errorObj && <ErrorBanner error={errorObj} onDismiss={() => setErrorObj(null)} />}
           </form>
         </div>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }

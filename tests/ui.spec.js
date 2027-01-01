@@ -68,8 +68,8 @@ test.describe('Landing Page UI', () => {
     expect(tableText).toContain('Compile Once, Deploy Anywhere');
     expect(tableText).toContain('CoreML');
     expect(tableText).toContain('OpenVINO');
-    expect(tableText).toContain('294ms Local Rollback');
-    expect(tableText).toContain('97.1% Bandwidth Saved');
+    expect(tableText).toContain('Atomic A/B Rollback');
+    expect(tableText).toContain('BSDIFF40 Delta');
     expect(tableText).toContain('Ed25519');
   });
 

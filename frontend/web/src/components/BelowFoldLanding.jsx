@@ -1,11 +1,11 @@
 import React from 'react';
 import { ErrorBoundary } from './ErrorBoundary';
-import { RealHardwareFleet } from './RealHardwareFleet';
 import { PromoReelBand } from './PromoReelBand';
+import { ExplodedHardwareStage } from './ExplodedHardwareStage';
+import { RealHardwareFleet } from './RealHardwareFleet';
 import { MultiSiliconPreview } from './MultiSiliconPreview';
-import { WatchdogFrame } from './WatchdogFrame';
-import { CopilotActiveLearningFrame } from './CopilotActiveLearningFrame';
 import { VerticalsAndBattlecard } from './VerticalsAndBattlecard';
+import { BrandFormationBand } from './BrandFormationBand';
 import { PricingAndWaitlistFrame } from './PricingAndWaitlistFrame';
 import { LiveWorkflowShowcase } from './LiveWorkflowShowcase';
 import { Footer } from './Footer';
@@ -15,27 +15,26 @@ export { MultiSiliconPreview, PricingAndWaitlistFrame, LiveWorkflowShowcase, Foo
 export function BelowFoldLanding({ preview, sessionUser }) {
   return (
     <>
-      <ErrorBoundary name="Silicon Platforms" compact>
-        <RealHardwareFleet />
-      </ErrorBoundary>
-      <ErrorBoundary name="Product Promo Reel" compact>
+      <ErrorBoundary name="Lifecycle Video Stage" compact>
         <PromoReelBand />
       </ErrorBoundary>
-      <ErrorBoundary name="Architecture Schematic" compact>
-        <LiveWorkflowShowcase />
+      <ErrorBoundary name="Interactive 3D Hardware Stack" compact>
+        <ExplodedHardwareStage />
+      </ErrorBoundary>
+      <ErrorBoundary name="Full Stack Solutions & Silicon" compact>
+        <RealHardwareFleet />
+      </ErrorBoundary>
+      <ErrorBoundary name="Industries & Platform Comparison" compact>
+        <VerticalsAndBattlecard />
       </ErrorBoundary>
       <ErrorBoundary name="Compiler Matrix" compact>
         <MultiSiliconPreview />
       </ErrorBoundary>
-      <ErrorBoundary name="Field Operations" compact>
-        <VerticalsAndBattlecard />
-      </ErrorBoundary>
-      <ErrorBoundary name="Watchdog & Copilot" compact>
-        <WatchdogFrame preview={preview} />
-        <CopilotActiveLearningFrame preview={preview} />
-      </ErrorBoundary>
-      <ErrorBoundary name="Licensing" compact>
+      <ErrorBoundary name="Licensing & Pilot Contact" compact>
         <PricingAndWaitlistFrame preview={preview} sessionUser={sessionUser} />
+      </ErrorBoundary>
+      <ErrorBoundary name="Brand Formation" compact>
+        <BrandFormationBand />
       </ErrorBoundary>
       <Footer />
     </>

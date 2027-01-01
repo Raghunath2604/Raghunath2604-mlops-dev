@@ -5,7 +5,7 @@
 <link rel="canonical" href="https://mlopsde.me/use-cases/retail"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Retail AI — Edge ML Deployment</title>
-<link rel="icon" type="image/svg+xml" href="/logo.svg?v=6"/>
+<link rel="icon" type="image/svg+xml" href="/logo.svg?v=7"/>
 <meta name="description" content="Deploy and monitor computer vision models across thousands of retail locations. Drift detection catches product changes before accuracy degrades. Canary rollouts protect high-traffic stores."/>
 <meta name="author" content="Raghunathareddy GR"/>
 <!-- Google Analytics 4 | mlopsde.me | G-T4N00SB1DN (deferred post-load/interaction) -->
@@ -14,8 +14,9 @@ window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);
 gtag('consent','default',{'analytics_storage':'denied','wait_for_update':500});gtag('js',new Date());gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
 (function(){var d=false;function l(){if(d)return;try{if(localStorage.getItem('cookie_consent')!=='accepted')return;}catch(e){return;}d=true;var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-T4N00SB1DN';document.head.appendChild(s);}l();window.addEventListener('mlops:consent-accepted',l,{once:true});})();
 </script>
+<link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-latin.woff2?v=1" crossorigin />
 <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2?v=4" crossorigin />
-<link rel="stylesheet" href="/fonts/fonts.css?v=6" />
+<link rel="stylesheet" href="/fonts/fonts.css?v=7" />
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#F1EFE8;--bg1:#FFFFFF;--bg2:#F1EFE8;--blue:#0D0F12;--snow:#111214;--muted:#4D515A;--dim:#767A84;--border:rgba(17,18,20,.09);--border2:rgba(17,18,20,.16);--accent:#0D0F12}
@@ -23,7 +24,7 @@ html{scroll-behavior:smooth;overflow-x:hidden;-webkit-font-smoothing:antialiased
 body{background:var(--bg);color:var(--snow);font-family:'Inter',sans-serif;line-height:1.65;animation:pgIn .35s ease both}
 @keyframes pgIn{from{opacity:0}to{opacity:1}}
 #sp{position:fixed;top:0;left:0;height:2px;z-index:9999;background:#0D0F12;pointer-events:none;transition:width .05s linear}
-nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 5%;background:rgba(250,249,246,.92);backdrop-filter:blur(18px);border-bottom:1px solid var(--border)}
+nav{position:fixed;top:0;left:0;right:0;z-index:500;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 5%;background:rgba(250,249,246,.92);backdrop-filter:blur(18px);border-bottom:1px solid var(--border)}
 .logo{display:flex;align-items:center;gap:8px;font-size:.95rem;font-weight:700;text-decoration:none;color:var(--snow)}
 .lm{width:24px;height:24px;border-radius:6px;background:#111214;display:grid;place-items:center}
 .lm svg{width:13px;height:13px;fill:none;stroke:#FFFFFF;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -33,7 +34,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
 .nav-ghost:hover{background:#EAE8E1}
 .nav-cta{background:#111214;border:none;border-radius:9999px;color:#FFFFFF;font-size:.78rem;font-weight:600;padding:.38rem .95rem;cursor:pointer;font-family:'Inter',sans-serif;transition:all .2s}
 .nav-cta:hover{background:#0D0F12}
-.hero{padding:96px 5% 4rem;max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(2rem,5vw,4.5rem);align-items:center}
+.hero{padding:104px 5% 4rem;max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(2rem,5vw,4.5rem);align-items:center}
 .uc-ey{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.75rem;display:inline-block;border:1px solid rgba(13, 15, 18,.25);background:rgba(13, 15, 18,.08);padding:.25rem .65rem;border-radius:4px}
 .hero-h{font-size:clamp(2.1rem,3.6vw,3rem);font-weight:700;letter-spacing:-0.016em;color:#111214;margin-bottom:.85rem;line-height:1.08}
 .hero-p{font-size:.98rem;color:var(--muted);line-height:1.72;margin-bottom:1.8rem;font-weight:400}
@@ -111,12 +112,12 @@ footer a{color:#4D515A;text-decoration:none}
 @media(max-width:600px){.sol-grid{grid-template-columns:1fr}}
 </style>
 <link rel="manifest" href="/manifest.json"/>
-<link rel="apple-touch-icon" href="/logo.svg?v=6"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=7"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="apple-mobile-web-app-title" content="mlopsde.me"/>
-  <link rel="stylesheet" href="/atelier-theme.css?v=8" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=11" />
 </head>
 <body data-page-role="editorial">
 <div id="sp"></div>
@@ -129,7 +130,7 @@ footer a{color:#4D515A;text-decoration:none}
 </div>
 <nav>
   <a href="/" class="logo">
-    <img src="/logo.svg?v=6" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" width="24" height="24" /><span>mlopsde<em>.me</em></span></a>
+    <img src="/logo.svg?v=7" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" width="24" height="24" /><span>mlopsde<em>.me</em></span></a>
   <div class="nav-r">
     <button class="nav-ghost" onclick="location.href='/'">Home</button>
     <button class="nav-cta" onclick="location.href='/dashboard'">Console</button>

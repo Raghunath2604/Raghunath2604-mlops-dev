@@ -4,7 +4,7 @@ on:
   push:
     branches: [ "main", "master" ]
   pull_request:
-    branches: [ "main", "master" ]
+    branches: [ "main", "master", "staging" ]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -34,6 +34,27 @@ jobs:
         node --test ../tests/production-readiness-ui.test.cjs
         if [ -f tsconfig.json ]; then npx tsc --noEmit; fi
         npm run build
+
+  go-agent-native-arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Set up Go 1.26+ on native ARM64
+      uses: actions/setup-go@v7
+      with:
+        go-version: '1.26'
+        check-latest: true
+        cache-dependency-path: edge-agent/go.sum
+
+    - name: Native ARM64 Go vet, unit tests & build
+      working-directory: edge-agent
+      run: |
+        uname -m
+        go vet ./...
+        go test ./...
+        go build ./...
 
   go-agent:
     runs-on: ubuntu-latest
@@ -83,8 +104,8 @@ jobs:
       working-directory: edge-agent
       run: |
         mkdir -p dist
-        CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w -X main.AgentVersion=0.8.0" -o dist/mlops-agent-linux-arm64 .
-        CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w -X main.AgentVersion=0.8.0" -o dist/mlops-agent-linux-amd64 .
+        CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w -X main.AgentVersion=0.8.1" -o dist/mlops-agent-linux-arm64 .
+        CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w -X main.AgentVersion=0.8.1" -o dist/mlops-agent-linux-amd64 .
         cp dist/mlops-agent-linux-arm64 /tmp/mlops-agent-linux-arm64-raw
         ls -lh dist/
 
@@ -227,7 +248,7 @@ jobs:
             ver_out = subprocess.check_output(arm_cmd + ["--version"], text=True).strip()
         probe_out = subprocess.check_output(arm_cmd + ["--probe"], text=True).strip()
         dry_out = subprocess.check_output(["sh", "frontend/install.sh", "--dry-run"], text=True).strip()
-        assert "0.8.0" in ver_out, ver_out
+        assert "0.8.1" in ver_out, ver_out
         assert '"arch":"arm64"' in probe_out or '"arch": "arm64"' in probe_out or '"hw_class"' in probe_out, probe_out
         assert "DRY-RUN MODE" in dry_out, dry_out
         print("CI_ARM64_QEMU_PROBE_OK", ver_out)

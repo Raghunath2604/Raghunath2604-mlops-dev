@@ -19,9 +19,9 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <meta name="description" content="mlopsde.me Engineering Blog — deep dives on edge ML deployments, offline-first sync, drift detection, TensorRT benchmarks, and Go binary optimization for ARM devices."/>
 <title>Blog — mlopsde.me Engineering</title>
-<link rel="icon" type="image/svg+xml" href="/icon.svg?v=6"/>
-<link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any"/>
-<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180"/>
+<link rel="icon" type="image/svg+xml" href="/icon.svg?v=7"/>
+<link rel="icon" type="image/x-icon" href="/favicon.ico?v=7" sizes="any"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=7" sizes="180x180"/>
 <link rel="manifest" href="/site.webmanifest"/>
 <script src="/analytics.js?v=8" defer></script>
 <meta property="og:title" content="mlopsde.me Engineering Blog"/>
@@ -33,8 +33,9 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="author" content="Raghunathareddy GR"/>
 <meta name="theme-color" content="#0D0F12"/>
+<link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-latin.woff2?v=1" crossorigin />
 <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2?v=4" crossorigin />
-<link rel="stylesheet" href="/fonts/fonts.css?v=6" />
+<link rel="stylesheet" href="/fonts/fonts.css?v=7" />
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#F1EFE8;--bg1:#FFFFFF;--bg2:#F1EFE8;--bg3:#EAE8E1;--blue:#0D0F12;--green:#0D0F12;--red:#0D0F12;--amber:#0D0F12;--snow:#111214;--muted:#5C5F66;--dim:#6E727C;--border:rgba(17, 18, 20, .09);--border2:rgba(17, 18, 20, .18);--fh:'Inter','Inter',sans-serif;--fm:'JetBrains Mono','JetBrains Mono',monospace;--fb:'Inter',sans-serif;}
@@ -44,7 +45,7 @@ body{background:var(--bg);color:var(--snow);font-family:var(--fb);line-height:1.
 ::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:var(--blue);border-radius:2px}
 :focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:3px}
 #sp{position:fixed;top:0;left:0;height:2px;width:0%;z-index:9999;background:linear-gradient(90deg,#0D0F12,#0D0F12);pointer-events:none;transition:width .06s linear}
-nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 5%;background:rgba(245, 244, 240, .92);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+nav{position:fixed;top:0;left:0;right:0;z-index:500;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 5%;background:rgba(245, 244, 240, .92);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
 .logo{display:flex;align-items:center;gap:9px;font-family:var(--fh);font-weight:700;font-size:1.05rem;text-decoration:none;color:var(--snow)}
 .lm{width:28px;height:28px;border-radius:6px;background:var(--blue);display:grid;place-items:center;flex-shrink:0}
 .lm svg{width:15px;height:15px;fill:none;stroke:#FFFFFF;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -152,7 +153,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
 #art-reader{position:fixed;inset:0;z-index:3000;background:rgba(245, 244, 240, .98);backdrop-filter:blur(20px);display:none;overflow-y:auto;animation:arIn .2s ease both}
 #art-reader.open{display:block}
 @keyframes arIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.ar-nav{position:sticky;top:0;z-index:10;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 5%;background:rgba(245, 244, 240, .92);backdrop-filter:blur(16px);border-bottom:1px solid rgba(13, 15, 18, .1)}
+.ar-nav{position:sticky;top:0;z-index:10;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 5%;background:rgba(245, 244, 240, .92);backdrop-filter:blur(16px);border-bottom:1px solid rgba(13, 15, 18, .1)}
 .ar-back{background:#FFFFFF;border:1px solid rgba(17, 18, 20, .14);border-radius:6px;color:#111214;font-size:.78rem;padding:.3rem .75rem;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif}
 .ar-back:hover{color:#0D0F12;border-color:rgba(13, 15, 18, .5)}
 .ar-tag-pill{font-family:'JetBrains Mono','JetBrains Mono',monospace;font-size:.68rem;letter-spacing:.06em}
@@ -195,13 +196,13 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
 .cb-decline:hover{color:#0D0F12;border-color:rgba(255, 255, 255, .2)}
 </style>
 <link rel="manifest" href="/manifest.json"/>
-<link rel="apple-touch-icon" href="/logo.svg?v=6"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=7"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="apple-mobile-web-app-title" content="mlopsde.me"/>
-  <link rel="stylesheet" href="/tokens.css?v=6" />
-  <link rel="stylesheet" href="/atelier-theme.css?v=10" />
+  <link rel="stylesheet" href="/tokens.css?v=7" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=11" />
 </head>
 <body data-page-role="editorial">
 <div id="cookie-banner" role="dialog" aria-label="Cookie consent">
@@ -230,7 +231,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;ali
 
 <div id="sp" aria-hidden="true"></div>
 <nav>
-  <a href="index.html" class="logo"><img src="/logo.svg?v=6" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" width="24" height="24" /><span>mlopsde<em>.me</em></span></a>
+  <a href="index.html" class="logo"><img src="/logo.svg?v=7" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" width="24" height="24" /><span>mlopsde<em>.me</em></span></a>
   <div class="nl"><a href="index.html">Home</a>
     <a href="faq.html">FAQ</a>
     <a href="changelog.html">Changelog</a><a href="about.html">About</a><a href="demo.html">Demo</a><a href="blog.html" class="act">Blog</a></div>

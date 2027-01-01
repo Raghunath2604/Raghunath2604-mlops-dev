@@ -73,7 +73,7 @@ export function App({ initialPage = 'landing' }) {
 
   return (
     <ToastProvider>
-      <div className="min-h-screen flex flex-col bg-[#F1EFE8] text-[#0D0F12]">
+      <div className="min-h-screen flex flex-col bg-white text-[#0D0F12]">
         <OfflineBanner />
         <Navbar activePage={initialPage} healthStatus={healthStatus} sessionUser={sessionUser} onLogout={handleLogout} />
 

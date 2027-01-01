@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 540" width="1280" height="540" role="img" aria-labelledby="wf-title wf-desc">
-  <title id="wf-title">Autonomous Canary Rollout &amp; 294ms Atomic A/B Rollback Workflow</title>
-  <desc id="wf-desc">Six-step deployment and circuit-breaker rollback schematic: Baseline active, Compile and Ed25519 sign, Phased canary rings, Local health gate, Circuit breaker trip, and 294ms atomic A/B slot rollback.</desc>
+  <title id="wf-title">Autonomous Canary Rollout &amp; Atomic A/B Rollback Workflow</title>
+  <desc id="wf-desc">Six-step deployment and circuit-breaker rollback schematic: Baseline active, Compile and Ed25519 sign, Phased canary rings, Local health gate, Circuit breaker trip, and atomic A/B slot rollback (&lt;300ms target).</desc>
   <defs>
     <style>
       .f-disp { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
@@ -30,7 +30,7 @@
   <!-- Obsidian Header -->
   <rect x="0" y="0" width="1280" height="60" fill="#0D0F12"/>
   <text x="36" y="30" class="f-disp" font-size="16" font-weight="500" fill="#F1EFE8" letter-spacing="-0.02em">Autonomous Canary Rollout &amp; &lt;300ms Circuit-Breaker Rollback</text>
-  <text x="36" y="46" class="f-mono" font-size="9.5" fill="#9CA3AF" letter-spacing="0.1em">PLATE 02 · MEASURED MEDIAN 294ms LOCAL A/B REVERSION ON JETSON ORIN</text>
+  <text x="36" y="46" class="f-mono" font-size="9.5" fill="#9CA3AF" letter-spacing="0.1em">PLATE 02 · TARGET <300ms LOCAL A/B REVERSION ON JETSON ORIN</text>
 
   <!-- Row 1: 01 -> 02 -> 03 -->
   <g transform="translate(36, 98)">
@@ -46,7 +46,7 @@
     <rect x="418" y="0" width="372" height="162" fill="#FFFFFF" stroke="#0D0F12" stroke-opacity="0.24"/>
     <rect x="418" y="0" width="372" height="3" fill="#0D0F12"/>
     <text x="438" y="30" class="f-mono" font-size="9.5" font-weight="600" fill="#0D0F12" letter-spacing="0.08em">STEP 02 · COMPILE, DELTA &amp; SIGN</text>
-    <text x="438" y="54" class="f-disp" font-size="16" font-weight="500" fill="#0D0F12">Ed25519 + bsdiff4 Patch (-97.1%)</text>
+    <text x="438" y="54" class="f-disp" font-size="16" font-weight="500" fill="#0D0F12">Ed25519 + BSDIFF40 Delta Patch</text>
     <text x="438" y="76" class="f-sans" font-size="12" fill="#3F434A">ONNX compiled per silicon target with SLSA L3 metadata.</text>
     <text x="438" y="94" class="f-sans" font-size="12" fill="#3F434A">Delta signed with mlops-ctrl-v1 + SHA-256 checksum.</text>
     <rect x="438" y="114" width="332" height="30" fill="#F1EFE8" stroke="#0D0F12" stroke-opacity="0.18"/>
@@ -71,12 +71,12 @@
   <g transform="translate(36, 310)">
     <rect x="0" y="0" width="372" height="168" fill="#0D0F12"/>
     <rect x="0" y="0" width="372" height="3" fill="#34D399"/>
-    <text x="20" y="30" class="f-mono" font-size="9.5" font-weight="600" fill="#34D399" letter-spacing="0.08em">STEP 06 · 294ms ATOMIC RECOVERY</text>
+    <text x="20" y="30" class="f-mono" font-size="9.5" font-weight="600" fill="#34D399" letter-spacing="0.08em">STEP 06 · ATOMIC A/B RECOVERY</text>
     <text x="20" y="54" class="f-disp" font-size="16" font-weight="500" fill="#F1EFE8">Baseline v1.0 Restored Locally</text>
     <text x="20" y="76" class="f-sans" font-size="12" fill="#C9CDD4">Symlink flips back to verified Slot A even if WAN is down.</text>
     <text x="20" y="94" class="f-sans" font-size="12" fill="#C9CDD4">Incident signed into append-only SHA-256 audit chain.</text>
     <rect x="20" y="114" width="332" height="34" fill="#147A53" fill-opacity="0.24" stroke="#34D399" stroke-opacity="0.5"/>
-    <text x="32" y="135" class="f-mono" font-size="10" font-weight="600" fill="#A7F3D0">ROLLBACK COMPLETE · 294ms · ZERO BRICK</text>
+    <text x="32" y="135" class="f-mono" font-size="10" font-weight="600" fill="#A7F3D0">ROLLBACK COMPLETE · <300ms TARGET · ZERO BRICK</text>
 
     <rect x="418" y="0" width="372" height="168" fill="#FFFFFF" stroke="#A12020" stroke-opacity="0.5" stroke-width="1.2"/>
     <rect x="418" y="0" width="372" height="3" fill="#A12020"/>

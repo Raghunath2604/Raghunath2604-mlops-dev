@@ -28,16 +28,17 @@ window.addEventListener('load',function(){
 
 <link rel="canonical" href="https://mlopsde.me/dashboard"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<link rel="icon" type="image/svg+xml" href="/logo.svg?v=6"/>
+<link rel="icon" type="image/svg+xml" href="/logo.svg?v=7"/>
 <title>Fleet Dashboard — mlopsde.me</title>
 <meta name="description" content="Enterprise Edge MLOps Fleet Control Plane — Telemetry, Canary Deployments, and Drift Detection across heterogeneous silicon."/>
 <meta property="og:title" content="mlopsde.me — Edge Fleet Control Plane"/>
 <meta property="og:description" content="Monitor, orchestrate, and deploy AI models across 17+ edge hardware platforms."/>
 <meta name="theme-color" content="#0D0F12"/>
 
+<link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-latin.woff2?v=1" crossorigin />
 <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2?v=4" crossorigin />
-<link rel="stylesheet" href="/fonts/fonts.css?v=6" />
-<link rel="stylesheet" href="tokens.css" />
+<link rel="stylesheet" href="/fonts/fonts.css?v=7" />
+<link rel="stylesheet" href="tokens.css?v=7" />
 <script src="/ui-core.js" defer></script>
 
 <!-- Heavy Chart.js & Leaflet Map loaded lazily on view/mount rather than head -->
@@ -58,31 +59,32 @@ window.addEventListener('load',function(){
   
   --border: rgba(255, 255, 255, 0.08);
   --border-subtle: rgba(255, 255, 255, 0.04);
-  --border-focus: #C6F432;
-  --border-accent: rgba(198, 244, 50, 0.35);
+  --border-focus: #0D0F12;
+  --border-accent: rgba(13, 15, 18, 0.2);
 
   --text-main: #FFFFFF;
-  --text-muted: #C6F432;
-  --text-dim: #C6F432;
+  --text-muted: #4B505A;
+  --text-dim: #666B75;
   --text-inverse: #0B0B0C;
 
-  --cobalt: #C6F432;
-  --cobalt-bright: #C6F432;
-  --cobalt-dim: rgba(198, 244, 50, 0.12);
-  --cobalt-border: rgba(198, 244, 50, 0.28);
+  --cobalt: #0D0F12;
+  --cobalt-bright: #232529;
+  --cobalt-dim: rgba(13, 15, 18, 0.06);
+  --cobalt-border: #D4D7DD;
   
-  --emerald: #C6F432;
-  --emerald-dim: rgba(198, 244, 50, 0.12);
-  --amber: #C6F432;
-  --amber-dim: rgba(198, 244, 50, 0.12);
-  --rose: #C6F432;
-  --rose-dim: rgba(198, 244, 50, 0.12);
+  --emerald: #147A53;
+  --emerald-dim: rgba(20, 122, 83, 0.1);
+  --amber: #FDB913;
+  --amber-dim: rgba(253, 185, 19, 0.14);
+  --rose: #A12020;
+  --rose-dim: rgba(161, 32, 32, 0.08);
 
   --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
   --sidebar-w: 240px;
-  --topbar-h: 56px;
+  --topbar-h: 64px;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
@@ -122,7 +124,7 @@ html, body {
 #auth-screen {
   position: fixed;
   inset: 0;
-  background: radial-gradient(circle at 50% 15%, rgba(198, 244, 50, 0.12) 0%, #0B0B0C 80%);
+  background: radial-gradient(circle at 50% 15%, rgba(253, 185, 19, 0.12) 0%, #0B0B0C 80%);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   z-index: 999;
@@ -152,7 +154,7 @@ html, body {
   left: 15%;
   right: 15%;
   height: 2px;
-  background: linear-gradient(90deg, transparent, #C6F432 40%, #C6F432 60%, transparent);
+  background: linear-gradient(90deg, transparent, #FDB913 40%, #FDB913 60%, transparent);
 }
 .auth-header {
   display: flex;
@@ -163,12 +165,12 @@ html, body {
 .auth-logo-box {
   width: 36px;
   height: 36px;
-  background: linear-gradient(135deg, rgba(198, 244, 50, 0.3), rgba(198, 244, 50, 0.25));
-  border: 1px solid rgba(198, 244, 50, 0.5);
+  background: linear-gradient(135deg, rgba(253, 185, 19, 0.3), rgba(253, 185, 19, 0.25));
+  border: 1px solid rgba(253, 185, 19, 0.5);
   border-radius: var(--radius-sm);
   display: grid;
   place-items: center;
-  box-shadow: 0 0 16px rgba(198, 244, 50, 0.35);
+  box-shadow: 0 0 16px rgba(253, 185, 19, 0.35);
 }
 .auth-logo-box svg { width: 20px; height: 20px; fill: none; stroke: #FFFFFF; stroke-width: 2.2; }
 .auth-title-wrap { display: flex; flex-direction: column; }
@@ -280,7 +282,7 @@ html, body {
 }
 .form-control:focus {
   border-color: var(--cobalt-bright);
-  box-shadow: 0 0 0 2px rgba(198, 244, 50, 0.25);
+  box-shadow: 0 0 0 2px rgba(253, 185, 19, 0.25);
 }
 .form-control::placeholder { color: var(--text-dim); }
 
@@ -301,46 +303,46 @@ html, body {
   background: var(--bg-input);
   border: 1px solid var(--border);
   border-radius: 8px;
-  color: #C6F432;
+  color: #FDB913;
   transition: all 0.15s;
 }
 .overlay-otp-box:focus {
   outline: none;
-  border-color: #C6F432;
-  box-shadow: 0 0 12px rgba(198, 244, 50, 0.25);
+  border-color: #FDB913;
+  box-shadow: 0 0 12px rgba(253, 185, 19, 0.25);
   transform: translateY(-1px);
 }
 
 .btn-primary {
   width: 100%;
-  background: #C6F432;
+  background: #0D0F12;
   border: none;
   border-radius: 8px;
-  color: #0B0B0C;
+  color: #FFFFFF;
   font-family: var(--font-ui);
   font-size: 0.88rem;
   font-weight: 700;
   padding: 0.68rem;
   cursor: pointer;
   transition: all 0.15s;
-  box-shadow: 0 4px 14px rgba(198, 244, 50, 0.35);
+  box-shadow: 0 4px 14px rgba(253, 185, 19, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
 }
 .btn-primary:hover {
-  background: #C6F432;
-  color: #0B0B0C;
+  background: #232529;
+  color: #FFFFFF;
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(198, 244, 50, 0.45);
+  box-shadow: 0 6px 18px rgba(253, 185, 19, 0.45);
 }
 .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: none; }
 
 .auth-demo-pill {
   margin-top: 14px;
-  background: linear-gradient(135deg, rgba(198, 244, 50, 0.08), rgba(198, 244, 50, 0.05));
-  border: 1px dashed rgba(198, 244, 50, 0.35);
+  background: linear-gradient(135deg, rgba(253, 185, 19, 0.08), rgba(253, 185, 19, 0.05));
+  border: 1px dashed rgba(253, 185, 19, 0.35);
   border-radius: 10px;
   padding: 10px 12px;
   font-size: 0.78rem;
@@ -363,8 +365,8 @@ html, body {
 }
 .error-msg {
   background: var(--rose-dim);
-  border: 1px solid rgba(198, 244, 50, 0.3);
-  color: #C6F432;
+  border: 1px solid rgba(161, 32, 32, 0.3);
+  color: #A12020;
   border-radius: var(--radius-sm);
   padding: 0.5rem 0.8rem;
   font-size: 0.8rem;
@@ -527,7 +529,7 @@ html, body {
 }
 .btn-logout:hover {
   color: var(--rose);
-  border-color: rgba(198, 244, 50, 0.3);
+  border-color: rgba(253, 185, 19, 0.3);
   background: var(--rose-dim);
 }
 
@@ -566,7 +568,7 @@ html, body {
   align-items: center;
   gap: 6px;
   background: var(--emerald-dim);
-  border: 1px solid rgba(198, 244, 50, 0.25);
+  border: 1px solid rgba(253, 185, 19, 0.25);
   border-radius: 999px;
   padding: 0.2rem 0.65rem;
   font-size: 0.7rem;
@@ -955,7 +957,7 @@ body.sandbox-mode .client-workspace-ribbon {
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .toast-notice.show { transform: translateY(0); }
-.toast-notice.ok { border-color: rgba(198, 244, 50, 0.3); }
+.toast-notice.ok { border-color: rgba(20, 122, 83, 0.35); }
 /* In-Dashboard Edge CLI Terminal Drawer */
 .cli-drawer {
   position: fixed;
@@ -1055,10 +1057,10 @@ body.sandbox-mode .client-workspace-ribbon {
   justify-content: space-between;
   padding: 6px 24px;
   background: rgba(11, 11, 12, 0.95);
-  border-bottom: 1px solid rgba(198, 244, 50, 0.2);
+  border-bottom: 1px solid rgba(253, 185, 19, 0.2);
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 0.68rem;
-  color: #C6F432;
+  color: #FDB913;
   z-index: 100;
   flex-shrink: 0;
   backdrop-filter: blur(16px);
@@ -1073,11 +1075,11 @@ body.sandbox-mode .client-workspace-ribbon {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(198, 244, 50, 0.08);
-  border: 1px solid rgba(198, 244, 50, 0.28);
+  background: rgba(253, 185, 19, 0.08);
+  border: 1px solid rgba(253, 185, 19, 0.28);
   border-radius: 4px;
   padding: 3px 8px;
-  color: #C6F432;
+  color: #FDB913;
   font-weight: 700;
 }
 .zulu-clock {
@@ -1089,19 +1091,19 @@ body.sandbox-mode .client-workspace-ribbon {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(198, 244, 50, 0.06);
-  border: 1px solid rgba(198, 244, 50, 0.25);
+  background: rgba(253, 185, 19, 0.06);
+  border: 1px solid rgba(253, 185, 19, 0.25);
   border-radius: 4px;
   padding: 3px 8px;
-  color: #C6F432;
+  color: #FDB913;
 }
 .btn-emergency-rollback {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(198, 244, 50, 0.15);
-  border: 1px solid rgba(198, 244, 50, 0.5);
-  color: #C6F432;
+  background: rgba(161, 32, 32, 0.08);
+  border: 1px solid rgba(161, 32, 32, 0.35);
+  color: #A12020;
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.68rem;
   font-weight: 700;
@@ -1111,8 +1113,8 @@ body.sandbox-mode .client-workspace-ribbon {
   transition: all 0.15s;
 }
 .btn-emergency-rollback:hover {
-  background: rgba(198, 244, 50, 0.3);
-  box-shadow: 0 0 14px rgba(198, 244, 50, 0.4);
+  background: rgba(161, 32, 32, 0.14);
+  box-shadow: none;
 }
 
 /* Aerospace Tactical Radar & Airspace Grid */
@@ -1124,7 +1126,7 @@ body.sandbox-mode .client-workspace-ribbon {
 }
 .radar-panel-tactical {
   background: #0B0B0C;
-  border: 1px solid rgba(198, 244, 50, 0.24);
+  border: 1px solid rgba(253, 185, 19, 0.24);
   border-radius: 10px;
   padding: 1.2rem;
   position: relative;
@@ -1137,8 +1139,8 @@ body.sandbox-mode .client-workspace-ribbon {
   left: 0;
   width: 14px;
   height: 14px;
-  border-top: 2px solid #C6F432;
-  border-left: 2px solid #C6F432;
+  border-top: 2px solid #FDB913;
+  border-left: 2px solid #FDB913;
   pointer-events: none;
 }
 .radar-panel-tactical::after {
@@ -1148,8 +1150,8 @@ body.sandbox-mode .client-workspace-ribbon {
   right: 0;
   width: 14px;
   height: 14px;
-  border-bottom: 2px solid #C6F432;
-  border-right: 2px solid #C6F432;
+  border-bottom: 2px solid #FDB913;
+  border-right: 2px solid #FDB913;
   pointer-events: none;
 }
 .radar-hud-bar {
@@ -1171,8 +1173,8 @@ body.sandbox-mode .client-workspace-ribbon {
   position: relative;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(11, 11, 12, 0.7) 0%, #0B0B0C 70%);
-  border: 1px solid rgba(198, 244, 50, 0.35);
-  box-shadow: 0 0 25px rgba(198, 244, 50, 0.15), inset 0 0 25px rgba(198, 244, 50, 0.08);
+  border: 1px solid rgba(253, 185, 19, 0.35);
+  box-shadow: 0 0 25px rgba(253, 185, 19, 0.15), inset 0 0 25px rgba(253, 185, 19, 0.08);
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -1197,14 +1199,14 @@ body.sandbox-mode .client-workspace-ribbon {
   border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 4px;
 }
-.hud-val-cyan { color: #C6F432; font-weight: 700; }
-.hud-val-mint { color: #C6F432; font-weight: 700; }
-.hud-val-gold { color: #C6F432; font-weight: 700; }
+.hud-val-cyan { color: #0D0F12; font-weight: 700; }
+.hud-val-mint { color: #147A53; font-weight: 700; }
+.hud-val-gold { color: #B45309; font-weight: 700; }
 
 /* Optical Diode Queue & Canary Traffic Splitter */
 .airgap-canary-panel {
   background: #0B0B0C;
-  border: 1px solid rgba(198, 244, 50, 0.22);
+  border: 1px solid rgba(253, 185, 19, 0.22);
   border-radius: 10px;
   padding: 1.2rem;
   display: flex;
@@ -1232,7 +1234,7 @@ body.sandbox-mode .client-workspace-ribbon {
   justify-content: space-between;
   padding: 6px 10px;
   background: rgba(11, 11, 12, 0.85);
-  border: 1px solid rgba(198, 244, 50, 0.16);
+  border: 1px solid rgba(253, 185, 19, 0.16);
   border-radius: 4px;
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.68rem;
@@ -1252,12 +1254,12 @@ body.sandbox-mode .client-workspace-ribbon {
   margin: 8px 0;
 }
 .canary-base-fill {
-  background: #C6F432;
+  background: #FDB913;
   height: 100%;
   transition: width 0.3s ease;
 }
 .canary-canary-fill {
-  background: #C6F432;
+  background: #FDB913;
   height: 100%;
   transition: width 0.3s ease;
 }
@@ -1358,7 +1360,7 @@ body.sandbox-mode .client-workspace-ribbon {
   }
 }
 </style>
-  <link rel="stylesheet" href="/atelier-theme.css?v=10" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=11" />
 </head>
 <body data-page-role="console">
 
@@ -1658,7 +1660,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
 <div id="auth-screen">
   <div class="auth-card">
     <div class="auth-header">
-      <div class="auth-logo-box" style="background:transparent;border:none;box-shadow:none"><img src="/logo.svg?v=6" alt="mlopsde.me" style="width:36px;height:36px;display:block;flex-shrink:0;border-radius:8px;" width="36" height="36" width="36" height="36" /></div>
+      <div class="auth-logo-box" style="background:transparent;border:none;box-shadow:none"><img src="/logo.svg?v=7" alt="mlopsde.me" style="width:36px;height:36px;display:block;flex-shrink:0;border-radius:8px;" width="36" height="36" /></div>
       <div class="auth-title-wrap">
         <span class="auth-title-text">mlopsde.me</span>
         <span class="auth-subtitle-text">Fleet Control Plane Access</span>
@@ -1787,7 +1789,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
   <!-- SIDEBAR -->
   <aside class="sidebar">
     <a href="index.html" class="sb-brand">
-      <img src="/logo.svg?v=6" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" width="24" height="24" />
+      <img src="/logo.svg?v=7" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" width="24" height="24" />
       <span>mlopsde.me</span>
     </a>
 
@@ -2514,7 +2516,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
 
       <!-- PAGE: SETTINGS -->
       <section class="page" id="page-settings">
-        <!-- Row 0: Self-Serve Plan & Stripe Billing + Scoped API Key Vault -->
+        <!-- Row 0: Self-Serve Plan & Dual-Gateway Billing (Stripe USD + Razorpay INR) + Scoped API Key Vault -->
         <div class="grid-2col" style="margin-bottom:1.5rem;">
           <div class="panel" id="billing-panel">
             <div class="panel-header">
@@ -2544,12 +2546,23 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
                 <button type="button" class="btn-primary" data-plan="team" onclick="startBillingCheckout('team')" style="width:auto; display:inline-flex; padding:0.45rem 0.95rem; font-size:0.76rem;">Upgrade to Team · $499/mo</button>
               </div>
               <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.85rem; align-items:center;">
-                <button type="button" class="action-btn" onclick="startRazorpayCheckout('starter_pro')">INR · ₹3,999 (Razorpay)</button>
-                <button type="button" class="action-btn" onclick="startRazorpayCheckout('growth')">INR · ₹7,999 (Razorpay)</button>
-                <button type="button" class="action-btn" onclick="openBillingPortal()">Manage Subscription in Stripe Portal →</button>
+                <button type="button" class="action-btn" data-plan-inr="starter_pro" onclick="startRazorpayCheckout('starter_pro')">INR · ₹3,999 (Razorpay)</button>
+                <button type="button" class="action-btn" data-plan-inr="growth" onclick="startRazorpayCheckout('growth')">INR · ₹7,999 (Razorpay)</button>
+                <button type="button" class="action-btn" data-plan-inr="team" onclick="startRazorpayCheckout('team')">INR · ₹41,999 (Razorpay)</button>
+                <button type="button" class="action-btn" id="btn-rzp-cancel" style="display:none;color:#A8200D;" onclick="cancelRazorpaySub()">Cancel Razorpay Subscription</button>
+                <button type="button" class="action-btn" onclick="openBillingPortal()">Manage Subscription →</button>
               </div>
               <div style="border-top:1px solid rgba(17,18,20,0.08); padding-top:0.75rem; margin-top:0.5rem;">
-                <div style="font-family:var(--font-mono); font-size:0.68rem; color:#52565F; text-transform:uppercase; margin-bottom:0.4rem;">GST / Tax Invoices</div>
+                <div style="font-family:var(--font-mono); font-size:0.68rem; color:#52565F; text-transform:uppercase; margin-bottom:0.45rem;">Billing Profile (Optional GSTIN)</div>
+                <div style="display:grid; grid-template-columns:1.2fr 0.9fr 0.55fr auto; gap:0.4rem; align-items:center;">
+                  <input id="bp-legal-name" type="text" placeholder="Legal / Company Name" style="padding:0.42rem 0.6rem; border:1px solid rgba(17,18,20,0.16); border-radius:6px; font-size:0.74rem; background:#FFF;" />
+                  <input id="bp-gstin" type="text" maxlength="15" placeholder="GSTIN (15 chars)" style="padding:0.42rem 0.6rem; border:1px solid rgba(17,18,20,0.16); border-radius:6px; font-size:0.74rem; font-family:var(--font-mono); background:#FFF;" />
+                  <input id="bp-country" type="text" maxlength="2" placeholder="IN/US" style="padding:0.42rem 0.6rem; border:1px solid rgba(17,18,20,0.16); border-radius:6px; font-size:0.74rem; font-family:var(--font-mono); background:#FFF; text-transform:uppercase;" />
+                  <button type="button" class="action-btn" onclick="saveBillingProfile()">Save</button>
+                </div>
+              </div>
+              <div style="border-top:1px solid rgba(17,18,20,0.08); padding-top:0.75rem; margin-top:0.75rem;">
+                <div id="billing-invoices-heading" style="font-family:var(--font-mono); font-size:0.68rem; color:#52565F; text-transform:uppercase; margin-bottom:0.4rem;">Invoices / Bills of Supply</div>
                 <div id="billing-invoices-list" style="font-size:0.74rem; color:#6E727C;">No paid invoices yet.</div>
               </div>
               <div style="border-top:1px solid rgba(17,18,20,0.08); padding-top:0.75rem; margin-top:0.75rem;">
@@ -3312,15 +3325,22 @@ function bootApp(user) {
   if (reqTab === 'settings' || reqUpgrade || billNotice) {
     const settingsBtn = document.querySelector('[onclick*="nav(\'settings\'"]');
     nav('settings', settingsBtn);
+    const reqCurrency = (urlP.get('currency') || 'USD').toUpperCase();
     if (reqUpgrade) {
-      const targetBtn = document.querySelector(`#billing-panel [data-plan="${CSS.escape(reqUpgrade)}"]`);
+      const sel = reqCurrency === 'INR'
+        ? `#billing-panel [data-plan-inr="${CSS.escape(reqUpgrade)}"]`
+        : `#billing-panel [data-plan="${CSS.escape(reqUpgrade)}"]`;
+      const targetBtn = document.querySelector(sel);
       if (targetBtn) {
         targetBtn.style.outline = '2px solid #0D0F12';
         targetBtn.focus();
       }
-      showToast(`Selected ${reqUpgrade} plan — click Upgrade to open Stripe Checkout`, 'info');
+      const gwLabel = reqCurrency === 'INR' ? 'Razorpay INR' : 'Stripe USD';
+      showToast(`Selected ${reqUpgrade} (${reqCurrency}) — click the highlighted button to open ${gwLabel} Checkout.`, 'info');
     } else if (billNotice === 'success') {
-      showToast('Subscription updated cleanly via Stripe!', 'success');
+      showToast('Subscription updated cleanly!', 'success');
+    } else if (billNotice === 'pending') {
+      showToast('Checkout received — tier unlocks as soon as the payment webhook confirms.', 'info');
     } else if (billNotice === 'canceled') {
       showToast('Checkout canceled — current workspace plan unchanged.', 'warn');
     }
@@ -3413,7 +3433,20 @@ async function loadBillingAndKeys() {
       if (document.getElementById('cw-quota')) document.getElementById('cw-quota').textContent = `${b.device_count ?? 0} / ${b.device_limit ?? 10} Nodes Used`;
       const subStatus = (b.subscription_status || b.status || 'active').toUpperCase();
       if (stateEl) stateEl.textContent = subStatus;
-      if (pill) pill.textContent = (b.stripe_configured === false && b.razorpay_configured === false) ? 'BILLING SANDBOX' : (b.tier === 'enterprise' ? 'ENTERPRISE' : 'SELF-SERVE ACTIVE');
+      if (pill) pill.textContent = (b.stripe_configured === false && b.razorpay_configured === false) ? 'BILLING UNCONFIGURED' : (b.tier === 'enterprise' ? 'ENTERPRISE' : 'SELF-SERVE ACTIVE');
+      const rzpCancelBtn = document.getElementById('btn-rzp-cancel');
+      if (rzpCancelBtn) rzpCancelBtn.style.display = b.has_razorpay_subscription ? 'inline-flex' : 'none';
+      const invHeading = document.getElementById('billing-invoices-heading');
+      if (invHeading) invHeading.textContent = b.gst_registered ? 'GST / Tax Invoices' : 'Invoices / Bills of Supply (0% GST — not GST-registered)';
+      if (b.billing_profile) {
+        const ln = document.getElementById('bp-legal-name');
+        const gs = document.getElementById('bp-gstin');
+        const co = document.getElementById('bp-country');
+        if (ln && !ln.value) ln.value = b.billing_profile.legal_name || '';
+        if (gs && !gs.value) gs.value = b.billing_profile.gstin || '';
+        if (co && !co.value) co.value = b.billing_profile.country || 'IN';
+      }
+      ST._gstRegistered = Boolean(b.gst_registered);
       const meterEl = document.getElementById('bill-metering-row');
       if (meterEl && b.usage) {
         meterEl.textContent = `Compile: ${b.usage.compilation_minutes ?? 0} min · Hard-Example Storage: ${b.usage.hard_example_storage_gb ?? 0} GB ($0.08/GB overage: $${Number(b.usage.storage_overage_usd || 0).toFixed(2)})`;
@@ -3442,15 +3475,46 @@ async function loadBillingAndKeys() {
 }
 
 async function startRazorpayCheckout(plan) {
-  try {
-    const res = await apiFetch('/billing/razorpay/checkout', { method: 'POST', body: JSON.stringify({ plan }) });
-    if (res.short_url) {
-      window.location.href = res.short_url;
-    } else {
-      showToast(res.message || `Razorpay ${plan} checkout logged`, 'ok');
+  const btn = document.activeElement && document.activeElement.tagName === 'BUTTON' ? document.activeElement : null;
+  const run = async () => {
+    try {
+      const res = await apiFetch('/billing/razorpay/checkout', { method: 'POST', body: JSON.stringify({ plan }) });
+      if (res.short_url) {
+        window.location.href = res.short_url;
+      } else {
+        showToast(res.message || `Razorpay ${plan} checkout unavailable until live KYC keys are enabled.`, 'warn');
+      }
+    } catch (e) {
+      showToast(e.message || 'Unable to start Razorpay checkout. Check billing@mlopsde.me if issue persists.', 'err');
     }
+  };
+  if (window.mlopsUI && btn) return window.mlopsUI.withButtonLock(btn, run, 'Opening Razorpay...');
+  return run();
+}
+
+async function cancelRazorpaySub() {
+  if (!confirm('Cancel your Razorpay subscription at the end of the current cycle? Your devices will remain active offline.')) return;
+  try {
+    const res = await apiFetch('/billing/razorpay/cancel', { method: 'POST', body: JSON.stringify({}) });
+    showToast(res.status === 'canceling' ? 'Razorpay subscription set to cancel at cycle end.' : (res.message || 'Cancellation updated.'), 'ok');
+    loadBillingAndKeys();
   } catch (e) {
-    showToast(e.message || 'Unable to start Razorpay checkout', 'err');
+    showToast(e.message || 'Unable to cancel Razorpay subscription. Email billing@mlopsde.me.', 'err');
+  }
+}
+
+async function saveBillingProfile() {
+  const legal_name = (document.getElementById('bp-legal-name')?.value || '').trim();
+  const gstin = (document.getElementById('bp-gstin')?.value || '').trim().toUpperCase();
+  const country = (document.getElementById('bp-country')?.value || 'IN').trim().toUpperCase();
+  try {
+    await apiFetch('/billing/profile', {
+      method: 'PUT',
+      body: JSON.stringify({ billing_legal_name: legal_name, billing_gstin: gstin, billing_country: country }),
+    });
+    showToast('Billing profile saved.', 'ok');
+  } catch (e) {
+    showToast(e.message || 'Could not save billing profile.', 'err');
   }
 }
 
@@ -3460,8 +3524,9 @@ async function loadInvoicesAndPrefs() {
     try {
       const res = await apiFetch('/billing/invoices');
       const items = res.invoices || [];
+      const docLabel = ST._gstRegistered ? 'Tax Invoice' : 'Bill of Supply';
       invEl.innerHTML = items.length
-        ? items.map(inv => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(17,18,20,0.06);"><span>${escapeHTML(inv.invoice_number)} · ${escapeHTML((inv.plan || '').toUpperCase())}</span><a href="/v1/billing/invoices/${encodeURIComponent(inv.invoice_number)}?format=html" target="_blank" rel="noopener" style="color:#0D0F12;font-weight:600;">${escapeHTML(inv.currency)} ${(Number(inv.total_minor || 0)/100).toFixed(2)} (Tax Invoice)</a></div>`).join('')
+        ? items.map(inv => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(17,18,20,0.06);"><span>${escapeHTML(inv.invoice_number)} · ${escapeHTML((inv.plan || '').toUpperCase())}</span><a href="/v1/billing/invoices/${encodeURIComponent(inv.invoice_number)}?format=html" target="_blank" rel="noopener" style="color:#0D0F12;font-weight:600;">${escapeHTML(inv.currency)} ${(Number(inv.total_minor || 0)/100).toFixed(2)} (${inv.tax_minor > 0 ? 'Tax Invoice' : docLabel})</a></div>`).join('')
         : 'No paid invoices yet.';
     } catch (e) {
       invEl.textContent = 'Invoices unavailable.';
