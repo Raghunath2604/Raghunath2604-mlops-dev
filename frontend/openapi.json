@@ -54,6 +54,27 @@
     "/compiler/compile": {
       "post": { "summary": "Validate ONNX/model safety and generate target silicon compilation profile", "responses": { "200": { "description": "Manifest profile" }, "202": { "description": "Queued async job" }, "400": { "description": "Rejected unsafe format/graph" } } }
     },
+    "/compiler/jobs/{job_id}": {
+      "get": { "summary": "Fetch HIL compiler job status and calibration benchmark report", "parameters": [{ "name": "job_id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Job status and HIL report" }, "404": { "description": "Job not found" } } }
+    },
+    "/compiler/jobs/{job_id}/report": {
+      "post": { "summary": "Submit real FP32 vs. compiled HIL benchmark & accuracy verification report", "parameters": [{ "name": "job_id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Report recorded" }, "401": { "description": "Unauthorized" } } }
+    },
+    "/deployments/{id}/shadow-eval": {
+      "post": { "summary": "Evaluate Slot B shadow-mode output drift, latency ratio & class mismatch against Slot A", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Verdict: pass, hold, or rollback" }, "401": { "description": "Unauthorized" } } }
+    },
+    "/compliance/evidence-pack": {
+      "get": { "summary": "Generate Ed25519-signed compliance & provenance evidence pack (eu_ai_act, iec_62304, as9100, all)", "parameters": [{ "name": "standard", "in": "query", "schema": { "type": "string", "enum": ["eu_ai_act", "iec_62304", "as9100", "all"] } }], "responses": { "200": { "description": "Signed evidence pack" }, "401": { "description": "Unauthorized" } } }
+    },
+    "/devices/{id}/attest/challenge": {
+      "post": { "summary": "Issue single-use 32-byte Ed25519/TPM attestation nonce (5-min TTL)", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Nonce issued" }, "401": { "description": "Unauthorized" } } }
+    },
+    "/devices/{id}/attest/verify": {
+      "post": { "summary": "Verify Ed25519 proof-of-possession signature and optional TPM/SE PCR digest", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Attestation result (honest hardware_rooted flag)" }, "401": { "description": "Unauthorized" } } }
+    },
+    "/billing/razorpay/cancel": {
+      "post": { "summary": "Cancel active Razorpay INR subscription at end of billing cycle", "responses": { "200": { "description": "Cancellation requested" }, "401": { "description": "Unauthorized" } } }
+    },
     "/active-learning/presign": {
       "post": { "summary": "Issue short-lived SigV4 PUT presigned URL for 500 MB WAL ring buffers", "responses": { "200": { "description": "Presigned URL" }, "503": { "description": "Storage unconfigured" } } }
     },
