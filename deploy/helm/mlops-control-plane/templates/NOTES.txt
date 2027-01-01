@@ -1,0 +1,12 @@
+mlopsde.me Control Plane chart installed ({{ .Release.Name }}).
+
+Note: This chart expects a pre-created Secret named '{{ .Values.existingSecret }}'
+containing DATABASE_URL, SESSION_SECRET, and ED25519_PRIVATE_KEY_B64
+(plus optional REDIS_URL and S3_* keys).
+
+Verify health once pods are ready:
+  kubectl port-forward svc/{{ .Release.Name }}-control-plane {{ .Values.service.port }}:{{ .Values.service.port }}
+  curl -fsS http://127.0.0.1:{{ .Values.service.port }}/readyz
+
+Build and push the image from the repo Dockerfile before installing into an
+air-gapped registry, then override --set image.repository=<registry>/mlops-control-plane.
