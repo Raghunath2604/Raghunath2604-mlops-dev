@@ -180,7 +180,7 @@ async function main() {
   const entryHtmlFiles = ['index.html', 'compiler.html', 'pricing.html', 'benchmarks.html', 'incidents.html', 'workflow.html'];
   for (const htmlFile of entryHtmlFiles) {
     let rawHtml = fs.readFileSync(path.join(webDir, htmlFile), 'utf8');
-    rawHtml = rawHtml.replace('<link rel="stylesheet" href="/fonts/fonts.css" />', '');
+    rawHtml = rawHtml.replace(/<link rel="stylesheet" href="\/fonts\/fonts\.css(?:\?v=\d+)?"\s*\/>/, '');
     const cssTag = htmlFile === 'index.html'
       ? `<style>${optimizedCss}</style>`
       : `<link rel="stylesheet" href="/assets/${cssFileName}" />`;

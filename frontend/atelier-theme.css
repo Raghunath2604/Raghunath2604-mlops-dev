@@ -159,7 +159,7 @@ code, pre, kbd, .mono, .font-mono, .code-lang, .stat-v, .zulu-clock, .td-mono {
 .callout-body a:hover, .doc-p a:hover, .faq-a a:hover { text-decoration-color: #0D0F12; }
 
 /* Unified 64px pure-white showroom header (matches flagship / Navbar) */
-nav:not(.sidebar), .top-nav, .price-nav, .bench-nav, .comp-nav, .status-nav, header.topbar, .topbar {
+nav:not(.sidebar), .pg-nav, .top-nav, .price-nav, .bench-nav, .comp-nav, .status-nav, header.topbar, .topbar {
   background: rgba(255, 255, 255, 0.96) !important;
   backdrop-filter: blur(14px) !important;
   -webkit-backdrop-filter: blur(14px) !important;
@@ -463,6 +463,7 @@ header.topbar h1, header.topbar h2, .topbar h1, .topbar h2, .topbar .page-title,
   nav:not(.sidebar) .nav-cta, nav:not(.sidebar) a.nav-cta, nav:not(.sidebar) .nav-ghost { padding: 0.36rem 0.78rem !important; font-size: 12px !important; white-space: nowrap !important; min-height: 36px !important; }
   .code-copy { min-height: 28px !important; min-width: 44px !important; padding: 0.18rem 0.55rem !important; }
 }
+.auth-title-text { color: #0D0F12 !important; }
 @view-transition { navigation: auto; }
 @keyframes mlops-vt-in { from { opacity: 0.72; } to { opacity: 1; } }
 @keyframes mlops-vt-out { from { opacity: 1; } to { opacity: 0.72; } }
