@@ -16,3 +16,7 @@ bsdiff4>=1.4.4
 sentry-sdk[flask]>=2.0.0
 
 numpy
+
+# Opt-in OTLP HTTP distributed tracing
+opentelemetry-sdk>=1.35,<2
+opentelemetry-exporter-otlp-proto-http>=1.35,<2

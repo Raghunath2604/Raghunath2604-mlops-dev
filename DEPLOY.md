@@ -61,3 +61,7 @@ Run local verification before pushing:
 python -m pytest sdk/tests/
 Set-Location edge-agent; go vet ./...; Set-Location ..
 ```
+
+## 6. Production readiness upgrade review
+
+See [the 32-item audit, verification results and owner-side rollout checklist](docs/PRODUCTION_READINESS.md). Review the database fail-closed behavior, production bootstrap credentials, pagination compatibility, opt-in tracing, backup configuration, and guarded rollback workflow before promoting a release.

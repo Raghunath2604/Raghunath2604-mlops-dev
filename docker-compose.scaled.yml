@@ -1,0 +1,26 @@
+# Optional staging-only overlay. Compose v2 with !reset support required.
+# Run only with a separate staging database and TLS gateway, never against the live tenant DB.
+services:
+  api:
+    ports: !reset []
+    expose:
+      - "8000"
+    environment:
+      - MLOPS_SESSION_SECRET=${MLOPS_SESSION_SECRET:?Set a shared staging session secret}
+      - ADMIN_BOOTSTRAP_PASSWORD=${ADMIN_BOOTSTRAP_PASSWORD:?Set a strong staging admin bootstrap secret}
+      - DATABASE_URL=postgresql://postgres:${POSTGRES_PASSWORD:?Set staging PostgreSQL password}@pgbouncer:6432/mlops
+      - MLOPS_EMBED_WORKER=false
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+  worker:
+    environment:
+      - DATABASE_URL=postgresql://postgres:${POSTGRES_PASSWORD:?Set staging PostgreSQL password}@pgbouncer:6432/mlops
+      - MLOPS_SESSION_SECRET=${MLOPS_SESSION_SECRET:?Set a shared staging session secret}
+      - ADMIN_BOOTSTRAP_PASSWORD=${ADMIN_BOOTSTRAP_PASSWORD:?Set a strong staging admin bootstrap secret}
+  frontend:
+    volumes:
+      - ./ops/nginx-scaled.conf:/etc/nginx/conf.d/default.conf:ro

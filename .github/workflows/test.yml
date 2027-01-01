@@ -31,6 +31,7 @@ jobs:
         node --check analytics.js
         node --check scripts/build-app.mjs
         node --check scripts/generate-sitemap.mjs
+        node --test ../tests/production-readiness-ui.test.cjs
         if [ -f tsconfig.json ]; then npx tsc --noEmit; fi
         npm run build
 
