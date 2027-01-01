@@ -16,17 +16,20 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=7" sizes="180x180"/>
 <link rel="manifest" href="/site.webmanifest"/>
 <script src="/analytics.js?v=9" defer></script>
+<link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-latin.woff2?v=1" crossorigin />
 <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2?v=4" crossorigin />
-<link rel="stylesheet" href="/fonts/fonts.css?v=6" />
+<link rel="stylesheet" href="/fonts/fonts.css?v=7" />
+<link rel="stylesheet" href="/tokens.css?v=7" />
+<link rel="stylesheet" href="/atelier-theme.css?v=11" />
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#F1EFE8;--bg1:#FFFFFF;--accent:#0D0F12;--amber:#F5B700;--snow:#111214;--muted:#52565F;--dim:#565A63;--border:rgba(17,18,20,.1)}
 body{background:var(--bg);color:var(--snow);font-family:'Inter',sans-serif;line-height:1.7}
-nav{position:fixed;top:0;left:0;right:0;z-index:500;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 5%;background:rgba(245,244,240,.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+nav{position:fixed;top:0;left:0;right:0;z-index:500;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 5%;background:rgba(245,244,240,.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
 .logo{display:flex;align-items:center;gap:8px;font-size:.95rem;font-weight:700;text-decoration:none;color:var(--snow)}
 .back{background:none;border:1px solid rgba(17,18,20,.18);border-radius:6px;color:var(--muted);font-size:.8rem;padding:.32rem .8rem;text-decoration:none}
 .back:hover{color:var(--snow);border-color:var(--accent)}
-.main{max-width:860px;margin:0 auto;padding:96px 5% 6rem}
+.main{max-width:860px;margin:0 auto;padding:104px 5% 5rem}
 .doc-label{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.7rem;display:block}
 .doc-h{font-size:clamp(1.85rem,3.6vw,2.75rem);font-weight:700;letter-spacing:-0.02em;color:var(--snow);margin-bottom:.6rem;line-height:1.1}
 .doc-meta{font-size:.8rem;color:var(--muted);margin-bottom:2.4rem;font-family:'JetBrains Mono',monospace;display:flex;gap:1.2rem;flex-wrap:wrap}
@@ -52,7 +55,7 @@ footer{border-top:1px solid var(--border);padding:1.6rem 5%;text-align:center;fo
 footer a{color:#111214}
 </style>
 </head>
-<body>
+<body data-page-role="docs">
 <nav>
   <a href="/" class="logo"><img src="/icon.svg?v=7" alt="mlopsde.me" style="width:24px;height:24px;border-radius:6px" width="24" height="24"/><span>mlopsde.me</span></a>
   <a href="/" class="back">← Back to site</a>
