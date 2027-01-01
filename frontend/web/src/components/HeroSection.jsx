@@ -6,7 +6,7 @@ const PROOF_STRIP = [
   { icon: ShieldCheck, title: 'Ed25519 Signed OTA', sub: 'SHA-256 & CycloneDX 1.5 SBOM' },
   { icon: Layers, title: 'Apache 2.0 Go Agent', sub: 'v0.8.1 · 19 immutable release assets' },
   { icon: Cpu, title: 'BSP & Driver ABI Gate', sub: 'Blocks bad rollouts pre-download' },
-  { icon: CheckCircle2, title: 'ARM64 QEMU Verified', sub: '81/81 tests · 8/8 server parity' },
+  { icon: CheckCircle2, title: 'ARM64 QEMU Verified', sub: '84 SDK / 117 CI tests · field CSVs pending' },
 ];
 
 export function HeroSection() {

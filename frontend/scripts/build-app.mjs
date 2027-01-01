@@ -55,7 +55,7 @@ const LANDING_HERO_SHELL = `
           <div><div class="font-bold text-[15px] text-[#FFFDF9]">Ed25519 Signed OTA</div><div class="text-[13px] text-[#B8BEC8] mt-1">SHA-256 &amp; CycloneDX 1.5 SBOM</div></div>
           <div><div class="font-bold text-[15px] text-[#FFFDF9]">Apache 2.0 Go Agent</div><div class="text-[13px] text-[#B8BEC8] mt-1">v0.8.1 · 19 immutable release assets</div></div>
           <div><div class="font-bold text-[15px] text-[#FFFDF9]">BSP &amp; Driver ABI Gate</div><div class="text-[13px] text-[#B8BEC8] mt-1">Blocks bad rollouts pre-download</div></div>
-          <div><div class="font-bold text-[15px] text-[#FFFDF9]">ARM64 QEMU Verified</div><div class="text-[13px] text-[#B8BEC8] mt-1">81/81 tests · 8/8 server parity</div></div>
+          <div><div class="font-bold text-[15px] text-[#FFFDF9]">ARM64 QEMU Verified</div><div class="text-[13px] text-[#B8BEC8] mt-1">84 SDK / 117 CI tests · field CSVs pending</div></div>
         </div>
       </section>
     </main>

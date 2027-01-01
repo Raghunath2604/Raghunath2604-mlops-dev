@@ -47,6 +47,8 @@ export function Footer() {
             <div>
               <a href="/privacy" className="hover:text-[#F5B700]">Privacy</a> ·{' '}
               <a href="/terms" className="hover:text-[#F5B700]">Terms</a> ·{' '}
+              <a href="/dpa" className="hover:text-[#F5B700]">DPA</a> ·{' '}
+              <a href="/security" className="hover:text-[#F5B700]">Security</a> ·{' '}
               <a href="/refunds" className="hover:text-[#F5B700]">Refunds</a>
             </div>
           </div>

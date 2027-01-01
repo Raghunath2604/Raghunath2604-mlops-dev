@@ -37,6 +37,8 @@ const ROUTE_META = {
   '/privacy': { changefreq: 'monthly', priority: '0.5' },
   '/terms': { changefreq: 'monthly', priority: '0.5' },
   '/refunds': { changefreq: 'monthly', priority: '0.5' },
+  '/dpa': { changefreq: 'monthly', priority: '0.5' },
+  '/security': { changefreq: 'monthly', priority: '0.6' },
 };
 
 const routes = [];
