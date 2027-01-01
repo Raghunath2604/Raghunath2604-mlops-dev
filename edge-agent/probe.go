@@ -228,7 +228,7 @@ func ProbeHardware(fs FSReader) SiliconProfile {
 	if fs.Exists("/dev/accel/accel0") || fs.Exists("/sys/class/accel/accel0") {
 		p.Accelerators = appendUniqueStr(p.Accelerators, "intel_npu", "openvino")
 		p.AvailableRuntimes = appendUniqueStr(p.AvailableRuntimes, "openvino")
-		if p.HWClass == "x86_64" && p.PreferredFormat == "onnx" {
+		if (p.HWClass == "x86_64" || p.HWClass == "arm_custom") && p.PreferredFormat == "onnx" {
 			p.PreferredFormat = "openvino"
 		}
 	}
@@ -237,7 +237,7 @@ func ProbeHardware(fs FSReader) SiliconProfile {
 	if fs.Exists("/dev/kfd") || fs.LookPath("rocminfo") || fs.LookPath("amd-smi") {
 		p.Accelerators = appendUniqueStr(p.Accelerators, "rocm")
 		p.AvailableRuntimes = appendUniqueStr(p.AvailableRuntimes, "rocm")
-		if p.HWClass == "x86_64" && p.PreferredFormat == "onnx" {
+		if (p.HWClass == "x86_64" || p.HWClass == "arm_custom") && p.PreferredFormat == "onnx" {
 			p.HWClass = "amd_rocm"
 		}
 	}

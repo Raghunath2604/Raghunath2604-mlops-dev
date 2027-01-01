@@ -228,3 +228,77 @@ func TestDiffPeripherals(t *testing.T) {
 		t.Fatalf("DiffPeripherals got %v want %v", lost, want)
 	}
 }
+
+func TestTryDownloadFromLANPeersTrustsSHAOnly(t *testing.T) {
+	goodBytes := []byte("LAN_VERIFIED_ONNX_MODEL_BYTES")
+	goodSum := sha256.Sum256(goodBytes)
+	goodHex := hex.EncodeToString(goodSum[:])
+
+	badPeer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("TAMPERED_LAN_BYTES"))
+	}))
+	defer badPeer.Close()
+
+	goodPeer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write(goodBytes)
+	}))
+	defer goodPeer.Close()
+
+	got, src, err := TryDownloadFromLANPeers(badPeer.Client(), []string{badPeer.URL, goodPeer.URL}, "cam", "v1", goodHex)
+	if err != nil {
+		t.Fatalf("expected fallback to valid LAN peer: %v", err)
+	}
+	if src != goodPeer.URL || !bytes.Equal(got, goodBytes) {
+		t.Fatalf("unexpected LAN pull result src=%s len=%d", src, len(got))
+	}
+	if _, _, err := TryDownloadFromLANPeers(goodPeer.Client(), []string{goodPeer.URL}, "cam", "v1", ""); err == nil {
+		t.Fatal("expected LAN peer pull without expected SHA-256 to be refused")
+	}
+}
+
+func TestChaosTruncatedAndCorruptOTAAndIsolatedStateDir(t *testing.T) {
+	stateDir := t.TempDir()
+	slots, err := NewSlotManager(stateDir)
+	if err != nil {
+		t.Fatalf("NewSlotManager: %v", err)
+	}
+	st, err := OpenStore(stateDir)
+	if err != nil {
+		t.Fatalf("OpenStore: %v", err)
+	}
+	defer st.Close()
+	vcs, err := OpenVersionCounterStore(stateDir)
+	if err != nil {
+		t.Fatalf("OpenVersionCounterStore: %v", err)
+	}
+	if err := vcs.CheckAndAdvance("cam", 1, false); err != nil {
+		t.Fatalf("counter advance: %v", err)
+	}
+
+	// Activate known-good Slot A first.
+	goodBytes := []byte("KNOWN_GOOD_MODEL_V1")
+	man, pubHex := makeSignedManifest(t, "cam", "v1", goodBytes)
+	if _, err := slots.StageAndActivate(man, goodBytes, pubHex); err != nil {
+		t.Fatalf("initial activate: %v", err)
+	}
+
+	// Chaos 1: corrupt BSDIFF40 header must fail without touching Slot A.
+	if _, err := ApplyBSDiff4Patch(goodBytes, []byte("BSDIFF40truncated")); err == nil {
+		t.Fatal("expected corrupt BSDIFF40 patch to fail")
+	}
+	// Chaos 2: tampered payload signature must be rejected without touching Slot A.
+	badMan := man
+	badMan.Tag = "v2"
+	if _, err := slots.StageAndActivate(badMan, []byte("CORRUPT_PAYLOAD"), pubHex); err == nil {
+		t.Fatal("expected tampered OTA to fail")
+	}
+	if got := slots.LoadManifest("cam").ActiveTag; got != "v1" {
+		t.Fatalf("Slot A should stay untouched at v1, got %q", got)
+	}
+	// Verify state isolation under stateDir (compatible with read-only / rootfs).
+	for _, rel := range []string{"models", "anti_rollback_counters.json"} {
+		if _, err := os.Stat(filepath.Join(stateDir, rel)); err != nil {
+			t.Fatalf("expected isolated state artifact %s under stateDir: %v", rel, err)
+		}
+	}
+}

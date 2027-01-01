@@ -495,3 +495,60 @@ func DiffPeripherals(before, after []string) []string {
 	sort.Strings(lost)
 	return lost
 }
+
+// TryDownloadFromLANPeers attempts to fetch a model artifact from local warehouse cache URLs
+// (e.g. MLOPS_LAN_CACHE_URL="http://cache-01.lan:8080,http://cache-02.lan:8080") before spending WAN bandwidth.
+// Never trusts a LAN peer: requires non-empty expectedSHA256 and verifies exact content digest match.
+func TryDownloadFromLANPeers(client *http.Client, peerURLs []string, modelName, tag, expectedSHA256 string) ([]byte, string, error) {
+	want := strings.ToLower(strings.TrimSpace(expectedSHA256))
+	if want == "" {
+		return nil, "", errors.New("refusing LAN peer pull without expected sha256 digest")
+	}
+	if client == nil {
+		client = &http.Client{Timeout: 15 * time.Second}
+	}
+	var lastErr error
+	for _, rawPeer := range peerURLs {
+		base := strings.TrimRight(strings.TrimSpace(rawPeer), "/")
+		if base == "" {
+			continue
+		}
+		target := fmt.Sprintf("%s/models/%s/%s", base, modelName, tag)
+		req, err := http.NewRequest("GET", target, nil)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		resp, err := client.Do(req)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		if resp.StatusCode != http.StatusOK {
+			resp.Body.Close()
+			lastErr = fmt.Errorf("lan peer %s HTTP %d", base, resp.StatusCode)
+			continue
+		}
+		data, rerr := io.ReadAll(io.LimitReader(resp.Body, maxAirgapFileBytes+1))
+		resp.Body.Close()
+		if rerr != nil {
+			lastErr = rerr
+			continue
+		}
+		if len(data) > maxAirgapFileBytes {
+			lastErr = fmt.Errorf("lan peer %s exceeded size cap", base)
+			continue
+		}
+		sum := sha256.Sum256(data)
+		got := hex.EncodeToString(sum[:])
+		if !strings.EqualFold(got, want) {
+			lastErr = fmt.Errorf("lan peer %s sha256 mismatch (got %s want %s)", base, got, want)
+			continue
+		}
+		return data, base, nil
+	}
+	if lastErr == nil {
+		lastErr = errors.New("no valid LAN cache peers configured")
+	}
+	return nil, "", lastErr
+}
