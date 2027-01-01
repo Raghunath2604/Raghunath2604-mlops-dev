@@ -1,5 +1,6 @@
-import React, { Suspense, lazy, startTransition, useEffect, useState } from 'react';
+import React, { Suspense, lazy, startTransition, useEffect, useRef, useState } from 'react';
 import { fetchAuthSession, fetchPublicPreview, logoutSession } from './lib/api';
+import { useNightToDawn } from './lib/useNightToDawn';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -39,6 +40,9 @@ export function App({ initialPage = 'landing' }) {
   const [preview, setPreview] = useState(null);
   const [sessionUser, setSessionUser] = useState(null);
   const [mountBelowFold, setMountBelowFold] = useState(false);
+  const rootRef = useRef(null);
+
+  useNightToDawn(rootRef);
 
   useEffect(() => {
     const rafId = window.requestAnimationFrame(() => {
@@ -73,7 +77,7 @@ export function App({ initialPage = 'landing' }) {
 
   return (
     <ToastProvider>
-      <div className="min-h-screen flex flex-col bg-white text-[#0D0F12]">
+      <div ref={rootRef} className={`min-h-screen flex flex-col ${initialPage === 'landing' ? 'bg-[#0A0D12]' : 'bg-[#F6F7F9]'} text-[#0D0F12]`}>
         <OfflineBanner />
         <Navbar activePage={initialPage} healthStatus={healthStatus} sessionUser={sessionUser} onLogout={handleLogout} />
 

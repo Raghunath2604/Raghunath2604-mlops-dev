@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Global Fleet Map — Live Edge Geo-Telemetry | mlopsde.me</title>
 <link rel="icon" type="image/svg+xml" href="/logo.svg?v=7"/>
-<link rel="stylesheet" href="tokens.css?v=7"/>
+<link rel="stylesheet" href="tokens.css?v=8"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 <link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-latin.woff2?v=1" crossorigin />
@@ -245,21 +245,21 @@ html, body {
 /* MINI TERMINAL */
 .mini-term {
   background: #0B0B0C;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
   padding: 10px;
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.7rem;
-  color: #0D0F12;
+  color: #E5E7EB;
   height: 120px;
   overflow-y: auto;
   line-height: 1.5;
   margin-top: 1rem;
 }
 </style>
-  <link rel="stylesheet" href="/atelier-theme.css?v=11" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=12" />
   <style>
-    .top-nav .console-pill-btn { background: #0D0F12; color: #0B0B0C !important; font-weight: 700; text-decoration: none; padding: 7px 14px; border-radius: 9999px; font-size: 0.78rem; transition: opacity 0.15s; }
+    .top-nav .console-pill-btn { background: #D93D16; color: #FFFFFF !important; border: 1px solid #D93D16; font-weight: 700; text-decoration: none; padding: 7px 14px; border-radius: 9999px; font-size: 0.78rem; transition: opacity 0.15s; }
     .top-nav .console-pill-btn:hover { opacity: 0.9; }
     .floating-panel .stat-box { background: #F1EFE8; border: 1px solid rgba(17, 18, 20, 0.08); }
     .floating-panel .stat-box-val { color: #111214; }
@@ -311,7 +311,7 @@ html, body {
     </div>
   </div>
   <div style="display:flex; align-items:center; gap:0.8rem;">
-    <span class="pulse-indicator" id="fleet-node-pill"><span class="pulse-dot"></span> 6 GLOBAL HUBS · LIVE SYNC</span>
+    <span class="pulse-indicator" id="fleet-node-pill">SAMPLE TOPOLOGY · NO LIVE NODES</span>
     <a href="/dashboard" class="console-pill-btn">Open Console →</a>
   </div>
 </nav>
@@ -323,11 +323,11 @@ html, body {
 <div class="floating-panel">
   <h1 class="panel-title" style="font-size:0.95rem; margin-bottom:0.8rem;">
     <span>FLEET GEO-TELEMETRY</span>
-    <span class="pulse-indicator"><span class="pulse-dot"></span> LIVE SYNC</span>
+    <span class="pulse-indicator" id="fleet-panel-badge">SAMPLE VIEW</span>
   </h1>
 
   <div style="font-size:0.74rem; color:var(--text-muted); margin-bottom:0.8rem;">
-    Telemetry Heatmap Mode:
+    Reference Region Overlay (simulated pins until real devices connect):
   </div>
 
   <div class="layer-btn-group">
@@ -339,25 +339,25 @@ html, body {
   <div class="mini-stats">
     <div class="stat-box">
       <div class="stat-box-lbl">Avg Fleet Ping</div>
-      <div class="stat-box-val" id="val-avg-ping" style="color:var(--neon-green);">14.2 ms</div>
+      <div class="stat-box-val" id="val-avg-ping">—</div>
     </div>
     <div class="stat-box">
       <div class="stat-box-lbl">Mean Thermal</div>
-      <div class="stat-box-val" id="val-avg-temp" style="color:var(--neon-blue);">41.8 °C</div>
+      <div class="stat-box-val" id="val-avg-temp">—</div>
     </div>
     <div class="stat-box">
-      <div class="stat-box-lbl">Global Hubs</div>
-      <div class="stat-box-val">6 Hubs</div>
+      <div class="stat-box-lbl">Sample Regions</div>
+      <div class="stat-box-val" id="val-hub-count">6 (Demo)</div>
     </div>
     <div class="stat-box">
-      <div class="stat-box-lbl">SLSA Attested</div>
-      <div class="stat-box-val" style="color:var(--neon-green);">100%</div>
+      <div class="stat-box-lbl">Field Verification</div>
+      <div class="stat-box-val" style="font-size:0.88rem;">Pending</div>
     </div>
   </div>
 
   <div style="margin-top:1rem;">
-    <button onclick="pingAllNodes()" style="width:100%; background:#111214; border:1px solid rgba(17, 18, 20, 0.14); color:#FFFFFF; font-size:0.75rem; font-weight:600; padding:8px; border-radius:6px; cursor:pointer; transition:all 0.2s;">
-      Send Fleet Ping Sweep
+    <button onclick="pingAllNodes()" style="width:100%; background:#111214; border:1px solid rgba(17, 18, 20, 0.14); color:#FFFFFF; font-size:0.75rem; font-weight:600; padding:8px; border-radius:9999px; cursor:pointer; transition:all 0.2s;">
+      Simulate Latency Sweep
     </button>
   </div>
 </div>
@@ -367,48 +367,46 @@ html, body {
   <button class="drawer-close" aria-label="Close device details drawer" onclick="closeDrawer()">×</button>
   
   <div style="display:flex; align-items:center; gap:10px; margin-bottom:1rem;">
-    <div style="width:36px; height:36px; border-radius:8px; background:rgba(13, 15, 18, 0.12); border:1px solid rgba(13, 15, 18, 0.28); display:grid; place-items:center; font-family:'JetBrains Mono',monospace; font-size:0.72rem; font-weight:700; color:#0D0F12;" id="drawer-icon">
+    <div style="width:36px; height:36px; border-radius:8px; background:rgba(253, 86, 42, 0.14); border:1px solid rgba(253, 86, 42, 0.45); display:grid; place-items:center; font-family:'JetBrains Mono',monospace; font-size:0.72rem; font-weight:700; color:#FD562A;" id="drawer-icon">
       NODE
     </div>
     <div>
-      <div style="font-size:1rem; font-weight:700; color:#FFFFFF;" id="drawer-title">Hub Name</div>
-      <div style="font-size:0.72rem; color:var(--text-muted); font-family:'JetBrains Mono',monospace;" id="drawer-loc">Location</div>
+      <div style="font-size:1rem; font-weight:700; color:#FFFFFF;" id="drawer-title">Reference Region</div>
+      <div style="font-size:0.72rem; color:#9CA3AF; font-family:'JetBrains Mono',monospace;" id="drawer-loc">Sample preview</div>
     </div>
   </div>
 
   <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:1rem;">
     <div class="stat-box">
-      <div class="stat-box-lbl">Active Silicon</div>
-      <div class="stat-box-val" style="font-size:0.85rem;" id="drawer-silicon">Jetson AGX Orin</div>
+      <div class="stat-box-lbl">Target Silicon</div>
+      <div class="stat-box-val" style="font-size:0.85rem;" id="drawer-silicon">—</div>
     </div>
     <div class="stat-box">
-      <div class="stat-box-lbl">Model Version</div>
-      <div class="stat-box-val" style="font-size:0.85rem; color:var(--neon-green);" id="drawer-model">v3.2-fp16</div>
+      <div class="stat-box-lbl">Example Model</div>
+      <div class="stat-box-val" style="font-size:0.85rem; color:#6EE7B7;" id="drawer-model">—</div>
     </div>
     <div class="stat-box">
-      <div class="stat-box-lbl">Live Ping</div>
-      <div class="stat-box-val" style="font-size:0.85rem; color:var(--neon-blue);" id="drawer-ping">12 ms</div>
+      <div class="stat-box-lbl">Sample Ping</div>
+      <div class="stat-box-val" style="font-size:0.85rem; color:#93C5FD;" id="drawer-ping">—</div>
     </div>
     <div class="stat-box">
-      <div class="stat-box-lbl">SoC Thermal</div>
-      <div class="stat-box-val" style="font-size:0.85rem; color:var(--neon-amber);" id="drawer-temp">44.1 °C</div>
+      <div class="stat-box-lbl">Sample Thermal</div>
+      <div class="stat-box-val" style="font-size:0.85rem; color:#FD562A;" id="drawer-temp">—</div>
     </div>
   </div>
 
-  <div style="font-size:0.75rem; font-weight:700; color:#FFFFFF; margin-bottom:4px;">Diagnostic Stream:</div>
+  <div style="font-size:0.75rem; font-weight:700; color:#FFFFFF; margin-bottom:4px;">Preview Stream (Simulated):</div>
   <div class="mini-term" id="drawer-logs">
-    [INIT] Connected to WSS telemetry broker<br/>
-    [STREAM] Ingesting 60 FPS Camera 01 optical feed<br/>
-    [INFERENCE] TensorRT 10 engine latency: 2.84ms<br/>
-    [HEARTBEAT] Healthcheck ACK: 200 OK (0 packet loss)
+    [PREVIEW] Reference topology only — no physical customer node connected.<br/>
+    [INFO] Connect your own Jetson, RPi 5, or RK3588 via install.sh to stream real telemetry.
   </div>
 
   <div style="margin-top:auto; display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-    <button onclick="triggerNodeOTA()" style="background:#0D0F12; border:none; color:#FFFFFF; padding:10px; border-radius:6px; font-weight:700; font-size:0.78rem; cursor:pointer;">
-      Trigger OTA Update
+    <button onclick="triggerNodeOTA()" style="background:#D93D16; border:1px solid #D93D16; color:#FFFFFF; padding:10px; border-radius:9999px; font-weight:700; font-size:0.78rem; cursor:pointer;">
+      Preview OTA Event
     </button>
-    <button onclick="triggerNodeReboot()" style="background:rgba(13, 15, 18, 0.15); border:1px solid rgba(13, 15, 18, 0.3); color:#0D0F12; padding:10px; border-radius:6px; font-weight:700; font-size:0.78rem; cursor:pointer;">
-      Soft Reboot Agent
+    <button onclick="triggerNodeReboot()" style="background:rgba(255, 255, 255, 0.08); border:1px solid rgba(255, 255, 255, 0.25); color:#FFFFFF; padding:10px; border-radius:9999px; font-weight:700; font-size:0.78rem; cursor:pointer;">
+      Preview Restart
     </button>
   </div>
 </div>
@@ -511,10 +509,10 @@ function initMap() {
     const mapEl = document.getElementById('map');
     if (mapEl) {
       mapEl.innerHTML = `
-        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; color:#0D0F12; font-family:'JetBrains Mono',monospace; text-align:center; padding:2rem;">
-          <div style="font-size:0.75rem; font-weight:700; letter-spacing:0.12em; padding:4px 10px; border:1px solid rgba(13, 15, 18,0.4); border-radius:4px; margin-bottom:1rem;">MESH ACTIVE</div>
-          <div style="font-size:1rem; font-weight:700; color:#FFFFFF; margin-bottom:0.5rem;">GLOBAL FLEET TOPOLOGY MAP</div>
-          <div style="font-size:0.8rem; color:#CBD5E1; max-width:400px;">Offline telemetry active · 17 Silicon nodes reporting healthy.</div>
+        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; background:#0B0B0C; color:#E5E7EB; font-family:'JetBrains Mono',monospace; text-align:center; padding:2rem;">
+          <div style="font-size:0.75rem; font-weight:700; letter-spacing:0.12em; padding:4px 10px; border:1px solid rgba(253, 86, 42, 0.45); color:#FD562A; border-radius:4px; margin-bottom:1rem;">OFFLINE MAP PREVIEW</div>
+          <div style="font-size:1rem; font-weight:700; color:#FFFFFF; margin-bottom:0.5rem;">REFERENCE FLEET TOPOLOGY</div>
+          <div style="font-size:0.8rem; color:#CBD5E1; max-width:400px;">Map tiles unavailable offline. Connect real devices in Console to view live telemetry.</div>
         </div>
       `;
     }
@@ -590,12 +588,12 @@ function openHubInspector(hub) {
 
   const logsEl = document.getElementById('drawer-logs');
   logsEl.innerHTML = `
-    [INIT] Connected to ${hub.name} satellite gateway<br/>
-    [AGENT] v1.4.0 active · Uptime: 194h 22m<br/>
-    [SILICON] ${hub.silicon} (${hub.nodes} cluster nodes)<br/>
-    [THERMAL] SoC Temperature: ${hub.temp}°C (Fan: 2,400 RPM)<br/>
-    [DRIFT] KL Divergence: ${hub.drift} (Circuit Breaker: ARMED)<br/>
-    [LATENCY] Measured round-trip ping: ${hub.ping}ms
+    [PREVIEW] ${hub.name} (reference topology — not live customer hardware)<br/>
+    [AGENT] Target release: v0.8.1 (Apache 2.0)<br/>
+    [SILICON] Example profile: ${hub.silicon}<br/>
+    [THERMAL] Sample value: ${hub.temp}°C<br/>
+    [DRIFT] Sample KL score: ${hub.drift}<br/>
+    [LATENCY] Sample RTT: ${hub.ping}ms
   `;
 
   document.getElementById('inspector-drawer').classList.add('open');
@@ -617,14 +615,16 @@ function pingAllNodes() {
 }
 
 function triggerNodeOTA() {
+  if (!activeHub) return;
   const logsEl = document.getElementById('drawer-logs');
-  logsEl.innerHTML += `<br/><span style="color:#0D0F12;">[DEPLOY] Staged OTA Rollout initiated for ${activeHub.name}...</span>`;
+  logsEl.innerHTML += `<br/><span style="color:#FD562A;">[PREVIEW] Simulated OTA rollout preview for ${activeHub.name} (no live node touched).</span>`;
   logsEl.scrollTop = logsEl.scrollHeight;
 }
 
 function triggerNodeReboot() {
+  if (!activeHub) return;
   const logsEl = document.getElementById('drawer-logs');
-  logsEl.innerHTML += `<br/><span style="color:#0D0F12;">[REBOOT] Sending SIGTERM to edge agent process... ACK received.</span>`;
+  logsEl.innerHTML += `<br/><span style="color:#6EE7B7;">[PREVIEW] Simulated agent restart preview (connect a real node in Console).</span>`;
   logsEl.scrollTop = logsEl.scrollHeight;
 }
 
