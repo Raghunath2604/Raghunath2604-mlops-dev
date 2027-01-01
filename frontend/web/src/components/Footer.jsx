@@ -26,6 +26,7 @@ export function Footer() {
             <div><a href="/compiler" className="hover:text-[#F5B700]">Compiler</a></div>
             <div><a href="/benchmarks" className="hover:text-[#F5B700]">Benchmarks</a></div>
             <div><a href="/pricing" className="hover:text-[#F5B700]">Pricing</a></div>
+            <div><a href="/vs-balena" className="hover:text-[#F5B700]">Compare</a></div>
             <div><a href="/docs" className="hover:text-[#F5B700]">Docs</a></div>
           </div>
 

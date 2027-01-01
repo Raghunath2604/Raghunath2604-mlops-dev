@@ -53,6 +53,7 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
     { label: 'Silicon', href: '/#silicon', key: 'silicon' },
     { label: 'Pricing', href: '/pricing', key: 'pricing' },
     { label: 'Docs', href: '/docs', key: 'docs' },
+    { label: 'GitHub', href: 'https://github.com/Raghunath2604/Raghunath2604-mlops-dev', key: 'github', external: true },
   ];
 
   return (
@@ -83,6 +84,7 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
             <a
               key={item.label}
               href={item.href}
+              {...(item.external ? { target: '_blank', rel: 'noreferrer' } : {})}
               className={`text-[14px] transition-colors ${
                 activePage === item.key ? 'text-[#0D0F12] font-semibold' : 'text-[#4B505A] font-medium hover:text-[#0D0F12]'
               }`}
@@ -155,10 +157,11 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
           aria-label="Mobile navigation"
           className="md:hidden bg-white border-b border-[#E5E5E5] shadow-lg px-5 py-4 space-y-1"
         >
-          {[...navItems, { label: 'Compiler', href: '/compiler' }, { label: 'Benchmarks', href: '/benchmarks' }, { label: 'Status', href: '/status' }].map((item) => (
+          {[...navItems, { label: 'Compare', href: '/vs-balena' }, { label: 'Compiler', href: '/compiler' }, { label: 'Benchmarks', href: '/benchmarks' }, { label: 'Status', href: '/status' }].map((item) => (
             <a
               key={item.label}
               href={item.href}
+              {...(item.external ? { target: '_blank', rel: 'noreferrer' } : {})}
               onClick={() => setMobileOpen(false)}
               className="flex items-center min-h-[44px] text-[15px] font-medium text-[#0D0F12] border-b border-[#F0F1F4] last:border-0"
             >

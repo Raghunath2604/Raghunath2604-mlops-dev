@@ -15,6 +15,9 @@ const INR_ADDON_MAP = {
 
 export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null }) {
   const [currency, setCurrency] = useState('USD');
+  const [roiFleet, setRoiFleet] = useState(50);
+  const [roiIncidents, setRoiIncidents] = useState(2);
+  const [roiTruckCost, setRoiTruckCost] = useState(1500);
   const [email, setEmail] = useState(sessionUser?.email || '');
   const [name, setName] = useState(sessionUser?.name || '');
   const [vertical, setVertical] = useState('industrial-vision');
@@ -159,6 +162,52 @@ export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null
                 <div className="text-[13px] text-[#666B75]">{addon.note}</div>
               </div>
             ))}
+          </div>
+
+          {/* Enterprise & Annual Invoicing Strip + Illustrative ROI Calculator */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2">
+            <div className="lg:col-span-5 rounded-[16px] bg-[#232529] text-white p-7 flex flex-col justify-between gap-5">
+              <div className="space-y-2.5">
+                <div className="font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#F5B700]">Annual &amp; Enterprise</div>
+                <h3 className="font-display font-bold text-[22px] leading-tight">Need VPC / Air-Gapped or annual billing?</h3>
+                <p className="text-[14px] text-[#C9CDD4] leading-relaxed">
+                  Annual prepay includes <strong className="text-white">2 months free</strong> via invoice (USD/INR). Self-hosted Docker Compose &amp; Kubernetes Helm chart included for air-gapped fleets.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <a href="/#get-in-touch" className="cta-amber !h-[42px] !px-5 !text-[13.5px]">Request annual / Enterprise quote</a>
+                <a href="/vs-balena" className="inline-flex items-center h-[42px] px-4 rounded-full border border-white/25 text-[13px] font-semibold text-white hover:border-[#F5B700] hover:text-[#F5B700] transition-colors">Compare vs. Balena / Mender</a>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 rounded-[16px] bg-[#F7F7F9] border border-[#E5E7EB] p-7 space-y-4">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <div className="font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#666B75]">Truck-Roll ROI Estimator (Illustrative)</div>
+                  <div className="font-display font-bold text-[19px] text-[#0D0F12]">Compare avoided site visits against platform spend</div>
+                </div>
+                <div className="text-right">
+                  <div className="font-display font-bold text-[26px] leading-none text-[#135D33] tabular-nums">
+                    ${Math.max(0, roiIncidents * roiTruckCost - ((roiFleet <= 10 ? 0 : roiFleet <= 25 ? 49 : roiFleet <= 50 ? 99 : Math.ceil(roiFleet / 500) * 499) * 12)).toLocaleString()}/yr
+                  </div>
+                  <div className="text-[11.5px] text-[#666B75] mt-1">Est. net savings (USD, illustrative only)</div>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-[13px]">
+                <label className="space-y-1.5">
+                  <span className="font-semibold text-[#0D0F12]">Fleet size: <strong className="tabular-nums">{roiFleet}</strong> devices</span>
+                  <input type="range" min="10" max="500" step="10" value={roiFleet} onChange={(e) => setRoiFleet(Number(e.target.value))} className="w-full accent-[#0D0F12]" />
+                </label>
+                <label className="space-y-1.5">
+                  <span className="font-semibold text-[#0D0F12]">Avoided rollbacks/yr: <strong className="tabular-nums">{roiIncidents}</strong></span>
+                  <input type="range" min="1" max="12" step="1" value={roiIncidents} onChange={(e) => setRoiIncidents(Number(e.target.value))} className="w-full accent-[#0D0F12]" />
+                </label>
+                <label className="space-y-1.5">
+                  <span className="font-semibold text-[#0D0F12]">Cost / truck roll: <strong className="tabular-nums">${roiTruckCost.toLocaleString()}</strong></span>
+                  <input type="range" min="500" max="5000" step="250" value={roiTruckCost} onChange={(e) => setRoiTruckCost(Number(e.target.value))} className="w-full accent-[#0D0F12]" />
+                </label>
+              </div>
+            </div>
           </div>
         </div>
       </section>
