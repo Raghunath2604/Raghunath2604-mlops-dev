@@ -5,7 +5,7 @@
 <link rel="canonical" href="https://mlopsde.me/changelog"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Changelog — mlopsde.me</title>
-<link rel="icon" type="image/svg+xml" href="/logo.svg?v=6"/>
+<link rel="icon" type="image/svg+xml" href="/logo.svg?v=7"/>
 <meta name="description" content="Every release, every fix, every feature shipped by mlopsde.me. Follow the build in public."/>
 <meta name="author" content="Raghunathareddy GR"/>
 <!-- Google Analytics 4 | mlopsde.me | G-T4N00SB1DN -->
@@ -17,8 +17,9 @@ gtag('js',new Date());
 gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
 (function(){var d=false;function l(){if(d)return;try{if(localStorage.getItem('cookie_consent')!=='accepted')return;}catch(e){return;}d=true;var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-T4N00SB1DN';document.head.appendChild(s);}l();window.addEventListener('mlops:consent-accepted',l,{once:true});})();
 </script>
+<link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-latin.woff2?v=1" crossorigin />
 <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2?v=4" crossorigin />
-<link rel="stylesheet" href="/fonts/fonts.css?v=6" />
+<link rel="stylesheet" href="/fonts/fonts.css?v=7" />
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#F1EFE8;--bg1:#FFFFFF;--bg2:#F1EFE8;--blue:#0D0F12;--green:#0D0F12;--amber:#0D0F12;--red:#0D0F12;--snow:#111214;--muted:#5C5F66;--dim:#8E929B;--border:rgba(17, 18, 20, .09);--border2:rgba(17, 18, 20, .18)}
@@ -27,7 +28,7 @@ body{background:var(--bg);color:var(--snow);font-family:'Inter',sans-serif;line-
 @keyframes pgIn{from{opacity:0}to{opacity:1}}
 ::-webkit-scrollbar{width:2px}::-webkit-scrollbar-thumb{background:var(--blue)}
 #sp{position:fixed;top:0;left:0;height:1px;z-index:9999;background:linear-gradient(90deg,#0D0F12,#0D0F12);pointer-events:none;transition:width .05s linear}
-nav{position:fixed;top:0;left:0;right:0;z-index:500;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 5%;background:rgba(245, 244, 240, .92);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+nav{position:fixed;top:0;left:0;right:0;z-index:500;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 5%;background:rgba(245, 244, 240, .92);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
 .logo{display:flex;align-items:center;gap:8px;font-size:.93rem;font-weight:600;text-decoration:none;color:var(--snow)}
 .lm{width:24px;height:24px;border-radius:5px;background:#0D0F12;display:grid;place-items:center}
 .lm svg{width:13px;height:13px;fill:none;stroke:#0B0B0C;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -38,7 +39,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:52px;display:flex;ali
 .nav-cta{background:#0D0F12;border:none;border-radius:6px;color:#FFFFFF;font-size:.78rem;font-weight:600;padding:.32rem .9rem;cursor:pointer;font-family:'Inter',sans-serif;transition:all .2s}
 .nav-cta:hover{background:#0D0F12}
 /* HERO */
-.hero{padding:90px 5% 3rem;max-width:860px;margin:0 auto}
+.hero{padding:104px 5% 3rem;max-width:860px;margin:0 auto}
 .hero-ey{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:#0D0F12;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.7rem;display:flex;align-items:center;gap:.5rem}
 .live-dot{width:5px;height:5px;background:#0D0F12;border-radius:50%;box-shadow:0 0 6px #0D0F12;animation:pd 2s infinite}
 @keyframes pd{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.5)}}
@@ -103,16 +104,16 @@ footer a{color:#0D0F12;text-decoration:none}
 @media(max-width:640px){.timeline::before{left:calc(5% + 72px + .6rem)}.cl-dot{right:calc(-.6rem - 4.5px)}.cl-entry{grid-template-columns:72px 1fr;gap:1.2rem}.sub-form{flex-direction:column;width:100%}.sub-input{width:100%}}
 </style>
 <link rel="manifest" href="/manifest.json"/>
-<link rel="apple-touch-icon" href="/logo.svg?v=6"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=7"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="apple-mobile-web-app-title" content="mlopsde.me"/>
-  <link rel="stylesheet" href="/tokens.css?v=6" />
-  <link rel="stylesheet" href="/atelier-theme.css?v=10" />
-<link rel="icon" type="image/svg+xml" href="/icon.svg?v=6" />
-<link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any" />
-<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+  <link rel="stylesheet" href="/tokens.css?v=7" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=11" />
+<link rel="icon" type="image/svg+xml" href="/icon.svg?v=7" />
+<link rel="icon" type="image/x-icon" href="/favicon.ico?v=7" sizes="any" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=7" sizes="180x180" />
 <link rel="manifest" href="/site.webmanifest" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://mlopsde.me/changelog" />
@@ -136,7 +137,7 @@ footer a{color:#0D0F12;text-decoration:none}
 </div>
 <nav>
   <a href="index.html" class="logo">
-    <img src="/logo.svg?v=6" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" width="24" height="24" /><span>mlopsde<em>.me</em></span></a>
+    <img src="/logo.svg?v=7" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" width="24" height="24" /><span>mlopsde<em>.me</em></span></a>
   <div class="nav-r">
     <button class="nav-ghost" onclick="location.href='index.html'">← Home</button>
     <button class="nav-cta" onclick="location.href='/dashboard'">Open Console →</button>
@@ -188,7 +189,7 @@ footer a{color:#0D0F12;text-decoration:none}
       <p class="cl-desc">Moved all 19 Go edge-agent, SDK, SBOM, and checksum artifacts to immutable GitHub Releases (<code>v0.8.1</code>), added server-side BSP/driver ABI gating (<code>/v1/deployments/preflight</code>), fixed a pure-Python <code>BSDIFF40</code> seek corruption bug and cross-tenant hard-delete scoping, and disabled the demo sandbox in production.</p>
       <ul class="cl-items">
         <li><strong>BSP/driver ABI gate &amp; delta fallback</strong> — blocks incompatible L4T/CUDA/Hailo/RKNN rollouts pre-download and automatically falls back from delta to full artifact if patching fails</li>
-        <li><strong>Verified CI matrix</strong> — 76/76 backend tests, 9/9 live Playwright E2E, 8/8 server parity, and real <code>linux/arm64</code> QEMU OTA + rollback execution</li>
+        <li><strong>Verified CI matrix (at v0.8.1 release)</strong> — 76/76 backend tests, 9/9 live Playwright E2E, 8/8 server parity, and real <code>linux/arm64</code> QEMU OTA + rollback execution</li>
         <li><strong>Honest benchmark copy</strong> — removed unverified field-board median claims pending physical Jetson/RPi 5/RK3588 CSV logs</li>
       </ul>
     </div>

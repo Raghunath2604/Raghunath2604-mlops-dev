@@ -41,6 +41,14 @@
       "destination": "/api/index"
     },
     {
+      "source": "/v1/openapi.json",
+      "destination": "/openapi.json"
+    },
+    {
+      "source": "/vs-balena",
+      "destination": "/vs-balena.html"
+    },
+    {
       "source": "/readyz",
       "destination": "/api/index"
     },
@@ -119,6 +127,14 @@
     {
       "source": "/refunds",
       "destination": "/refunds.html"
+    },
+    {
+      "source": "/dpa",
+      "destination": "/dpa.html"
+    },
+    {
+      "source": "/security",
+      "destination": "/security.html"
     },
     {
       "source": "/thankyou",

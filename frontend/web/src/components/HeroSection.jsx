@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Cpu, Pause, Play, ShieldCheck, Layers } from 'lucide-react';
+import { Check, CheckCircle2, Copy, Cpu, Pause, Play, ShieldCheck, Layers } from 'lucide-react';
 import { useCountUp, useInViewOnce, useReducedMotion } from '../lib/useScrollMotion';
 
 const PROOF_STRIP = [
   { icon: ShieldCheck, title: 'Ed25519 Signed OTA', sub: 'SHA-256 & CycloneDX 1.5 SBOM' },
   { icon: Layers, title: 'Apache 2.0 Go Agent', sub: 'v0.8.1 · 19 immutable release assets' },
   { icon: Cpu, title: 'BSP & Driver ABI Gate', sub: 'Blocks bad rollouts pre-download' },
-  { icon: CheckCircle2, title: 'ARM64 QEMU Verified', sub: '81/81 tests · 8/8 server parity' },
+  { icon: CheckCircle2, title: 'ARM64 QEMU Verified', sub: '84 SDK / 117 CI tests · field CSVs pending' },
 ];
 
 export function HeroSection() {
@@ -15,7 +15,14 @@ export function HeroSection() {
   const hubRef = useRef(null);
   const kpiRef = useRef(null);
   const [paused, setPaused] = useState(false);
+  const [copiedCmd, setCopiedCmd] = useState(false);
   const [cutawayTilt, setCutawayTilt] = useState({ rx: 0, ry: 0 });
+  const installCmd = 'curl -fsSL https://mlopsde.me/install.sh | sh';
+  const handleCopyCmd = () => {
+    try { navigator.clipboard.writeText(installCmd); } catch {}
+    setCopiedCmd(true);
+    setTimeout(() => setCopiedCmd(false), 1800);
+  };
   const reducedMotion = useReducedMotion();
 
   const hubInView = useInViewOnce(hubRef);
@@ -126,6 +133,18 @@ export function HeroSection() {
             <br />
             Built to Never&nbsp;Brick.
           </h1>
+          <p className="mt-4 text-[14.5px] sm:text-[16px] text-white/80 font-medium drop-shadow-[0_1px_12px_rgba(0,0,0,0.5)]">
+            Software control plane &amp; Apache 2.0 Go agent — bring your own Jetson, RPi 5, RK3588, or x86 IPC.
+          </p>
+          <button
+            type="button"
+            onClick={handleCopyCmd}
+            aria-label="Copy quickstart install command"
+            className="seg-inline mt-6 inline-flex items-center gap-2.5 bg-[#0D0F12]/80 hover:bg-[#0D0F12] border border-white/25 hover:border-[#FDB913] text-[#FDB913] rounded-full px-4 h-10 font-mono-tech text-[11.5px] sm:text-[12.5px] cursor-pointer transition-colors"
+          >
+            <span className="truncate">{installCmd}</span>
+            {copiedCmd ? <Check size={13} className="shrink-0 text-[#34D399]" /> : <Copy size={13} className="shrink-0 text-white/75" />}
+          </button>
         </div>
 
         <button

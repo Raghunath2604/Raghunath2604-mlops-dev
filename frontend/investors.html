@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Architecture Brief &amp; Diligence Data Room — mlopsde.me</title>
 <link rel="canonical" href="https://mlopsde.me/investors"/>
-<link rel="icon" type="image/svg+xml" href="/logo.svg?v=6"/>
-<link rel="stylesheet" href="tokens.css"/>
-<link rel="stylesheet" href="/atelier-theme.css?v=10"/>
+<link rel="icon" type="image/svg+xml" href="/logo.svg?v=7"/>
+<link rel="stylesheet" href="tokens.css?v=7"/>
+<link rel="stylesheet" href="/atelier-theme.css?v=11"/>
+<link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-latin.woff2?v=1" crossorigin />
 <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2?v=4" crossorigin />
-<link rel="stylesheet" href="/fonts/fonts.css?v=6" />
+<link rel="stylesheet" href="/fonts/fonts.css?v=7" />
 
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -245,9 +246,9 @@ body {
 }
 </style>
 <meta name="description" content="Overview of mlopsde.me architecture, edge deployment economics, traction benchmarks, and roadmap for investors." />
-<link rel="icon" type="image/svg+xml" href="/icon.svg?v=6" />
-<link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any" />
-<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+<link rel="icon" type="image/svg+xml" href="/icon.svg?v=7" />
+<link rel="icon" type="image/x-icon" href="/favicon.ico?v=7" sizes="any" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=7" sizes="180x180" />
 <link rel="manifest" href="/site.webmanifest" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://mlopsde.me/investors" />
@@ -264,7 +265,7 @@ body {
 
 <nav class="top-nav">
   <a href="/" style="display:flex; align-items:center; gap:10px; text-decoration:none; color:#111214; font-weight:700; font-size:1.05rem;">
-    <img src="/logo.svg?v=6" alt="mlopsde.me" style="width:28px;height:28px;display:block;flex-shrink:0;border-radius:6px;" width="28" height="28" />
+    <img src="/logo.svg?v=7" alt="mlopsde.me" style="width:28px;height:28px;display:block;flex-shrink:0;border-radius:6px;" width="28" height="28" />
     <span>mlopsde<span style="color:#0D0F12;">.me</span> <span class="nav-hide-mobile" style="font-size:0.74rem; color:#4D515A; font-weight:600; margin-left:4px;">Technical Diligence Brief</span></span>
   </a>
 
@@ -322,7 +323,7 @@ body {
   </div>
 
   <div class="live-strip" id="live-verification-strip">
-    <div><span style="color:#0D0F12; font-weight:700;">LIVE VERIFICATION:</span> Polling <code style="color:#EAE8E1;">/v1/health</code> + <code style="color:#EAE8E1;">/v1/public/preview</code>…</div>
+    <div><span style="color:#FDB913; font-weight:700;">LIVE VERIFICATION:</span> Polling <code style="color:#EAE8E1;">/v1/health</code> + <code style="color:#EAE8E1;">/v1/public/preview</code>…</div>
     <div id="live-strip-metrics" style="color:#9CA3AF;">Connecting to production control plane…</div>
   </div>
 </section>
@@ -437,9 +438,9 @@ body {
     </div>
     <div class="kpi-card" style="border-radius:0;">
       <div class="kpi-label">Control Plane &amp; Web Suite</div>
-      <div class="kpi-num" style="font-size:1.15rem;">74/74 · 9/9 E2E</div>
+      <div class="kpi-num" style="font-size:1.15rem;">84 SDK · 33 API · 8/8 Parity</div>
       <div style="font-size:0.78rem; color:#4D515A; margin-top:6px;">
-        74 pytest checks, 8/8 parity, live Playwright smoke suite &amp; Ed25519 + BSDIFF40 verified.<br/>
+        117 pytest tests collected, 8/8 server parity, Playwright landing suite &amp; Ed25519 + BSDIFF40 verified.<br/>
         <a href="https://mlopsde.me/status" style="color:#0D0F12; text-decoration:underline;">View Live Status →</a>
       </div>
     </div>
@@ -494,6 +495,8 @@ body {
 
 <footer style="border-top:1px solid rgba(17, 18, 20, 0.09); padding:3rem 1.5rem; text-align:center; margin-top:2rem;">
   <div style="font-size:0.98rem; font-weight:700; color:#111214; margin-bottom:8px;">Request Live Architecture Walkthrough or Data Room Access</div>
+  <div style="font-size:0.84rem; color:#4D515A; margin-bottom:0.8rem;">Status: Pre-incorporation (Indian Pvt Ltd / Delaware C-Corp planned with IP assignment) · Seeking 3–5 Bengaluru &amp; global design partners · Physical field-board CSV logs pending (<code>scripts/board_proof_check.sh</code>).</div>
+  <div style="font-size:0.82rem; color:#4D515A; margin-bottom:1.1rem;"><a href="/security" style="color:#0D0F12;text-decoration:underline;">Security Architecture &amp; Scope</a> · <a href="/dpa" style="color:#0D0F12;text-decoration:underline;">DPA</a> · <a href="/privacy" style="color:#0D0F12;text-decoration:underline;">Privacy</a> · <a href="/terms" style="color:#0D0F12;text-decoration:underline;">Terms</a></div>
   <div style="font-size:0.84rem; color:#4D515A; margin-bottom:1.4rem;">Direct founder contact: <a href="mailto:hello@mlopsde.me" style="color:#0D0F12;text-decoration:underline;">hello@mlopsde.me</a></div>
   <a href="mailto:hello@mlopsde.me?subject=Diligence%20Inquiry%20-%20mlopsde.me" style="background:#0D0F12; color:#FFFFFF; padding:12px 26px; border-radius:8px; font-weight:700; text-decoration:none; font-size:0.88rem; display:inline-block;">
     Request Founder Technical Walkthrough →

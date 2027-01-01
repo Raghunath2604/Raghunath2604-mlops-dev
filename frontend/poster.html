@@ -19,12 +19,12 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <meta name="description" content="mlopsde.me — The edge AI MLOps platform for real-world deployments. Deploy ML models to Jetson, Raspberry Pi, and Coral hardware with offline sync and drift detection."/>
 <title>mlopsde.me — Motion Poster</title>
-<link rel="icon" type="image/svg+xml" href="/logo.svg?v=6"/>
+<link rel="icon" type="image/svg+xml" href="/logo.svg?v=7"/>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{width:100%;height:100%;overflow:hidden;background:#0B0B0C}
+html,body{width:100%;height:100%;overflow:hidden;background:#0B0B0C;color:#FFFFFF;font-family:'Inter',sans-serif}
 canvas#bg{position:fixed;inset:0;z-index:0}
-.poster{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.poster{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;padding:24px}
 
 /* Scan-line overlay */
 .scanlines{position:fixed;inset:0;z-index:5;pointer-events:none;
@@ -38,35 +38,35 @@ canvas#bg{position:fixed;inset:0;z-index:0}
 
 /* Corner brackets */
 .corners{position:fixed;inset:24px;z-index:20;pointer-events:none}
-.corner{position:absolute;width:32px;height:32px;opacity:.5}
-.corner-tl{top:0;left:0;border-top:1.5px solid #0D0F12;border-left:1.5px solid #0D0F12}
-.corner-tr{top:0;right:0;border-top:1.5px solid #0D0F12;border-right:1.5px solid #0D0F12}
-.corner-bl{bottom:0;left:0;border-bottom:1.5px solid #0D0F12;border-left:1.5px solid #0D0F12}
-.corner-br{bottom:0;right:0;border-bottom:1.5px solid #0D0F12;border-right:1.5px solid #0D0F12}
+.corner{position:absolute;width:32px;height:32px;opacity:.55}
+.corner-tl{top:0;left:0;border-top:1.5px solid #FDB913;border-left:1.5px solid #FDB913}
+.corner-tr{top:0;right:0;border-top:1.5px solid #FDB913;border-right:1.5px solid #FDB913}
+.corner-bl{bottom:0;left:0;border-bottom:1.5px solid #FDB913;border-left:1.5px solid #FDB913}
+.corner-br{bottom:0;right:0;border-bottom:1.5px solid #FDB913;border-right:1.5px solid #FDB913}
 
 /* HUD elements */
-.hud-tl{position:fixed;top:32px;left:36px;z-index:20;font-family:'JetBrains Mono',monospace;font-size:.65rem;color:rgba(13, 15, 18, .5);line-height:1.9;animation:hudIn 2s ease both;animation-delay:.5s;opacity:0}
-.hud-tr{position:fixed;top:32px;right:36px;z-index:20;font-family:'JetBrains Mono',monospace;font-size:.65rem;color:rgba(13, 15, 18, .5);line-height:1.9;text-align:right;animation:hudIn 2s ease both;animation-delay:.7s;opacity:0}
-.hud-bl{position:fixed;bottom:32px;left:36px;z-index:20;font-family:'JetBrains Mono',monospace;font-size:.65rem;color:rgba(13, 15, 18, .4);line-height:1.9;animation:hudIn 2s ease both;animation-delay:.9s;opacity:0}
-.hud-br{position:fixed;bottom:32px;right:36px;z-index:20;font-family:'JetBrains Mono',monospace;font-size:.65rem;color:rgba(13, 15, 18, .4);line-height:1.9;text-align:right;animation:hudIn 2s ease both;animation-delay:1.1s;opacity:0}
+.hud-tl{position:fixed;top:32px;left:36px;z-index:20;font-family:'JetBrains Mono',monospace;font-size:.65rem;color:rgba(255,255,255,.58);line-height:1.9;animation:hudIn .6s ease both;animation-delay:.1s;opacity:0}
+.hud-tr{position:fixed;top:32px;right:36px;z-index:20;font-family:'JetBrains Mono',monospace;font-size:.65rem;color:rgba(255,255,255,.58);line-height:1.9;text-align:right;animation:hudIn .6s ease both;animation-delay:.15s;opacity:0}
+.hud-bl{position:fixed;bottom:32px;left:36px;z-index:20;font-family:'JetBrains Mono',monospace;font-size:.65rem;color:rgba(255,255,255,.5);line-height:1.9;animation:hudIn .6s ease both;animation-delay:.2s;opacity:0}
+.hud-br{position:fixed;bottom:32px;right:36px;z-index:20;font-family:'JetBrains Mono',monospace;font-size:.65rem;color:rgba(255,255,255,.5);line-height:1.9;text-align:right;animation:hudIn .6s ease both;animation-delay:.25s;opacity:0}
 @keyframes hudIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 /* Central live indicator */
-.live-badge{display:inline-flex;align-items:center;gap:.5rem;font-family:'JetBrains Mono',monospace;font-size:.72rem;color:#0D0F12;letter-spacing:.12em;text-transform:uppercase;margin-bottom:2.5rem;animation:fadeInUp 1s ease both;animation-delay:1.2s;opacity:0}
-.live-dot{width:7px;height:7px;background:#0D0F12;border-radius:50%;box-shadow:0 0 10px #0D0F12;animation:livePulse 1.5s infinite}
+.live-badge{display:inline-flex;align-items:center;gap:.5rem;font-family:'JetBrains Mono',monospace;font-size:.72rem;color:#C9CDD4;letter-spacing:.12em;text-transform:uppercase;margin:1.2rem 0 2rem;animation:fadeInUp .5s ease both;animation-delay:.15s;opacity:0}
+.live-dot{width:7px;height:7px;background:#10B981;border-radius:50%;box-shadow:0 0 10px rgba(16,185,129,.7);animation:livePulse 1.5s infinite}
 @keyframes livePulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.6)}}
 
 /* Main title */
-.poster-title{font-family:'Inter','Inter',sans-serif;font-size:clamp(3rem,8vw,6.4rem);font-weight:700;letter-spacing:-.022em;line-height:.98;text-align:center;color:#FFFFFF;animation:titleIn 1.2s cubic-bezier(.22,1,.36,1) both;animation-delay:1.4s;opacity:0;position:relative}
+.poster-title{font-family:'Space Grotesk','Inter',sans-serif;font-size:clamp(3rem,8vw,6.4rem);font-weight:700;letter-spacing:-.028em;line-height:.98;text-align:center;color:#FFFFFF;animation:titleIn .6s cubic-bezier(.22,1,.36,1) both;animation-delay:.2s;opacity:0;position:relative}
 @keyframes titleIn{from{opacity:0;transform:translateY(40px) scale(.95)}to{opacity:1;transform:none}}
-.poster-title .blue{color:#0D0F12}
-.poster-title .green{color:#0D0F12}
+.poster-title .blue{color:#FDB913}
+.poster-title .green{color:#6EE7B7}
 
 /* Glitch effect */
 .glitch{position:relative}
 .glitch::before,.glitch::after{content:attr(data-text);position:absolute;top:0;left:0;right:0;overflow:hidden}
-.glitch::before{color:#0D0F12;animation:glitch1 4s infinite linear;clip-path:polygon(0 0,100% 0,100% 35%,0 35%);opacity:.7}
-.glitch::after{color:#0D0F12;animation:glitch2 4s infinite linear;clip-path:polygon(0 65%,100% 65%,100% 100%,0 100%);opacity:.7}
+.glitch::before{color:#FDB913;animation:glitch1 4s infinite linear;clip-path:polygon(0 0,100% 0,100% 35%,0 35%);opacity:.7}
+.glitch::after{color:#FD562A;animation:glitch2 4s infinite linear;clip-path:polygon(0 65%,100% 65%,100% 100%,0 100%);opacity:.7}
 @keyframes glitch1{
   0%,94%{transform:none;opacity:0}
   95%{transform:translateX(-3px) skewX(-2deg);opacity:.7}
@@ -83,42 +83,42 @@ canvas#bg{position:fixed;inset:0;z-index:0}
 }
 
 /* Morphing subtitle */
-.poster-sub{font-family:'JetBrains Mono',monospace;font-size:clamp(.75rem,1.5vw,1.1rem);color:#0D0F12;letter-spacing:.06em;margin-top:1.8rem;text-align:center;animation:fadeInUp 1s ease both;animation-delay:1.8s;opacity:0}
+.poster-sub{font-family:'JetBrains Mono',monospace;font-size:clamp(.75rem,1.5vw,1.1rem);color:#E5E7EB;letter-spacing:.06em;margin-top:1.8rem;text-align:center;animation:fadeInUp .5s ease both;animation-delay:.3s;opacity:0}
 @keyframes fadeInUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 
 /* Morphing text */
-.morph-text{display:inline-block;min-width:280px;text-align:center;color:#0D0F12;position:relative}
-.morph-text::after{content:'|';animation:blink .9s infinite;margin-left:2px}
+.morph-text{display:inline-block;min-width:280px;text-align:center;color:#E5E7EB;position:relative}
+.morph-text::after{content:'|';animation:blink .9s infinite;margin-left:2px;color:#FDB913}
 @keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
 
 /* Divider */
-.poster-divider{width:80px;height:1px;background:linear-gradient(90deg,transparent,#0D0F12,transparent);margin:2rem auto;animation:fadeInUp 1s ease both;animation-delay:2s;opacity:0}
+.poster-divider{width:80px;height:1px;background:linear-gradient(90deg,transparent,#FDB913,transparent);margin:2rem auto;animation:fadeInUp .5s ease both;animation-delay:.35s;opacity:0}
 
 /* Domain */
-.poster-domain{font-family:'JetBrains Mono',monospace;font-size:clamp(.8rem,1.6vw,1rem);color:rgba(13, 15, 18, .6);letter-spacing:.2em;text-transform:uppercase;animation:fadeInUp 1s ease both;animation-delay:2.2s;opacity:0}
+.poster-domain{font-family:'JetBrains Mono',monospace;font-size:clamp(.8rem,1.6vw,1rem);color:rgba(255,255,255,.65);letter-spacing:.2em;text-transform:uppercase;animation:fadeInUp .5s ease both;animation-delay:.4s;opacity:0}
 
 /* CTA buttons */
-.poster-btns{display:flex;gap:1rem;margin-top:2.5rem;animation:fadeInUp 1s ease both;animation-delay:2.4s;opacity:0;pointer-events:all;flex-wrap:wrap;justify-content:center}
-.pbtn{padding:.7rem 1.8rem;border-radius:8px;font-family:'Inter',sans-serif;font-size:.92rem;font-weight:700;cursor:pointer;transition:all .25s;text-decoration:none;display:inline-flex;align-items:center;gap:.5rem;border:none}
-.pbtn-p{background:#0D0F12; color:#F1EFE8; font-weight:700;box-shadow:0 0 30px rgba(13, 15, 18, .4)}
-.pbtn-p:hover{transform:translateY(-3px);box-shadow:0 8px 40px rgba(13, 15, 18, .6)}
-.pbtn-o{background:none;border:1px solid rgba(13, 15, 18, .4);color:#FFFFFF}
-.pbtn-o:hover{border-color:#0D0F12;background:rgba(13, 15, 18, .1)}
+.poster-btns{display:flex;gap:1rem;margin-top:2.5rem;animation:fadeInUp .5s ease both;animation-delay:.45s;opacity:0;pointer-events:all;flex-wrap:wrap;justify-content:center}
+.pbtn{padding:.72rem 1.8rem;border-radius:9999px;font-family:'Space Grotesk','Inter',sans-serif;font-size:.92rem;font-weight:700;cursor:pointer;transition:all .25s;text-decoration:none;display:inline-flex;align-items:center;gap:.5rem;border:none}
+.pbtn-p{background:#FDB913;color:#0D0F12;font-weight:700}
+.pbtn-p:hover{background:#F5B700;transform:translateY(-2px)}
+.pbtn-o{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.3);color:#FFFFFF}
+.pbtn-o:hover{border-color:#FDB913;background:rgba(253,185,19,.12)}
 
 /* Hexagonal logo mark — animated */
 .hex-mark{width:72px;height:72px;margin-bottom:1.5rem;animation:hexSpin 20s linear infinite,fadeInUp 1s ease both;animation-delay:0s,1s;opacity:0}
 @keyframes hexSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 
 /* Stats row */
-.poster-stats{display:flex;gap:3rem;margin-top:2rem;animation:fadeInUp 1s ease both;animation-delay:2.6s;opacity:0}
+.poster-stats{display:flex;gap:3rem;margin-top:2rem;animation:fadeInUp .5s ease both;animation-delay:.5s;opacity:0}
 .pstat{text-align:center}
-.pstat-v{font-family:'JetBrains Mono','JetBrains Mono',monospace;font-size:1.5rem;font-weight:600;color:#FFFFFF;letter-spacing:-.02em;line-height:1}
-.pstat-v span{color:#0D0F12}
-.pstat-l{font-family:'JetBrains Mono',monospace;font-size:.6rem;color:#0D0F12;margin-top:.25rem;letter-spacing:.08em;text-transform:uppercase}
+.pstat-v{font-family:'JetBrains Mono',monospace;font-size:1.5rem;font-weight:600;color:#FFFFFF;letter-spacing:-.02em;line-height:1}
+.pstat-v span{color:#FDB913}
+.pstat-l{font-family:'JetBrains Mono',monospace;font-size:.6rem;color:#9CA3AF;margin-top:.3rem;letter-spacing:.08em;text-transform:uppercase}
 
 /* Bottom progress bar — film-strip */
-.film-strip{position:fixed;bottom:0;left:0;right:0;z-index:20;height:4px;background:rgba(255, 255, 255, .04)}
-.film-progress{height:100%;background:linear-gradient(90deg,#0D0F12,#0D0F12);width:0%;animation:filmPlay 8s ease-in-out infinite}
+.film-strip{position:fixed;bottom:0;left:0;right:0;z-index:20;height:4px;background:rgba(255, 255, 255, .06)}
+.film-progress{height:100%;background:linear-gradient(90deg,#FD562A,#FDB913);width:0%;animation:filmPlay 8s ease-in-out infinite}
 @keyframes filmPlay{0%{width:0%}100%{width:100%}}
 
 /* Link back */
@@ -131,19 +131,18 @@ canvas#bg{position:fixed;inset:0;z-index:0}
 #cookie-banner{position:fixed;bottom:0;left:0;right:0;z-index:9000;background:rgba(11, 11, 12, .97);backdrop-filter:blur(20px);border-top:1px solid rgba(13, 15, 18, .15);padding:.85rem clamp(1.5rem,5%,4rem);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;transform:translateY(100%);transition:transform .4s cubic-bezier(.22,1,.36,1)}
 #cookie-banner.show{transform:translateY(0)}
 .cb-text{font-size:.78rem;color:#94A3B8;line-height:1.55;max-width:580px;font-weight:400}
-.cb-text a{color:#0D0F12;text-decoration:none}.cb-text a:hover{text-decoration:underline}
+.cb-text a{color:#FDB913;text-decoration:none}.cb-text a:hover{text-decoration:underline}
 .cb-actions{display:flex;gap:.6rem;flex-shrink:0;flex-wrap:wrap}
-.cb-accept{background:#0D0F12;border:none;border-radius:6px;color:#F1EFE8;font-weight:700;font-family:inherit;font-size:.78rem;font-weight:600;padding:.38rem .9rem;cursor:pointer;transition:all .2s}
-.cb-accept:hover{background:#0D0F12}
-.cb-decline{background:none;border:1px solid rgba(255, 255, 255, .1);border-radius:6px;color:#94A3B8;font-family:inherit;font-size:.78rem;padding:.38rem .9rem;cursor:pointer;transition:all .2s}
-.cb-decline:hover{color:#0D0F12;border-color:rgba(255, 255, 255, .2)}
+.cb-accept{background:#FDB913;border:none;border-radius:9999px;color:#0D0F12;font-weight:700;font-family:inherit;font-size:.78rem;padding:.38rem .95rem;cursor:pointer;transition:all .2s}
+.cb-accept:hover{background:#F5B700}
+.cb-decline{background:none;border:1px solid rgba(255, 255, 255, .25);border-radius:9999px;color:#FFFFFF;font-family:inherit;font-size:.78rem;padding:.38rem .95rem;cursor:pointer;transition:all .2s}
+.cb-decline:hover{border-color:#FFFFFF}
 </style>
+<link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-latin.woff2?v=1" crossorigin />
 <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2?v=4" crossorigin />
-<link rel="stylesheet" href="/fonts/fonts.css?v=6" />
-  <link rel="stylesheet" href="/tokens.css?v=6" />
-  <link rel="stylesheet" href="/atelier-theme.css?v=10" />
+<link rel="stylesheet" href="/fonts/fonts.css?v=7" />
 </head>
-<body data-page-role="showcase">
+<body data-page-role="poster">
 <div id="cookie-banner" role="dialog" aria-label="Cookie consent">
   <div class="cb-text">We use cookies to understand how people use mlopsde.me and to improve the product. See our <a href="privacy.html">Privacy Policy</a>.</div>
   <div class="cb-actions">
@@ -175,8 +174,8 @@ canvas#bg{position:fixed;inset:0;z-index:0}
 </div>
 <div class="hud-tr" aria-hidden="true">
   FLEET: 6 DEVICES<br/>
-  ONLINE: <span style="color:#0D0F12">4</span> / 6<br/>
-  DRIFT: <span style="color:#0D0F12">1 ALERT</span>
+  ONLINE: <span style="color:#6EE7B7">4</span> / 6<br/>
+  DRIFT: <span style="color:#FDB913">1 ALERT</span>
 </div>
 <div class="hud-bl" aria-hidden="true">
   AGENT: ARM64 / ARMv7<br/>
@@ -191,7 +190,7 @@ canvas#bg{position:fixed;inset:0;z-index:0}
 <!-- Main poster content -->
 <div class="poster">
   <!-- Animated hex mark -->
-  <img src="/logo.svg?v=6" alt="mlopsde.me" style="width:68px;height:68px;display:block;flex-shrink:0;border-radius:16px;" width="68" height="68" />
+  <img src="/logo.svg?v=7" alt="mlopsde.me" style="width:68px;height:68px;display:block;flex-shrink:0;border-radius:16px;" width="68" height="68" />
 
   <div class="live-badge"><span class="live-dot"></span>Live fleet · 4 devices online</div>
 

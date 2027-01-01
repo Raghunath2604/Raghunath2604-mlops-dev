@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Admin Control Center — mlopsde.me</title>
 <meta name="description" content="Master Administrative Control Plane & RBAC Management Suite for mlopsde.me"/>
-<link rel="icon" type="image/svg+xml" href="/logo.svg?v=6"/>
+<link rel="icon" type="image/svg+xml" href="/logo.svg?v=7"/>
 <script src="/ui-core.js" defer></script>
+<link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-latin.woff2?v=1" crossorigin />
 <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2?v=4" crossorigin />
-<link rel="stylesheet" href="/fonts/fonts.css?v=6" />
+<link rel="stylesheet" href="/fonts/fonts.css?v=7" />
 
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -458,15 +459,15 @@ tr:hover td { background: var(--bg-card-hover); }
 input:checked + .slider { background-color: var(--neon-mint); border-color: var(--neon-mint); }
 input:checked + .slider:before { transform: translateX(20px); background-color: #0B0B0C; }
 </style>
-  <link rel="stylesheet" href="/tokens.css?v=6" />
-  <link rel="stylesheet" href="/atelier-theme.css?v=10" />
+  <link rel="stylesheet" href="/tokens.css?v=7" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=11" />
 </head>
 <body data-page-role="console">
 
 <header>
   <div style="display:flex; align-items:center; gap:16px;">
     <a href="index.html" class="brand">
-      <img src="/logo.svg?v=6" alt="mlopsde.me" style="width:26px;height:26px;display:block;flex-shrink:0;border-radius:6px;" width="26" height="26" />
+      <img src="/logo.svg?v=7" alt="mlopsde.me" style="width:26px;height:26px;display:block;flex-shrink:0;border-radius:6px;" width="26" height="26" />
       <div class="brand-name">MLOps<span>.dev</span></div>
     </a>
     <span class="admin-badge">
@@ -771,7 +772,7 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
       </div>
       <div class="form-group">
         <label class="form-label">Device Limit Quota</label>
-        <input type="number" id="new-user-quota" class="admin-input" style="width:100%;" value="50" min="1"/>
+        <input type="number" id="new-user-quota" class="admin-input" style="width:100%;" value="500" min="1"/>
       </div>
       <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
         <button type="button" class="btn-header" onclick="closeModal('modal-create-user')">Cancel</button>

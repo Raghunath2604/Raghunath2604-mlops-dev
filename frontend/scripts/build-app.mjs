@@ -48,6 +48,7 @@ const LANDING_HERO_SHELL = `
         <div aria-hidden="true" class="absolute inset-0" style="background:linear-gradient(180deg, rgba(13,15,18,0.46) 0%, rgba(13,15,18,0.52) 50%, rgba(13,15,18,0.68) 100%)"></div>
         <div class="relative z-10 max-w-[920px] mx-auto px-6 text-center">
           <h1 class="hero-h font-display font-bold text-[clamp(2.25rem,5vw,3.9rem)] leading-[1.14] tracking-[-0.028em] text-white">Engineered for Edge AI,<br />Built to Never&nbsp;Brick.</h1>
+          <p class="mt-4 text-[14.5px] sm:text-[16px] text-white/80 font-medium">Software control plane &amp; Apache 2.0 Go agent — bring your own Jetson, RPi 5, RK3588, or x86 IPC.</p>
         </div>
       </section>
       <section class="bg-[#232529] text-[#FFF4F4]">
@@ -55,7 +56,7 @@ const LANDING_HERO_SHELL = `
           <div><div class="font-bold text-[15px] text-[#FFFDF9]">Ed25519 Signed OTA</div><div class="text-[13px] text-[#B8BEC8] mt-1">SHA-256 &amp; CycloneDX 1.5 SBOM</div></div>
           <div><div class="font-bold text-[15px] text-[#FFFDF9]">Apache 2.0 Go Agent</div><div class="text-[13px] text-[#B8BEC8] mt-1">v0.8.1 · 19 immutable release assets</div></div>
           <div><div class="font-bold text-[15px] text-[#FFFDF9]">BSP &amp; Driver ABI Gate</div><div class="text-[13px] text-[#B8BEC8] mt-1">Blocks bad rollouts pre-download</div></div>
-          <div><div class="font-bold text-[15px] text-[#FFFDF9]">ARM64 QEMU Verified</div><div class="text-[13px] text-[#B8BEC8] mt-1">81/81 tests · 8/8 server parity</div></div>
+          <div><div class="font-bold text-[15px] text-[#FFFDF9]">ARM64 QEMU Verified</div><div class="text-[13px] text-[#B8BEC8] mt-1">84 SDK / 117 CI tests · field CSVs pending</div></div>
         </div>
       </section>
     </main>
@@ -179,7 +180,7 @@ async function main() {
   const entryHtmlFiles = ['index.html', 'compiler.html', 'pricing.html', 'benchmarks.html', 'incidents.html', 'workflow.html'];
   for (const htmlFile of entryHtmlFiles) {
     let rawHtml = fs.readFileSync(path.join(webDir, htmlFile), 'utf8');
-    rawHtml = rawHtml.replace('<link rel="stylesheet" href="/fonts/fonts.css" />', '');
+    rawHtml = rawHtml.replace(/<link rel="stylesheet" href="\/fonts\/fonts\.css(?:\?v=\d+)?"\s*\/>/, '');
     const cssTag = htmlFile === 'index.html'
       ? `<style>${optimizedCss}</style>`
       : `<link rel="stylesheet" href="/assets/${cssFileName}" />`;

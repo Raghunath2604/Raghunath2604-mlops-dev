@@ -23,9 +23,9 @@
 
     const PARTICLE_COUNT = Math.min(Math.floor(window.innerWidth / 18), 75);
     const MAX_DISTANCE = 130;
-    const ACCENT_COLOR = 'rgba(198, 244, 50, ';
-    const SECONDARY_COLOR = 'rgba(198, 244, 50, ';
-    const CYAN_COLOR = 'rgba(255, 255, 255, ';
+    const ACCENT_COLOR = 'rgba(253, 185, 19, ';
+    const SECONDARY_COLOR = 'rgba(13, 15, 18, ';
+    const CYAN_COLOR = 'rgba(75, 80, 90, ';
 
     function resize() {
       const rect = canvas.parentElement ? canvas.parentElement.getBoundingClientRect() : canvas.getBoundingClientRect();

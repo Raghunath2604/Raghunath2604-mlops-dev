@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Interactive Edge AI Playground — mlopsde.me</title>
 <link rel="canonical" href="https://mlopsde.me/playground.html"/>
-<link rel="icon" type="image/svg+xml" href="/logo.svg?v=6"/>
+<link rel="icon" type="image/svg+xml" href="/logo.svg?v=7"/>
 <meta name="description" content="Simulate real-time edge vision inference, TensorRT quantization, and spatial object detection in your browser across NVIDIA Jetson, Hailo-8L, and Rockchip RKNN."/>
 
 <!-- Fonts & Tokens -->
+<link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-latin.woff2?v=1" crossorigin />
 <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2?v=4" crossorigin />
-<link rel="stylesheet" href="/fonts/fonts.css?v=6" />
-<link rel="stylesheet" href="tokens.css"/>
+<link rel="stylesheet" href="/fonts/fonts.css?v=7" />
+<link rel="stylesheet" href="tokens.css?v=7"/>
 
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -40,15 +41,16 @@ body {
   flex-direction: column;
 }
 
-/* Nav — unified v6 obsidian header */
+/* Nav — unified 64px pure-white showroom header */
 .pg-nav {
-  height: 58px;
+  height: 64px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 clamp(1.25rem, 4vw, 3rem);
-  border-bottom: 1px solid rgba(241, 239, 232, 0.14);
-  background: #0D0F12;
+  border-bottom: 1px solid #E5E7EB;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(14px);
   position: sticky;
   top: 0;
   z-index: 100;
@@ -58,20 +60,20 @@ body {
   align-items: center;
   gap: 8px;
   text-decoration: none;
-  color: #F1EFE8;
-  font-family: 'Inter', sans-serif;
-  font-weight: 600;
-  font-size: 0.96rem;
+  color: #0D0F12;
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 0.98rem;
 }
 .nav-badge {
-  background: rgba(241, 239, 232, 0.08);
-  border: 1px solid rgba(241, 239, 232, 0.22);
-  color: #E5E7EB;
+  background: #F7F7F9;
+  border: 1px solid #E5E7EB;
+  color: #4B505A;
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.66rem;
-  padding: 2px 7px;
-  border-radius: 0;
-  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-weight: 600;
   letter-spacing: 0.08em;
 }
 .nav-links {
@@ -80,26 +82,27 @@ body {
   gap: 1.25rem;
 }
 .nav-links a {
-  color: #C9CDD4;
+  color: #4B505A;
   text-decoration: none;
   font-size: 0.84rem;
   font-weight: 500;
   transition: color 0.15s;
 }
-.nav-links a:hover { color: #FFFFFF; }
+.nav-links a:hover { color: #0D0F12; }
 .btn-launch {
-  background: #F1EFE8;
+  background: #FDB913;
   color: #0D0F12 !important;
-  border: 1px solid #F1EFE8;
-  padding: 7px 14px;
-  border-radius: 2px;
+  border: 1px solid #FDB913;
+  padding: 7px 16px;
+  border-radius: 9999px;
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
   font-size: 0.82rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   text-decoration: none;
   transition: background 0.15s;
 }
-.btn-launch:hover { background: #FFFFFF; }
+.btn-launch:hover { background: #F5B700; }
 
 /* Main Layout */
 .pg-container {
@@ -119,9 +122,9 @@ body {
   gap: 1rem;
 }
 .pg-title {
-  font-family: 'Inter', sans-serif;
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
   font-size: 1.85rem;
-  font-weight:700;
+  font-weight: 700;
   letter-spacing: -0.025em;
 }
 .pg-desc {
@@ -149,8 +152,8 @@ body {
 /* Viewport Card */
 .viewport-card {
   background: #FFFFFF;
-  border: 1px solid rgba(13, 15, 18, 0.16);
-  border-radius: 0;
+  border: 1px solid #E5E7EB;
+  border-radius: 14px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -457,10 +460,10 @@ input[type="range"]::-webkit-slider-thumb {
   opacity: 0.92;
 }
 </style>
-  <link rel="stylesheet" href="/atelier-theme.css?v=10" />
-<link rel="icon" type="image/svg+xml" href="/icon.svg?v=6" />
-<link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any" />
-<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=11" />
+<link rel="icon" type="image/svg+xml" href="/icon.svg?v=7" />
+<link rel="icon" type="image/x-icon" href="/favicon.ico?v=7" sizes="any" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=7" sizes="180x180" />
 <link rel="manifest" href="/site.webmanifest" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://mlopsde.me/playground" />
@@ -478,7 +481,7 @@ input[type="range"]::-webkit-slider-thumb {
 <!-- Header Nav -->
 <header class="pg-nav">
   <a href="index.html" class="brand-link">
-    <img src="/logo.svg?v=6" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" width="24" height="24" />
+    <img src="/logo.svg?v=7" alt="mlopsde.me" style="width:24px;height:24px;display:block;flex-shrink:0;border-radius:6px;" width="24" height="24" />
     <span>mlopsde.me</span>
     <span class="nav-badge">PLAYGROUND</span>
   </a>
