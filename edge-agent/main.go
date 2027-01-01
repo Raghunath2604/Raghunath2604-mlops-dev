@@ -31,6 +31,7 @@ var AgentVersion = "0.8.1"
 var startTime = time.Now()
 var activeSwarmServer *SwarmLANServer
 var activeFlightRecorder *FlightRecorder
+var activeFinOpsMeter *FinOpsMeter
 
 type AgentConfig struct {
 	APIKey           string
@@ -367,6 +368,9 @@ func main() {
 
 	activeFlightRecorder = NewFlightRecorder(cfg.DeviceID, cfg.StateDir, st)
 	defer activeFlightRecorder.Flush()
+	if fm, ferr := OpenFinOpsMeter(cfg.StateDir, DefaultFinOpsConfig()); ferr == nil {
+		activeFinOpsMeter = fm
+	}
 
 	slots, err := NewSlotManager(cfg.StateDir)
 	if err != nil {
@@ -717,6 +721,11 @@ func RunHardwareDoctor(cfg AgentConfig, profile SiliconProfile) map[string]inter
 	govDecision := EvaluateExecutionGovernor(hwSnap, powerState, DefaultGovernorConfig())
 
 	replays, _ := ListReplayBundles(cfg.StateDir)
+	finopsCfg := DefaultFinOpsConfig()
+	var finopsSnap interface{}
+	if fm, ferr := OpenFinOpsMeter(cfg.StateDir, finopsCfg); ferr == nil {
+		finopsSnap = map[string]interface{}{"config": finopsCfg, "usage": fm.Snapshot(time.Now())}
+	}
 
 	return map[string]interface{}{
 		"status":               "ok",
@@ -737,6 +746,7 @@ func RunHardwareDoctor(cfg AgentConfig, profile SiliconProfile) map[string]inter
 		"rescue_shell_enabled": strings.EqualFold(os.Getenv("MLOPS_ALLOW_RESCUE_SHELL"), "true"),
 		"lan_swarm_enabled":    strings.EqualFold(os.Getenv("MLOPS_LAN_SWARM_ENABLED"), "true"),
 		"replays_count":        len(replays),
+		"finops":               finopsSnap,
 		"cleaned_tmp_files":    cleanedTmp,
 		"repaired":             repaired,
 		"issues":               issues,
@@ -1374,11 +1384,21 @@ func flushHardExamples(cfg *AgentConfig, st *Store) {
 		return
 	}
 	usePresignEnv := strings.EqualFold(strings.TrimSpace(os.Getenv("MLOPS_USE_PRESIGNED_UPLOAD")), "true")
+	isMetered := !IsUnmeteredNetwork("/sys/class/net")
 	client := newControlPlaneClient(*cfg, 5*time.Second)
 	for _, sample := range list {
 		b, _ := json.Marshal(sample)
+		if activeFinOpsMeter != nil {
+			if d := activeFinOpsMeter.AllowUpload("hard_example", int64(len(b)), isMetered, time.Now()); !d.Allowed {
+				log.Printf("[FINOPS] Throttled hard-example upload (%s)", d.Reason)
+				return
+			}
+		}
 		if usePresignEnv || len(b) >= 64*1024 {
 			if uploaded, uerr := uploadHardExamplePresigned(cfg, sample, b); uerr == nil && uploaded {
+				if activeFinOpsMeter != nil {
+					activeFinOpsMeter.RecordTransfer(int64(len(b)), 0, isMetered, time.Now())
+				}
 				_ = st.MarkHardExampleUploaded(sample.ID)
 				continue
 			}
@@ -1391,6 +1411,9 @@ func flushHardExamples(cfg *AgentConfig, st *Store) {
 		if err == nil {
 			resp.Body.Close()
 			if resp.StatusCode < 300 {
+				if activeFinOpsMeter != nil {
+					activeFinOpsMeter.RecordTransfer(int64(len(b)), 0, isMetered, time.Now())
+				}
 				_ = st.MarkHardExampleUploaded(sample.ID)
 			}
 		}
