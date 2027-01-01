@@ -48,6 +48,7 @@ const LANDING_HERO_SHELL = `
         <div aria-hidden="true" class="absolute inset-0" style="background:linear-gradient(180deg, rgba(13,15,18,0.46) 0%, rgba(13,15,18,0.52) 50%, rgba(13,15,18,0.68) 100%)"></div>
         <div class="relative z-10 max-w-[920px] mx-auto px-6 text-center">
           <h1 class="hero-h font-display font-bold text-[clamp(2.25rem,5vw,3.9rem)] leading-[1.14] tracking-[-0.028em] text-white">Engineered for Edge AI,<br />Built to Never&nbsp;Brick.</h1>
+          <p class="mt-4 text-[14.5px] sm:text-[16px] text-white/80 font-medium">Software control plane &amp; Apache 2.0 Go agent — bring your own Jetson, RPi 5, RK3588, or x86 IPC.</p>
         </div>
       </section>
       <section class="bg-[#232529] text-[#FFF4F4]">

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>mlopsde.me vs. Balena, Mender, AWS IoT Greengrass &amp; Bash Scripts</title>
+<meta name="description" content="Honest technical comparison of mlopsde.me against Balena, Mender, AWS IoT Greengrass, and homegrown Bash/Ansible scripts for physical AI fleets."/>
+<link rel="canonical" href="https://mlopsde.me/vs-balena"/>
+<link rel="icon" type="image/svg+xml" href="/icon.svg?v=7"/>
+<link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any"/>
+<script src="/analytics.js?v=9" defer></script>
+<link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2?v=4" crossorigin />
+<link rel="stylesheet" href="/fonts/fonts.css?v=6" />
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#F1EFE8;--card:#FFFFFF;--ink:#111214;--muted:#4B505A;--amber:#F5B700;--border:rgba(17,18,20,.1)}
+body{background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;line-height:1.65}
+nav{position:fixed;top:0;left:0;right:0;z-index:500;height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 5%;background:rgba(245,244,240,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;text-decoration:none;color:var(--ink)}
+.back{border:1px solid rgba(17,18,20,.18);border-radius:6px;padding:.32rem .8rem;font-size:.82rem;color:var(--muted);text-decoration:none}
+main{max-width:1040px;margin:0 auto;padding:96px 5% 5rem}
+.eyebrow{font-family:'JetBrains Mono',monospace;font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+h1{font-size:clamp(1.9rem,4vw,3rem);line-height:1.1;letter-spacing:-0.025em;margin:.5rem 0 1rem}
+.lead{font-size:1.03rem;color:var(--muted);max-width:740px;margin-bottom:2rem}
+.table-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--border);border-radius:10px;margin:1.5rem 0 2.5rem}
+table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:720px}
+th,td{padding:.85rem .9rem;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
+th{background:#F7F7F5;font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;font-family:'JetBrains Mono',monospace}
+tr:last-child td{border-bottom:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin:1.5rem 0 2.5rem}
+.box{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.35rem}
+.box h3{font-size:1rem;margin-bottom:.45rem}
+.box p{font-size:.89rem;color:var(--muted)}
+.cta{display:inline-flex;align-items:center;gap:.4rem;background:var(--ink);color:#fff;padding:.65rem 1.2rem;border-radius:8px;text-decoration:none;font-weight:600;font-size:.9rem}
+code{font-family:'JetBrains Mono',monospace;font-size:.82em;background:rgba(17,18,20,.06);padding:.1rem .3rem;border-radius:4px}
+footer{border-top:1px solid var(--border);padding:1.6rem 5%;text-align:center;font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--muted);background:var(--card)}
+footer a{color:var(--ink)}
+</style>
+</head>
+<body>
+<nav>
+  <a href="/" class="logo"><img src="/icon.svg?v=7" alt="mlopsde.me" width="24" height="24"/><span>mlopsde.me</span></a>
+  <a href="/pricing" class="back">← Pricing</a>
+</nav>
+<main>
+  <div class="eyebrow">Honest Technical Comparison</div>
+  <h1>mlopsde.me vs. Balena, Mender, Greengrass &amp; Bash Scripts</h1>
+  <p class="lead">OS-level OTA tools and ML control planes solve different layers. Here is where each option genuinely wins — including where you should pair tools instead of replacing them.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Capability</th>
+          <th>mlopsde.me</th>
+          <th>Balena</th>
+          <th>Mender</th>
+          <th>AWS Greengrass</th>
+          <th>Bash / Ansible</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Primary Layer</strong></td>
+          <td>ML models, LoRA &amp; inference runtimes</td>
+          <td>Containerized OS + app fleets</td>
+          <td>Linux OS rootfs A/B updates</td>
+          <td>AWS IoT edge components</td>
+          <td>Ad-hoc shell scripts</td>
+        </tr>
+        <tr>
+          <td><strong>OS / Bootloader A/B Rootfs</strong></td>
+          <td>Out of scope (pair w/ L4T, Mender, OSTree)</td>
+          <td>Yes (balenaOS)</td>
+          <td>Yes (dual-bank rootfs)</td>
+          <td>No</td>
+          <td>No</td>
+        </tr>
+        <tr>
+          <td><strong>Model/Runtime A/B Swap</strong></td>
+          <td>Yes (<code>slots/{A,B}</code> + health hook)</td>
+          <td>Container restart</td>
+          <td>Artifact module</td>
+          <td>Component version</td>
+          <td>Manual symlink</td>
+        </tr>
+        <tr>
+          <td><strong>Pre-Download Driver ABI Gate</strong></td>
+          <td>Yes (L4T/CUDA/HailoRT/RKNN)</td>
+          <td>No ML ABI gate</td>
+          <td>Custom script only</td>
+          <td>No ML ABI gate</td>
+          <td>No</td>
+        </tr>
+        <tr>
+          <td><strong>Binary &amp; Tensor Delta OTA</strong></td>
+          <td>Yes (<code>BSDIFF40</code> + <code>MLOPTDL1</code>)</td>
+          <td>Docker layer delta</td>
+          <td>OS delta add-on</td>
+          <td>Full artifact pull</td>
+          <td><code>rsync</code> only</td>
+        </tr>
+        <tr>
+          <td><strong>On-Device KL Drift &amp; Shadow Mode</strong></td>
+          <td>Yes (built into Go daemon)</td>
+          <td>Bring your own</td>
+          <td>Bring your own</td>
+          <td>External SageMaker</td>
+          <td>None</td>
+        </tr>
+        <tr>
+          <td><strong>Daemon Footprint</strong></td>
+          <td>~4.5 MB ARM64 <code>.tar.gz</code> (Go)</td>
+          <td>OS + Docker Engine</td>
+          <td>Go client + OS image</td>
+          <td>JVM / Python runtime</td>
+          <td>Cron / SSH</td>
+        </tr>
+        <tr>
+          <td><strong>Cloud Lock-In / BYO S3/R2</strong></td>
+          <td>BYO S3 / R2 + Apache 2.0 agent</td>
+          <td>openBalena option</td>
+          <td>Open-source server</td>
+          <td>AWS ecosystem</td>
+          <td>None</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid">
+    <div class="box">
+      <h3>Why homegrown Bash/Ansible breaks past ~20 devices</h3>
+      <p>No cryptographic Ed25519 verification before swapping weights, no pre-download CUDA/HailoRT/RKNN ABI gate, no HTTP Range resume on flaky LTE, no reboot-persistent quarantine, and no tamper-evident audit chain.</p>
+    </div>
+    <div class="box">
+      <h3>When to pick Balena or Mender (or pair both)</h3>
+      <p>If you need full Linux OS kernel/rootfs A/B partition recovery or balenaOS container orchestration, use Balena or Mender for the OS layer — and run <code>mlops-agent</code> alongside them strictly for signed ML model deltas, drift watchdogs, and shadow evaluation.</p>
+    </div>
+    <div class="box">
+      <h3>Migrating an existing fleet inventory</h3>
+      <p>Preview your enrollment payload safely with zero writes using <code>scripts/migrate_from_balena_or_mender.py --source balena|mender --input export.csv</code> (defaults to <code>--dry-run</code>).</p>
+    </div>
+  </div>
+
+  <a href="/dashboard" class="cta">Start Free (10 Devices) →</a>
+</main>
+<footer>
+  © 2027 mlopsde.me · <a href="/security">Security Scope</a> · <a href="/dpa">DPA</a> · <a href="/pricing">Pricing</a> · <a href="/docs">Docs</a>
+</footer>
+</body>
+</html>
