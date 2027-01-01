@@ -258,6 +258,7 @@ func main() {
 	applyBundle := flag.String("apply-bundle", "", "Verify and apply an offline air-gapped USB/LAN bundle (.mlops, .tar, or directory)")
 	usbSync := flag.String("usb-sync", "", "Scan a removable USB mount for *.mlops/*.tar bundles, apply atomically, and write signed audit receipts back to USB")
 	listReplays := flag.Bool("list-replays", false, "List saved Time-Travel Incident Replay bundles (MuJoCo Live Twin links) and exit")
+	complianceRep := flag.Bool("compliance-report", false, "Print tamper-evident zero-trust & TPM 2.0 posture report JSON and exit")
 	flag.Parse()
 
 	if *showVer {
@@ -334,6 +335,12 @@ func main() {
 			log.Fatalf("Failed listing replay bundles: %v", rerr)
 		}
 		b, _ := json.MarshalIndent(bundles, "", "  ")
+		fmt.Println(string(b))
+		return
+	}
+	if *complianceRep {
+		out := BuildCompliancePosture(cfg, profile)
+		b, _ := json.MarshalIndent(out, "", "  ")
 		fmt.Println(string(b))
 		return
 	}
@@ -747,6 +754,7 @@ func RunHardwareDoctor(cfg AgentConfig, profile SiliconProfile) map[string]inter
 		"lan_swarm_enabled":    strings.EqualFold(os.Getenv("MLOPS_LAN_SWARM_ENABLED"), "true"),
 		"replays_count":        len(replays),
 		"finops":               finopsSnap,
+		"zero_trust":           BuildCompliancePosture(cfg, profile),
 		"cleaned_tmp_files":    cleanedTmp,
 		"repaired":             repaired,
 		"issues":               issues,
