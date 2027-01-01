@@ -89,7 +89,7 @@ export function PromoReelBand() {
     <section
       id="film"
       aria-label="Four-stage edge lifecycle film"
-      className="relative bg-[#14171C] text-white h-[600px] sm:h-[660px] lg:h-[730px] w-full overflow-hidden"
+      className="relative bg-[#0A0D12] text-white h-[600px] sm:h-[660px] lg:h-[730px] w-full overflow-hidden"
     >
       {/* All 4 chapter videos stay mounted for instant, zero-flash opacity crossfade */}
       {CHAPTERS.map((ch, idx) => {
@@ -151,17 +151,17 @@ export function PromoReelBand() {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => { setActiveIdx(idx); setProgress(0); }}
-                className="group text-left cursor-pointer bg-transparent border-0 p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#FDB913]"
+                className="group text-left cursor-pointer bg-transparent border-0 p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#FD562A] active:scale-[0.98] transition-transform"
               >
                 <span
                   className={`block font-display font-bold text-[clamp(1.5rem,2.3vw,2.05rem)] leading-tight tracking-[-0.025em] pb-2.5 transition-colors ${
-                    isActive ? 'text-[#F7A83E]' : 'text-white/55 group-hover:text-white'
+                    isActive ? 'text-[#FD562A]' : 'text-white/55 group-hover:text-white'
                   }`}
                 >
                   {ch.tab}
                 </span>
                 <div className="w-full h-[2px] bg-white/20 overflow-hidden rounded-full">
-                  <div className="h-full bg-[#FDB913] origin-left" style={{ width: `${fillPct}%` }} />
+                  <div className="h-full bg-[#FD562A] origin-left" style={{ width: `${fillPct}%` }} />
                 </div>
               </button>
             );
@@ -179,7 +179,7 @@ export function PromoReelBand() {
           </div>
 
           <div className="flex items-center gap-4 shrink-0">
-            <a href="/demo" className="arrow-link text-white hover:text-[#FDB913]">
+            <a href="/demo" className="arrow-link text-white hover:text-[#FD562A]">
               <span>Watch 40s film</span>
               <span className="arrow-line" aria-hidden="true" />
             </a>
@@ -188,7 +188,7 @@ export function PromoReelBand() {
               onClick={() => setUserPaused((p) => !p)}
               aria-label={userPaused ? 'Play lifecycle film' : 'Pause lifecycle film'}
               aria-pressed={userPaused}
-              className="seg-inline w-10 h-10 rounded-full border border-white/35 text-white hover:border-[#FDB913] hover:text-[#FDB913] inline-flex items-center justify-center cursor-pointer transition-colors"
+              className="seg-inline w-10 h-10 rounded-full border border-white/35 text-white hover:border-[#FD562A] hover:text-[#FD562A] inline-flex items-center justify-center cursor-pointer transition-all active:scale-90"
             >
               {userPaused || reducedMotion ? <Play size={14} /> : <Pause size={14} />}
             </button>

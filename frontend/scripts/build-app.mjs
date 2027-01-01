@@ -16,10 +16,10 @@ function shortHash(buf) {
 }
 
 const LANDING_HERO_SHELL = `
-<div class="min-h-screen flex flex-col bg-white text-[#0D0F12]">
-  <header id="nav" class="fixed top-0 left-0 right-0 z-50 h-[72px]">
-    <div class="max-w-[1320px] h-full mx-auto px-5 sm:px-8 flex items-center justify-between gap-6">
-      <a href="/" class="flex items-center gap-2.5 shrink-0 text-[#0D0F12]" aria-label="mlopsde.me Home">
+<div class="min-h-screen flex flex-col bg-[#0A0D12] text-[#F2F4F8]">
+  <header id="nav" class="fixed top-0 left-0 right-0 z-50 h-[72px] nav-night">
+    <div class="max-w-[1320px] h-full mx-auto px-6 sm:px-8 flex items-center justify-between gap-6">
+      <a href="/" class="flex items-center gap-2.5 shrink-0 text-[#F2F4F8]" aria-label="mlopsde.me Home">
         <svg width="28" height="28" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <rect width="100" height="100" rx="22" fill="#0F1015" />
           <g transform="translate(10 10) scale(0.8)">
@@ -30,33 +30,37 @@ const LANDING_HERO_SHELL = `
         <span class="font-display font-bold text-[18px] tracking-[-0.03em]">mlopsde.me</span>
       </a>
       <nav class="hidden md:flex items-center gap-8" aria-label="Primary navigation">
-        <a href="/#solutions" class="text-[14px] font-medium text-[#4B505A]">Solutions</a>
-        <a href="/#silicon" class="text-[14px] font-medium text-[#4B505A]">Silicon</a>
-        <a href="/pricing" class="text-[14px] font-medium text-[#4B505A]">Pricing</a>
-        <a href="/docs" class="text-[14px] font-medium text-[#4B505A]">Docs</a>
+        <a href="/#solutions" class="text-[14px] font-medium text-white/75">Solutions</a>
+        <a href="/#silicon" class="text-[14px] font-medium text-white/75">Silicon</a>
+        <a href="/pricing" class="text-[14px] font-medium text-white/75">Pricing</a>
+        <a href="/docs" class="text-[14px] font-medium text-white/75">Docs</a>
       </nav>
       <div class="hidden md:flex items-center gap-4">
-        <a href="/login" class="text-[14px] font-medium text-[#4B505A]">Sign in</a>
-        <a href="/#get-in-touch" class="cta-amber !h-[42px] !px-6 !text-[14px]">Get in touch</a>
+        <a href="/login" class="text-[14px] font-medium text-white/80">Sign in</a>
+        <a href="/#get-in-touch" class="cta-brand !h-[40px] !px-5 !text-[14px]">Get in touch</a>
       </div>
     </div>
   </header>
   <div class="flex-1">
     <main>
-      <section id="overview" data-testid="hero-media-frame" class="relative mt-[72px] w-full h-[64svh] min-h-[470px] max-h-[630px] bg-[#0D0F12] overflow-hidden flex items-center justify-center">
-        <img src="/hero-obsidian-v6.webp" srcset="/hero-obsidian-v6-800.webp 800w, /hero-obsidian-v6.webp 1344w" sizes="100vw" alt="Matte-black CNC anodized edge AI compute hardware chassis" width="1344" height="756" fetchpriority="high" decoding="sync" class="absolute inset-0 w-full h-full object-cover object-center" />
-        <div aria-hidden="true" class="absolute inset-0" style="background:linear-gradient(180deg, rgba(13,15,18,0.46) 0%, rgba(13,15,18,0.52) 50%, rgba(13,15,18,0.68) 100%)"></div>
-        <div class="relative z-10 max-w-[920px] mx-auto px-6 text-center">
-          <h1 class="hero-h font-display font-bold text-[clamp(2.25rem,5vw,3.9rem)] leading-[1.14] tracking-[-0.028em] text-white">Engineered for Edge AI,<br />Built to Never&nbsp;Brick.</h1>
-          <p class="mt-4 text-[14.5px] sm:text-[16px] text-white/80 font-medium">Software control plane &amp; Apache 2.0 Go agent — bring your own Jetson, RPi 5, RK3588, or x86 IPC.</p>
+      <section id="overview" data-testid="hero-media-frame" class="relative mt-[72px] w-full bg-[#0A0D12] text-[#F2F4F8] overflow-hidden border-b border-white/[0.06]">
+        <div class="relative z-10 max-w-[1320px] mx-auto px-6 sm:px-8 py-12 md:py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <div class="lg:col-span-6 space-y-6">
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/15 bg-white/[0.04] font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#CBD5E1]">
+              <span class="w-2 h-2 rounded-full bg-[#FD562A]" aria-hidden="true"></span>
+              <span>Apache 2.0 · v0.8.1 · Offline-First</span>
+            </div>
+            <h1 class="hero-h font-display font-bold text-[clamp(2.5rem,5vw,4.35rem)] leading-[1.06] tracking-[-0.035em] text-[#F2F4F8]">Engineered for Edge AI. <span class="text-[#FD562A]">Built for Real&nbsp;Fleets.</span></h1>
+            <p class="text-[16px] sm:text-[17px] leading-[1.65] text-[#B4BECC] max-w-[56ch]">Software-only control plane and static Go daemon. Ship Ed25519-signed binary deltas, block incompatible driver ABIs pre-download, and roll back locally on Jetson, RPi 5, RK3588, or x86 IPCs.</p>
+          </div>
         </div>
       </section>
-      <section class="bg-[#232529] text-[#FFF4F4]">
-        <div class="max-w-[1320px] mx-auto px-5 sm:px-8 py-10 md:py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-          <div><div class="font-bold text-[15px] text-[#FFFDF9]">Ed25519 Signed OTA</div><div class="text-[13px] text-[#B8BEC8] mt-1">SHA-256 &amp; CycloneDX 1.5 SBOM</div></div>
-          <div><div class="font-bold text-[15px] text-[#FFFDF9]">Apache 2.0 Go Agent</div><div class="text-[13px] text-[#B8BEC8] mt-1">v0.8.1 · 19 immutable release assets</div></div>
-          <div><div class="font-bold text-[15px] text-[#FFFDF9]">BSP &amp; Driver ABI Gate</div><div class="text-[13px] text-[#B8BEC8] mt-1">Blocks bad rollouts pre-download</div></div>
-          <div><div class="font-bold text-[15px] text-[#FFFDF9]">ARM64 QEMU Verified</div><div class="text-[13px] text-[#B8BEC8] mt-1">84 SDK / 117 CI tests · field CSVs pending</div></div>
+      <section id="dawn-band" class="bg-[#0A0D12] text-[#F2F4F8]">
+        <div class="max-w-[1320px] mx-auto px-6 sm:px-8 py-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+          <div class="p-6 rounded-[16px] border border-white/10"><div class="font-bold text-[15px] text-[#F2F4F8]">Ed25519 Signed OTA</div><div class="text-[13.5px] text-[#B4BECC] mt-1">SHA-256 &amp; CycloneDX 1.5 SBOM</div></div>
+          <div class="p-6 rounded-[16px] border border-white/10"><div class="font-bold text-[15px] text-[#F2F4F8]">Apache 2.0 Go Agent</div><div class="text-[13.5px] text-[#B4BECC] mt-1">v0.8.1 · 19 immutable release assets</div></div>
+          <div class="p-6 rounded-[16px] border border-white/10"><div class="font-bold text-[15px] text-[#F2F4F8]">BSP &amp; Driver ABI Gate</div><div class="text-[13.5px] text-[#B4BECC] mt-1">Blocks bad rollouts pre-download</div></div>
+          <div class="p-6 rounded-[16px] border border-white/10"><div class="font-bold text-[15px] text-[#F2F4F8]">ARM64 Verified in CI</div><div class="text-[13.5px] text-[#B4BECC] mt-1">84 SDK / 131 pytest · field CSVs pending</div></div>
         </div>
       </section>
     </main>

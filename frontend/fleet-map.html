@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Global Fleet Map — Live Edge Geo-Telemetry | mlopsde.me</title>
 <link rel="icon" type="image/svg+xml" href="/logo.svg?v=7"/>
-<link rel="stylesheet" href="tokens.css?v=7"/>
+<link rel="stylesheet" href="tokens.css?v=8"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 <link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-latin.woff2?v=1" crossorigin />
@@ -257,9 +257,9 @@ html, body {
   margin-top: 1rem;
 }
 </style>
-  <link rel="stylesheet" href="/atelier-theme.css?v=11" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=12" />
   <style>
-    .top-nav .console-pill-btn { background: #FDB913; color: #0D0F12 !important; border: 1px solid #FDB913; font-weight: 700; text-decoration: none; padding: 7px 14px; border-radius: 9999px; font-size: 0.78rem; transition: opacity 0.15s; }
+    .top-nav .console-pill-btn { background: #D93D16; color: #FFFFFF !important; border: 1px solid #D93D16; font-weight: 700; text-decoration: none; padding: 7px 14px; border-radius: 9999px; font-size: 0.78rem; transition: opacity 0.15s; }
     .top-nav .console-pill-btn:hover { opacity: 0.9; }
     .floating-panel .stat-box { background: #F1EFE8; border: 1px solid rgba(17, 18, 20, 0.08); }
     .floating-panel .stat-box-val { color: #111214; }
@@ -367,7 +367,7 @@ html, body {
   <button class="drawer-close" aria-label="Close device details drawer" onclick="closeDrawer()">×</button>
   
   <div style="display:flex; align-items:center; gap:10px; margin-bottom:1rem;">
-    <div style="width:36px; height:36px; border-radius:8px; background:rgba(253, 185, 19, 0.14); border:1px solid rgba(253, 185, 19, 0.45); display:grid; place-items:center; font-family:'JetBrains Mono',monospace; font-size:0.72rem; font-weight:700; color:#FDB913;" id="drawer-icon">
+    <div style="width:36px; height:36px; border-radius:8px; background:rgba(253, 86, 42, 0.14); border:1px solid rgba(253, 86, 42, 0.45); display:grid; place-items:center; font-family:'JetBrains Mono',monospace; font-size:0.72rem; font-weight:700; color:#FD562A;" id="drawer-icon">
       NODE
     </div>
     <div>
@@ -391,7 +391,7 @@ html, body {
     </div>
     <div class="stat-box">
       <div class="stat-box-lbl">Sample Thermal</div>
-      <div class="stat-box-val" style="font-size:0.85rem; color:#FDB913;" id="drawer-temp">—</div>
+      <div class="stat-box-val" style="font-size:0.85rem; color:#FD562A;" id="drawer-temp">—</div>
     </div>
   </div>
 
@@ -402,7 +402,7 @@ html, body {
   </div>
 
   <div style="margin-top:auto; display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-    <button onclick="triggerNodeOTA()" style="background:#FDB913; border:1px solid #FDB913; color:#0D0F12; padding:10px; border-radius:9999px; font-weight:700; font-size:0.78rem; cursor:pointer;">
+    <button onclick="triggerNodeOTA()" style="background:#D93D16; border:1px solid #D93D16; color:#FFFFFF; padding:10px; border-radius:9999px; font-weight:700; font-size:0.78rem; cursor:pointer;">
       Preview OTA Event
     </button>
     <button onclick="triggerNodeReboot()" style="background:rgba(255, 255, 255, 0.08); border:1px solid rgba(255, 255, 255, 0.25); color:#FFFFFF; padding:10px; border-radius:9999px; font-weight:700; font-size:0.78rem; cursor:pointer;">
@@ -510,7 +510,7 @@ function initMap() {
     if (mapEl) {
       mapEl.innerHTML = `
         <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; background:#0B0B0C; color:#E5E7EB; font-family:'JetBrains Mono',monospace; text-align:center; padding:2rem;">
-          <div style="font-size:0.75rem; font-weight:700; letter-spacing:0.12em; padding:4px 10px; border:1px solid rgba(253, 185, 19, 0.45); color:#FDB913; border-radius:4px; margin-bottom:1rem;">OFFLINE MAP PREVIEW</div>
+          <div style="font-size:0.75rem; font-weight:700; letter-spacing:0.12em; padding:4px 10px; border:1px solid rgba(253, 86, 42, 0.45); color:#FD562A; border-radius:4px; margin-bottom:1rem;">OFFLINE MAP PREVIEW</div>
           <div style="font-size:1rem; font-weight:700; color:#FFFFFF; margin-bottom:0.5rem;">REFERENCE FLEET TOPOLOGY</div>
           <div style="font-size:0.8rem; color:#CBD5E1; max-width:400px;">Map tiles unavailable offline. Connect real devices in Console to view live telemetry.</div>
         </div>
@@ -617,7 +617,7 @@ function pingAllNodes() {
 function triggerNodeOTA() {
   if (!activeHub) return;
   const logsEl = document.getElementById('drawer-logs');
-  logsEl.innerHTML += `<br/><span style="color:#FDB913;">[PREVIEW] Simulated OTA rollout preview for ${activeHub.name} (no live node touched).</span>`;
+  logsEl.innerHTML += `<br/><span style="color:#FD562A;">[PREVIEW] Simulated OTA rollout preview for ${activeHub.name} (no live node touched).</span>`;
   logsEl.scrollTop = logsEl.scrollHeight;
 }
 
