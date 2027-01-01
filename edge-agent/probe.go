@@ -124,6 +124,8 @@ func ProbeHardware(fs FSReader) SiliconProfile {
 
 	if runtime.GOARCH == "arm64" && runtime.GOOS != "darwin" {
 		p.HWClass = "arm_custom"
+	} else if runtime.GOARCH == "riscv64" {
+		p.HWClass = "riscv64_cpu"
 	}
 
 	// Read device tree model if available (Raspberry Pi, Jetson, Rockchip SBCs).
@@ -293,7 +295,7 @@ func ProbeHardware(fs FSReader) SiliconProfile {
 	}
 	if gr, ok := fs.(GlobReader); ok {
 		var periphs []string
-		for _, pat := range []string{"/dev/video*", "/dev/ttyUSB*", "/dev/ttyACM*", "/dev/spidev*", "/dev/i2c-*"} {
+		for _, pat := range []string{"/dev/video*", "/dev/ttyUSB*", "/dev/ttyACM*", "/dev/spidev*", "/dev/i2c-*", "/sys/class/net/can*"} {
 			periphs = append(periphs, gr.Glob(pat)...)
 		}
 		sort.Strings(periphs)

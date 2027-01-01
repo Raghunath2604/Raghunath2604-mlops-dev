@@ -251,6 +251,7 @@ func main() {
 	showVer := flag.Bool("version", false, "Print version and exit")
 	runProbe := flag.Bool("probe", false, "Run multi-silicon hardware auto-probe and exit")
 	doDoctor := flag.Bool("doctor", false, "Diagnose hardware accelerators, permissions, TLS, and clean stale state")
+	applyBundle := flag.String("apply-bundle", "", "Verify and apply an offline air-gapped USB/LAN bundle (.tar or directory)")
 	flag.Parse()
 
 	if *showVer {
@@ -272,6 +273,25 @@ func main() {
 	if *doDoctor {
 		out := RunHardwareDoctor(cfg, profile)
 		b, _ := json.MarshalIndent(out, "", "  ")
+		fmt.Println(string(b))
+		return
+	}
+	if *applyBundle != "" {
+		smgr, serr := NewSlotManager(cfg.StateDir)
+		if serr != nil {
+			log.Fatalf("Failed to initialize slot manager: %v", serr)
+		}
+		hookSec := 30
+		if raw := strings.TrimSpace(os.Getenv("MLOPS_HEALTH_HOOK_TIMEOUT_S")); raw != "" {
+			if parsed, perr := strconv.Atoi(raw); perr == nil && parsed > 0 {
+				hookSec = parsed
+			}
+		}
+		sm, aerr := ApplyAirgapBundle(*applyBundle, smgr, cfg.PubKey, os.Getenv("MLOPS_HEALTH_HOOK"), time.Duration(hookSec)*time.Second)
+		if aerr != nil {
+			log.Fatalf("Airgap bundle rejected: %v", aerr)
+		}
+		b, _ := json.MarshalIndent(sm, "", "  ")
 		fmt.Println(string(b))
 		return
 	}
@@ -863,6 +883,20 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 	if manifest.Variant == "" {
 		manifest.Variant = "all"
 	}
+	// Respect optional timezone-aware fleet maintenance window before pulling heavy artifacts.
+	if mw := strings.TrimSpace(os.Getenv("MLOPS_MAINT_WINDOW")); mw != "" && !strings.HasPrefix(manifest.ID, "dep_rb_") {
+		inWin, detail, merr := IsWithinMaintenanceWindow(time.Now(), mw, os.Getenv("MLOPS_MAINT_TZ"))
+		if merr != nil {
+			return fmt.Errorf("maintenance window config error: %w", merr)
+		}
+		if !inWin {
+			return fmt.Errorf("deferred outside maintenance window (%s)", detail)
+		}
+	}
+	// Pre-flight disk space & inode reservation (2.5x expected artifact size).
+	if err := CheckDiskPreflight(cfg.StateDir, manifest.SizeBytes, defaultDiskMultiplier, defaultMinInodes); err != nil {
+		return err
+	}
 	aModel, aTag, aSlot, _, _, _ := rm.Snapshot()
 	fullURL := fmt.Sprintf("%s/models/%s/%s/download?variant=%s", cfg.APIURL, manifest.ModelName, manifest.Tag, manifest.Variant)
 	dlURL := fullURL
@@ -870,41 +904,29 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 		dlURL += "&from_tag=" + aTag
 	}
 
-	downloadBytes := func(urlStr string) ([]byte, *http.Response, error) {
-		rReq, _ := http.NewRequest("GET", urlStr, nil)
-		rReq.Header.Set("Authorization", "Bearer "+cfg.APIKey)
+	dlDir := filepath.Join(cfg.StateDir, "downloads")
+	downloadBytes := func(urlStr, label string) ([]byte, http.Header, error) {
 		cl := newControlPlaneClient(*cfg, 120*time.Second)
-		rResp, rErr := cl.Do(rReq)
-		if rErr != nil {
-			return nil, nil, rErr
-		}
-		defer rResp.Body.Close()
-		if rResp.StatusCode != 200 {
-			return nil, rResp, fmt.Errorf("download failed HTTP %d", rResp.StatusCode)
-		}
-		b, readErr := io.ReadAll(rResp.Body)
-		if readErr != nil {
-			return nil, rResp, readErr
-		}
-		return b, rResp, nil
+		partName := safeName(manifest.ModelName+"_"+manifest.Tag+"_"+label) + ".part"
+		return DownloadResumable(cl, urlStr, "Bearer "+cfg.APIKey, filepath.Join(dlDir, partName), 3)
 	}
 
-	payload, resp, err := downloadBytes(dlURL)
+	payload, headers, err := downloadBytes(dlURL, "patch_or_full")
 	if err != nil {
 		return err
 	}
 
 	// Read cryptographic headers supplied by control plane, NEVER blindly trust unpinned public key from download headers.
-	if hSig := resp.Header.Get("X-MLOps-Signature-Ed25519"); hSig != "" {
+	if hSig := headers.Get("X-MLOps-Signature-Ed25519"); hSig != "" {
 		manifest.Signature = hSig
 	}
-	if hVar := resp.Header.Get("X-MLOps-Variant"); hVar != "" {
+	if hVar := headers.Get("X-MLOps-Variant"); hVar != "" {
 		manifest.Variant = hVar
 	}
-	if hSHA := resp.Header.Get("X-MLOps-SHA256"); hSHA != "" {
+	if hSHA := headers.Get("X-MLOps-SHA256"); hSHA != "" {
 		manifest.SHA256 = hSHA
 	}
-	if hSize := resp.Header.Get("X-MLOps-Size-Bytes"); hSize != "" {
+	if hSize := headers.Get("X-MLOps-Size-Bytes"); hSize != "" {
 		_, _ = fmt.Sscanf(hSize, "%d", &manifest.SizeBytes)
 	}
 	if strings.TrimSpace(cfg.PubKey) == "" && os.Getenv("MLOPS_ALLOW_UNSIGNED_OTA") != "true" {
@@ -915,7 +937,7 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 	}
 
 	var targetBytes []byte
-	isPatch := resp.Header.Get("X-MLOps-Is-Delta") == "true" || strings.HasPrefix(string(payload), bsdiffMagic) || IsZstdFrame(payload)
+	isPatch := headers.Get("X-MLOps-Is-Delta") == "true" || strings.HasPrefix(string(payload), bsdiffMagic) || IsZstdFrame(payload)
 	if isPatch {
 		fallbackNeeded := ""
 		curPath := slots.ActiveBinaryPath(manifest.ModelName)
@@ -942,14 +964,14 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 		}
 		if fallbackNeeded != "" {
 			log.Printf("[OTA] Delta fallback (%s) -> fetching full artifact for %s:%s", fallbackNeeded, manifest.ModelName, manifest.Tag)
-			fullBytes, fullResp, ferr := downloadBytes(fullURL)
+			fullBytes, fullHeaders, ferr := downloadBytes(fullURL, "full")
 			if ferr != nil {
 				return fmt.Errorf("delta failed (%s) and full fallback failed: %w", fallbackNeeded, ferr)
 			}
-			if hSig := fullResp.Header.Get("X-MLOps-Signature-Ed25519"); hSig != "" {
+			if hSig := fullHeaders.Get("X-MLOps-Signature-Ed25519"); hSig != "" {
 				manifest.Signature = hSig
 			}
-			if hSHA := fullResp.Header.Get("X-MLOps-SHA256"); hSHA != "" {
+			if hSHA := fullHeaders.Get("X-MLOps-SHA256"); hSHA != "" {
 				manifest.SHA256 = hSHA
 			}
 			targetBytes = fullBytes
@@ -981,6 +1003,27 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 	rm.SetActive(m.ModelName, m.ActiveTag, m.ActiveSlot, m.ActiveLoraPath)
 	if lerr := rm.LaunchRunner(cfg.RunnerBin, slots.ActiveRuntimePath(m.ModelName), m.ActiveLoraPath); lerr != nil {
 		log.Printf("[RUNTIME] Runner launch failed for %s:%s: %v", m.ModelName, m.ActiveTag, lerr)
+	}
+	if hookCmd := strings.TrimSpace(os.Getenv("MLOPS_HEALTH_HOOK")); hookCmd != "" {
+		hookSec := 30
+		if raw := strings.TrimSpace(os.Getenv("MLOPS_HEALTH_HOOK_TIMEOUT_S")); raw != "" {
+			if parsed, perr := strconv.Atoi(raw); perr == nil && parsed > 0 {
+				hookSec = parsed
+			}
+		}
+		hookEnv := map[string]string{
+			"MLOPS_MODEL_NAME":  m.ModelName,
+			"MLOPS_MODEL_TAG":   m.ActiveTag,
+			"MLOPS_ACTIVE_SLOT": m.ActiveSlot,
+			"MLOPS_MODEL_PATH":  slots.ActiveRuntimePath(m.ModelName),
+		}
+		if herr := RunHealthHook(hookCmd, time.Duration(hookSec)*time.Second, hookEnv); herr != nil {
+			rm.TriggerDeterministicRollback(m.ModelName, "health_hook_failed", 0)
+			return fmt.Errorf("post-swap health hook failed for %s:%s (rolled back): %w", m.ModelName, m.ActiveTag, herr)
+		}
+	}
+	if lost := DiffPeripherals(profile.Peripherals, ProbeHardware(osFSReader{}).Peripherals); len(lost) > 0 {
+		log.Printf("[PERIPHERAL] Warning: device nodes disappeared after %s:%s swap: %v", m.ModelName, m.ActiveTag, lost)
 	}
 	log.Printf("[OTA] Activated %s:%s cleanly in Slot %s (verified Ed25519 + SHA-256)", m.ModelName, m.ActiveTag, m.ActiveSlot)
 	return nil
