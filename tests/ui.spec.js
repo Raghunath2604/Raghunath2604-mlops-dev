@@ -17,7 +17,7 @@ test.describe('Landing Page UI', () => {
   const nav = page.locator('#nav');
 
   await expect(nav).toBeVisible();
-  await page.evaluate(() => window.scrollTo(0, 300));
+  await page.evaluate(() => window.scrollTo({ top: 300, behavior: 'instant' }));
 
   await expect.poll(() =>
     page.evaluate(() => window.scrollY)

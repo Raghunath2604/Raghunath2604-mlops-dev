@@ -30,6 +30,7 @@ var AgentVersion = "0.8.1"
 
 var startTime = time.Now()
 var activeSwarmServer *SwarmLANServer
+var activeFlightRecorder *FlightRecorder
 
 type AgentConfig struct {
 	APIKey           string
@@ -255,6 +256,7 @@ func main() {
 	doDoctor := flag.Bool("doctor", false, "Diagnose hardware accelerators, permissions, TLS, and clean stale state")
 	applyBundle := flag.String("apply-bundle", "", "Verify and apply an offline air-gapped USB/LAN bundle (.mlops, .tar, or directory)")
 	usbSync := flag.String("usb-sync", "", "Scan a removable USB mount for *.mlops/*.tar bundles, apply atomically, and write signed audit receipts back to USB")
+	listReplays := flag.Bool("list-replays", false, "List saved Time-Travel Incident Replay bundles (MuJoCo Live Twin links) and exit")
 	flag.Parse()
 
 	if *showVer {
@@ -325,6 +327,15 @@ func main() {
 		fmt.Println(string(b))
 		return
 	}
+	if *listReplays {
+		bundles, rerr := ListReplayBundles(cfg.StateDir)
+		if rerr != nil {
+			log.Fatalf("Failed listing replay bundles: %v", rerr)
+		}
+		b, _ := json.MarshalIndent(bundles, "", "  ")
+		fmt.Println(string(b))
+		return
+	}
 	log.Printf("Starting mlopsde.me Edge Agent v%s hw=%s arch=%s format=%s gguf=%v lora=%v",
 		AgentVersion, profile.HWClass, profile.Arch, profile.PreferredFormat, profile.SupportsGGUF, profile.SupportsLoRASwap)
 
@@ -353,6 +364,9 @@ func main() {
 		log.Fatalf("Failed to initialize SQLite WAL store: %v", err)
 	}
 	defer st.Close()
+
+	activeFlightRecorder = NewFlightRecorder(cfg.DeviceID, cfg.StateDir, st)
+	defer activeFlightRecorder.Flush()
 
 	slots, err := NewSlotManager(cfg.StateDir)
 	if err != nil {
@@ -511,8 +525,29 @@ func runSyncCycle(cfg *AgentConfig, profile SiliconProfile, cgCfg CgroupConfig, 
 	aModel, aTag, aSlot, _, qModel, qTag := rm.Snapshot()
 
 	if dec.ShouldRollback && aModel != "" {
+		prevTag := aTag
 		rm.TriggerDeterministicRollback(aModel, dec.Reason, dec.KLScore)
 		aModel, aTag, aSlot, _, qModel, qTag = rm.Snapshot()
+		var clipPtr *FlightClip
+		var modelSHA string
+		if sm := slots.LoadManifest(aModel); sm != nil {
+			modelSHA = sm.ActiveSHA256
+		}
+		if activeFlightRecorder != nil {
+			c := activeFlightRecorder.TriggerRollback(aModel, prevTag, modelSHA, dec.Reason)
+			clipPtr = &c
+		}
+		_, _, _ = BuildAndSaveReplayBundle(cfg.StateDir, IncidentRecord{
+			DeviceID:      cfg.DeviceID,
+			ModelName:     aModel,
+			FromTag:       prevTag,
+			ToTag:         aTag,
+			TriggerReason: dec.Reason,
+			KLScore:       dec.KLScore,
+			TempPeakC:     hw.TempPeakC,
+			MemUsedPct:    hw.MemUsedPct,
+			CreatedAt:     time.Now().UTC().Format(time.RFC3339),
+		}, modelSHA, profile, clipPtr)
 	}
 
 	now := time.Now().UTC()
@@ -681,6 +716,8 @@ func RunHardwareDoctor(cfg AgentConfig, profile SiliconProfile) map[string]inter
 	powerState.NetworkMetered = !IsUnmeteredNetwork("/sys/class/net")
 	govDecision := EvaluateExecutionGovernor(hwSnap, powerState, DefaultGovernorConfig())
 
+	replays, _ := ListReplayBundles(cfg.StateDir)
+
 	return map[string]interface{}{
 		"status":               "ok",
 		"agent_version":        AgentVersion,
@@ -699,6 +736,7 @@ func RunHardwareDoctor(cfg AgentConfig, profile SiliconProfile) map[string]inter
 		"execution_governor":   govDecision,
 		"rescue_shell_enabled": strings.EqualFold(os.Getenv("MLOPS_ALLOW_RESCUE_SHELL"), "true"),
 		"lan_swarm_enabled":    strings.EqualFold(os.Getenv("MLOPS_LAN_SWARM_ENABLED"), "true"),
+		"replays_count":        len(replays),
 		"cleaned_tmp_files":    cleanedTmp,
 		"repaired":             repaired,
 		"issues":               issues,
@@ -1184,7 +1222,21 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 			"MLOPS_MODEL_PATH":  slots.ActiveRuntimePath(m.ModelName),
 		}
 		if herr := RunHealthHook(hookCmd, time.Duration(hookSec)*time.Second, hookEnv); herr != nil {
+			prevTag := m.ActiveTag
 			rm.TriggerDeterministicRollback(m.ModelName, "health_hook_failed", 0)
+			var clipPtr *FlightClip
+			if activeFlightRecorder != nil {
+				c := activeFlightRecorder.TriggerRollback(m.ModelName, prevTag, m.ActiveSHA256, "health_hook_failed")
+				clipPtr = &c
+			}
+			_, _, _ = BuildAndSaveReplayBundle(cfg.StateDir, IncidentRecord{
+				DeviceID:      cfg.DeviceID,
+				ModelName:     m.ModelName,
+				FromTag:       prevTag,
+				ToTag:         m.LastGoodTag,
+				TriggerReason: "health_hook_failed",
+				CreatedAt:     time.Now().UTC().Format(time.RFC3339),
+			}, m.ActiveSHA256, profile, clipPtr)
 			return fmt.Errorf("post-swap health hook failed for %s:%s (rolled back): %w", m.ModelName, m.ActiveTag, herr)
 		}
 	}
