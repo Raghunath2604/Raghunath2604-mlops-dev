@@ -25,7 +25,7 @@ import (
 )
 
 // AgentVersion is stamped at build time via -ldflags "-X main.AgentVersion=...".
-var AgentVersion = "0.8.0"
+var AgentVersion = "0.8.1"
 
 var startTime = time.Now()
 
