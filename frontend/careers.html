@@ -60,9 +60,9 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:64px;display:flex;ali
 .ch-p{font-size:1rem;color:var(--muted);line-height:1.72;max-width:540px;font-weight:400}
 
 /* CULTURE GRID */
-.culture{padding:0 5% 4rem;max-width:1000px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border)}
-.ccard{background:var(--bg);padding:1.8rem;transition:background .2s}
-.ccard:hover{background:var(--bg1)}
+.culture{padding:0 5% 4rem;max-width:1000px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;background:transparent}
+.ccard{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:14px;padding:1.8rem;transition:border-color .2s}
+.ccard:hover{border-color:#D4D7DD}
 .ccard-icon{width:36px;height:36px;border-radius:7px;background:rgba(13, 15, 18, .1);border:1px solid var(--border2);display:grid;place-items:center;margin-bottom:.9rem}
 .ccard-icon svg{width:16px;height:16px;stroke:var(--blue);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ccard-title{font-family:var(--fh);font-size:.95rem;font-weight:700;color:var(--snow);margin-bottom:.35rem}
@@ -114,7 +114,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:64px;display:flex;ali
 /* MODAL */
 .app-modal{position:fixed;inset:0;z-index:1000;background:rgba(11, 11, 12, .85);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:1.5rem}
 .app-modal.show{display:flex}
-.app-box{background:#0B0B0C;border:1px solid rgba(13, 15, 18, .3);border-radius:14px;width:100%;max-width:500px;padding:2rem;position:relative;animation:boxIn .3s cubic-bezier(.22,1,.36,1)}
+.app-box{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:16px;width:100%;max-width:500px;padding:2rem;position:relative;animation:boxIn .3s cubic-bezier(.22,1,.36,1);box-shadow:0 24px 60px -24px rgba(13,15,18,.2)}
 @keyframes boxIn{from{transform:scale(.93);opacity:0}to{transform:scale(1);opacity:1}}
 .app-box::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,#0D0F12,transparent);border-radius:14px 14px 0 0}
 .app-close{position:absolute;top:.9rem;right:.9rem;background:none;border:none;color:var(--dim);font-size:1.1rem;cursor:pointer;padding:.2rem .4rem;border-radius:4px;transition:color .2s}
