@@ -113,9 +113,9 @@ test.describe('Dashboard UI & Access Control', () => {
     const appEl = page.locator('#app');
     await expect(appEl).toBeVisible();
     
-    // Verify Showroom theme background (--bg-base #F7F7F9)
+    // Verify v9 Flight Deck Alabaster Day background (--bg-base #F6F7F9)
     const bodyBg = await page.evaluate(() => window.getComputedStyle(document.body).backgroundColor);
-    expect(bodyBg).toBe('rgb(247, 247, 249)');
+    expect(bodyBg).toBe('rgb(246, 247, 249)');
 
     // Verify KPIs and absence of Admin panel exposure for standard tenant
     const totalDevices = page.locator('#k-total');
