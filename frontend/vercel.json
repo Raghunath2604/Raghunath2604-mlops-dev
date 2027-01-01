@@ -37,12 +37,12 @@
       "destination": "/roadmap.html"
     },
     {
-      "source": "/v1/(.*)",
-      "destination": "/api/index"
-    },
-    {
       "source": "/v1/openapi.json",
       "destination": "/openapi.json"
+    },
+    {
+      "source": "/v1/(.*)",
+      "destination": "/api/index"
     },
     {
       "source": "/vs-balena",
