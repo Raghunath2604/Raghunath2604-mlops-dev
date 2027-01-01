@@ -4,7 +4,7 @@ on:
   push:
     branches: [ "main", "master" ]
   pull_request:
-    branches: [ "main", "master" ]
+    branches: [ "main", "master", "staging" ]
   schedule:
     - cron: '0 6 * * 1'
   workflow_dispatch:
@@ -82,6 +82,16 @@ jobs:
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@latest
           govulncheck ./...
+
+      - name: Audit Go dependency licenses (no unexpected GPL/AGPL)
+        working-directory: edge-agent
+        run: |
+          go install github.com/google/go-licenses/v2@latest
+          go-licenses report ./... > /tmp/go_licenses.csv || true
+          cat /tmp/go_licenses.csv
+          if grep -iE 'GPL-3|AGPL' /tmp/go_licenses.csv; then
+            echo "::warning::Review GPL/AGPL license found in Go dependency graph"
+          fi
 
   npm-audit:
     runs-on: ubuntu-latest
