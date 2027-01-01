@@ -35,9 +35,10 @@ window.addEventListener('load',function(){
 <meta property="og:description" content="Monitor, orchestrate, and deploy AI models across 17+ edge hardware platforms."/>
 <meta name="theme-color" content="#0D0F12"/>
 
+<link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-latin.woff2?v=1" crossorigin />
 <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2?v=4" crossorigin />
-<link rel="stylesheet" href="/fonts/fonts.css?v=6" />
-<link rel="stylesheet" href="tokens.css" />
+<link rel="stylesheet" href="/fonts/fonts.css?v=7" />
+<link rel="stylesheet" href="tokens.css?v=7" />
 <script src="/ui-core.js" defer></script>
 
 <!-- Heavy Chart.js & Leaflet Map loaded lazily on view/mount rather than head -->
@@ -58,31 +59,32 @@ window.addEventListener('load',function(){
   
   --border: rgba(255, 255, 255, 0.08);
   --border-subtle: rgba(255, 255, 255, 0.04);
-  --border-focus: #C6F432;
-  --border-accent: rgba(198, 244, 50, 0.35);
+  --border-focus: #0D0F12;
+  --border-accent: rgba(13, 15, 18, 0.2);
 
   --text-main: #FFFFFF;
-  --text-muted: #C6F432;
-  --text-dim: #C6F432;
+  --text-muted: #4B505A;
+  --text-dim: #666B75;
   --text-inverse: #0B0B0C;
 
-  --cobalt: #C6F432;
-  --cobalt-bright: #C6F432;
-  --cobalt-dim: rgba(198, 244, 50, 0.12);
-  --cobalt-border: rgba(198, 244, 50, 0.28);
+  --cobalt: #0D0F12;
+  --cobalt-bright: #232529;
+  --cobalt-dim: rgba(13, 15, 18, 0.06);
+  --cobalt-border: #D4D7DD;
   
-  --emerald: #C6F432;
-  --emerald-dim: rgba(198, 244, 50, 0.12);
-  --amber: #C6F432;
-  --amber-dim: rgba(198, 244, 50, 0.12);
-  --rose: #C6F432;
-  --rose-dim: rgba(198, 244, 50, 0.12);
+  --emerald: #147A53;
+  --emerald-dim: rgba(20, 122, 83, 0.1);
+  --amber: #FDB913;
+  --amber-dim: rgba(253, 185, 19, 0.14);
+  --rose: #A12020;
+  --rose-dim: rgba(161, 32, 32, 0.08);
 
   --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
   --sidebar-w: 240px;
-  --topbar-h: 56px;
+  --topbar-h: 64px;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
@@ -122,7 +124,7 @@ html, body {
 #auth-screen {
   position: fixed;
   inset: 0;
-  background: radial-gradient(circle at 50% 15%, rgba(198, 244, 50, 0.12) 0%, #0B0B0C 80%);
+  background: radial-gradient(circle at 50% 15%, rgba(253, 185, 19, 0.12) 0%, #0B0B0C 80%);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   z-index: 999;
@@ -152,7 +154,7 @@ html, body {
   left: 15%;
   right: 15%;
   height: 2px;
-  background: linear-gradient(90deg, transparent, #C6F432 40%, #C6F432 60%, transparent);
+  background: linear-gradient(90deg, transparent, #FDB913 40%, #FDB913 60%, transparent);
 }
 .auth-header {
   display: flex;
@@ -163,12 +165,12 @@ html, body {
 .auth-logo-box {
   width: 36px;
   height: 36px;
-  background: linear-gradient(135deg, rgba(198, 244, 50, 0.3), rgba(198, 244, 50, 0.25));
-  border: 1px solid rgba(198, 244, 50, 0.5);
+  background: linear-gradient(135deg, rgba(253, 185, 19, 0.3), rgba(253, 185, 19, 0.25));
+  border: 1px solid rgba(253, 185, 19, 0.5);
   border-radius: var(--radius-sm);
   display: grid;
   place-items: center;
-  box-shadow: 0 0 16px rgba(198, 244, 50, 0.35);
+  box-shadow: 0 0 16px rgba(253, 185, 19, 0.35);
 }
 .auth-logo-box svg { width: 20px; height: 20px; fill: none; stroke: #FFFFFF; stroke-width: 2.2; }
 .auth-title-wrap { display: flex; flex-direction: column; }
@@ -280,7 +282,7 @@ html, body {
 }
 .form-control:focus {
   border-color: var(--cobalt-bright);
-  box-shadow: 0 0 0 2px rgba(198, 244, 50, 0.25);
+  box-shadow: 0 0 0 2px rgba(253, 185, 19, 0.25);
 }
 .form-control::placeholder { color: var(--text-dim); }
 
@@ -301,46 +303,46 @@ html, body {
   background: var(--bg-input);
   border: 1px solid var(--border);
   border-radius: 8px;
-  color: #C6F432;
+  color: #FDB913;
   transition: all 0.15s;
 }
 .overlay-otp-box:focus {
   outline: none;
-  border-color: #C6F432;
-  box-shadow: 0 0 12px rgba(198, 244, 50, 0.25);
+  border-color: #FDB913;
+  box-shadow: 0 0 12px rgba(253, 185, 19, 0.25);
   transform: translateY(-1px);
 }
 
 .btn-primary {
   width: 100%;
-  background: #C6F432;
+  background: #0D0F12;
   border: none;
   border-radius: 8px;
-  color: #0B0B0C;
+  color: #FFFFFF;
   font-family: var(--font-ui);
   font-size: 0.88rem;
   font-weight: 700;
   padding: 0.68rem;
   cursor: pointer;
   transition: all 0.15s;
-  box-shadow: 0 4px 14px rgba(198, 244, 50, 0.35);
+  box-shadow: 0 4px 14px rgba(253, 185, 19, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
 }
 .btn-primary:hover {
-  background: #C6F432;
-  color: #0B0B0C;
+  background: #232529;
+  color: #FFFFFF;
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(198, 244, 50, 0.45);
+  box-shadow: 0 6px 18px rgba(253, 185, 19, 0.45);
 }
 .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: none; }
 
 .auth-demo-pill {
   margin-top: 14px;
-  background: linear-gradient(135deg, rgba(198, 244, 50, 0.08), rgba(198, 244, 50, 0.05));
-  border: 1px dashed rgba(198, 244, 50, 0.35);
+  background: linear-gradient(135deg, rgba(253, 185, 19, 0.08), rgba(253, 185, 19, 0.05));
+  border: 1px dashed rgba(253, 185, 19, 0.35);
   border-radius: 10px;
   padding: 10px 12px;
   font-size: 0.78rem;
@@ -363,8 +365,8 @@ html, body {
 }
 .error-msg {
   background: var(--rose-dim);
-  border: 1px solid rgba(198, 244, 50, 0.3);
-  color: #C6F432;
+  border: 1px solid rgba(161, 32, 32, 0.3);
+  color: #A12020;
   border-radius: var(--radius-sm);
   padding: 0.5rem 0.8rem;
   font-size: 0.8rem;
@@ -527,7 +529,7 @@ html, body {
 }
 .btn-logout:hover {
   color: var(--rose);
-  border-color: rgba(198, 244, 50, 0.3);
+  border-color: rgba(253, 185, 19, 0.3);
   background: var(--rose-dim);
 }
 
@@ -566,7 +568,7 @@ html, body {
   align-items: center;
   gap: 6px;
   background: var(--emerald-dim);
-  border: 1px solid rgba(198, 244, 50, 0.25);
+  border: 1px solid rgba(253, 185, 19, 0.25);
   border-radius: 999px;
   padding: 0.2rem 0.65rem;
   font-size: 0.7rem;
@@ -954,7 +956,7 @@ body.sandbox-mode .client-workspace-ribbon {
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .toast-notice.show { transform: translateY(0); }
-.toast-notice.ok { border-color: rgba(198, 244, 50, 0.3); }
+.toast-notice.ok { border-color: rgba(20, 122, 83, 0.35); }
 /* In-Dashboard Edge CLI Terminal Drawer */
 .cli-drawer {
   position: fixed;
@@ -1054,10 +1056,10 @@ body.sandbox-mode .client-workspace-ribbon {
   justify-content: space-between;
   padding: 6px 24px;
   background: rgba(11, 11, 12, 0.95);
-  border-bottom: 1px solid rgba(198, 244, 50, 0.2);
+  border-bottom: 1px solid rgba(253, 185, 19, 0.2);
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 0.68rem;
-  color: #C6F432;
+  color: #FDB913;
   z-index: 100;
   flex-shrink: 0;
   backdrop-filter: blur(16px);
@@ -1072,11 +1074,11 @@ body.sandbox-mode .client-workspace-ribbon {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(198, 244, 50, 0.08);
-  border: 1px solid rgba(198, 244, 50, 0.28);
+  background: rgba(253, 185, 19, 0.08);
+  border: 1px solid rgba(253, 185, 19, 0.28);
   border-radius: 4px;
   padding: 3px 8px;
-  color: #C6F432;
+  color: #FDB913;
   font-weight: 700;
 }
 .zulu-clock {
@@ -1088,19 +1090,19 @@ body.sandbox-mode .client-workspace-ribbon {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(198, 244, 50, 0.06);
-  border: 1px solid rgba(198, 244, 50, 0.25);
+  background: rgba(253, 185, 19, 0.06);
+  border: 1px solid rgba(253, 185, 19, 0.25);
   border-radius: 4px;
   padding: 3px 8px;
-  color: #C6F432;
+  color: #FDB913;
 }
 .btn-emergency-rollback {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(198, 244, 50, 0.15);
-  border: 1px solid rgba(198, 244, 50, 0.5);
-  color: #C6F432;
+  background: rgba(161, 32, 32, 0.08);
+  border: 1px solid rgba(161, 32, 32, 0.35);
+  color: #A12020;
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.68rem;
   font-weight: 700;
@@ -1110,8 +1112,8 @@ body.sandbox-mode .client-workspace-ribbon {
   transition: all 0.15s;
 }
 .btn-emergency-rollback:hover {
-  background: rgba(198, 244, 50, 0.3);
-  box-shadow: 0 0 14px rgba(198, 244, 50, 0.4);
+  background: rgba(161, 32, 32, 0.14);
+  box-shadow: none;
 }
 
 /* Aerospace Tactical Radar & Airspace Grid */
@@ -1123,7 +1125,7 @@ body.sandbox-mode .client-workspace-ribbon {
 }
 .radar-panel-tactical {
   background: #0B0B0C;
-  border: 1px solid rgba(198, 244, 50, 0.24);
+  border: 1px solid rgba(253, 185, 19, 0.24);
   border-radius: 10px;
   padding: 1.2rem;
   position: relative;
@@ -1136,8 +1138,8 @@ body.sandbox-mode .client-workspace-ribbon {
   left: 0;
   width: 14px;
   height: 14px;
-  border-top: 2px solid #C6F432;
-  border-left: 2px solid #C6F432;
+  border-top: 2px solid #FDB913;
+  border-left: 2px solid #FDB913;
   pointer-events: none;
 }
 .radar-panel-tactical::after {
@@ -1147,8 +1149,8 @@ body.sandbox-mode .client-workspace-ribbon {
   right: 0;
   width: 14px;
   height: 14px;
-  border-bottom: 2px solid #C6F432;
-  border-right: 2px solid #C6F432;
+  border-bottom: 2px solid #FDB913;
+  border-right: 2px solid #FDB913;
   pointer-events: none;
 }
 .radar-hud-bar {
@@ -1170,8 +1172,8 @@ body.sandbox-mode .client-workspace-ribbon {
   position: relative;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(11, 11, 12, 0.7) 0%, #0B0B0C 70%);
-  border: 1px solid rgba(198, 244, 50, 0.35);
-  box-shadow: 0 0 25px rgba(198, 244, 50, 0.15), inset 0 0 25px rgba(198, 244, 50, 0.08);
+  border: 1px solid rgba(253, 185, 19, 0.35);
+  box-shadow: 0 0 25px rgba(253, 185, 19, 0.15), inset 0 0 25px rgba(253, 185, 19, 0.08);
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -1196,14 +1198,14 @@ body.sandbox-mode .client-workspace-ribbon {
   border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 4px;
 }
-.hud-val-cyan { color: #C6F432; font-weight: 700; }
-.hud-val-mint { color: #C6F432; font-weight: 700; }
-.hud-val-gold { color: #C6F432; font-weight: 700; }
+.hud-val-cyan { color: #0D0F12; font-weight: 700; }
+.hud-val-mint { color: #147A53; font-weight: 700; }
+.hud-val-gold { color: #B45309; font-weight: 700; }
 
 /* Optical Diode Queue & Canary Traffic Splitter */
 .airgap-canary-panel {
   background: #0B0B0C;
-  border: 1px solid rgba(198, 244, 50, 0.22);
+  border: 1px solid rgba(253, 185, 19, 0.22);
   border-radius: 10px;
   padding: 1.2rem;
   display: flex;
@@ -1231,7 +1233,7 @@ body.sandbox-mode .client-workspace-ribbon {
   justify-content: space-between;
   padding: 6px 10px;
   background: rgba(11, 11, 12, 0.85);
-  border: 1px solid rgba(198, 244, 50, 0.16);
+  border: 1px solid rgba(253, 185, 19, 0.16);
   border-radius: 4px;
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.68rem;
@@ -1251,12 +1253,12 @@ body.sandbox-mode .client-workspace-ribbon {
   margin: 8px 0;
 }
 .canary-base-fill {
-  background: #C6F432;
+  background: #FDB913;
   height: 100%;
   transition: width 0.3s ease;
 }
 .canary-canary-fill {
-  background: #C6F432;
+  background: #FDB913;
   height: 100%;
   transition: width 0.3s ease;
 }
@@ -1357,7 +1359,7 @@ body.sandbox-mode .client-workspace-ribbon {
   }
 }
 </style>
-  <link rel="stylesheet" href="/atelier-theme.css?v=10" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=11" />
 </head>
 <body data-page-role="console">
 

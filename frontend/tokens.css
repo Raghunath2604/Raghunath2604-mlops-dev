@@ -7,15 +7,15 @@
  */
 
 :root {
-  /* ── v6 Monolithic Obsidian × Archival Bone Surfaces ── */
-  --stitch-void: #F1EFE8;
-  --stitch-bg-primary: #F1EFE8;
-  --stitch-surface-lowest: #F7F6F1;
+  /* ── Unified Showroom Surfaces ── */
+  --stitch-void: #F7F7F9;
+  --stitch-bg-primary: #F7F7F9;
+  --stitch-surface-lowest: #F7F7F9;
   --stitch-surface-low: #FFFFFF;
   --stitch-surface-card: #FFFFFF;
-  --stitch-surface-container: #F7F6F1;
-  --stitch-surface-high: #E6E4DD;
-  --stitch-surface-highest: #DCD9D0;
+  --stitch-surface-container: #F7F7F9;
+  --stitch-surface-high: #ECEEF2;
+  --stitch-surface-highest: #E2E5EB;
   --stitch-surface-elevated: #FFFFFF;
 
   /* ── Architectural Monochrome & Semantic Signal Accents ── */
@@ -38,8 +38,8 @@
   --stitch-crimson-glow: rgba(161, 32, 32, 0.2);
   --stitch-crimson-subtle: rgba(161, 32, 32, 0.1);
 
-  --stitch-amber: #9A5B0A;
-  --stitch-amber-glow: rgba(154, 91, 10, 0.2);
+  --stitch-amber: #FDB913;
+  --stitch-amber-glow: rgba(253, 185, 19, 0.25);
 
   /* ── Explicit Status Tokens ── */
   --status-healthy: #147A53;
@@ -69,8 +69,8 @@
   --stitch-text-mono-mint: #147A53;
   --stitch-text-accent: #0D0F12;
 
-  /* ── Industrial Precision Font Stacks ── */
-  --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  /* ── Unified Showroom Font Stacks ── */
+  --font-display: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --stitch-font-display: var(--font-display);
@@ -87,13 +87,13 @@
   --stitch-border-crimson: rgba(161, 32, 32, 0.4);
 
   /* ── Metric Radii & Spacing ── */
-  --stitch-radius-xs: 0px;
-  --stitch-radius-sm: 2px;
-  --stitch-radius-md: 2px;
-  --stitch-radius-lg: 4px;
+  --stitch-radius-xs: 4px;
+  --stitch-radius-sm: 6px;
+  --stitch-radius-md: 8px;
+  --stitch-radius-lg: 14px;
   --stitch-radius-full: 9999px;
   
-  --stitch-topbar-h: 48px;
+  --stitch-topbar-h: 64px;
   --stitch-ribbon-h: 34px;
   --stitch-rail-w: 240px;
 }
@@ -163,7 +163,7 @@ html, body, em, i, cite, dfn, address, var, blockquote, q {
   background: linear-gradient(
     110deg,
     #FFFFFF 40%,
-    rgba(198, 244, 50, 0.9) 50%,
+    rgba(253, 185, 19, 0.92) 50%,
     #FFFFFF 60%
   );
   background-size: 200% 100%;
@@ -241,9 +241,9 @@ html, body, em, i, cite, dfn, address, var, blockquote, q {
   overflow: hidden;
 }
 .bento-card:hover {
-  border-color: rgba(198, 244, 50, 0.35);
+  border-color: rgba(253, 185, 19, 0.38);
   transform: translateY(-3px);
-  box-shadow: 0 25px 50px -12px rgba(198, 244, 50, 0.15), 0 0 1px rgba(198, 244, 50, 0.4);
+  box-shadow: 0 25px 50px -12px rgba(253, 185, 19, 0.18), 0 0 1px rgba(253, 185, 19, 0.45);
 }
 
 /* 6. Magic Badge (Unlumen / HorizonX Pill) */
@@ -258,17 +258,17 @@ html, body, em, i, cite, dfn, address, var, blockquote, q {
   font-weight: 500;
   letter-spacing: 0.04em;
   color: #FFFFFF;
-  background: rgba(198, 244, 50, 0.08);
-  border: 1px solid rgba(198, 244, 50, 0.28);
+  background: rgba(253, 185, 19, 0.1);
+  border: 1px solid rgba(253, 185, 19, 0.3);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 12px rgba(11, 11, 12, 0.2);
   transition: all 0.25s ease;
 }
 .magic-badge:hover {
-  border-color: rgba(198, 244, 50, 0.5);
-  background: rgba(198, 244, 50, 0.1);
-  box-shadow: 0 0 16px rgba(198, 244, 50, 0.25);
+  border-color: rgba(253, 185, 19, 0.55);
+  background: rgba(253, 185, 19, 0.12);
+  box-shadow: 0 0 16px rgba(253, 185, 19, 0.28);
   transform: translateY(-1px);
 }
 
@@ -293,7 +293,7 @@ html, body, em, i, cite, dfn, address, var, blockquote, q {
   opacity: 0.5;
 }
 .metric-card:hover {
-  border-color: rgba(198, 244, 50, 0.3);
+  border-color: rgba(253, 185, 19, 0.32);
   transform: translateY(-2px);
   box-shadow: 0 12px 28px -8px rgba(11, 11, 12, 0.5);
 }
@@ -310,10 +310,10 @@ html, body, em, i, cite, dfn, address, var, blockquote, q {
   z-index: 0;
 }
 .ambient-glow-cobalt {
-  background: radial-gradient(circle, #C6F432 0%, transparent 70%);
+  background: radial-gradient(circle, #FDB913 0%, transparent 70%);
 }
 .ambient-glow-emerald {
-  background: radial-gradient(circle, #C6F432 0%, transparent 70%);
+  background: radial-gradient(circle, #FDB913 0%, transparent 70%);
 }
 
 /* 9. 21st.dev Dot-Grid Matrix with Radial Mask */
@@ -358,7 +358,7 @@ html, body, em, i, cite, dfn, address, var, blockquote, q {
   background: rgba(11, 11, 12, 0.95);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 14px;
-  box-shadow: 0 25px 50px -12px rgba(11, 11, 12, 0.7), 0 0 0 1px rgba(198, 244, 50, 0.15);
+  box-shadow: 0 25px 50px -12px rgba(11, 11, 12, 0.7), 0 0 0 1px rgba(253, 185, 19, 0.18);
   overflow: hidden;
   font-family: var(--stitch-font-mono);
 }
@@ -379,9 +379,9 @@ html, body, em, i, cite, dfn, address, var, blockquote, q {
   height: 10px;
   border-radius: 50%;
 }
-.terminal-dot-red { background: #C6F432; }
-.terminal-dot-yellow { background: #C6F432; }
-.terminal-dot-green { background: #C6F432; }
+.terminal-dot-red { background: #A12020; }
+.terminal-dot-yellow { background: #FDB913; }
+.terminal-dot-green { background: #147A53; }
 
 .terminal-tabs {
   display: flex;
@@ -415,7 +415,7 @@ html, body, em, i, cite, dfn, address, var, blockquote, q {
    ══════════════════════════════════════════════════════════════ */
 html, body {
   -webkit-text-size-adjust: 100%;
-  -webkit-tap-highlight-color: rgba(198, 244, 50, 0.25);
+  -webkit-tap-highlight-color: rgba(253, 185, 19, 0.28);
   touch-action: manipulation;
 }
 
@@ -462,9 +462,9 @@ a, button, input, select, textarea, [role="button"],
   overflow: hidden;
 }
 .wm-glow-card:hover {
-  border-color: rgba(198, 244, 50, 0.4);
+  border-color: rgba(253, 185, 19, 0.45);
   transform: translateY(-2px);
-  box-shadow: 0 24px 60px rgba(11, 11, 12, 0.8), 0 0 30px rgba(198, 244, 50, 0.15), inset 0 1px 0 0 rgba(255, 255, 255, 0.2);
+  box-shadow: 0 24px 60px rgba(11, 11, 12, 0.8), 0 0 30px rgba(253, 185, 19, 0.18), inset 0 1px 0 0 rgba(255, 255, 255, 0.2);
 }
 
 /* [Watermelon UI] Status Pill Badge */
@@ -473,13 +473,13 @@ a, button, input, select, textarea, [role="button"],
   align-items: center;
   gap: 8px;
   background: rgba(11, 11, 12, 0.8);
-  border: 1px solid rgba(198, 244, 50, 0.28);
+  border: 1px solid rgba(253, 185, 19, 0.3);
   border-radius: 9999px;
   padding: 4px 12px;
   font-family: var(--stitch-font-mono);
   font-size: 0.72rem;
   font-weight: 700;
-  color: #C6F432;
+  color: #FDB913;
   box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
 }
 
@@ -495,7 +495,7 @@ a, button, input, select, textarea, [role="button"],
   content: '';
   position: absolute;
   inset: -1px;
-  background: radial-gradient(600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(198, 244, 50, 0.15), transparent 40%);
+  background: radial-gradient(600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(253, 185, 19, 0.18), transparent 40%);
   border-radius: inherit;
   pointer-events: none;
   z-index: 1;
@@ -521,10 +521,10 @@ a, button, input, select, textarea, [role="button"],
   touch-action: manipulation;
 }
 .cult-btn:hover {
-  border-color: #C6F432;
+  border-color: #FDB913;
   color: #FFFFFF;
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(198, 244, 50, 0.25), inset 0 1px 0 0 rgba(255, 255, 255, 0.25);
+  box-shadow: 0 6px 20px rgba(253, 185, 19, 0.28), inset 0 1px 0 0 rgba(255, 255, 255, 0.25);
 }
 .cult-btn:active {
   transform: translateY(1px);
@@ -568,10 +568,10 @@ a, button, input, select, textarea, [role="button"],
   align-items: center;
   gap: 8px;
   background: rgba(11, 14, 20, 0.88);
-  border: 1px solid rgba(198, 244, 50, 0.35);
+  border: 1px solid rgba(253, 185, 19, 0.38);
   border-radius: 9999px;
   padding: 6px 12px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 20px rgba(198, 244, 50, 0.15), inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 20px rgba(253, 185, 19, 0.18), inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   transition: bottom 0.3s cubic-bezier(0.16, 1, 0.3, 1);
@@ -591,12 +591,12 @@ a, button, input, select, textarea, [role="button"],
   touch-action: manipulation;
 }
 .manus-dock-item:hover {
-  background: rgba(198, 244, 50, 0.2);
-  color: #C6F432;
+  background: rgba(253, 185, 19, 0.22);
+  color: #FDB913;
 }
 .manus-dock-item.active {
-  background: linear-gradient(135deg, rgba(198, 244, 50, 0.3), rgba(198, 244, 50, 0.25));
-  border: 1px solid rgba(198, 244, 50, 0.4);
+  background: linear-gradient(135deg, rgba(253, 185, 19, 0.32), rgba(253, 185, 19, 0.28));
+  border: 1px solid rgba(253, 185, 19, 0.45);
   color: #FFFFFF;
 }
 
@@ -606,7 +606,7 @@ a, button, input, select, textarea, [role="button"],
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #C6F432;
+  background: #FDB913;
   display: inline-block;
 }
 .manus-orbital-ring::before,
@@ -615,7 +615,7 @@ a, button, input, select, textarea, [role="button"],
   position: absolute;
   inset: -4px;
   border-radius: 50%;
-  border: 1.5px solid #C6F432;
+  border: 1.5px solid #FDB913;
   animation: orbital-pulse 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
 }
 .manus-orbital-ring::after {
