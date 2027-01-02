@@ -157,7 +157,7 @@ export function ExplodedHardwareStage() {
                     }`}
                   >
                     <div className="flex items-baseline gap-3">
-                      <span className={`font-mono-tech text-[12px] font-semibold ${isActive ? 'text-[#D93D16]' : 'text-[#646E7E]'}`}>
+                      <span className={`font-mono-tech text-[12px] font-semibold ${isActive ? 'text-[#B83210]' : 'text-[#646E7E]'}`}>
                         {layer.index}
                       </span>
                       <span className={`font-display text-[19px] font-bold tracking-[-0.02em] ${isActive ? 'text-[#0D0F12]' : 'text-[#646E7E]'}`}>
@@ -165,7 +165,7 @@ export function ExplodedHardwareStage() {
                       </span>
                     </div>
                     <div className={`overflow-hidden transition-all duration-300 ${isActive ? 'max-h-36 opacity-100 mt-2 pl-7' : 'max-h-0 opacity-0'}`}>
-                      <div className="font-mono-tech text-[11px] text-[#D93D16] uppercase tracking-[0.06em] mb-1.5 font-semibold">
+                      <div className="font-mono-tech text-[11px] text-[#B83210] uppercase tracking-[0.06em] mb-1.5 font-semibold">
                         {layer.spec}
                       </div>
                       <p className="text-[14.5px] leading-[1.55] text-[#475060]">

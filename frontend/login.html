@@ -1392,8 +1392,13 @@
       if (/[a-z]/.test(s) && /[A-Z]/.test(s)) score += 1;
       if (/[0-9]/.test(s)) score += 1;
       if (/[^A-Za-z0-9]/.test(s)) score += 1;
-      const common = ['password','password1','password123','12345678','123456789','qwerty123','admin123','demo1234','mlops123'];
-      if (common.includes(s.trim().toLowerCase())) return { score: 0, label: 'Too common', color: '#DC2626', pct: 18 };
+      const fnv = (str) => {
+        let h = 0x811c9dc5;
+        for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+        return (h >>> 0).toString(16).padStart(8, '0');
+      };
+      const commonHashes = ['364b5f18','a1a6cd8b','a9e63a98','0aa8abcd','bb86b11c','cffd7677','7045830c','1f4a8392','dea03478'];
+      if (commonHashes.includes(fnv(s.trim().toLowerCase()))) return { score: 0, label: 'Too common', color: '#DC2626', pct: 18 };
       if (s.length < 8) return { score: 1, label: 'Too short', color: '#DC2626', pct: Math.max(15, s.length * 8) };
       if (score <= 2) return { score, label: 'Weak', color: '#EA580C', pct: 40 };
       if (score === 3) return { score, label: 'Good', color: '#D97706', pct: 68 };

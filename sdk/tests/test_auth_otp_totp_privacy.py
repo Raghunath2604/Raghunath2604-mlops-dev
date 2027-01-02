@@ -276,3 +276,32 @@ def test_sdk_frontend_api_8_of_8_parity():
         s_h = hashlib.sha256((REPO_ROOT / "sdk" / "server" / s_name).read_bytes()).hexdigest()
         f_h = hashlib.sha256((REPO_ROOT / "frontend" / "api" / f_name).read_bytes()).hexdigest()
         assert s_h == f_h, f"Parity mismatch: {s_name} vs {f_name}"
+
+
+def test_otp_email_omits_code_from_subject_and_redacts_failure_logs(monkeypatch, capsys):
+    import email_service as es
+
+    captured = {}
+    monkeypatch.setenv("RESEND_API_KEY", "re_test_placeholder")
+    monkeypatch.setenv("SMTP_FROM_EMAIL", "mlopsde.me <hello@mlopsde.me>")
+
+    def _fake_send(params):
+        captured["params"] = dict(params)
+        return {"id": "email_test"}
+
+    monkeypatch.setattr(es, "_send_resend_with_breaker", _fake_send)
+    ok = es.send_otp_email("dev@mlopsde.me", "482917", purpose="login")
+    assert ok is True
+    assert "482917" not in captured["params"]["subject"]
+    assert "482917" in captured["params"]["html"]
+    assert "482917" in captured["params"]["text"]
+
+    def _fail_send(_params):
+        raise RuntimeError("Upstream rejected payload containing 482917")
+
+    monkeypatch.setattr(es, "_send_resend_with_breaker", _fail_send)
+    assert es.send_otp_email("dev@mlopsde.me", "482917", purpose="login") is False
+    out = capsys.readouterr().out
+    assert "482917" not in out
+    assert "[REDACTED]" in out
+

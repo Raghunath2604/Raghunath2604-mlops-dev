@@ -78,7 +78,7 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
               onClick={() => setIntroOpen(true)}
               aria-label="Play logo formation animation"
               title="Play logo animation"
-              className={`seg-inline hidden sm:inline-flex items-center justify-center w-6 h-6 rounded-full cursor-pointer transition-all active:scale-90 ${
+              className={`seg-inline hidden sm:inline-flex items-center justify-center w-7 h-7 rounded-full cursor-pointer transition-all active:scale-90 ${
                 isLandingNight
                   ? 'text-white/60 hover:text-[#FD562A] hover:bg-white/10'
                   : 'text-[#646E7E] hover:text-[#FD562A] hover:bg-[#FD562A]/10'
@@ -97,7 +97,7 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
               key={item.label}
               href={item.href}
               {...(item.external ? { target: '_blank', rel: 'noreferrer' } : {})}
-              className={`text-[14px] transition-colors ${
+              className={`inline-flex items-center min-h-[32px] text-[14px] transition-colors ${
                 isLandingNight
                   ? 'text-white/75 hover:text-white font-medium'
                   : activePage === item.key
@@ -115,19 +115,19 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
             <>
               <a
                 href="/dashboard?tab=settings"
-                className={`text-[13px] max-w-[130px] truncate font-medium ${isLandingNight ? 'text-white/80 hover:text-white' : 'text-[#475060] hover:text-[#0D0F12]'}`}
+                className={`inline-flex items-center min-h-[32px] text-[13px] max-w-[130px] truncate font-medium ${isLandingNight ? 'text-white/80 hover:text-white' : 'text-[#475060] hover:text-[#0D0F12]'}`}
               >
                 {userLabel}
               </a>
               {isAdmin && (
-                <a href="/admin" className={`text-[13px] font-medium ${isLandingNight ? 'text-white/80 hover:text-white' : 'text-[#475060] hover:text-[#0D0F12]'}`}>
+                <a href="/admin" className={`inline-flex items-center min-h-[32px] text-[13px] font-medium ${isLandingNight ? 'text-white/80 hover:text-white' : 'text-[#475060] hover:text-[#0D0F12]'}`}>
                   Admin
                 </a>
               )}
               <button
                 type="button"
                 onClick={onLogout}
-                className={`text-[13px] font-medium cursor-pointer active:scale-95 transition-transform ${isLandingNight ? 'text-white/65 hover:text-white' : 'text-[#646E7E] hover:text-[#0D0F12]'}`}
+                className={`inline-flex items-center min-h-[32px] text-[13px] font-medium cursor-pointer active:scale-95 transition-transform ${isLandingNight ? 'text-white/65 hover:text-white' : 'text-[#646E7E] hover:text-[#0D0F12]'}`}
               >
                 Sign out
               </button>
@@ -143,7 +143,7 @@ export function Navbar({ activePage = 'landing', healthStatus = 'ok', sessionUse
             <>
               <a
                 href="/login"
-                className={`text-[14px] font-medium transition-colors ${isLandingNight ? 'text-white/80 hover:text-white' : 'text-[#475060] hover:text-[#0D0F12]'}`}
+                className={`inline-flex items-center min-h-[32px] text-[14px] font-medium transition-colors ${isLandingNight ? 'text-white/80 hover:text-white' : 'text-[#475060] hover:text-[#0D0F12]'}`}
               >
                 Sign in
               </a>

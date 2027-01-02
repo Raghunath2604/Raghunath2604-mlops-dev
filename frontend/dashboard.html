@@ -2537,12 +2537,16 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
         </div>
       </section>
 
-      <!-- PAGE: ENTERPRISE PILLARS (LIVE CONTROL PLANE FOR PILLARS 1-4) -->
+      <!-- PAGE: ENTERPRISE PILLARS (LIVE CONTROL PLANE FOR ALL 10 PILLARS: 6 CORE + 4 ENTERPRISE) -->
       <section class="page" id="page-pillars">
         <div class="panel" style="margin-bottom:1.25rem;">
-          <div class="panel-header">
-            <h2 class="panel-title">Zero-Trust Compliance Posture</h2>
-            <button type="button" class="action-btn" onclick="loadPillarsWorkspace()">Refresh All</button>
+          <div class="panel-header" style="flex-wrap:wrap;gap:0.5rem;">
+            <h2 class="panel-title">Zero-Trust Compliance Posture <span style="font-weight:400;font-size:0.78rem;color:#52565F;">(6 Core + 4 Enterprise = 10 Pillars)</span></h2>
+            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+              <button type="button" class="action-btn" id="btn-verify-audit" onclick="verifyPillarsAuditChain()">Verify Audit Chain</button>
+              <button type="button" class="action-btn primary" id="btn-export-evidence" onclick="downloadEvidencePack()">Export Evidence Pack (JSON)</button>
+              <button type="button" class="action-btn" onclick="loadPillarsWorkspace()">Refresh All</button>
+            </div>
           </div>
           <div class="panel-body">
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:0.75rem;" id="pillars-posture-grid">
@@ -2554,6 +2558,7 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
               <div style="background:#F4F3EE;border:1px solid rgba(17,18,20,0.08);border-radius:8px;padding:0.75rem;"><div style="font-size:0.68rem;color:#52565F;text-transform:uppercase;">Rescue Sessions</div><strong id="pp-rescue" style="font-size:1.35rem;color:#111214;">—</strong></div>
             </div>
             <div id="pp-signing-meta" style="margin-top:0.75rem;font-family:var(--font-mono);font-size:0.72rem;color:#52565F;">Loading live posture from /v1/compliance/posture...</div>
+            <div id="pp-audit-status" style="display:none;margin-top:0.6rem;padding:0.55rem 0.8rem;border-radius:8px;font-family:var(--font-mono);font-size:0.72rem;"></div>
           </div>
         </div>
 
@@ -2596,6 +2601,45 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
             <div class="panel-body">
               <div style="font-size:0.76rem;color:#52565F;margin-bottom:0.75rem;">Deterministic manifests synced from edge rollbacks via <code>POST /v1/replays</code> — linking exact model hash, ABI fingerprint, and clip digest directly to the MuJoCo Live simulator.</div>
               <div id="pillars-replays-list" style="font-size:0.78rem;line-height:1.5;max-height:330px;overflow-y:auto;">Loading incident replays...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pillar 3: Multi-Silicon Compiler Matrix & FinOps Guardrails -->
+        <div class="panel" style="margin-bottom:1.25rem;">
+          <div class="panel-header" style="flex-wrap:wrap;gap:0.5rem;">
+            <h2 class="panel-title">Multi-Silicon Compiler Profile &amp; FinOps Guardrails</h2>
+            <span class="panel-tag">TARGET MANIFEST PROFILE · NPU SDK ON RUNNER</span>
+          </div>
+          <div class="panel-body">
+            <div style="display:flex;gap:0.65rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:0.85rem;">
+              <div class="form-group" style="margin:0;min-width:210px;flex:1;">
+                <label>Model Preset</label>
+                <select class="form-control" id="p3-model-select">
+                  <option value="yolov8s-defect.onnx|44000000">yolov8s-defect.onnx (44 MB vision)</option>
+                  <option value="qwen2.5-1.5b-instruct.gguf|980000000">qwen2.5-1.5b-instruct.gguf (980 MB SLM)</option>
+                  <option value="phi-3.5-vision-lora.safetensors|1900000000">phi-3.5-vision-lora.safetensors (1.9 GB VLM)</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin:0;min-width:130px;">
+                <label>Precision</label>
+                <select class="form-control" id="p3-precision-select">
+                  <option value="fp16">FP16</option>
+                  <option value="int8">INT8</option>
+                  <option value="q4_k_m">Q4_K_M</option>
+                </select>
+              </div>
+              <button type="button" class="btn-primary" id="btn-p3-compile" onclick="runPillar3ProfileMatrix()" style="width:auto;padding:0 1rem;height:38px;">Inspect 6-Target Profile →</button>
+            </div>
+            <div id="p3-compile-note" style="font-size:0.72rem;color:#52565F;margin-bottom:0.6rem;">Generates target manifest profiles via <code>POST /v1/compiler/compile</code> (never fabricates silicon benchmarks). Run native builds on Linux workers via <code>scripts/compiler_matrix.py</code> &amp; <code>scripts/hil_runner.py</code>.</div>
+            <div id="p3-matrix-output" style="overflow-x:auto;font-size:0.76rem;"></div>
+            <div style="margin-top:0.85rem;padding-top:0.75rem;border-top:1px solid rgba(17,18,20,0.08);display:flex;flex-wrap:wrap;gap:0.5rem;font-family:var(--font-mono);font-size:0.68rem;color:#475060;">
+              <span style="background:#F4F3EE;border:1px solid rgba(17,18,20,0.1);border-radius:6px;padding:3px 8px;">MLOPS_LAN_SWARM_ENABLED=true</span>
+              <span style="background:#F4F3EE;border:1px solid rgba(17,18,20,0.1);border-radius:6px;padding:3px 8px;">MLOPS_ALLOW_RESCUE_SHELL=true</span>
+              <span style="background:#F4F3EE;border:1px solid rgba(17,18,20,0.1);border-radius:6px;padding:3px 8px;">MLOPS_CELLULAR_CAP_MB=500</span>
+              <span style="background:#F4F3EE;border:1px solid rgba(17,18,20,0.1);border-radius:6px;padding:3px 8px;">mlops-agent --usb-sync /mnt/usb</span>
+              <span style="background:#F4F3EE;border:1px solid rgba(17,18,20,0.1);border-radius:6px;padding:3px 8px;">mlops-agent --list-replays</span>
+              <span style="background:#F4F3EE;border:1px solid rgba(17,18,20,0.1);border-radius:6px;padding:3px 8px;">mlops-agent --compliance-report</span>
             </div>
           </div>
         </div>
@@ -5627,6 +5671,89 @@ async function loadPillarsWorkspace() {
     }
   } catch (e) {
     showToast(e.message || 'Could not load Enterprise Pillars workspace.', 'error');
+  }
+}
+
+async function verifyPillarsAuditChain() {
+  const box = document.getElementById('pp-audit-status');
+  if (box) {
+    box.style.display = 'block';
+    box.style.background = '#F4F3EE';
+    box.style.color = '#111214';
+    box.textContent = 'Verifying SHA-256 hash chain via GET /v1/audit/verify...';
+  }
+  try {
+    const res = await apiFetch('/audit/verify');
+    if (box) {
+      const ok = Boolean(res && res.verified);
+      box.style.background = ok ? '#DCFCE7' : '#FEE2E2';
+      box.style.color = ok ? '#14532D' : '#7F1D1D';
+      box.textContent = `${ok ? 'VERIFIED' : 'CHAIN ERROR'} · checked=${res.chained_entries ?? 0} chained (${res.legacy_unhashed ?? 0} legacy) · broken=${(res.broken_links || []).length} · head=${String(res.head_hash || '').slice(0, 16)}…`;
+    }
+    showToast(res && res.verified ? 'Audit hash chain verified.' : 'Audit chain reported discrepancies.', res && res.verified ? 'success' : 'error');
+  } catch (e) {
+    if (box) { box.style.background = '#FEE2E2'; box.style.color = '#7F1D1D'; box.textContent = e.message || 'Audit verification failed.'; }
+    showToast(e.message || 'Could not verify audit chain.', 'error');
+  }
+}
+
+async function downloadEvidencePack() {
+  try {
+    const pack = await apiFetch('/compliance/evidence-pack?framework=all');
+    const blob = new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `mlopsde-evidence-pack-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast(`Evidence pack exported (audit verified: ${pack && pack.audit_chain && pack.audit_chain.verified ? 'YES' : 'NO'}).`, 'success');
+  } catch (e) {
+    showToast(e.message || 'Could not export compliance evidence pack.', 'error');
+  }
+}
+
+async function runPillar3ProfileMatrix() {
+  const out = document.getElementById('p3-matrix-output');
+  const selVal = String(document.getElementById('p3-model-select')?.value || 'yolov8s-defect.onnx|44000000');
+  const [filename, sizeStr] = selVal.split('|');
+  const modelName = filename.replace(/\.[^.]+$/, '');
+  const precision = String(document.getElementById('p3-precision-select')?.value || 'fp16');
+  if (out) out.innerHTML = '<div style="color:#52565F;padding:0.4rem 0;">Requesting target manifest profile from /v1/compiler/compile...</div>';
+  try {
+    const res = await apiFetch('/compiler/compile', {
+      method: 'POST',
+      body: JSON.stringify({ model_name: modelName, filename, precision, file_size: Number(sizeStr) || 44000000 }),
+    });
+    const targets = (res && res.data && res.data.targets) || [];
+    if (!targets.length) {
+      if (out) out.innerHTML = '<div style="color:#52565F;">No targets returned.</div>';
+      return;
+    }
+    const modeTag = escapeHTML(res.execution_mode || 'target_manifest_profile');
+    const rowsHtml = targets.map(t => `<tr style="border-bottom:1px solid rgba(17,18,20,0.08);">
+      <td style="padding:0.45rem 0.5rem;font-weight:600;color:#111214;">${escapeHTML(t.target || '')}</td>
+      <td style="padding:0.45rem 0.5rem;">${escapeHTML(t.silicon || '')}</td>
+      <td style="padding:0.45rem 0.5rem;font-family:var(--font-mono);">${escapeHTML(t.precision || '')}</td>
+      <td style="padding:0.45rem 0.5rem;font-family:var(--font-mono);">${escapeHTML(String(t.size_mb ?? '—'))} MB</td>
+      <td style="padding:0.45rem 0.5rem;font-family:var(--font-mono);font-size:0.68rem;">${escapeHTML(t.binary || '')}</td>
+      <td style="padding:0.45rem 0.5rem;font-family:var(--font-mono);font-size:0.66rem;color:#92400E;">${escapeHTML(t.status || 'PROFILE_READY')}</td>
+    </tr>`).join('');
+    if (out) {
+      out.innerHTML = `<div style="margin-bottom:0.45rem;font-family:var(--font-mono);font-size:0.68rem;color:#52565F;">mode=${modeTag} · id=${escapeHTML(res.compilation_id || '')} · sha=${escapeHTML(String((res.data && res.data.sha256) || '').slice(0, 12))}</div>
+      <table style="width:100%;border-collapse:collapse;text-align:left;min-width:640px;">
+        <thead><tr style="border-bottom:1px solid rgba(17,18,20,0.16);font-family:var(--font-mono);font-size:0.66rem;text-transform:uppercase;color:#52565F;">
+          <th style="padding:0.35rem 0.5rem;">Target</th><th style="padding:0.35rem 0.5rem;">Runtime</th><th style="padding:0.35rem 0.5rem;">Precision</th><th style="padding:0.35rem 0.5rem;">Est. Size</th><th style="padding:0.35rem 0.5rem;">Artifact</th><th style="padding:0.35rem 0.5rem;">Status</th>
+        </tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>`;
+    }
+    showToast(`Profile matrix ready for ${modelName} (${precision.toUpperCase()}).`, 'success');
+  } catch (e) {
+    if (out) out.innerHTML = `<div style="color:#7F1D1D;">${escapeHTML(e.message || 'Compiler profile request failed.')}</div>`;
+    showToast(e.message || 'Could not inspect compiler matrix.', 'error');
   }
 }
 

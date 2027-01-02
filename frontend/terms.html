@@ -24,7 +24,7 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
 <link rel="icon" type="image/x-icon" href="/favicon.ico?v=7" sizes="any"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=7" sizes="180x180"/>
 <link rel="manifest" href="/site.webmanifest"/>
-<script src="/analytics.js?v=8" defer></script>
+<script src="/analytics.js?v=9" defer></script>
 <!-- Google Analytics 4 -->
 
 
@@ -72,12 +72,12 @@ footer a{color:#0D0F12;text-decoration:none}
 #cookie-banner{position:fixed;bottom:0;left:0;right:0;z-index:9000;background:rgba(11, 11, 12, .97);backdrop-filter:blur(20px);border-top:1px solid rgba(13, 15, 18, .15);padding:.85rem clamp(1.5rem,5%,4rem);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;transform:translateY(100%);transition:transform .4s cubic-bezier(.22,1,.36,1)}
 #cookie-banner.show{transform:translateY(0)}
 .cb-text{font-size:.78rem;color:#94A3B8;line-height:1.55;max-width:580px;font-weight:400}
-.cb-text a{color:#0D0F12;text-decoration:none}.cb-text a:hover{text-decoration:underline}
+.cb-text a{color:#FD562A;text-decoration:underline;text-underline-offset:2px}
 .cb-actions{display:flex;gap:.6rem;flex-shrink:0;flex-wrap:wrap}
-.cb-accept{background:#0D0F12;border:none;border-radius:6px;color:#F1EFE8;font-weight:700;font-family:inherit;font-size:.78rem;font-weight:600;padding:.38rem .9rem;cursor:pointer;transition:all .2s}
-.cb-accept:hover{background:#0D0F12}
-.cb-decline{background:none;border:1px solid rgba(255, 255, 255, .1);border-radius:6px;color:#94A3B8;font-family:inherit;font-size:.78rem;padding:.38rem .9rem;cursor:pointer;transition:all .2s}
-.cb-decline:hover{color:#0D0F12;border-color:rgba(255, 255, 255, .2)}
+.cb-accept{background:#D93D16;border:none;border-radius:6px;color:#FFFFFF;font-family:inherit;font-size:.78rem;font-weight:600;padding:.38rem .9rem;cursor:pointer;transition:all .2s}
+.cb-accept:hover{background:#B83210}
+.cb-decline{background:none;border:1px solid rgba(255, 255, 255, .28);border-radius:6px;color:#E5E7EB;font-family:inherit;font-size:.78rem;padding:.38rem .9rem;cursor:pointer;transition:all .2s}
+.cb-decline:hover{color:#FFFFFF;border-color:rgba(255, 255, 255, .55)}
 </style>
 <link rel="manifest" href="/manifest.json"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=7"/>
@@ -109,8 +109,8 @@ footer a{color:#0D0F12;text-decoration:none}
   <div class="doc-meta">
     <span>mlopsde.me (operated by Raghunathareddy GR)</span>
     <span>Effective: 1 July 2025</span>
-    <span>Last updated: December 2026</span>
-    <span>Version 1.1</span>
+    <span>Last updated: January 2027</span>
+    <span>Version 1.2</span>
   </div>
 
   <div class="highlight">
@@ -173,19 +173,18 @@ footer a{color:#0D0F12;text-decoration:none}
 </div>
 
 <footer>
-  © 2026 mlopsde.me (operated by Raghunathareddy GR) · Bengaluru, India ·
-  <a href="/">Home</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/refunds">Refunds</a> ·
+  © 2027 mlopsde.me (operated by Raghunathareddy GR) · Bengaluru, India ·
+  <a href="/">Home</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/dpa">DPA</a> · <a href="/security">Security</a> · <a href="/refunds">Refunds</a> ·
   <a href="mailto:hello@mlopsde.me">hello@mlopsde.me</a>
 </footer>
 <script>(function(){var p=document.getElementById('sp');window.addEventListener('scroll',function(){var s=window.scrollY,d=document.documentElement.scrollHeight-window.innerHeight;if(p)p.style.width=(d>0?s/d*100:0)+'%';},{passive:true});})();</script>
 <script>
 (function(){if(localStorage.getItem('cookie_consent'))return;setTimeout(function(){var b=document.getElementById('cookie-banner');if(b)b.classList.add('show');},2200);})();
-function acceptCookies(){localStorage.setItem('cookie_consent','accepted');var b=document.getElementById('cookie-banner');if(b)b.style.transform='translateY(100%)';if(typeof gtag!=='undefined')gtag('consent','update',{'analytics_storage':'granted'});}
-function declineCookies(){localStorage.setItem('cookie_consent','declined');var b=document.getElementById('cookie-banner');if(b)b.style.transform='translateY(100%)';}
+function acceptCookies(){try{localStorage.setItem('cookie_consent','accepted');}catch(e){}var b=document.getElementById('cookie-banner');if(b)b.style.transform='translateY(100%)';try{window.dispatchEvent(new Event('mlops:consent-accepted'));}catch(e){}if(typeof gtag!=='undefined')gtag('consent','update',{'analytics_storage':'granted'});}
+function declineCookies(){try{localStorage.setItem('cookie_consent','declined');}catch(e){}var b=document.getElementById('cookie-banner');if(b)b.style.transform='translateY(100%)';}
 </script>
   <script src="/motion.js" defer></script>
   <script src="/canvas-ambient.js" defer></script>
-  <script>window.addEventListener("load",function(){var m=document.createElement("script");m.src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js";m.async=true;document.head.appendChild(m);});</script>
 </body>
 <!-- pypi ref --><meta name="x-pypi" content="https://pypi.org/project/mlops-dev"/>
 </html>

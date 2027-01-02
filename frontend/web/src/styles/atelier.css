@@ -291,6 +291,7 @@
 .arrow-link {
   display: inline-flex;
   align-items: center;
+  min-height: 28px;
   gap: 10px;
   font-family: var(--font-display);
   font-size: 14.5px;

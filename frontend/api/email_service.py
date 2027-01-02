@@ -10,6 +10,7 @@ import hmac
 import html as _html
 import json
 import os
+import re
 import urllib.request
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -282,7 +283,9 @@ def send_transactional_email(
             _send_smtp_with_breaker(to_email, sender, subject, html_body, text_body=text_body, headers=headers)
             return True
     except Exception as exc:
-        print(f"[EMAIL FAILED:{provider}:{category}] {subject} -> {to_email}: {exc}")
+        safe_err = re.sub(r"\b\d{6}\b", "[REDACTED]", str(exc)) if category == "auth_otp" else str(exc)
+        safe_subj = re.sub(r"\b\d{6}\b", "[REDACTED]", subject) if category == "auth_otp" else subject
+        print(f"[EMAIL FAILED:{provider}:{category}] {safe_subj} -> {to_email}: {safe_err}")
     return False
 
 
@@ -389,7 +392,7 @@ def send_otp_email(
     safe_heading = _html.escape(heading)
     safe_intro = _html.escape(intro)
     mins = max(1, int(expires_minutes or 10))
-    subject = f"mlopsde.me — {heading}: {code}"
+    subject = f"mlopsde.me — {heading}"
     html_body = (
         "<div style='font-family:Inter,-apple-system,Segoe UI,sans-serif;max-width:520px;margin:0 auto;padding:28px 24px;"
         "border:1px solid #E2E8F0;border-radius:12px;background:#FFFFFF;color:#0F172A;'>"

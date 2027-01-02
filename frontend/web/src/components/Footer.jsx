@@ -20,37 +20,37 @@ export function Footer() {
             </code>
           </div>
 
-          <div className="space-y-2.5 text-[#B4BECC]">
-            <div className="text-[12px] font-bold uppercase tracking-[0.08em] text-white mb-3">Platform</div>
-            <div><a href="/#solutions" className="hover:text-[#FD562A] transition-colors">Solutions</a></div>
-            <div><a href="/compiler" className="hover:text-[#FD562A] transition-colors">Compiler</a></div>
-            <div><a href="/benchmarks" className="hover:text-[#FD562A] transition-colors">Benchmarks</a></div>
-            <div><a href="/pricing" className="hover:text-[#FD562A] transition-colors">Pricing</a></div>
-            <div><a href="/vs-balena" className="hover:text-[#FD562A] transition-colors">Compare</a></div>
-            <div><a href="/docs" className="hover:text-[#FD562A] transition-colors">Docs</a></div>
+          <div className="space-y-0.5 text-[#B4BECC]">
+            <div className="text-[12px] font-bold uppercase tracking-[0.08em] text-white mb-2">Platform</div>
+            <div><a href="/#solutions" className="inline-flex items-center min-h-[28px] hover:text-[#FD562A] transition-colors">Solutions</a></div>
+            <div><a href="/compiler" className="inline-flex items-center min-h-[28px] hover:text-[#FD562A] transition-colors">Compiler</a></div>
+            <div><a href="/benchmarks" className="inline-flex items-center min-h-[28px] hover:text-[#FD562A] transition-colors">Benchmarks</a></div>
+            <div><a href="/pricing" className="inline-flex items-center min-h-[28px] hover:text-[#FD562A] transition-colors">Pricing</a></div>
+            <div><a href="/vs-balena" className="inline-flex items-center min-h-[28px] hover:text-[#FD562A] transition-colors">Compare</a></div>
+            <div><a href="/docs" className="inline-flex items-center min-h-[28px] hover:text-[#FD562A] transition-colors">Docs</a></div>
           </div>
 
-          <div className="space-y-2.5 text-[#B4BECC]">
-            <div className="text-[12px] font-bold uppercase tracking-[0.08em] text-white mb-3">Developers</div>
-            <div><a href="/docs" className="hover:text-[#FD562A] transition-colors">Documentation</a></div>
-            <div><a href="/api-reference" className="hover:text-[#FD562A] transition-colors">REST API v1</a></div>
-            <div><a href="/install.sh" className="hover:text-[#FD562A] transition-colors">install.sh</a></div>
-            <div><a href="/status" className="hover:text-[#FD562A] transition-colors">System status</a></div>
-            <div><a href="https://github.com/Raghunath2604/Raghunath2604-mlops-dev" target="_blank" rel="noreferrer" className="hover:text-[#FD562A] transition-colors">GitHub</a></div>
+          <div className="space-y-0.5 text-[#B4BECC]">
+            <div className="text-[12px] font-bold uppercase tracking-[0.08em] text-white mb-2">Developers</div>
+            <div><a href="/docs" className="inline-flex items-center min-h-[28px] hover:text-[#FD562A] transition-colors">Documentation</a></div>
+            <div><a href="/api-reference" className="inline-flex items-center min-h-[28px] hover:text-[#FD562A] transition-colors">REST API v1</a></div>
+            <div><a href="/install.sh" className="inline-flex items-center min-h-[28px] hover:text-[#FD562A] transition-colors">install.sh</a></div>
+            <div><a href="/status" className="inline-flex items-center min-h-[28px] hover:text-[#FD562A] transition-colors">System status</a></div>
+            <div><a href="https://github.com/Raghunath2604/Raghunath2604-mlops-dev" target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[28px] hover:text-[#FD562A] transition-colors">GitHub</a></div>
           </div>
 
-          <div className="space-y-2.5 text-[#B4BECC]">
-            <div className="text-[12px] font-bold uppercase tracking-[0.08em] text-white mb-3">Company</div>
-            <div><a href="/use-cases/manufacturing" className="hover:text-[#FD562A] transition-colors">Manufacturing</a></div>
-            <div><a href="/use-cases/medical" className="hover:text-[#FD562A] transition-colors">Medical</a></div>
-            <div><a href="/use-cases/retail" className="hover:text-[#FD562A] transition-colors">Retail</a></div>
-            <div><a href="/about" className="hover:text-[#FD562A] transition-colors">About</a></div>
-            <div>
-              <a href="/privacy" className="hover:text-[#FD562A] transition-colors">Privacy</a> ·{' '}
-              <a href="/terms" className="hover:text-[#FD562A] transition-colors">Terms</a> ·{' '}
-              <a href="/dpa" className="hover:text-[#FD562A] transition-colors">DPA</a> ·{' '}
-              <a href="/security" className="hover:text-[#FD562A] transition-colors">Security</a> ·{' '}
-              <a href="/refunds" className="hover:text-[#FD562A] transition-colors">Refunds</a>
+          <div className="space-y-0.5 text-[#B4BECC]">
+            <div className="text-[12px] font-bold uppercase tracking-[0.08em] text-white mb-2">Company</div>
+            <div><a href="/use-cases/manufacturing" className="inline-flex items-center min-h-[28px] hover:text-[#FD562A] transition-colors">Manufacturing</a></div>
+            <div><a href="/use-cases/medical" className="inline-flex items-center min-h-[28px] hover:text-[#FD562A] transition-colors">Medical</a></div>
+            <div><a href="/use-cases/retail" className="inline-flex items-center min-h-[28px] hover:text-[#FD562A] transition-colors">Retail</a></div>
+            <div><a href="/about" className="inline-flex items-center min-h-[28px] hover:text-[#FD562A] transition-colors">About</a></div>
+            <div className="flex flex-wrap items-center gap-x-1.5">
+              <a href="/privacy" className="inline-flex items-center min-h-[28px] hover:text-[#FD562A] transition-colors">Privacy</a><span aria-hidden="true">·</span>
+              <a href="/terms" className="inline-flex items-center min-h-[28px] hover:text-[#FD562A] transition-colors">Terms</a><span aria-hidden="true">·</span>
+              <a href="/dpa" className="inline-flex items-center min-h-[28px] hover:text-[#FD562A] transition-colors">DPA</a><span aria-hidden="true">·</span>
+              <a href="/security" className="inline-flex items-center min-h-[28px] hover:text-[#FD562A] transition-colors">Security</a><span aria-hidden="true">·</span>
+              <a href="/refunds" className="inline-flex items-center min-h-[28px] hover:text-[#FD562A] transition-colors">Refunds</a>
             </div>
           </div>
         </div>
