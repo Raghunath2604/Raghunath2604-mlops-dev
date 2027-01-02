@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
@@ -429,4 +430,76 @@ func (s *SwarmLANServer) BuildSignedBeacon(httpPort int, now time.Time) ([]byte,
 		b.HMAC = computeBeaconHMAC(b, s.psk)
 	}
 	return json.Marshal(b)
+}
+
+// StartUDPBeaconLoop broadcasts signed LAN beacons and listens for sibling peers over UDP.
+// Exits cleanly when ctx is cancelled; gracefully logs and returns if the host disallows UDP multicast/broadcast.
+func (s *SwarmLANServer) StartUDPBeaconLoop(ctx context.Context, udpAddr string, httpPort int, interval time.Duration) error {
+	if strings.TrimSpace(udpAddr) == "" {
+		udpAddr = defaultSwarmUDPAddr
+	}
+	if interval <= 0 {
+		interval = 10 * time.Second
+	}
+	raddr, err := net.ResolveUDPAddr("udp4", udpAddr)
+	if err != nil {
+		return err
+	}
+	var recvConn *net.UDPConn
+	if raddr.IP != nil && raddr.IP.IsMulticast() {
+		recvConn, err = net.ListenMulticastUDP("udp4", nil, raddr)
+	} else {
+		recvConn, err = net.ListenUDP("udp4", raddr)
+	}
+	if err != nil {
+		return err
+	}
+	sendConn, serr := net.DialUDP("udp4", nil, raddr)
+	if serr != nil {
+		_ = recvConn.Close()
+		return serr
+	}
+
+	// Receiver goroutine
+	go func() {
+		defer recvConn.Close()
+		buf := make([]byte, 4096)
+		for {
+			_ = recvConn.SetReadDeadline(time.Now().Add(2 * time.Second))
+			n, src, rerr := recvConn.ReadFromUDP(buf)
+			if rerr != nil {
+				select {
+				case <-ctx.Done():
+					return
+				default:
+					continue
+				}
+			}
+			if n > 0 && src != nil {
+				_ = s.RecordBeacon(buf[:n], src.IP.String(), time.Now())
+			}
+		}
+	}()
+
+	// Broadcaster goroutine
+	go func() {
+		defer sendConn.Close()
+		send := func() {
+			if frame, berr := s.BuildSignedBeacon(httpPort, time.Now()); berr == nil {
+				_, _ = sendConn.Write(frame)
+			}
+		}
+		send()
+		tk := time.NewTicker(interval)
+		defer tk.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-tk.C:
+				send()
+			}
+		}
+	}()
+	return nil
 }

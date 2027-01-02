@@ -3,6 +3,7 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { PromoReelBand } from './PromoReelBand';
 import { ExplodedHardwareStage } from './ExplodedHardwareStage';
 import { RealHardwareFleet } from './RealHardwareFleet';
+import { EnterprisePillarsBand } from './EnterprisePillarsBand';
 import { MultiSiliconPreview } from './MultiSiliconPreview';
 import { VerticalsAndBattlecard } from './VerticalsAndBattlecard';
 import { BrandFormationBand } from './BrandFormationBand';
@@ -23,6 +24,9 @@ export function BelowFoldLanding({ preview, sessionUser }) {
       </ErrorBoundary>
       <ErrorBoundary name="Full Stack Solutions & Silicon" compact>
         <RealHardwareFleet />
+      </ErrorBoundary>
+      <ErrorBoundary name="Four-Pillar Platform Capabilities" compact>
+        <EnterprisePillarsBand />
       </ErrorBoundary>
       <ErrorBoundary name="Industries & Platform Comparison" compact>
         <VerticalsAndBattlecard />

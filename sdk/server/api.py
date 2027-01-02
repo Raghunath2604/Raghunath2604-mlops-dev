@@ -10175,6 +10175,349 @@ def device_attest_verify(device_id: str):
         "verified_at": meta["attestation_verified_at"],
     }), 200
 
+
+# ── Pillars 1–4 Enterprise Control-Plane Endpoints (RBAC, Tenant-Isolated, Audit-Chained) ──
+
+_RESCUE_ALLOWED_MODES = ("readonly", "exec")
+
+
+@app.route("/v1/rescue/sessions", methods=["POST"])
+@require_auth
+def create_rescue_session():
+    """Queue a short-lived outbound-polled diagnostic command for a tenant-owned device."""
+    data = request.get_json(silent=True) or {}
+    device_id = str(data.get("device_id") or "").strip()
+    argv = data.get("argv")
+    mode = str(data.get("mode") or "readonly").strip().lower()
+    if mode not in _RESCUE_ALLOWED_MODES:
+        return jsonify({"error": "Invalid rescue mode (readonly|exec)"}), 400
+    if mode == "exec" and not g.is_admin:
+        return jsonify({"error": "Admin clearance required for exec rescue mode"}), 403
+    if not device_id or not isinstance(argv, list) or not argv or not all(isinstance(a, str) and a.strip() for a in argv):
+        return jsonify({"error": "device_id and non-empty string argv[] are required"}), 400
+    if len(argv) > 16:
+        return jsonify({"error": "argv exceeds 16 arguments cap"}), 400
+    ttl_s = max(30, min(900, int(data.get("ttl_s") or 300)))
+    timeout_s = max(1, min(30, int(data.get("timeout_s") or 15)))
+
+    db = get_db()
+    dev = db_query(db, "SELECT id, owner_id, metadata FROM devices WHERE id=?", (device_id,), fetchone=True)
+    if not dev:
+        return jsonify({"error": "Device not found"}), 404
+    owner_id = str(dev.get("owner_id") or "")
+    if not g.is_admin and owner_id != g.tenant_id:
+        return jsonify({"error": "Forbidden"}), 403
+
+    meta = safe_json(dev.get("metadata"))
+    sessions = meta.get("rescue_sessions") if isinstance(meta.get("rescue_sessions"), list) else []
+    sid = "rsc_" + secrets.token_hex(6)
+    cid = "cmd_" + secrets.token_hex(6)
+    expires_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + ttl_s))
+    entry = {
+        "session_id": sid,
+        "command_id": cid,
+        "actor": getattr(g, "user_email", g.tenant_id),
+        "mode": mode,
+        "argv": argv,
+        "timeout_s": timeout_s,
+        "expires_at": expires_at,
+        "status": "pending",
+        "created_at": now_iso(),
+    }
+    sessions.append(entry)
+    meta["rescue_sessions"] = sessions[-25:]
+    db_query(db, "UPDATE devices SET metadata=? WHERE id=?", (json.dumps(meta), device_id), commit=True)
+    _append_audit_entry(db, owner_id, "rescue_session_create", device_id, status="pending", msg=f"sid={sid} mode={mode} bin={argv[0]}")
+    return jsonify({"status": "queued", "session": entry}), 201
+
+
+@app.route("/v1/rescue/sessions", methods=["GET"])
+@require_auth
+def list_rescue_sessions():
+    """List queued and completed rescue sessions for tenant-owned devices."""
+    device_filter = str(request.args.get("device_id") or "").strip()
+    db = get_db()
+    if g.is_admin:
+        rows = db_query(db, "SELECT id, owner_id, metadata FROM devices", fetchall=True) or []
+    else:
+        rows = db_query(db, "SELECT id, owner_id, metadata FROM devices WHERE owner_id=?", (g.tenant_id,), fetchall=True) or []
+    out = []
+    for dev in rows:
+        did = str(dev.get("id") or "")
+        if device_filter and did != device_filter:
+            continue
+        meta = safe_json(dev.get("metadata"))
+        for s in (meta.get("rescue_sessions") if isinstance(meta.get("rescue_sessions"), list) else []):
+            rec = dict(s)
+            rec["device_id"] = did
+            out.append(rec)
+    out.sort(key=lambda x: str(x.get("created_at") or ""), reverse=True)
+    return jsonify({"sessions": out[:100], "total": len(out)}), 200
+
+
+@app.route("/v1/rescue/poll", methods=["GET"])
+@require_auth
+def poll_rescue_command():
+    """Single-use outbound poll for a device to fetch its next unexpired rescue command."""
+    device_id = str(request.args.get("device_id") or "").strip()
+    if not device_id:
+        return jsonify({"error": "device_id is required"}), 400
+    db = get_db()
+    dev = db_query(db, "SELECT id, owner_id, metadata FROM devices WHERE id=?", (device_id,), fetchone=True)
+    if not dev:
+        return jsonify({"error": "Device not found"}), 404
+    if not g.is_admin and str(dev.get("owner_id") or "") != g.tenant_id:
+        return jsonify({"error": "Forbidden"}), 403
+
+    meta = safe_json(dev.get("metadata"))
+    sessions = meta.get("rescue_sessions") if isinstance(meta.get("rescue_sessions"), list) else []
+    now_ts = time.time()
+    picked = None
+    dirty = False
+    for s in sessions:
+        if s.get("status") != "pending":
+            continue
+        try:
+            exp_ts = time.mktime(time.strptime(str(s.get("expires_at") or ""), "%Y-%m-%dT%H:%M:%SZ")) - time.timezone
+        except Exception:
+            exp_ts = 0
+        if exp_ts < now_ts:
+            s["status"] = "expired"
+            dirty = True
+            continue
+        s["status"] = "dispatched"
+        s["dispatched_at"] = now_iso()
+        picked = dict(s)
+        dirty = True
+        break
+    if dirty:
+        meta["rescue_sessions"] = sessions[-25:]
+        db_query(db, "UPDATE devices SET metadata=? WHERE id=?", (json.dumps(meta), device_id), commit=True)
+    if not picked:
+        return "", 204
+    return jsonify({"command": picked}), 200
+
+
+@app.route("/v1/rescue/result", methods=["POST"])
+@require_auth
+def post_rescue_result():
+    """Record bounded diagnostic command output + exit code + SHA-256 hash from an edge node."""
+    data = request.get_json(silent=True) or {}
+    device_id = str(data.get("device_id") or "").strip()
+    cid = str(data.get("command_id") or "").strip()
+    if not device_id or not cid:
+        return jsonify({"error": "device_id and command_id are required"}), 400
+    db = get_db()
+    dev = db_query(db, "SELECT id, owner_id, metadata FROM devices WHERE id=?", (device_id,), fetchone=True)
+    if not dev:
+        return jsonify({"error": "Device not found"}), 404
+    owner_id = str(dev.get("owner_id") or "")
+    if not g.is_admin and owner_id != g.tenant_id:
+        return jsonify({"error": "Forbidden"}), 403
+
+    meta = safe_json(dev.get("metadata"))
+    sessions = meta.get("rescue_sessions") if isinstance(meta.get("rescue_sessions"), list) else []
+    found = None
+    output_text = str(data.get("output") or "")[:65536]
+    out_sha = str(data.get("output_sha256") or hashlib.sha256(output_text.encode("utf-8")).hexdigest())
+    for s in sessions:
+        if s.get("command_id") == cid:
+            s["status"] = "rejected" if data.get("rejected") else "completed"
+            s["exit_code"] = int(data.get("exit_code") if data.get("exit_code") is not None else -1)
+            s["output"] = output_text
+            s["output_sha256"] = out_sha
+            s["reason"] = str(data.get("reason") or "")[:240]
+            s["completed_at"] = now_iso()
+            found = dict(s)
+            break
+    if not found:
+        return jsonify({"error": "Rescue command not found"}), 404
+    meta["rescue_sessions"] = sessions[-25:]
+    db_query(db, "UPDATE devices SET metadata=? WHERE id=?", (json.dumps(meta), device_id), commit=True)
+    _append_audit_entry(db, owner_id, "rescue_result", device_id, status=found["status"], msg=f"cid={cid} exit={found['exit_code']} sha={out_sha[:12]}")
+    return jsonify({"status": "recorded", "session": found}), 200
+
+
+@app.route("/v1/federated/deltas", methods=["POST"])
+@require_auth
+def register_federated_delta():
+    """Register an encrypted (MLOPSENC1) LoRA adapter delta package & site calibration stats."""
+    data = request.get_json(silent=True) or {}
+    device_id = str(data.get("device_id") or "").strip()
+    base_model = str(data.get("base_model_name") or "").strip()
+    adapter_tag = str(data.get("adapter_tag") or "").strip()
+    env_b64 = str(data.get("cipher_envelope_b64") or "").strip()
+    if not device_id or not base_model or not adapter_tag or not env_b64:
+        return jsonify({"error": "device_id, base_model_name, adapter_tag, and cipher_envelope_b64 are required"}), 400
+    try:
+        raw_env = base64.b64decode(env_b64)
+    except Exception:
+        return jsonify({"error": "Invalid base64 cipher_envelope_b64"}), 400
+    # Strictly refuse unencrypted plaintext model deltas.
+    if not raw_env.startswith(b"MLOPSENC1") or len(raw_env) < 37:
+        return jsonify({"error": "Unencrypted delta rejected: expected MLOPSENC1 AES-256-GCM envelope"}), 400
+
+    db = get_db()
+    dev = db_query(db, "SELECT id, owner_id, metadata FROM devices WHERE id=?", (device_id,), fetchone=True)
+    if not dev:
+        return jsonify({"error": "Device not found"}), 404
+    owner_id = str(dev.get("owner_id") or "")
+    if not g.is_admin and owner_id != g.tenant_id:
+        return jsonify({"error": "Forbidden"}), 403
+
+    meta = safe_json(dev.get("metadata"))
+    deltas = meta.get("federated_deltas") if isinstance(meta.get("federated_deltas"), list) else []
+    rec = {
+        "delta_id": "fld_" + secrets.token_hex(6),
+        "device_id": device_id,
+        "base_model_name": base_model,
+        "base_model_tag": str(data.get("base_model_tag") or ""),
+        "adapter_tag": adapter_tag,
+        "plain_sha256": str(data.get("plain_sha256") or ""),
+        "envelope_sha256": hashlib.sha256(raw_env).hexdigest(),
+        "encrypted_bytes": len(raw_env),
+        "aad": str(data.get("aad") or ""),
+        "calibration": data.get("calibration") if isinstance(data.get("calibration"), dict) else {},
+        "created_at": now_iso(),
+    }
+    deltas.append(rec)
+    meta["federated_deltas"] = deltas[-30:]
+    db_query(db, "UPDATE devices SET metadata=? WHERE id=?", (json.dumps(meta), device_id), commit=True)
+    _append_audit_entry(db, owner_id, "federated_delta_register", device_id, status="accepted", msg=f"id={rec['delta_id']} adapter={adapter_tag} bytes={len(raw_env)}")
+    return jsonify({"status": "accepted", "delta": rec}), 201
+
+
+@app.route("/v1/federated/deltas", methods=["GET"])
+@require_auth
+def list_federated_deltas():
+    """List encrypted LoRA delta metadata & calibration summaries for the tenant."""
+    db = get_db()
+    rows = (
+        db_query(db, "SELECT id, metadata FROM devices", fetchall=True)
+        if g.is_admin
+        else db_query(db, "SELECT id, metadata FROM devices WHERE owner_id=?", (g.tenant_id,), fetchall=True)
+    ) or []
+    items = []
+    for dev in rows:
+        meta = safe_json(dev.get("metadata"))
+        for d in (meta.get("federated_deltas") if isinstance(meta.get("federated_deltas"), list) else []):
+            items.append(d)
+    items.sort(key=lambda x: str(x.get("created_at") or ""), reverse=True)
+    return jsonify({"deltas": items[:100], "total": len(items)}), 200
+
+
+@app.route("/v1/replays", methods=["POST"])
+@require_auth
+def register_incident_replay():
+    """Persist a deterministic Time-Travel Incident Replay manifest linked to MuJoCo Live Twin."""
+    data = request.get_json(silent=True) or {}
+    device_id = str(data.get("device_id") or "").strip()
+    replay_id = str(data.get("replay_id") or "").strip()
+    if not device_id or not replay_id:
+        return jsonify({"error": "device_id and replay_id are required"}), 400
+    db = get_db()
+    dev = db_query(db, "SELECT id, owner_id, metadata FROM devices WHERE id=?", (device_id,), fetchone=True)
+    if not dev:
+        return jsonify({"error": "Device not found"}), 404
+    owner_id = str(dev.get("owner_id") or "")
+    if not g.is_admin and owner_id != g.tenant_id:
+        return jsonify({"error": "Forbidden"}), 403
+
+    model_url = str(data.get("simulator_model_url") or "https://mlopsde.me/dl/bench_twin.xml")
+    rec = {
+        "replay_id": replay_id,
+        "device_id": device_id,
+        "model_name": str(data.get("model_name") or ""),
+        "from_tag": str(data.get("from_tag") or ""),
+        "to_tag": str(data.get("to_tag") or ""),
+        "model_sha256": str(data.get("model_sha256") or ""),
+        "trigger_reason": str(data.get("trigger_reason") or ""),
+        "kl_score": float(data.get("kl_score") or 0.0),
+        "temp_peak_c": float(data.get("temp_peak_c") or -1.0),
+        "hw_class": str(data.get("hw_class") or ""),
+        "arch": str(data.get("arch") or ""),
+        "driver_versions": data.get("driver_versions") if isinstance(data.get("driver_versions"), dict) else {},
+        "flight_clip_id": str(data.get("flight_clip_id") or ""),
+        "simulator_model_url": model_url,
+        "mujoco_live_url": str(data.get("mujoco_live_url") or f"https://live.mujoco.org/?model={model_url}"),
+        "replay_sha256": str(data.get("replay_sha256") or ""),
+        "incident_timestamp": str(data.get("incident_timestamp") or now_iso()),
+    }
+    meta = safe_json(dev.get("metadata"))
+    replays = meta.get("replays") if isinstance(meta.get("replays"), list) else []
+    replays = [r for r in replays if r.get("replay_id") != replay_id]
+    replays.append(rec)
+    meta["replays"] = replays[-40:]
+    db_query(db, "UPDATE devices SET metadata=? WHERE id=?", (json.dumps(meta), device_id), commit=True)
+    return jsonify({"status": "stored", "replay": rec}), 201
+
+
+@app.route("/v1/replays", methods=["GET"])
+@require_auth
+def list_incident_replays():
+    """List deterministic Time-Travel Incident Replay bundles for tenant devices."""
+    db = get_db()
+    rows = (
+        db_query(db, "SELECT id, metadata FROM devices", fetchall=True)
+        if g.is_admin
+        else db_query(db, "SELECT id, metadata FROM devices WHERE owner_id=?", (g.tenant_id,), fetchall=True)
+    ) or []
+    items = []
+    for dev in rows:
+        meta = safe_json(dev.get("metadata"))
+        for r in (meta.get("replays") if isinstance(meta.get("replays"), list) else []):
+            items.append(r)
+    items.sort(key=lambda x: str(x.get("incident_timestamp") or ""), reverse=True)
+    return jsonify({"replays": items[:100], "total": len(items)}), 200
+
+
+@app.route("/v1/compliance/posture", methods=["GET"])
+@require_auth
+def compliance_posture_summary():
+    """Live zero-trust compliance posture summary aggregated across tenant fleet devices."""
+    db = get_db()
+    rows = (
+        db_query(db, "SELECT id, metadata FROM devices", fetchall=True)
+        if g.is_admin
+        else db_query(db, "SELECT id, metadata FROM devices WHERE owner_id=?", (g.tenant_id,), fetchall=True)
+    ) or []
+    hw_attested = 0
+    sw_attested = 0
+    delta_count = 0
+    replay_count = 0
+    rescue_count = 0
+    for dev in rows:
+        meta = safe_json(dev.get("metadata"))
+        if meta.get("attestation_status") == "verified_ed25519":
+            if meta.get("hardware_rooted"):
+                hw_attested += 1
+            else:
+                sw_attested += 1
+        delta_count += len(meta.get("federated_deltas") or [])
+        replay_count += len(meta.get("replays") or [])
+        rescue_count += len(meta.get("rescue_sessions") or [])
+
+    signer_info = {}
+    try:
+        from ota_crypto import get_signing_key_info
+        signer_info = get_signing_key_info()
+    except Exception:
+        pass
+
+    return jsonify({
+        "generated_at_utc": now_iso(),
+        "total_devices": len(rows),
+        "attested_hardware_rooted": hw_attested,
+        "attested_software_key": sw_attested,
+        "encrypted_lora_deltas": delta_count,
+        "incident_replays": replay_count,
+        "rescue_sessions": rescue_count,
+        "audit_chain_algorithm": "sha256_hash_chain",
+        "ed25519_signing_enabled": bool(signer_info.get("public_key_b64") or signer_info.get("configured")),
+        "signing_provider": signer_info.get("provider", "local"),
+    }), 200
+
+
 if __name__ == "__main__":
     print("=" * 55)
     print("  mlopsde.me API Server")
