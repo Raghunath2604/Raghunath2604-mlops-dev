@@ -791,15 +791,17 @@ def _required_device_scope(path: str, method: str):
     m = (method or "GET").upper()
     if m == "POST" and p in ("/v1/agent/register", "/agent/register"):
         return "agent:register"
+    if m == "POST" and p.startswith("/v1/devices/") and (p.endswith("/attest/challenge") or p.endswith("/attest/verify")):
+        return "agent:register"
     if m == "POST" and (p in ("/v1/agent/heartbeat", "/agent/heartbeat") or (p.endswith("/heartbeat") and (p.startswith("/v1/devices/") or p.startswith("/devices/")))):
         return "agent:heartbeat"
-    if m == "GET" and p == "/v1/sync":
+    if (m == "GET" and p in ("/v1/sync", "/v1/rescue/poll")) or (m == "POST" and p == "/v1/rescue/result"):
         return "agent:sync"
     if m == "GET" and (p == "/v1/models" or p.startswith("/v1/models/") or p == "/v1/keys/public"):
         return "models:read"
-    if m == "POST" and p == "/v1/copilot/incidents":
+    if m == "POST" and p in ("/v1/copilot/incidents", "/v1/replays"):
         return "incidents:write"
-    if m == "POST" and p in ("/v1/active-learning/samples", "/v1/active-learning/presign", "/v1/active-learning/complete"):
+    if m == "POST" and p in ("/v1/active-learning/samples", "/v1/active-learning/presign", "/v1/active-learning/complete", "/v1/federated/deltas"):
         return "samples:write"
     return None
 
@@ -10718,6 +10720,10 @@ def device_attest_verify(device_id: str):
 # ── Pillars 1–4 Enterprise Control-Plane Endpoints (RBAC, Tenant-Isolated, Audit-Chained) ──
 
 _RESCUE_ALLOWED_MODES = ("readonly", "exec")
+_RESCUE_READONLY_ALLOWLIST = frozenset({
+    "uptime", "df", "free", "ps", "uname", "date", "whoami", "ls",
+    "nvidia-smi", "vcgencmd", "journalctl", "systemctl", "cat",
+})
 
 
 @app.route("/v1/rescue/sessions", methods=["POST"])
@@ -10736,6 +10742,15 @@ def create_rescue_session():
         return jsonify({"error": "device_id and non-empty string argv[] are required"}), 400
     if len(argv) > 16:
         return jsonify({"error": "argv exceeds 16 arguments cap"}), 400
+    if mode == "readonly":
+        import os as _os_mod
+        bin_name = _os_mod.path.basename(argv[0].strip())
+        if bin_name not in _RESCUE_READONLY_ALLOWLIST:
+            return jsonify({"error": f"Command '{bin_name}' blocked by readonly rescue allowlist.", "code": "RESCUE_COMMAND_BLOCKED"}), 400
+        if bin_name == "systemctl" and len(argv) > 1 and argv[1].strip().lower() not in ("status", "is-active", "list-units"):
+            return jsonify({"error": "Only readonly systemctl subcommands (status|is-active|list-units) are allowed.", "code": "RESCUE_COMMAND_BLOCKED"}), 400
+        if bin_name == "cat" and any(not a.startswith(("/proc/", "/sys/")) for a in argv[1:]):
+            return jsonify({"error": "cat in readonly mode only permits /proc/* and /sys/* paths.", "code": "RESCUE_COMMAND_BLOCKED"}), 400
     ttl_s = max(30, min(900, int(data.get("ttl_s") or 300)))
     timeout_s = max(1, min(30, int(data.get("timeout_s") or 15)))
 
@@ -10755,7 +10770,7 @@ def create_rescue_session():
     entry = {
         "session_id": sid,
         "command_id": cid,
-        "actor": getattr(g, "user_email", g.tenant_id),
+        "actor": getattr(g, "email", "") or g.tenant_id,
         "mode": mode,
         "argv": argv,
         "timeout_s": timeout_s,
@@ -10817,7 +10832,8 @@ def poll_rescue_command():
         if s.get("status") != "pending":
             continue
         try:
-            exp_ts = time.mktime(time.strptime(str(s.get("expires_at") or ""), "%Y-%m-%dT%H:%M:%SZ")) - time.timezone
+            import calendar as _cal_mod
+            exp_ts = _cal_mod.timegm(time.strptime(str(s.get("expires_at") or ""), "%Y-%m-%dT%H:%M:%SZ"))
         except Exception:
             exp_ts = 0
         if exp_ts < now_ts:
