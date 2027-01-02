@@ -6829,7 +6829,7 @@ def compiler_compile():
                     "fps": 357,
                     "size_mb": round(file_size / (1024*1024) * 0.65, 1) if file_size > 0 else 28.4,
                     "binary": f"{clean_stem}_{target_precision}_orin.engine",
-                    "status": "COMPILED"
+                    "status": "PROFILE_READY"
                 },
                 {
                     "target": "Raspberry Pi 5 + Hailo-8 / 8L",
@@ -6840,7 +6840,7 @@ def compiler_compile():
                     "fps": 163,
                     "size_mb": round(file_size / (1024*1024) * 0.35, 1) if file_size > 0 else 14.1,
                     "binary": f"{clean_stem}_quant_hailo8.hef",
-                    "status": "COMPILED"
+                    "status": "PROFILE_READY"
                 },
                 {
                     "target": "Rockchip RK3588 NPU",
@@ -6851,7 +6851,7 @@ def compiler_compile():
                     "fps": 121,
                     "size_mb": round(file_size / (1024*1024) * 0.28, 1) if file_size > 0 else 12.0,
                     "binary": f"{clean_stem}_{target_precision}_rk3588.rknn",
-                    "status": "COMPILED"
+                    "status": "PROFILE_READY"
                 },
                 {
                     "target": "Intel Core / Xeon / Arc",
@@ -6862,7 +6862,7 @@ def compiler_compile():
                     "fps": 185,
                     "size_mb": round(file_size / (1024*1024) * 0.55, 1) if file_size > 0 else 22.8,
                     "binary": f"{clean_stem}_{target_precision}_openvino.xml",
-                    "status": "COMPILED"
+                    "status": "PROFILE_READY"
                 },
                 {
                     "target": "Apple Silicon (Neural Engine)",
@@ -6873,7 +6873,7 @@ def compiler_compile():
                     "fps": 294,
                     "size_mb": round(file_size / (1024*1024) * 0.52, 1) if file_size > 0 else 21.0,
                     "binary": f"{clean_stem}_{target_precision}.mlpackage",
-                    "status": "COMPILED"
+                    "status": "PROFILE_READY"
                 },
                 {
                     "target": "SLM & VLA Models (GGUF / MLC / TensorRT-LLM + LoRA)",
@@ -6885,7 +6885,7 @@ def compiler_compile():
                     "size_mb": round(file_size / (1024*1024) * 0.25, 1) if file_size > 0 else 15.2,
                     "lora_delta_mb": 14.2,
                     "binary": f"{clean_stem}_q4_k_m_lora.gguf",
-                    "status": "COMPILED"
+                    "status": "PROFILE_READY"
                 }
             ]
         }
@@ -10512,11 +10512,23 @@ def compliance_evidence_pack():
         eh = str(r.get("entry_hash") or "")
         if not eh:
             continue  # legacy unhashed
-        ph = str(r.get("prev_hash") or "")
+        ph = str(r.get("prev_hash") or ("0" * 64))
         owner_val = str(r.get("owner_id") or g.tenant_id)
-        raw_s = f"{ph}|{owner_val}|{r.get('event_type','')}|{r.get('device_id','') or ''}|{r.get('model_name','') or ''}|{r.get('model_tag','') or ''}|{r.get('status','') or ''}|{r.get('msg','') or ''}|{r.get('created_at','')}"
-        calc = hashlib.sha256(raw_s.encode("utf-8")).hexdigest()
-        if calc != eh:
+        ca_raw = r.get("created_at")
+        if hasattr(ca_raw, "strftime"):
+            ca_candidates = [
+                ca_raw.strftime("%Y-%m-%d %H:%M:%S.%f"),
+                ca_raw.strftime("%Y-%m-%d %H:%M:%S"),
+            ]
+        else:
+            ca_candidates = [str(ca_raw or "")]
+        matched = False
+        for ca_val in ca_candidates:
+            raw_s = f"{ph}|{owner_val}|{r.get('event_type') or ''}|{r.get('device_id') or ''}|{r.get('model_name') or ''}|{r.get('model_tag') or ''}|{r.get('status') or ''}|{r.get('msg') or ''}|{ca_val}"
+            if hashlib.sha256(raw_s.encode("utf-8")).hexdigest() == eh:
+                matched = True
+                break
+        if not matched:
             chain_ok = False
             broken += 1
         prev_expected = eh

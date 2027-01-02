@@ -121,7 +121,7 @@ export function EnterprisePillarsBand() {
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="space-y-3 max-w-[680px]">
             <div className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#B83210] font-semibold">
-              12-Capability Platform Architecture · Apache 2.0 Agent
+              6 Core + 4 Enterprise Pillars · 12 Capabilities · Apache 2.0
             </div>
             <h2 className="font-display font-bold text-[clamp(2rem,3.6vw,3.1rem)] leading-[1.08] tracking-[-0.028em] text-[#0D0F12]">
               Built beyond basic OTA for <span className="brand-pill">physical AI.</span>
