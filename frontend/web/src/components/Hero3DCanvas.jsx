@@ -136,12 +136,19 @@ export function Hero3DCanvas({ activeIdx, onSelectCard }) {
     if (reduced) return undefined;
     const host = hostRef.current;
     if (!host) return undefined;
+    // Skip eager 765 KB Three.js bundle on narrow mobile viewports or Save-Data so CSS 3D cards paint instantly.
+    const isDesktop = typeof window.matchMedia === 'function' ? window.matchMedia('(min-width: 768px)').matches : window.innerWidth >= 768;
+    const saveData = Boolean(navigator.connection && navigator.connection.saveData);
+    if (!isDesktop || saveData) return undefined;
 
     let disposed = false;
     let rafId = 0;
+    let idleId = 0;
+    let timerId = 0;
     let cleanupFns = [];
 
-    (async () => {
+    const bootThree = async () => {
+      if (disposed || !hostRef.current) return;
       let THREE;
       try {
         THREE = await import('three');
@@ -376,10 +383,18 @@ export function Hero3DCanvas({ activeIdx, onSelectCard }) {
         textures.forEach((tx) => tx.dispose());
         renderer.dispose();
       });
-    })();
+    };
+
+    if (typeof window.requestIdleCallback === 'function') {
+      idleId = window.requestIdleCallback(() => { bootThree(); }, { timeout: 1200 });
+    } else {
+      timerId = window.setTimeout(() => { bootThree(); }, 150);
+    }
 
     return () => {
       disposed = true;
+      if (idleId && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idleId);
+      if (timerId) window.clearTimeout(timerId);
       if (rafId) window.cancelAnimationFrame(rafId);
       cleanupFns.forEach((fn) => fn());
     };

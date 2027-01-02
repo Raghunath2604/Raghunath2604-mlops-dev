@@ -155,7 +155,7 @@ export function PromoReelBand() {
               >
                 <span
                   className={`block font-display font-bold text-[clamp(1.5rem,2.3vw,2.05rem)] leading-tight tracking-[-0.025em] pb-2.5 transition-colors ${
-                    isActive ? 'text-[#FD562A]' : 'text-white/55 group-hover:text-white'
+                    isActive ? 'text-[#FD562A]' : 'text-white/75 group-hover:text-white'
                   }`}
                 >
                   {ch.tab}

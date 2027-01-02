@@ -197,15 +197,15 @@ export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-[13px]">
                 <label className="space-y-1.5">
                   <span className="font-semibold text-[#0D0F12]">Fleet size: <strong className="tabular-nums">{roiFleet}</strong> devices</span>
-                  <input type="range" min="10" max="500" step="10" value={roiFleet} onChange={(e) => setRoiFleet(Number(e.target.value))} className="w-full accent-[#0D0F12]" />
+                  <input type="range" min="10" max="500" step="10" value={roiFleet} onChange={(e) => setRoiFleet(Number(e.target.value))} className="w-full min-h-[28px] cursor-pointer accent-[#0D0F12]" />
                 </label>
                 <label className="space-y-1.5">
                   <span className="font-semibold text-[#0D0F12]">Avoided rollbacks/yr: <strong className="tabular-nums">{roiIncidents}</strong></span>
-                  <input type="range" min="1" max="12" step="1" value={roiIncidents} onChange={(e) => setRoiIncidents(Number(e.target.value))} className="w-full accent-[#0D0F12]" />
+                  <input type="range" min="1" max="12" step="1" value={roiIncidents} onChange={(e) => setRoiIncidents(Number(e.target.value))} className="w-full min-h-[28px] cursor-pointer accent-[#0D0F12]" />
                 </label>
                 <label className="space-y-1.5">
                   <span className="font-semibold text-[#0D0F12]">Cost / truck roll: <strong className="tabular-nums">${roiTruckCost.toLocaleString()}</strong></span>
-                  <input type="range" min="500" max="5000" step="250" value={roiTruckCost} onChange={(e) => setRoiTruckCost(Number(e.target.value))} className="w-full accent-[#0D0F12]" />
+                  <input type="range" min="500" max="5000" step="250" value={roiTruckCost} onChange={(e) => setRoiTruckCost(Number(e.target.value))} className="w-full min-h-[28px] cursor-pointer accent-[#0D0F12]" />
                 </label>
               </div>
             </div>
@@ -228,7 +228,7 @@ export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null
             </p>
             <div className="pt-2 text-[14.5px] text-[#4B505A]">
               Direct engineering email:{' '}
-              <a href={`mailto:${PRODUCT_CONFIG.brand.emails.general}`} className="font-semibold text-[#0D0F12] underline underline-offset-4">
+              <a href={`mailto:${PRODUCT_CONFIG.brand.emails.general}`} className="inline-flex items-center min-h-[24px] font-semibold text-[#0D0F12] underline underline-offset-4">
                 {PRODUCT_CONFIG.brand.emails.general}
               </a>
             </div>
@@ -245,7 +245,7 @@ export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Name / Organization"
-                className="w-full h-[54px] px-4 bg-white border border-[#D4D7DD] rounded-[6px] text-[15px] text-[#0D0F12] placeholder:text-[#7A808B] focus:outline-none focus:border-[#0D0F12]"
+                className="w-full h-[54px] px-4 bg-white border border-[#D4D7DD] rounded-[6px] text-[15px] text-[#0D0F12] placeholder:text-[#5E6572] focus:outline-none focus:border-[#0D0F12]"
               />
               <div>
                 <input
@@ -259,7 +259,7 @@ export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null
                   value={email}
                   onChange={(e) => { setEmail(e.target.value); if (emailErr) setEmailErr(''); }}
                   placeholder="Work Email *"
-                  className={`w-full h-[54px] px-4 bg-white border rounded-[6px] text-[15px] text-[#0D0F12] placeholder:text-[#7A808B] focus:outline-none focus:border-[#0D0F12] ${
+                  className={`w-full h-[54px] px-4 bg-white border rounded-[6px] text-[15px] text-[#0D0F12] placeholder:text-[#5E6572] focus:outline-none focus:border-[#0D0F12] ${
                     emailErr ? 'border-[#A12020]' : 'border-[#D4D7DD]'
                   }`}
                 />

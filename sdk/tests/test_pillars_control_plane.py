@@ -195,3 +195,30 @@ def test_device_token_pillar_scopes_and_readonly_allowlist(client):
     assert client.get("/v1/federated/deltas", headers=dev_hdr).status_code == 403
     assert client.get("/v1/replays", headers=dev_hdr).status_code == 403
     assert client.get("/v1/compliance/posture", headers=dev_hdr).status_code == 403
+
+
+def test_evidence_pack_audit_chain_and_honest_compiler_status(client):
+    did, hdr = _register_and_device(client, "ev_honest@mlopsde.me", "dev-ev-01")
+    # Trigger a real hash-chained audit entry (genesis prev_hash == "0"*64).
+    q = client.post("/v1/rescue/sessions", json={"device_id": did, "argv": ["uptime"], "mode": "readonly"}, headers=hdr)
+    assert q.status_code == 201
+
+    av = client.get("/v1/audit/verify", headers=hdr)
+    assert av.status_code == 200
+    assert av.get_json()["verified"] is True
+
+    ep = client.get("/v1/compliance/evidence-pack?framework=all", headers=hdr)
+    assert ep.status_code == 200
+    ep_body = ep.get_json()
+    assert ep_body["audit_chain"]["verified"] is True
+    assert ep_body["audit_chain"]["broken_links"] == 0
+
+    comp = client.post(
+        "/v1/compiler/compile",
+        json={"model_name": "yolov8s-defect", "filename": "yolov8s-defect.onnx", "precision": "fp16", "file_size": 44000000},
+    )
+    assert comp.status_code == 200
+    cb = comp.get_json()
+    assert cb["execution_mode"] == "target_manifest_profile"
+    assert all(t["status"] == "PROFILE_READY" for t in cb["data"]["targets"])
+

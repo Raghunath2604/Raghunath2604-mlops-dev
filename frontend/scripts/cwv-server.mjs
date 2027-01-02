@@ -33,6 +33,19 @@ const COMPRESS_CACHE = new Map();
 
 const server = http.createServer((req, res) => {
   let urlPath = (req.url || '/').split('?')[0];
+  // Stub read-only boot endpoints strictly for offline Lighthouse CI (prevents 404 console noise).
+  if (urlPath === '/v1/auth/session') {
+    const body = JSON.stringify({ authenticated: false, user: null });
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    return;
+  }
+  if (urlPath === '/v1/public/preview') {
+    const body = JSON.stringify({ ok: true, mode: 'static_cwv' });
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(body);
+    return;
+  }
   if (urlPath === '/') urlPath = '/index.html';
   let filePath = path.join(rootDir, urlPath.replace(/^\/+/, ''));
   if (!fs.existsSync(filePath) && !path.extname(filePath) && fs.existsSync(filePath + '.html')) {

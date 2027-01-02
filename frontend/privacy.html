@@ -24,7 +24,7 @@ gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
 <link rel="icon" type="image/x-icon" href="/favicon.ico?v=7" sizes="any"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=7" sizes="180x180"/>
 <link rel="manifest" href="/site.webmanifest"/>
-<script src="/analytics.js?v=8" defer></script>
+<script src="/analytics.js?v=9" defer></script>
 <!-- Google Analytics 4 -->
 
 
@@ -80,12 +80,12 @@ footer a{color:#0D0F12;text-decoration:none}
 #cookie-banner{position:fixed;bottom:0;left:0;right:0;z-index:9000;background:rgba(11, 11, 12, .97);backdrop-filter:blur(20px);border-top:1px solid rgba(13, 15, 18, .15);padding:.85rem clamp(1.5rem,5%,4rem);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;transform:translateY(100%);transition:transform .4s cubic-bezier(.22,1,.36,1)}
 #cookie-banner.show{transform:translateY(0)}
 .cb-text{font-size:.78rem;color:#94A3B8;line-height:1.55;max-width:580px;font-weight:400}
-.cb-text a{color:#0D0F12;text-decoration:none}.cb-text a:hover{text-decoration:underline}
+.cb-text a{color:#FD562A;text-decoration:underline;text-underline-offset:2px}
 .cb-actions{display:flex;gap:.6rem;flex-shrink:0;flex-wrap:wrap}
-.cb-accept{background:#0D0F12;border:none;border-radius:6px;color:#F1EFE8;font-weight:700;font-family:inherit;font-size:.78rem;font-weight:600;padding:.38rem .9rem;cursor:pointer;transition:all .2s}
-.cb-accept:hover{background:#0D0F12}
-.cb-decline{background:none;border:1px solid rgba(255, 255, 255, .1);border-radius:6px;color:#94A3B8;font-family:inherit;font-size:.78rem;padding:.38rem .9rem;cursor:pointer;transition:all .2s}
-.cb-decline:hover{color:#0D0F12;border-color:rgba(255, 255, 255, .2)}
+.cb-accept{background:#D93D16;border:none;border-radius:6px;color:#FFFFFF;font-family:inherit;font-size:.78rem;font-weight:600;padding:.38rem .9rem;cursor:pointer;transition:all .2s}
+.cb-accept:hover{background:#B83210}
+.cb-decline{background:none;border:1px solid rgba(255, 255, 255, .28);border-radius:6px;color:#E5E7EB;font-family:inherit;font-size:.78rem;padding:.38rem .9rem;cursor:pointer;transition:all .2s}
+.cb-decline:hover{color:#FFFFFF;border-color:rgba(255, 255, 255, .55)}
 </style>
 <link rel="manifest" href="/manifest.json"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=7"/>
@@ -117,8 +117,8 @@ footer a{color:#0D0F12;text-decoration:none}
   <div class="doc-meta">
     <span>mlopsde.me (operated by Raghunathareddy GR)</span>
     <span>Effective: 1 July 2025</span>
-    <span>Last updated: December 2026</span>
-    <span>Version 1.1</span>
+    <span>Last updated: January 2027</span>
+    <span>Version 1.2</span>
   </div>
 
   <div class="toc">
@@ -166,7 +166,7 @@ footer a{color:#0D0F12;text-decoration:none}
   <p>We will never use your data for advertising, sell it to third parties, or share it with data brokers.</p>
 
   <h2 id="store">4. How we store it</h2>
-  <p>Waitlist data is stored in a secured database hosted in India. We apply standard security measures including encryption at rest and in transit (HTTPS/TLS). We retain your data for as long as you have an active account or relationship with us. If you ask us to delete your data, we will do so within 30 days.</p>
+  <p>Account, waitlist, and workspace metadata are stored in a TLS-encrypted managed PostgreSQL database (Neon), with infrastructure sub-processors operating primarily in US/EU/India regions as detailed in our <a href="/dpa">Data Processing Agreement (DPA)</a>. Large model artifacts and optional active-learning samples can remain inside your own S3 or Cloudflare R2 bucket (BYO storage). Passwords are hashed with <code>argon2-cffi</code>, and optional TOTP 2FA secrets are encrypted with AES-256-GCM. We retain data while your account is active; self-serve JSON export and permanent account deletion are available in Dashboard Settings, and email deletion requests are completed within 30 days.</p>
 
   <h2 id="share">5. Who we share it with</h2>
   <p>We share data with the following third parties only as necessary to operate the service:</p>
@@ -199,14 +199,14 @@ footer a{color:#0D0F12;text-decoration:none}
     <li>File a grievance with our Grievance Officer at <a href="mailto:privacy@mlopsde.me">privacy@mlopsde.me</a> (acknowledged within 48 hours; resolved within 30 days) or escalate to the Data Protection Board of India</li>
   </ul>
 
-  <h2 id="cookies">7. Cookies</h2>
-  <p>We use minimal cookies:</p>
+  <h2 id="cookies">7. Cookies &amp; Telemetry Controls</h2>
+  <p>We use minimal cookies and local browser preferences:</p>
   <ul>
-    <li><strong>Session cookies</strong> — used for dashboard authentication (JWT token storage). These expire when you close your browser.</li>
-    <li><strong>Analytics cookies</strong> — set by Google Analytics to understand page visits. These are anonymised and do not identify you personally.</li>
-    <li><strong>Preference cookies</strong> — we store your waitlist dismissal preference in localStorage (not a cookie). No personal data is stored.</li>
+    <li><strong>Session cookie (<code>np_token</code>)</strong> — an HMAC-SHA256 signed, <code>HttpOnly</code>, <code>Secure</code>, <code>SameSite=Lax</code> authentication cookie with a 7-day TTL, immediately revocable on sign-out or password change via server-side <code>session_version</code> rotation.</li>
+    <li><strong>Analytics cookies (opt-in only)</strong> — Google Analytics 4 loads <em>only</em> after you click Accept on the cookie banner (IP anonymisation enabled; never loaded if declined). Browser error reporting respects both decline and Do Not Track and redacts sensitive query tokens from URLs.</li>
+    <li><strong>Opt-out &amp; preference controls</strong> — you can toggle telemetry opt-out or reset cookie consent anytime from Dashboard → API Keys &amp; Plan → Security &amp; Privacy. Waitlist dismissal and theme preferences stay in <code>localStorage</code>.</li>
   </ul>
-  <p>You can disable cookies in your browser settings. This may affect dashboard functionality.</p>
+  <p>You can also disable cookies in your browser settings, though disabling <code>np_token</code> will prevent dashboard sign-in.</p>
 
   <h2 id="contact">8. Contact us</h2>
   <p>For any privacy questions, data requests, or complaints:</p>
@@ -223,8 +223,8 @@ footer a{color:#0D0F12;text-decoration:none}
 </div>
 
 <footer>
-  © 2026 mlopsde.me (operated by Raghunathareddy GR) ·
-  <a href="index.html">Home</a> · <a href="terms.html">Terms</a> ·
+  © 2027 mlopsde.me (operated by Raghunathareddy GR) ·
+  <a href="/">Home</a> · <a href="/terms">Terms</a> · <a href="/dpa">DPA</a> · <a href="/security">Security</a> ·
   <a href="mailto:hello@mlopsde.me">hello@mlopsde.me</a>
 </footer>
 
@@ -239,13 +239,12 @@ footer a{color:#0D0F12;text-decoration:none}
 </script>
 <script>
 (function(){if(localStorage.getItem('cookie_consent'))return;setTimeout(function(){var b=document.getElementById('cookie-banner');if(b)b.classList.add('show');},2200);})();
-function acceptCookies(){localStorage.setItem('cookie_consent','accepted');var b=document.getElementById('cookie-banner');if(b)b.style.transform='translateY(100%)';if(typeof gtag!=='undefined')gtag('consent','update',{'analytics_storage':'granted'});}
-function declineCookies(){localStorage.setItem('cookie_consent','declined');var b=document.getElementById('cookie-banner');if(b)b.style.transform='translateY(100%)';}
+function acceptCookies(){try{localStorage.setItem('cookie_consent','accepted');}catch(e){}var b=document.getElementById('cookie-banner');if(b)b.style.transform='translateY(100%)';try{window.dispatchEvent(new Event('mlops:consent-accepted'));}catch(e){}if(typeof gtag!=='undefined')gtag('consent','update',{'analytics_storage':'granted'});}
+function declineCookies(){try{localStorage.setItem('cookie_consent','declined');}catch(e){}var b=document.getElementById('cookie-banner');if(b)b.style.transform='translateY(100%)';}
 </script>
 <div style="display:none"><a href="https://discord.gg/Tb47N9NaPk">https://discord.gg/Tb47N9NaPk</a></div>
   <script src="/motion.js" defer></script>
   <script src="/canvas-ambient.js" defer></script>
-  <script>window.addEventListener("load",function(){var m=document.createElement("script");m.src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js";m.async=true;document.head.appendChild(m);});</script>
 </body>
 <!-- pypi ref --><meta name="x-pypi" content="https://pypi.org/project/mlops-dev"/>
 </html>

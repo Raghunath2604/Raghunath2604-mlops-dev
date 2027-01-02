@@ -135,7 +135,7 @@
     b.setAttribute('aria-label', 'Cookie consent');
     b.style.cssText = 'position:fixed;bottom:12px;left:12px;z-index:9000;max-width:calc(100vw - 24px);background:#14171C;border:1px solid rgba(255,255,255,0.16);border-radius:9999px;padding:4px 5px 4px 12px;display:flex;align-items:center;gap:8px;flex-wrap:nowrap;color:#E5E7EB;font-family:Inter,system-ui,sans-serif;font-size:11px;line-height:1.2;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,0.28);';
     b.innerHTML =
-      '<span>Privacy-first analytics · <a href="/privacy" style="color:#FD562A;text-decoration:underline;text-underline-offset:2px;">Policy</a></span>' +
+      '<span>Privacy-first analytics · <a href="/privacy" style="color:#FD562A;text-decoration:underline;text-underline-offset:2px;display:inline-flex;align-items:center;min-height:24px;">Policy</a></span>' +
       '<span style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">' +
       '<button type="button" id="mlops-cb-accept" class="seg-inline" style="background:#D93D16;color:#FFFFFF;border:none;border-radius:9999px;padding:4px 10px;min-height:24px;font-size:10.5px;font-weight:700;line-height:1;cursor:pointer;">OK</button>' +
       '<button type="button" id="mlops-cb-decline" class="seg-inline" style="background:transparent;color:#D1D5DB;border:1px solid rgba(255,255,255,0.25);border-radius:9999px;padding:4px 9px;min-height:24px;font-size:10.5px;font-weight:500;line-height:1;cursor:pointer;">No</button>' +
