@@ -369,6 +369,51 @@ def send_invoice_email(to_email: str, tenant_id: str, invoice_number: str, total
     )
 
 
+def send_otp_email(
+    to_email: str,
+    code: str,
+    *,
+    purpose: str = "login",
+    expires_minutes: int = 10,
+) -> bool:
+    """Send a branded transactional 6-digit OTP email for login, verification, reset, or email change."""
+    labels = {
+        "login": ("Sign-in verification code", "Use this one-time code to sign in to your mlopsde.me workspace."),
+        "verify_email": ("Verify your email address", "Confirm ownership of this email address for your mlopsde.me workspace."),
+        "password_reset": ("Password reset code", "Enter this code to set a new password for your mlopsde.me account. Active sessions will be signed out."),
+        "change_email": ("Confirm your new email address", "Enter this code to verify ownership of your new mlopsde.me workspace email."),
+        "mfa_stepup": ("Security verification code", "Enter this code to confirm a sensitive account security change."),
+    }
+    heading, intro = labels.get(purpose, labels["login"])
+    safe_code = _html.escape(str(code))
+    safe_heading = _html.escape(heading)
+    safe_intro = _html.escape(intro)
+    mins = max(1, int(expires_minutes or 10))
+    subject = f"mlopsde.me — {heading}: {code}"
+    html_body = (
+        "<div style='font-family:Inter,-apple-system,Segoe UI,sans-serif;max-width:520px;margin:0 auto;padding:28px 24px;"
+        "border:1px solid #E2E8F0;border-radius:12px;background:#FFFFFF;color:#0F172A;'>"
+        "<div style='font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#D93D16;margin-bottom:10px;'>"
+        "mlopsde.me Security</div>"
+        f"<h2 style='margin:0 0 10px;font-size:22px;line-height:1.25;color:#0F172A;'>{safe_heading}</h2>"
+        f"<p style='margin:0 0 18px;font-size:14px;line-height:1.55;color:#475569;'>{safe_intro}</p>"
+        "<div style='background:#F6F7F9;border:1px solid #CBD5E1;border-radius:10px;padding:18px;text-align:center;margin:0 0 18px;'>"
+        f"<span style='font-family:JetBrains Mono,ui-monospace,monospace;font-size:32px;font-weight:700;letter-spacing:0.28em;color:#0A0D12;'>{safe_code}</span>"
+        "</div>"
+        f"<p style='margin:0 0 8px;font-size:13px;color:#475569;'>This code expires in <strong>{mins} minutes</strong> and can only be used once.</p>"
+        "<p style='margin:0;font-size:12px;color:#64748B;'>Never share this code with anyone. If you did not request it, you can safely ignore this email.</p>"
+        "</div>"
+    )
+    text_body = (
+        f"mlopsde.me — {heading}\n\n"
+        f"{intro}\n\n"
+        f"Code: {code}\n"
+        f"Expires in: {mins} minutes (single use)\n\n"
+        "If you did not request this code, ignore this message and never share it."
+    )
+    return send_transactional_email(to_email, subject, html_body, text_body, category="auth_otp")
+
+
 def send_alert_email(to_email: str, tenant_id: str, alert_kind: str, summary: str) -> bool:
     cat = "rollback_email" if "rollback" in alert_kind or "canary" in alert_kind else "drift_email"
     subject = f"[mlopsde.me Alert] {alert_kind}"

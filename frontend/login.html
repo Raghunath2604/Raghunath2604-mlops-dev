@@ -89,7 +89,6 @@
       gap: 12px;
       position: relative;
       overflow: hidden;
-      animation: stageEnter 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
     /* Left Column: Tactile Auth Workspace */
@@ -180,7 +179,6 @@
       border-radius: 2px;
       padding: 3px;
       margin-bottom: 20px;
-      animation: rowSlide 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
     }
 
     .mode-thumb {
@@ -220,7 +218,6 @@
 
     .form-header {
       margin-bottom: 18px;
-      animation: rowSlide 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
     }
 
     .form-title {
@@ -279,7 +276,6 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
-      animation: rowSlide 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
     }
 
     /* Smooth accordion collapse/expand for Name field on Sign In / Register swap */
@@ -922,8 +918,49 @@
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://mlopsde.me/og-image.png" />
-<script src="/analytics.js?v=8" defer></script>
+<script src="/analytics.js?v=9" defer></script>
   <link rel="stylesheet" href="/atelier-theme.css?v=12" />
+  <style>
+    .auth-submode-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+      padding: 3px;
+      background: #F1F5F9;
+      border: 1px solid var(--hairline);
+      border-radius: 8px;
+    }
+    .auth-submode-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 6px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+    .auth-submode-btn.active {
+      background: #FFFFFF;
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15,23,42,0.08);
+    }
+    .pw-strength-wrap { margin-top: 6px; display: none; }
+    .pw-strength-wrap.show { display: block; }
+    .pw-strength-bar { height: 4px; border-radius: 999px; background: #E2E8F0; overflow: hidden; }
+    .pw-strength-fill { height: 100%; width: 0%; border-radius: 999px; transition: width 0.2s ease, background-color 0.2s ease; }
+    .pw-strength-meta { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.64rem; color: var(--ink-2); margin-top: 4px; }
+    .consent-row { display: none; align-items: flex-start; gap: 8px; font-size: 0.72rem; color: var(--ink-2); line-height: 1.4; margin-top: 2px; }
+    .consent-row.show { display: flex; }
+    .consent-row input[type="checkbox"] { margin-top: 2px; accent-color: var(--ink); width: 14px; height: 14px; flex-shrink: 0; }
+    .consent-row a { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+    .auth-inline-error { display: none; font-size: 0.74rem; color: #B91C1C; background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; padding: 8px 11px; line-height: 1.4; }
+    .auth-inline-error.show { display: block; }
+    body[data-page-role="auth"] #cookie-banner { left: auto !important; right: 12px !important; bottom: 10px !important; }
+  </style>
 </head>
 <body data-page-role="auth">
 
@@ -974,12 +1011,19 @@
 
         <form id="auth-form" onsubmit="handleFormSubmit(event)">
           <div class="auth-fields-stack">
+            <div class="auth-submode-row" id="signin-submode-row" role="tablist" aria-label="Sign-in method">
+              <button type="button" class="auth-submode-btn active" id="submode-pw" onclick="setLoginMethod('password')">Password</button>
+              <button type="button" class="auth-submode-btn" id="submode-otp" onclick="setLoginMethod('otp')">Email OTP (6-digit)</button>
+            </div>
+
+            <div class="auth-inline-error" id="auth-inline-error" role="alert"></div>
+
             <div class="name-accordion collapsed" id="group-fullname-wrap">
               <div class="name-accordion-inner">
                 <div class="form-group" id="group-fullname">
                   <label class="form-label" for="inp-fullname">Full name</label>
                   <div class="input-wrap">
-                    <input type="text" id="inp-fullname" class="input-field" placeholder="Raghunath GR" autocomplete="name" />
+                    <input type="text" id="inp-fullname" class="input-field" placeholder="Raghunath GR" autocomplete="name" maxlength="80" />
                   </div>
                 </div>
               </div>
@@ -988,17 +1032,17 @@
             <div class="form-group" id="group-email">
               <label class="form-label" for="inp-email">Work email</label>
               <div class="input-wrap">
-                <input type="email" id="inp-email" class="input-field" placeholder="engineer@company.com" autocomplete="email" required />
+                <input type="email" id="inp-email" class="input-field" placeholder="engineer@company.com" autocomplete="email" required maxlength="254" />
               </div>
             </div>
 
             <div class="form-group" id="group-password">
               <div class="form-label-row">
                 <label class="form-label" for="inp-password">Password</label>
-                <button type="button" class="form-hint-link" onclick="showPasswordHelp()">Forgot password?</button>
+                <button type="button" class="form-hint-link" id="btn-forgot-link" onclick="showPasswordHelp()">Forgot password?</button>
               </div>
               <div class="input-wrap">
-                <input type="password" id="inp-password" class="input-field" placeholder="At least 6 characters" autocomplete="current-password" required />
+                <input type="password" id="inp-password" class="input-field" placeholder="At least 8 characters" autocomplete="current-password" minlength="1" maxlength="128" oninput="updatePasswordStrength(this.value)" required />
                 <button type="button" class="input-btn-eye" onclick="togglePasswordVisibility()" title="Show/Hide Password" aria-label="Show or hide password">
                   <svg id="eye-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -1006,7 +1050,26 @@
                   </svg>
                 </button>
               </div>
+              <div class="pw-strength-wrap" id="pw-strength-wrap" aria-live="polite">
+                <div class="pw-strength-bar"><div class="pw-strength-fill" id="pw-strength-fill"></div></div>
+                <div class="pw-strength-meta">
+                  <span id="pw-strength-label">Strength</span>
+                  <span id="pw-strength-hint">8+ chars, mix case &amp; numbers</span>
+                </div>
+              </div>
             </div>
+
+            <div class="form-group" id="group-confirm-password" style="display:none;">
+              <label class="form-label" for="inp-password-confirm">Confirm password</label>
+              <div class="input-wrap">
+                <input type="password" id="inp-password-confirm" class="input-field" placeholder="Re-enter your password" autocomplete="new-password" maxlength="128" />
+              </div>
+            </div>
+
+            <label class="consent-row" id="group-consent-row">
+              <input type="checkbox" id="inp-consent" />
+              <span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms</a>, <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>, and <a href="dpa.html" target="_blank" rel="noopener">DPA</a>.</span>
+            </label>
 
             <div id="cf-turnstile-wrap" style="display:flex;justify-content:center;min-height:0;margin:2px 0;"></div>
 
@@ -1035,7 +1098,7 @@
               </button>
             </div>
 
-            <button type="button" class="btn-demo-sandbox" id="btn-demo-sandbox" onclick="loginDemoSandbox()">
+            <button type="button" class="btn-demo-sandbox" id="btn-demo-sandbox" style="display:none;" onclick="loginDemoSandbox()">
               <span class="demo-left">
                 <span class="demo-badge">SANDBOX</span>
                 <span>Enter Live Demo Fleet</span>
@@ -1046,12 +1109,14 @@
         </form>
       </div>
 
-      <div class="form-footer-row">
+      <div class="form-footer-row" style="flex-wrap:wrap;gap:8px;">
         <div>
           <span id="footer-toggle-prompt">New to mlopsde.me?</span>
           <a href="javascript:void(0)" id="footer-toggle-link" onclick="setAuthMode(authMode === 'login' ? 'register' : 'login')">Create account</a>
         </div>
-        <div style="display:flex; gap:14px;">
+        <div style="display:flex; gap:12px;">
+          <a href="privacy.html">Privacy</a>
+          <a href="security.html">Security</a>
           <a href="docs.html">Docs</a>
           <a href="terms.html">Terms</a>
         </div>
@@ -1110,36 +1175,27 @@
     </div>
   </div>
 
-  <!-- Interactive OAuth Fallback Modal -->
-  <div id="modal-oauth" class="oauth-modal-overlay" onclick="if(event.target===this)closeOauthModal()">
+  <!-- Two-Factor Authentication (TOTP / Recovery Code) Modal -->
+  <div id="modal-mfa" class="oauth-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="mfa-modal-title">
     <div class="oauth-modal-card">
-      <button class="modal-close-btn" type="button" onclick="closeOauthModal()" aria-label="Close">✕</button>
-      <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
-        <div id="oauth-provider-icon" style="width:38px; height:38px; display:flex; align-items:center; justify-content:center; background:#F8F9FA; border:1px solid rgba(17,18,20,0.1); border-radius:10px;"></div>
-        <div>
-          <h3 id="oauth-modal-title" style="font-family:var(--font-display); font-size:1.1rem; font-weight:700; color:#0F172A;">Sign In with Google</h3>
-          <p id="oauth-modal-sub" style="font-size:0.78rem; color:#475569;">Sign in to access your Fleet Control Plane</p>
-        </div>
+      <button class="modal-close-btn" type="button" onclick="closeMfaModal()" aria-label="Close">✕</button>
+      <div style="margin-bottom:14px;">
+        <div style="font-family:var(--font-mono);font-size:0.65rem;font-weight:700;letter-spacing:0.08em;color:#D93D16;text-transform:uppercase;margin-bottom:4px;">Two-Factor Security</div>
+        <h3 id="mfa-modal-title" style="font-family:var(--font-display); font-size:1.15rem; font-weight:700; color:#0F172A;">Enter verification code</h3>
+        <p id="mfa-modal-sub" style="font-size:0.8rem; color:#475569; margin-top:4px;">Open your authenticator app and enter the 6-digit code — or paste a single-use recovery code (XXXX-XXXX).</p>
       </div>
-
-      <div id="gh-live-preview" class="gh-preview-box">
-        <img id="gh-prev-avatar" class="gh-preview-avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='20' fill='%23111214'/%3E%3Ccircle cx='20' cy='15' r='6' fill='%23F5F4F0'/%3E%3Cpath d='M9 34c2-6 6-9 11-9s9 3 11 9' fill='%23595E67'/%3E%3C/svg%3E" alt="GitHub Profile" />
-        <div class="gh-preview-info">
-          <div id="gh-prev-name" class="gh-preview-name">Developer</div>
-          <div id="gh-prev-bio" class="gh-preview-bio">Verified Team Member</div>
-        </div>
-      </div>
-
       <div class="form-group" style="margin-bottom:14px;">
-        <label class="form-label" id="oauth-input-label">Google Account Email</label>
+        <label class="form-label" for="mfa-code-input">Authenticator or recovery code</label>
         <div class="input-wrap">
-          <input type="email" id="oauth-input-val" class="input-field" placeholder="yourname@gmail.com" oninput="onOauthInputChange(this.value)" autocomplete="email" />
+          <input type="text" id="mfa-code-input" class="input-field" placeholder="123456 or ABCD-EFGH" autocomplete="one-time-code" maxlength="12" onkeydown="if(event.key==='Enter')submitMfaChallenge()" style="font-family:var(--font-mono);letter-spacing:0.12em;text-align:center;font-size:1.05rem;" />
         </div>
       </div>
-
-      <button type="button" class="btn-primary-auth" id="btn-oauth-confirm" onclick="submitOauthAction()">
-        <span id="btn-oauth-label">Continue with Google →</span>
+      <button type="button" class="btn-primary-auth" id="btn-mfa-verify" onclick="submitMfaChallenge()">
+        <span id="btn-mfa-label">Verify &amp; Sign In →</span>
       </button>
+      <div style="text-align:center; margin-top:12px;">
+        <button type="button" onclick="closeMfaModal()" style="background:none;border:none;font-size:0.78rem; color:#475569; text-decoration:underline;cursor:pointer;">Cancel and sign in differently</button>
+      </div>
     </div>
   </div>
 
@@ -1164,13 +1220,19 @@
         <div class="form-group" style="margin-bottom:12px;">
           <label class="form-label" for="reset-code">6-digit code</label>
           <div class="input-wrap">
-            <input type="text" id="reset-code" class="input-field" maxlength="6" placeholder="123456" inputmode="numeric" />
+            <input type="text" id="reset-code" class="input-field" maxlength="8" placeholder="123456" inputmode="numeric" autocomplete="one-time-code" />
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label class="form-label" for="reset-new-pw">New password (min 8 chars)</label>
+          <div class="input-wrap">
+            <input type="password" id="reset-new-pw" class="input-field" placeholder="Enter new strong password" autocomplete="new-password" minlength="8" maxlength="128" />
           </div>
         </div>
         <div class="form-group" style="margin-bottom:14px;">
-          <label class="form-label" for="reset-new-pw">New password (min 6 chars)</label>
+          <label class="form-label" for="reset-new-pw-confirm">Confirm new password</label>
           <div class="input-wrap">
-            <input type="password" id="reset-new-pw" class="input-field" placeholder="Enter new strong password" autocomplete="new-password" />
+            <input type="password" id="reset-new-pw-confirm" class="input-field" placeholder="Re-enter new password" autocomplete="new-password" minlength="8" maxlength="128" />
           </div>
         </div>
         <button type="button" class="btn-primary-auth" id="btn-reset-confirm" onclick="submitPasswordReset()">Update Password &amp; Sign In →</button>
@@ -1183,17 +1245,17 @@
     <div class="oauth-modal-card">
       <button class="modal-close-btn" type="button" onclick="closeOtpModal()" aria-label="Close">✕</button>
       <div style="margin-bottom:14px;">
-        <h3 style="font-family:var(--font-display); font-size:1.15rem; font-weight:700; color:#0F172A;">Verify your email</h3>
+        <h3 id="otp-modal-title" style="font-family:var(--font-display); font-size:1.15rem; font-weight:700; color:#0F172A;">Verify your email</h3>
         <p id="otp-modal-sub" style="font-size:0.8rem; color:#475569; margin-top:4px;">Enter the 6-digit code sent to <strong id="otp-target-email" style="color:#0F172A;">your email</strong></p>
       </div>
 
       <div class="otp-inputs-row" id="otp-inputs-group">
-        <input type="text" maxlength="1" class="otp-digit-input" data-idx="0" inputmode="numeric" autocomplete="one-time-code" />
-        <input type="text" maxlength="1" class="otp-digit-input" data-idx="1" inputmode="numeric" />
-        <input type="text" maxlength="1" class="otp-digit-input" data-idx="2" inputmode="numeric" />
-        <input type="text" maxlength="1" class="otp-digit-input" data-idx="3" inputmode="numeric" />
-        <input type="text" maxlength="1" class="otp-digit-input" data-idx="4" inputmode="numeric" />
-        <input type="text" maxlength="1" class="otp-digit-input" data-idx="5" inputmode="numeric" />
+        <input type="text" maxlength="1" class="otp-digit-input" data-idx="0" inputmode="numeric" autocomplete="one-time-code" aria-label="Digit 1" />
+        <input type="text" maxlength="1" class="otp-digit-input" data-idx="1" inputmode="numeric" aria-label="Digit 2" />
+        <input type="text" maxlength="1" class="otp-digit-input" data-idx="2" inputmode="numeric" aria-label="Digit 3" />
+        <input type="text" maxlength="1" class="otp-digit-input" data-idx="3" inputmode="numeric" aria-label="Digit 4" />
+        <input type="text" maxlength="1" class="otp-digit-input" data-idx="4" inputmode="numeric" aria-label="Digit 5" />
+        <input type="text" maxlength="1" class="otp-digit-input" data-idx="5" inputmode="numeric" aria-label="Digit 6" />
       </div>
 
       <div class="otp-resend-wrap">
@@ -1205,7 +1267,8 @@
         <span id="btn-otp-label">Verify &amp; Continue →</span>
       </button>
 
-      <div style="text-align:center; margin-top:12px;">
+      <div style="display:flex;justify-content:center;gap:16px;margin-top:12px;">
+        <a href="javascript:void(0)" id="otp-skip-link" onclick="skipEmailVerifyToDashboard()" style="display:none;font-size:0.78rem; color:#475569; text-decoration:underline;">Skip for now</a>
         <a href="javascript:void(0)" onclick="closeOtpModal()" style="font-size:0.78rem; color:#475569; text-decoration:underline;">Use a different email</a>
       </div>
     </div>
@@ -1216,9 +1279,11 @@
 
   <script>
     let authMode = 'login';
+    let loginMethod = 'password';
     let currentProvider = '';
-    let ghDebounceTimer = null;
-    let verifiedGhProfile = null;
+    let pendingMfaToken = '';
+    let pendingSignupRedirectUser = null;
+    let demoSandboxEnabled = false;
     const API_BASE = (window.location.protocol === 'file:') ? 'https://mlopsde.me' : '';
 
     // Live Hardware Telemetry Slides (Real Wikimedia Boards + Verified Metrics)
@@ -1284,36 +1349,125 @@
       }
     }, 180);
 
+    function setInlineError(msg) {
+      const box = document.getElementById('auth-inline-error');
+      if (!box) return;
+      if (!msg) {
+        box.textContent = '';
+        box.classList.remove('show');
+      } else {
+        box.textContent = msg;
+        box.classList.add('show');
+      }
+    }
+
+    function setLoginMethod(method) {
+      loginMethod = method === 'otp' ? 'otp' : 'password';
+      const pwGroup = document.getElementById('group-password');
+      const pwInput = document.getElementById('inp-password');
+      const btnLabel = document.getElementById('btn-submit-label');
+      const subPw = document.getElementById('submode-pw');
+      const subOtp = document.getElementById('submode-otp');
+      if (subPw) subPw.classList.toggle('active', loginMethod === 'password');
+      if (subOtp) subOtp.classList.toggle('active', loginMethod === 'otp');
+      setInlineError('');
+      if (authMode === 'login') {
+        if (loginMethod === 'otp') {
+          if (pwGroup) pwGroup.style.display = 'none';
+          if (pwInput) pwInput.required = false;
+          if (btnLabel) btnLabel.textContent = 'Send 6-digit login code';
+        } else {
+          if (pwGroup) pwGroup.style.display = '';
+          if (pwInput) pwInput.required = true;
+          if (btnLabel) btnLabel.textContent = 'Sign in to console';
+        }
+      }
+    }
+
+    function scorePassword(pw) {
+      const s = String(pw || '');
+      let score = 0;
+      if (s.length >= 8) score += 1;
+      if (s.length >= 12) score += 1;
+      if (/[a-z]/.test(s) && /[A-Z]/.test(s)) score += 1;
+      if (/[0-9]/.test(s)) score += 1;
+      if (/[^A-Za-z0-9]/.test(s)) score += 1;
+      const common = ['password','password1','password123','12345678','123456789','qwerty123','admin123','demo1234','mlops123'];
+      if (common.includes(s.trim().toLowerCase())) return { score: 0, label: 'Too common', color: '#DC2626', pct: 18 };
+      if (s.length < 8) return { score: 1, label: 'Too short', color: '#DC2626', pct: Math.max(15, s.length * 8) };
+      if (score <= 2) return { score, label: 'Weak', color: '#EA580C', pct: 40 };
+      if (score === 3) return { score, label: 'Good', color: '#D97706', pct: 68 };
+      if (score === 4) return { score, label: 'Strong', color: '#16A34A', pct: 86 };
+      return { score, label: 'Very strong', color: '#047857', pct: 100 };
+    }
+
+    function updatePasswordStrength(val) {
+      const wrap = document.getElementById('pw-strength-wrap');
+      const fill = document.getElementById('pw-strength-fill');
+      const label = document.getElementById('pw-strength-label');
+      if (!wrap || !fill || !label) return;
+      if (authMode !== 'register' || !val) {
+        wrap.classList.remove('show');
+        return;
+      }
+      wrap.classList.add('show');
+      const st = scorePassword(val);
+      fill.style.width = st.pct + '%';
+      fill.style.backgroundColor = st.color;
+      label.textContent = st.label;
+      label.style.color = st.color;
+    }
+
     function setAuthMode(nextMode) {
       authMode = nextMode;
       const sw = document.getElementById('mode-switch');
       const tabLogin = document.getElementById('tab-login');
       const tabReg = document.getElementById('tab-register');
       const nameWrap = document.getElementById('group-fullname-wrap');
+      const submodeRow = document.getElementById('signin-submode-row');
+      const pwGroup = document.getElementById('group-password');
+      const pwInput = document.getElementById('inp-password');
+      const forgotBtn = document.getElementById('btn-forgot-link');
+      const confirmGroup = document.getElementById('group-confirm-password');
+      const consentRow = document.getElementById('group-consent-row');
       const title = document.getElementById('auth-main-title');
       const sub = document.getElementById('auth-main-sub');
       const btnLabel = document.getElementById('btn-submit-label');
       const footerPrompt = document.getElementById('footer-toggle-prompt');
       const footerLink = document.getElementById('footer-toggle-link');
 
+      setInlineError('');
       if (sw) sw.setAttribute('data-mode', authMode);
       if (tabLogin) tabLogin.classList.toggle('active', authMode === 'login');
       if (tabReg) tabReg.classList.toggle('active', authMode === 'register');
 
       if (authMode === 'login') {
         if (nameWrap) nameWrap.classList.add('collapsed');
+        if (submodeRow) submodeRow.style.display = 'flex';
+        if (confirmGroup) confirmGroup.style.display = 'none';
+        if (consentRow) consentRow.classList.remove('show');
+        if (forgotBtn) forgotBtn.style.display = '';
+        if (pwInput) { pwInput.setAttribute('autocomplete', 'current-password'); pwInput.placeholder = 'Enter your password'; }
         title.textContent = 'Welcome back.';
         sub.textContent = 'Access compiled edge builds, signed OTA releases, and fleet telemetry.';
-        btnLabel.textContent = 'Sign in to console';
         footerPrompt.textContent = 'New to mlopsde.me?';
         footerLink.textContent = 'Create account';
+        updatePasswordStrength('');
+        setLoginMethod(loginMethod);
       } else {
         if (nameWrap) nameWrap.classList.remove('collapsed');
+        if (submodeRow) submodeRow.style.display = 'none';
+        if (pwGroup) pwGroup.style.display = '';
+        if (pwInput) { pwInput.required = true; pwInput.setAttribute('autocomplete', 'new-password'); pwInput.placeholder = 'At least 8 characters'; }
+        if (forgotBtn) forgotBtn.style.display = 'none';
+        if (confirmGroup) confirmGroup.style.display = '';
+        if (consentRow) consentRow.classList.add('show');
         title.textContent = 'Create your workspace.';
-        sub.textContent = 'Provision an isolated tenant and install the ~4.3–4.7 MB .tgz (~10.3–11.2 MB static Go binary) in seconds.';
+        sub.textContent = 'Provision an isolated tenant with email verification, optional 2FA, and GDPR controls.';
         btnLabel.textContent = 'Create workspace account';
         footerPrompt.textContent = 'Already have an operator seat?';
         footerLink.textContent = 'Sign in';
+        updatePasswordStrength(pwInput ? pwInput.value : '');
       }
       if (typeof renderTurnstileWidget === 'function') renderTurnstileWidget();
     }
@@ -1382,14 +1536,19 @@
 
     async function submitPasswordReset() {
       const email = (document.getElementById('reset-email')?.value || '').trim().toLowerCase();
-      const code = (document.getElementById('reset-code')?.value || '').trim();
-      const newPassword = (document.getElementById('reset-new-pw')?.value || '').trim();
-      if (!code || code.length < 6) {
+      const code = (document.getElementById('reset-code')?.value || '').replace(/\D/g, '');
+      const newPassword = document.getElementById('reset-new-pw')?.value || '';
+      const confirmPw = document.getElementById('reset-new-pw-confirm')?.value || '';
+      if (!code || code.length !== 6) {
         showToast('Enter the 6-digit recovery code sent to your email.', 'error');
         return;
       }
-      if (!newPassword || newPassword.length < 6) {
-        showToast('New password must be at least 6 characters.', 'error');
+      if (!newPassword || newPassword.length < 8) {
+        showToast('New password must be at least 8 characters.', 'error');
+        return;
+      }
+      if (newPassword !== confirmPw) {
+        showToast('Passwords do not match.', 'error');
         return;
       }
       const btn = document.getElementById('btn-reset-confirm');
@@ -1404,9 +1563,10 @@
         if (res.ok && data.success) {
           closeResetModal();
           setAuthMode('login');
+          setLoginMethod('password');
           const emailField = document.getElementById('inp-email');
           if (emailField) emailField.value = email;
-          showToast('Password updated cleanly. Sign in with your new password.', 'success');
+          showToast('Password updated and prior sessions signed out. Sign in now.', 'success');
         } else {
           showToast(data.error || 'Invalid or expired reset code.', 'error');
         }
@@ -1504,17 +1664,105 @@
       setTimeout(() => t.classList.remove('show'), 4200);
     }
 
-    let pendingOtpData = { email: '', password: '', name: '' };
+    let pendingOtpData = { email: '', password: '', name: '', purpose: 'login' };
     let otpCooldownTimer = null;
 
-    function openOtpModal(email, password = '', name = '') {
-      pendingOtpData = { email, password, name };
+    function openOtpModal(email, password = '', name = '', purpose = 'login') {
+      pendingOtpData = { email, password, name, purpose: purpose || 'login' };
+      const titleEl = document.getElementById('otp-modal-title');
+      const skipEl = document.getElementById('otp-skip-link');
+      if (titleEl) {
+        titleEl.textContent = purpose === 'verify_email' ? 'Verify your email' : 'Enter login code';
+      }
+      if (skipEl) skipEl.style.display = purpose === 'verify_email' ? 'inline' : 'none';
       document.getElementById('otp-target-email').textContent = email;
       const inputs = document.querySelectorAll('.otp-digit-input');
       inputs.forEach(inp => { inp.value = ''; inp.classList.remove('filled'); });
       startOtpCooldown(60);
       document.getElementById('modal-otp').classList.add('open');
       setTimeout(() => { if (inputs[0]) inputs[0].focus(); }, 100);
+    }
+
+    function skipEmailVerifyToDashboard() {
+      closeOtpModal();
+      window.location.href = getPostAuthRedirect(pendingSignupRedirectUser);
+    }
+
+    function openMfaModal(challengeToken, provider) {
+      pendingMfaToken = challengeToken || '';
+      const sub = document.getElementById('mfa-modal-sub');
+      if (sub) {
+        sub.textContent = provider && provider !== 'password'
+          ? `Signed in via ${provider}. Enter your 6-digit authenticator code or a single-use recovery code (XXXX-XXXX).`
+          : 'Open your authenticator app and enter the 6-digit code — or paste a single-use recovery code (XXXX-XXXX).';
+      }
+      const inp = document.getElementById('mfa-code-input');
+      if (inp) inp.value = '';
+      document.getElementById('modal-mfa').classList.add('open');
+      setTimeout(() => { if (inp) inp.focus(); }, 80);
+    }
+
+    function closeMfaModal() {
+      const m = document.getElementById('modal-mfa');
+      if (m) m.classList.remove('open');
+      pendingMfaToken = '';
+    }
+
+    async function submitMfaChallenge() {
+      const inp = document.getElementById('mfa-code-input');
+      const raw = (inp ? inp.value : '').trim();
+      const alnum = raw.replace(/[^A-Za-z0-9]/g, '');
+      if (alnum.length !== 6 && alnum.length !== 8) {
+        showToast('Enter a 6-digit authenticator code or 8-character recovery code.', 'error');
+        if (inp) inp.focus();
+        return;
+      }
+      const btn = document.getElementById('btn-mfa-verify');
+      if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Verifying...'; }
+      try {
+        const body = alnum.length === 8
+          ? { mfa_challenge_token: pendingMfaToken, recovery_code: raw }
+          : { mfa_challenge_token: pendingMfaToken, code: alnum };
+        const res = await fetch(`${API_BASE}/v1/auth/2fa/verify`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success && data.user) {
+          persistUserSession(data.user);
+          closeMfaModal();
+          await _acceptPendingInviteIfAny();
+          showToast(data.used_recovery_code ? `Signed in using recovery code (${data.recovery_codes_remaining} left).` : '2FA verified. Launching console...', 'success');
+          setTimeout(() => { window.location.href = getPostAuthRedirect(data.user); }, 350);
+          return;
+        }
+        showToast(data.error || 'Invalid authenticator or recovery code.', 'error');
+        if (res.status === 401 && data.code === 'MFA_CHALLENGE_EXPIRED') closeMfaModal();
+      } catch {
+        showToast('Network error verifying 2FA code.', 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<span id="btn-mfa-label">Verify &amp; Sign In →</span>'; }
+      }
+    }
+
+    function persistUserSession(userObj, fallbackEmail, fallbackName) {
+      const userSession = {
+        id: (userObj && userObj.id) || 'usr_' + Date.now(),
+        name: (userObj && (userObj.display_name || userObj.name)) || fallbackName || (fallbackEmail || '').split('@')[0],
+        email: (userObj && userObj.email) || fallbackEmail || '',
+        role: (userObj && userObj.role) || 'developer',
+        is_admin: !!(userObj && userObj.is_admin),
+        email_verified: !!(userObj && userObj.email_verified),
+        mfa_enabled: !!(userObj && userObj.mfa_enabled),
+      };
+      localStorage.setItem('np_user', JSON.stringify(userSession));
+      localStorage.setItem('mlops_user', JSON.stringify(userSession));
+      localStorage.removeItem('mlops_token');
+      localStorage.removeItem('token');
+      localStorage.removeItem('np_token');
+      return userSession;
     }
 
     function closeOtpModal() {
@@ -1548,19 +1796,25 @@
       resendBtn.disabled = true;
       resendBtn.textContent = 'Sending...';
       try {
-        const res = await fetch(`${API_BASE}/v1/auth/send-code`, {
+        const isVerify = pendingOtpData.purpose === 'verify_email';
+        const csrf = _readCsrfToken();
+        const url = isVerify ? `${API_BASE}/v1/auth/verify-email/send` : `${API_BASE}/v1/auth/send-code`;
+        const headers = Object.assign({ 'Content-Type': 'application/json' }, (isVerify && csrf) ? { 'X-CSRF-Token': csrf } : {});
+        const res = await fetch(url, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: pendingOtpData.email }),
+          headers,
+          credentials: 'include',
+          body: JSON.stringify(isVerify ? {} : { email: pendingOtpData.email, purpose: 'login', turnstile_response: window.__mlopsTurnstileToken || '' }),
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok && data.success) {
           showToast(`Verification code sent to ${pendingOtpData.email}`, 'success');
           startOtpCooldown(60);
         } else {
+          const wait = Number(data.retry_after_s || 0);
           showToast(data.error || 'Failed to resend code.', 'error');
-          resendBtn.disabled = false;
-          resendBtn.textContent = 'Resend Code';
+          if (wait > 0) startOtpCooldown(wait);
+          else { resendBtn.disabled = false; resendBtn.textContent = 'Resend Code'; }
         }
       } catch {
         showToast('Network error while resending code.', 'error');
@@ -1572,7 +1826,7 @@
     async function submitOtpVerification() {
       const inputs = document.querySelectorAll('.otp-digit-input');
       let code = '';
-      inputs.forEach(inp => { code += inp.value.trim(); });
+      inputs.forEach(inp => { code += inp.value.replace(/\D/g, ''); });
       if (code.length < 6) {
         showToast('Please enter all 6 digits of the verification code.', 'error');
         const firstEmpty = Array.from(inputs).find(inp => !inp.value.trim());
@@ -1580,34 +1834,34 @@
         return;
       }
       const btn = document.getElementById('btn-otp-verify');
-      const origText = document.getElementById('btn-otp-label').textContent;
+      const origText = (document.getElementById('btn-otp-label') || {}).textContent || 'Verify & Continue →';
       btn.disabled = true;
       btn.innerHTML = `<span class="spinner"></span> Verifying...`;
       try {
-        const res = await fetch(`${API_BASE}/v1/auth/verify-code`, {
+        const isVerify = pendingOtpData.purpose === 'verify_email';
+        const csrf = _readCsrfToken();
+        const url = isVerify ? `${API_BASE}/v1/auth/verify-email/confirm` : `${API_BASE}/v1/auth/verify-code`;
+        const headers = Object.assign({ 'Content-Type': 'application/json' }, (isVerify && csrf) ? { 'X-CSRF-Token': csrf } : {});
+        const res = await fetch(url, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           credentials: 'include',
-          body: JSON.stringify({ email: pendingOtpData.email, code, password: pendingOtpData.password }),
+          body: JSON.stringify(isVerify ? { code } : { email: pendingOtpData.email, code, password: pendingOtpData.password }),
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok && data.success) {
-          const userSession = {
-            id: (data.user && data.user.id) || 'usr_' + Date.now(),
-            name: (data.user && data.user.name) || pendingOtpData.name || pendingOtpData.email.split('@')[0],
-            email: (data.user && data.user.email) || pendingOtpData.email,
-            role: (data.user && data.user.role) || 'developer',
-            is_admin: !!(data.user && data.user.is_admin),
-          };
-          localStorage.setItem('np_user', JSON.stringify(userSession));
-          localStorage.setItem('mlops_user', JSON.stringify(userSession));
-          localStorage.removeItem('mlops_token');
-          localStorage.removeItem('token');
-          localStorage.removeItem('np_token');
+          if (data.mfa_required && data.mfa_challenge_token) {
+            closeOtpModal();
+            openMfaModal(data.mfa_challenge_token, 'email_otp');
+            btn.disabled = false;
+            btn.innerHTML = `<span id="btn-otp-label">${origText}</span>`;
+            return;
+          }
+          persistUserSession(data.user, pendingOtpData.email, pendingOtpData.name);
           closeOtpModal();
           await _acceptPendingInviteIfAny();
           showToast('Email verified. Launching console...', 'success');
-          setTimeout(() => { window.location.href = getPostAuthRedirect(data.user); }, 450);
+          setTimeout(() => { window.location.href = getPostAuthRedirect(data.user); }, 400);
         } else {
           showToast(data.error || 'Invalid or expired code. Please try again.', 'error');
           btn.disabled = false;
@@ -1657,24 +1911,71 @@
 
     async function handleFormSubmit(e) {
       e.preventDefault();
-      const email = document.getElementById('inp-email').value.trim();
-      const password = document.getElementById('inp-password').value.trim();
+      setInlineError('');
+      const email = document.getElementById('inp-email').value.trim().toLowerCase();
+      const password = document.getElementById('inp-password').value;
+      const passwordConfirm = document.getElementById('inp-password-confirm') ? document.getElementById('inp-password-confirm').value : '';
       const fullname = document.getElementById('inp-fullname') ? document.getElementById('inp-fullname').value.trim() : '';
 
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!email || !emailRegex.test(email)) {
-        showToast('Enter a valid work email (e.g. name@company.com).', 'error');
+        setInlineError('Enter a valid work email (e.g. name@company.com).');
         document.getElementById('inp-email').focus();
-        return;
-      }
-      if (!password || password.length < 6) {
-        showToast('Password must be at least 6 characters.', 'error');
-        document.getElementById('inp-password').focus();
         return;
       }
 
       const btn = document.getElementById('btn-main-submit');
-      const origText = document.getElementById('btn-submit-label').textContent;
+      const origText = (document.getElementById('btn-submit-label') || {}).textContent || 'Continue';
+
+      if (authMode === 'login' && loginMethod === 'otp') {
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner"></span> Sending code...`;
+        try {
+          const res = await fetch(`${API_BASE}/v1/auth/send-code`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, purpose: 'login', turnstile_response: window.__mlopsTurnstileToken || '' }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.success) {
+            showToast(`6-digit login code sent to ${email}`, 'success');
+            openOtpModal(email, '', '', 'login');
+          } else {
+            setInlineError(data.error || 'Could not dispatch login code.');
+            if (typeof resetTurnstileWidget === 'function') resetTurnstileWidget();
+          }
+        } catch {
+          setInlineError('Network error connecting to control plane API.');
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = `<span id="btn-submit-label">${origText}</span>`;
+        }
+        return;
+      }
+
+      if (authMode === 'register') {
+        if (!password || password.length < 8) {
+          setInlineError('Password must be at least 8 characters long.');
+          document.getElementById('inp-password').focus();
+          return;
+        }
+        if (password !== passwordConfirm) {
+          setInlineError('Passwords do not match.');
+          document.getElementById('inp-password-confirm').focus();
+          return;
+        }
+        const consentBox = document.getElementById('inp-consent');
+        if (consentBox && !consentBox.checked) {
+          setInlineError('Please accept the Terms, Privacy Policy, and DPA to create an account.');
+          consentBox.focus();
+          return;
+        }
+      } else if (!password) {
+        setInlineError('Please enter your password.');
+        document.getElementById('inp-password').focus();
+        return;
+      }
+
       btn.disabled = true;
       btn.innerHTML = `<span class="spinner"></span> Authenticating...`;
 
@@ -1688,25 +1989,23 @@
               name: fullname || email.split('@')[0],
               email,
               password,
+              accept_terms: true,
               turnstile_response: window.__mlopsTurnstileToken || '',
             }),
           });
           const regData = await regRes.json().catch(() => ({}));
           if (regRes.ok && regData.success) {
-            const userSession = {
-              id: (regData.user && regData.user.id) || 'usr_' + Date.now(),
-              name: (regData.user && regData.user.name) || fullname || email.split('@')[0],
-              email: (regData.user && regData.user.email) || email,
-              role: (regData.user && regData.user.role) || 'developer',
-              is_admin: !!(regData.user && regData.user.is_admin),
-            };
-            localStorage.setItem('np_user', JSON.stringify(userSession));
-            localStorage.setItem('mlops_user', JSON.stringify(userSession));
-            localStorage.removeItem('mlops_token');
-            localStorage.removeItem('token');
-            localStorage.removeItem('np_token');
+            persistUserSession(regData.user, email, fullname);
             await _acceptPendingInviteIfAny();
-            showToast('Workspace created cleanly. Launching console...', 'success');
+            pendingSignupRedirectUser = regData.user;
+            btn.disabled = false;
+            btn.innerHTML = `<span id="btn-submit-label">${origText}</span>`;
+            if (regData.verification_email_sent) {
+              showToast('Account created. Enter the 6-digit code sent to your inbox.', 'success');
+              openOtpModal(email, '', fullname, 'verify_email');
+              return;
+            }
+            showToast('Workspace created. Verify your email inside Settings when ready.', 'success');
             setTimeout(() => { window.location.href = getPostAuthRedirect(regData.user); }, 400);
             return;
           }
@@ -1715,9 +2014,10 @@
           if (typeof resetTurnstileWidget === 'function') resetTurnstileWidget();
           if (String(regData.error || '').toLowerCase().includes('already')) {
             setAuthMode('login');
-            showToast('Email already registered. Enter your password to sign in.', 'info');
+            setLoginMethod('password');
+            setInlineError('Email already registered. Enter your password or use Email OTP to sign in.');
           } else {
-            showToast(regData.error || 'Could not create workspace account.', 'error');
+            setInlineError(regData.error || 'Could not create workspace account.');
           }
           return;
         }
@@ -1730,29 +2030,24 @@
         });
         const loginData = await loginRes.json().catch(() => ({}));
         if (loginRes.ok && loginData.success) {
-          const userSession = {
-            id: (loginData.user && loginData.user.id) || 'usr_' + Date.now(),
-            name: (loginData.user && loginData.user.name) || fullname || email.split('@')[0],
-            email: (loginData.user && loginData.user.email) || email,
-            role: (loginData.user && loginData.user.role) || 'developer',
-            is_admin: !!(loginData.user && loginData.user.is_admin),
-          };
-          localStorage.setItem('np_user', JSON.stringify(userSession));
-          localStorage.setItem('mlops_user', JSON.stringify(userSession));
-          localStorage.removeItem('mlops_token');
-          localStorage.removeItem('token');
-          localStorage.removeItem('np_token');
+          if (loginData.mfa_required && loginData.mfa_challenge_token) {
+            btn.disabled = false;
+            btn.innerHTML = `<span id="btn-submit-label">${origText}</span>`;
+            openMfaModal(loginData.mfa_challenge_token, 'password');
+            return;
+          }
+          persistUserSession(loginData.user, email, fullname);
           await _acceptPendingInviteIfAny();
           showToast('Credentials verified. Launching console...', 'success');
-          setTimeout(() => { window.location.href = getPostAuthRedirect(loginData.user); }, 450);
+          setTimeout(() => { window.location.href = getPostAuthRedirect(loginData.user); }, 400);
         } else {
-          showToast(loginData.error || 'Invalid email or password.', 'error');
+          setInlineError(loginData.error || 'Invalid email or password.');
           btn.disabled = false;
           btn.innerHTML = `<span id="btn-submit-label">${origText}</span>`;
           if (typeof resetTurnstileWidget === 'function') resetTurnstileWidget();
         }
       } catch {
-        showToast('Network error connecting to control plane API.', 'error');
+        setInlineError('Network error connecting to control plane API.');
         btn.disabled = false;
         btn.innerHTML = `<span id="btn-submit-label">${origText}</span>`;
       }
@@ -1766,29 +2061,24 @@
 
     function openFallbackModal(provider) {
       const label = provider === 'google' ? 'Google' : 'GitHub';
-      showToast(`${label} OAuth is not configured on this server. Sign in with Work Email & Password or Live Sandbox.`, 'info');
-    }
-
-    function closeOauthModal() {
-      const modal = document.getElementById('modal-oauth');
-      if (modal) modal.classList.remove('open');
-    }
-
-    function onOauthInputChange() {}
-
-    function submitOauthAction() {
-      closeOauthModal();
-      showToast('Direct OAuth profile spoofing is disabled. Use verified OAuth redirect or Email + OTP.', 'error');
+      setInlineError(`${label} OAuth is not configured on this server. Sign in with Work Email & Password or Email OTP.`);
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
       const params = new URLSearchParams(window.location.search);
       setAuthMode(params.get('mode') === 'register' ? 'register' : 'login');
-      if (params.get('oauth_fallback')) {
-        const prov = params.get('oauth_fallback');
-        openFallbackModal(prov);
+      if (params.get('method') === 'otp' && authMode === 'login') setLoginMethod('otp');
+      if (params.get('mfa') === '1') {
+        openMfaModal('', params.get('provider') || 'oauth');
       }
-      if (params.get('error')) showToast(params.get('error'), 'error');
+      if (params.get('social') === 'google' || params.get('social') === 'github') {
+        handleSocialAuth(params.get('social'));
+        return;
+      }
+      if (params.get('oauth_fallback')) {
+        openFallbackModal(params.get('oauth_fallback'));
+      }
+      if (params.get('error')) setInlineError(params.get('error'));
       const notice = params.get('notice');
       if (notice) {
         const banner = document.getElementById('notice-security-banner');
@@ -1798,14 +2088,14 @@
           banner.style.display = 'block';
           if (notice === 'admin_clearance_required') {
             if (bannerTitle) bannerTitle.textContent = 'SIGN IN REQUIRED';
-            if (bannerText) bannerText.textContent = 'Sign in to access your Client Fleet Workspace, or test live nodes with Sandbox.';
+            if (bannerText) bannerText.textContent = 'Sign in with your work email, Email OTP, Google, or GitHub to open your private fleet workspace.';
           } else if (notice === 'admin_clearance_denied') {
             if (bannerTitle) bannerTitle.textContent = 'ACCESS DENIED (403)';
             if (bannerText) bannerText.textContent = 'Your account does not possess platform administrator privileges.';
           }
         }
       }
-      if (params.get('switch') !== '1') {
+      if (params.get('switch') !== '1' && params.get('mfa') !== '1') {
         try {
           const sRes = await fetch(`${API_BASE}/v1/auth/session`, { credentials: 'include' });
           if (sRes.ok) {
@@ -1832,7 +2122,7 @@
     function renderTurnstileWidget() {
       const host = document.getElementById('cf-turnstile-wrap');
       if (!host || !window.turnstile) return;
-      const action = authMode === 'register' ? 'signup' : 'login';
+      const action = authMode === 'register' ? 'signup' : (loginMethod === 'otp' ? 'login' : 'login');
       try {
         if (_turnstileWidgetId !== null) {
           window.turnstile.remove(_turnstileWidgetId);
@@ -1861,10 +2151,9 @@
         const r = await fetch(`${API_BASE}/v1/auth/oauth/config`, { credentials: 'include' });
         if (!r.ok) return;
         const cfg = await r.json();
-        if (cfg && cfg.demo_sandbox_enabled === false) {
-          const btn = document.getElementById('btn-demo-sandbox');
-          if (btn) btn.style.display = 'none';
-        }
+        demoSandboxEnabled = Boolean(cfg && cfg.demo_sandbox_enabled === true);
+        const btn = document.getElementById('btn-demo-sandbox');
+        if (btn) btn.style.display = demoSandboxEnabled ? 'flex' : 'none';
       } catch (_) {}
     })();
   </script>

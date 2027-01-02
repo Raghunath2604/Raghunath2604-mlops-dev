@@ -11,8 +11,8 @@ gtag('js',new Date());
 gtag('config','G-T4N00SB1DN',{'anonymize_ip':true,'send_page_view':true});
 window.addEventListener('load',function(){
   setTimeout(function(){
-    var declined=false;try{declined=localStorage.getItem('cookie_consent')==='declined';}catch(e){}
-    if(!declined){
+    var accepted=false;try{accepted=localStorage.getItem('cookie_consent')==='accepted';}catch(e){}
+    if(accepted){
       var s=document.createElement('script');
       s.async=true;
       s.src='https://www.googletagmanager.com/gtag/js?id=G-T4N00SB1DN';
@@ -24,7 +24,17 @@ window.addEventListener('load',function(){
     document.body.appendChild(m);
   },120);
 });
+window.addEventListener('mlops:consent-accepted',function(){
+  if(!document.querySelector('script[src*="googletagmanager.com/gtag/js"]')){
+    var s=document.createElement('script');
+    s.async=true;
+    s.src='https://www.googletagmanager.com/gtag/js?id=G-T4N00SB1DN';
+    document.head.appendChild(s);
+  }
+});
 </script>
+<script src="/analytics.js?v=9" defer></script>
+<script src="/qr-offline.js?v=1" defer></script>
 
 <link rel="canonical" href="https://mlopsde.me/dashboard"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -1740,7 +1750,10 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
         <input class="form-control" id="li-email" type="email" placeholder="operator@enterprise.io" autocomplete="email"/>
       </div>
       <div class="form-group">
-        <label>Password or Cluster API Key</label>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <label style="margin-bottom:0;">Password or Cluster API Key</label>
+          <a href="login.html" style="font-size:0.7rem;color:var(--cobalt-bright);text-decoration:underline;">Forgot password?</a>
+        </div>
         <input class="form-control" id="li-pw" type="password" placeholder="••••••••" autocomplete="current-password"/>
       </div>
       <button class="btn-primary" id="li-btn" type="button" onclick="doLogin()">Authenticate to Control Plane →</button>
@@ -1875,6 +1888,12 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
         <button type="button" class="action-btn" style="padding:3px 10px; font-size:0.72rem;" onclick="openPushModelModal()">+ Push Model</button>
         <button type="button" class="action-btn" style="padding:3px 10px; font-size:0.72rem;" onclick="openWorkspaceSection('settings')">Keys &amp; Plan</button>
       </div>
+    </div>
+
+    <!-- EMAIL VERIFICATION BANNER (HIDDEN ONCE VERIFIED OR IN DEMO SANDBOX) -->
+    <div id="email-verify-banner" style="display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:9px 20px;background:#FFF7ED;border-bottom:1px solid #FDBA74;font-size:0.78rem;color:#7C2D12;">
+      <span><strong>Verify your email address</strong> to secure password recovery, team invites, and compliance alerts.</span>
+      <button type="button" class="action-btn" style="padding:4px 12px;font-size:0.73rem;background:#9A3412;color:#FFFFFF;border-color:#9A3412;" onclick="openVerifyEmailModal()">Verify Email (6-digit OTP)</button>
     </div>
 
     <!-- TOP ZERO-TRUST TELEMETRY & ZULU MISSION RIBBON (ADMIN / SANDBOX) -->
@@ -2659,23 +2678,56 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
 
         <!-- 2nd Row: Workspace Profile & SDK Reference (or Admin Team RBAC / Simulator) -->
         <div class="grid-2col">
-          <!-- Client Workspace Identity & Tenant Isolation -->
+          <!-- Account, Security, 2FA & Data Privacy Panel -->
           <div class="panel" id="panel-client-profile">
             <div class="panel-header">
-              <h2 class="panel-title">Workspace Identity &amp; Isolation</h2>
-              <span class="panel-tag" style="color:#135D33;">TENANT ISOLATED</span>
+              <h2 class="panel-title">Account, Security &amp; Privacy</h2>
+              <span class="panel-tag" id="prof-mfa-tag" style="color:#52565F;">TENANT ISOLATED</span>
             </div>
             <div class="panel-body">
-              <div style="display:grid; gap:0.7rem; background:#F4F3EE; padding:0.9rem 1rem; border-radius:8px; border:1px solid rgba(17,18,20,0.08); font-size:0.8rem;">
-                <div style="display:flex; justify-content:space-between;"><span style="color:#52565F;">Account Email</span><strong id="prof-email" style="color:#111214;">—</strong></div>
+              <div style="display:grid; gap:0.65rem; background:#F4F3EE; padding:0.9rem 1rem; border-radius:8px; border:1px solid rgba(17,18,20,0.08); font-size:0.8rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span style="color:#52565F;">Display Name</span>
+                  <span style="display:inline-flex; gap:6px; align-items:center;">
+                    <input id="prof-display-name-input" type="text" maxlength="80" style="padding:3px 8px;border:1px solid rgba(17,18,20,0.16);border-radius:6px;font-size:0.78rem;width:155px;background:#fff;color:#111214;" placeholder="Your name"/>
+                    <button type="button" class="action-btn" style="padding:3px 8px;font-size:0.7rem;" onclick="saveDisplayName()">Save</button>
+                  </span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span style="color:#52565F;">Account Email</span>
+                  <span style="display:inline-flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                    <strong id="prof-email" style="color:#111214;">—</strong>
+                    <span id="prof-email-badge" style="font-family:var(--font-mono);font-size:0.62rem;padding:2px 6px;border-radius:999px;background:#FEF3C7;color:#92400E;font-weight:700;">UNVERIFIED</span>
+                  </span>
+                </div>
                 <div style="display:flex; justify-content:space-between;"><span style="color:#52565F;">Workspace Role</span><strong id="prof-role" style="color:#111214;">Developer</strong></div>
                 <div style="display:flex; justify-content:space-between;"><span style="color:#52565F;">Registry Namespace</span><strong id="prof-tenant" class="td-mono" style="color:#135D33;">Isolated</strong></div>
+                <div style="display:flex; justify-content:space-between; align-items:center;"><span style="color:#52565F;">Two-Factor Auth (TOTP)</span><strong id="prof-2fa-status" style="color:#92400E;">OFF</strong></div>
                 <div style="display:flex; justify-content:space-between;"><span style="color:#52565F;">Artifact Verification</span><strong style="color:#111214;">SHA-256 + Ed25519</strong></div>
               </div>
-              <div style="margin-top:0.9rem; font-size:0.75rem; color:#52565F; line-height:1.45;">
-                Your devices, model binaries, telemetry logs, and drift alerts are cryptographically scoped to your workspace owner key with PostgreSQL RLS isolation.
+
+              <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:0.85rem;">
+                <button type="button" class="action-btn" id="btn-prof-verify-email" onclick="openVerifyEmailModal()">Verify Email</button>
+                <button type="button" class="action-btn" onclick="openChangeEmailModal()">Change Email (OTP)</button>
+                <button type="button" class="action-btn" onclick="openChangePasswordModal()">Change Password</button>
+                <button type="button" class="action-btn primary" id="btn-prof-2fa-enable" onclick="open2FASetupModal()">Enable 2FA</button>
+                <button type="button" class="action-btn" id="btn-prof-2fa-regen" style="display:none;" onclick="open2FARegenModal()">Regenerate Recovery Codes</button>
+                <button type="button" class="action-btn" id="btn-prof-2fa-disable" style="display:none;color:#A8200D;border-color:rgba(168,32,13,0.3);" onclick="open2FADisableModal()">Disable 2FA</button>
               </div>
-              <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:1rem; padding-top:0.85rem; border-top:1px solid rgba(17,18,20,0.08);">
+
+              <div style="margin-top:0.9rem; padding:0.7rem 0.85rem; background:#F8F9FA; border:1px solid rgba(17,18,20,0.08); border-radius:8px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size:0.76rem;">
+                <div>
+                  <strong style="color:#111214; display:block;">Privacy &amp; Usage Telemetry</strong>
+                  <span style="color:#52565F;">Opt out of non-essential browser/product telemetry at any time.</span>
+                </div>
+                <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;color:#111214;">
+                  <input type="checkbox" id="chk-telemetry-opt-out" onchange="toggleTelemetryOptOut(this.checked)"/>
+                  <span>Opt out</span>
+                </label>
+              </div>
+
+              <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:0.9rem; padding-top:0.85rem; border-top:1px solid rgba(17,18,20,0.08);">
+                <button type="button" class="action-btn" onclick="if(window.mlopsAnalytics&&window.mlopsAnalytics.resetCookieConsent)window.mlopsAnalytics.resetCookieConsent();">Cookie Preferences</button>
                 <button type="button" class="action-btn" onclick="exportAccountData()">Export Data (GDPR/DPDP)</button>
                 <button type="button" class="action-btn" onclick="revokeAllSessions()">Sign Out All Devices</button>
                 <button type="button" class="action-btn" style="color:#A8200D; border-color:rgba(168,32,13,0.3);" onclick="selfDeleteAccount()">Delete Account / Org</button>
@@ -3284,12 +3336,13 @@ function bootApp(user) {
   if (document.getElementById('prof-email')) document.getElementById('prof-email').textContent = user.email || '—';
   if (document.getElementById('prof-role')) document.getElementById('prof-role').textContent = roleTitle;
   if (document.getElementById('prof-tenant')) document.getElementById('prof-tenant').textContent = user.tenant_id || user.id || 'Isolated';
+  if (typeof syncAccountSecurityUI === 'function') syncAccountSecurityUI(user, isSandbox);
 
   document.querySelectorAll('.admin-only').forEach(el => {
     el.style.display = hasAdminAccess ? (el.classList.contains('sb-item') ? 'flex' : (el.tagName === 'A' ? 'inline-flex' : 'block')) : 'none';
   });
   if (document.getElementById('panel-client-profile')) {
-    document.getElementById('panel-client-profile').style.display = hasAdminAccess ? 'none' : 'block';
+    document.getElementById('panel-client-profile').style.display = isSandbox ? 'none' : 'block';
   }
   if (document.getElementById('nav-admin')) {
     document.getElementById('nav-admin').style.display = hasAdminAccess ? 'flex' : 'none';
@@ -3704,7 +3757,10 @@ async function exportAccountData() {
     const a = document.createElement('a');
     a.href = url;
     a.download = `mlopsde-data-export-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
     a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
     showToast('GDPR/DPDP account data export downloaded', 'success');
   } catch (e) {
     showToast(e.message || 'Export failed', 'error', { requestId: e.requestId });
@@ -3723,24 +3779,34 @@ async function revokeAllSessions() {
   }
 }
 
-async function selfDeleteAccount() {
-  const email = (window._mlopsCurrentUser && window._mlopsCurrentUser.email) || '';
-  if (!window.mlopsConfirmDestructive) return;
-  const ok = await window.mlopsConfirmDestructive({
-    title: 'Delete Account & Workspace Data',
-    description: 'Permanently deletes your account, devices, models, deployments, API keys, and invites (GDPR/DPDP compliance). This cannot be undone.',
-    confirmValue: 'DELETE',
-    confirmLabel: 'Delete Permanently',
-    hintLabel: 'Type'
-  });
-  if (!ok) return;
-  const password = window.prompt('Enter your current password to confirm deletion (leave blank if signed in via Google/GitHub OAuth):') || '';
+function selfDeleteAccount() {
+  const m = document.getElementById('modal-sec-delete');
+  if (!m) return;
+  const user = window._mlopsCurrentUser || {};
+  const mfaWrap = document.getElementById('del-acct-mfa-wrap');
+  if (mfaWrap) mfaWrap.style.display = user.mfa_enabled ? 'block' : 'none';
+  ['del-acct-confirm', 'del-acct-pw', 'del-acct-mfa'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  m.style.display = 'flex';
+}
+
+async function submitSecureDeleteAccount() {
+  const user = window._mlopsCurrentUser || {};
+  const confirmVal = (document.getElementById('del-acct-confirm')?.value || '').trim();
+  const password = document.getElementById('del-acct-pw')?.value || '';
+  const mfaCode = (document.getElementById('del-acct-mfa')?.value || '').trim();
+  if (confirmVal.toUpperCase() !== 'DELETE' && confirmVal.toLowerCase() !== String(user.email || '').toLowerCase()) {
+    showToast('Type DELETE to confirm permanent account removal.', 'error');
+    return;
+  }
   try {
-    const res = await apiFetch('/account', {
-      method: 'DELETE',
-      body: JSON.stringify({ confirm: 'DELETE', confirm_email: email, password })
-    });
+    const body = { confirm: 'DELETE', confirm_email: user.email || '', password };
+    if (mfaCode) {
+      if (mfaCode.replace(/[^A-Za-z0-9]/g, '').length === 8) body.recovery_code = mfaCode;
+      else body.code = mfaCode;
+    }
+    const res = await apiFetch('/account', { method: 'DELETE', body: JSON.stringify(body) });
     if (res && res.deleted) {
+      closeSecModal('modal-sec-delete');
       localStorage.clear();
       showToast('Account and tenant data deleted permanently.', 'ok');
       setTimeout(() => { window.location.href = 'login.html'; }, 500);
@@ -3748,6 +3814,236 @@ async function selfDeleteAccount() {
   } catch (e) {
     showToast(e.message || 'Account deletion rejected', 'error', { requestId: e.requestId });
   }
+}
+
+function syncAccountSecurityUI(user, isSandbox) {
+  const banner = document.getElementById('email-verify-banner');
+  if (banner) banner.style.display = (!isSandbox && user && !user.email_verified) ? 'flex' : 'none';
+  const nameInp = document.getElementById('prof-display-name-input');
+  if (nameInp) nameInp.value = (user && (user.display_name || user.name)) || '';
+  const badge = document.getElementById('prof-email-badge');
+  const verBtn = document.getElementById('btn-prof-verify-email');
+  if (badge) {
+    const ver = Boolean(user && user.email_verified);
+    badge.textContent = ver ? 'VERIFIED' : 'UNVERIFIED';
+    badge.style.background = ver ? '#DCFCE7' : '#FEF3C7';
+    badge.style.color = ver ? '#166534' : '#92400E';
+  }
+  if (verBtn) verBtn.style.display = (user && !user.email_verified) ? 'inline-flex' : 'none';
+  const mfaEnabled = Boolean(user && user.mfa_enabled);
+  const mfaTag = document.getElementById('prof-mfa-tag');
+  const mfaStatus = document.getElementById('prof-2fa-status');
+  if (mfaTag) { mfaTag.textContent = mfaEnabled ? '2FA PROTECTED' : 'TENANT ISOLATED'; mfaTag.style.color = mfaEnabled ? '#135D33' : '#52565F'; }
+  if (mfaStatus) { mfaStatus.textContent = mfaEnabled ? 'ENABLED (TOTP)' : 'OFF'; mfaStatus.style.color = mfaEnabled ? '#135D33' : '#92400E'; }
+  const bEn = document.getElementById('btn-prof-2fa-enable');
+  const bRg = document.getElementById('btn-prof-2fa-regen');
+  const bDs = document.getElementById('btn-prof-2fa-disable');
+  if (bEn) bEn.style.display = mfaEnabled ? 'none' : 'inline-flex';
+  if (bRg) bRg.style.display = mfaEnabled ? 'inline-flex' : 'none';
+  if (bDs) bDs.style.display = mfaEnabled ? 'inline-flex' : 'none';
+  const optOut = document.getElementById('chk-telemetry-opt-out');
+  if (optOut) optOut.checked = Boolean(user && user.telemetry_opt_out);
+}
+
+function closeSecModal(id) {
+  const m = document.getElementById(id);
+  if (m) m.style.display = 'none';
+}
+
+async function saveDisplayName() {
+  const val = (document.getElementById('prof-display-name-input')?.value || '').trim();
+  if (!val) { showToast('Enter a display name.', 'error'); return; }
+  try {
+    const res = await apiFetch('/account/profile', { method: 'PATCH', body: JSON.stringify({ display_name: val }) });
+    if (res && res.user) {
+      window._mlopsCurrentUser = Object.assign({}, window._mlopsCurrentUser, res.user);
+      document.getElementById('sb-uname').textContent = res.user.display_name || res.user.name || val;
+      showToast('Display name updated.', 'success');
+    }
+  } catch (e) { showToast(e.message || 'Could not update display name.', 'error'); }
+}
+
+async function toggleTelemetryOptOut(optOut) {
+  try {
+    await apiFetch('/account/privacy', { method: 'PATCH', body: JSON.stringify({ telemetry_opt_out: Boolean(optOut) }) });
+    if (window._mlopsCurrentUser) window._mlopsCurrentUser.telemetry_opt_out = Boolean(optOut);
+    showToast(optOut ? 'Non-essential telemetry disabled.' : 'Telemetry preference saved.', 'success');
+  } catch (e) { showToast(e.message || 'Could not update privacy preference.', 'error'); }
+}
+
+function openVerifyEmailModal() {
+  const m = document.getElementById('modal-sec-verify-email');
+  if (!m) return;
+  const codeInp = document.getElementById('sec-verify-code');
+  if (codeInp) codeInp.value = '';
+  m.style.display = 'flex';
+}
+
+async function sendDashboardVerifyOtp() {
+  try {
+    const res = await apiFetch('/auth/verify-email/send', { method: 'POST', body: '{}' });
+    showToast(res.already_verified ? 'Email already verified.' : '6-digit verification code sent to your inbox.', 'success');
+    if (res.already_verified) { closeSecModal('modal-sec-verify-email'); if (window._mlopsCurrentUser) { window._mlopsCurrentUser.email_verified = true; syncAccountSecurityUI(window._mlopsCurrentUser, false); } }
+  } catch (e) { showToast(e.message || 'Could not send verification email.', 'error'); }
+}
+
+async function confirmDashboardVerifyOtp() {
+  const code = (document.getElementById('sec-verify-code')?.value || '').replace(/\D/g, '');
+  if (code.length !== 6) { showToast('Enter the 6-digit code.', 'error'); return; }
+  try {
+    const res = await apiFetch('/auth/verify-email/confirm', { method: 'POST', body: JSON.stringify({ code }) });
+    if (res && res.email_verified) {
+      window._mlopsCurrentUser = Object.assign({}, window._mlopsCurrentUser, res.user || { email_verified: true });
+      syncAccountSecurityUI(window._mlopsCurrentUser, false);
+      closeSecModal('modal-sec-verify-email');
+      showToast('Email address verified!', 'success');
+    }
+  } catch (e) { showToast(e.message || 'Invalid verification code.', 'error'); }
+}
+
+function openChangePasswordModal() {
+  ['chg-pw-cur', 'chg-pw-new', 'chg-pw-confirm'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  const m = document.getElementById('modal-sec-chg-pw');
+  if (m) m.style.display = 'flex';
+}
+
+async function submitChangePassword() {
+  const cur = document.getElementById('chg-pw-cur')?.value || '';
+  const nw = document.getElementById('chg-pw-new')?.value || '';
+  const cf = document.getElementById('chg-pw-confirm')?.value || '';
+  if (nw.length < 8) { showToast('New password must be at least 8 characters.', 'error'); return; }
+  if (nw !== cf) { showToast('New passwords do not match.', 'error'); return; }
+  try {
+    await apiFetch('/auth/change-password', { method: 'POST', body: JSON.stringify({ current_password: cur, new_password: nw }) });
+    closeSecModal('modal-sec-chg-pw');
+    showToast('Password updated and other sessions revoked.', 'success');
+  } catch (e) { showToast(e.message || 'Password change failed.', 'error'); }
+}
+
+function openChangeEmailModal() {
+  ['chg-em-new', 'chg-em-pw', 'chg-em-code'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  document.getElementById('chg-em-step2').style.display = 'none';
+  document.getElementById('chg-em-step1').style.display = 'block';
+  const m = document.getElementById('modal-sec-chg-email');
+  if (m) m.style.display = 'flex';
+}
+
+async function requestChangeEmailOtp() {
+  const newEmail = (document.getElementById('chg-em-new')?.value || '').trim().toLowerCase();
+  const password = document.getElementById('chg-em-pw')?.value || '';
+  if (!newEmail || !newEmail.includes('@')) { showToast('Enter a valid new email.', 'error'); return; }
+  try {
+    await apiFetch('/auth/change-email/request', { method: 'POST', body: JSON.stringify({ new_email: newEmail, password }) });
+    document.getElementById('chg-em-step1').style.display = 'none';
+    document.getElementById('chg-em-step2').style.display = 'block';
+    showToast(`Confirmation code sent to ${newEmail}.`, 'success');
+  } catch (e) { showToast(e.message || 'Could not request email change.', 'error'); }
+}
+
+async function confirmChangeEmailOtp() {
+  const newEmail = (document.getElementById('chg-em-new')?.value || '').trim().toLowerCase();
+  const code = (document.getElementById('chg-em-code')?.value || '').replace(/\D/g, '');
+  if (code.length !== 6) { showToast('Enter the 6-digit code sent to your new email.', 'error'); return; }
+  try {
+    const res = await apiFetch('/auth/change-email/confirm', { method: 'POST', body: JSON.stringify({ new_email: newEmail, code }) });
+    if (res && res.user) {
+      window._mlopsCurrentUser = Object.assign({}, window._mlopsCurrentUser, res.user);
+      if (document.getElementById('prof-email')) document.getElementById('prof-email').textContent = res.user.email;
+      syncAccountSecurityUI(window._mlopsCurrentUser, false);
+      closeSecModal('modal-sec-chg-email');
+      showToast('Email updated and verified. Prior sessions revoked.', 'success');
+    }
+  } catch (e) { showToast(e.message || 'Email confirmation failed.', 'error'); }
+}
+
+async function open2FASetupModal() {
+  const m = document.getElementById('modal-sec-2fa-setup');
+  if (!m) return;
+  document.getElementById('sec-2fa-code').value = '';
+  document.getElementById('sec-2fa-qr-host').innerHTML = '<span style="font-size:0.76rem;color:#52565F;">Generating local secret...</span>';
+  m.style.display = 'flex';
+  try {
+    const res = await apiFetch('/auth/2fa/setup', { method: 'POST', body: '{}' });
+    document.getElementById('sec-2fa-secret-key').textContent = res.manual_entry_key || res.secret || '';
+    if (window.MlopsQR && res.otpauth_uri) {
+      document.getElementById('sec-2fa-qr-host').innerHTML = window.MlopsQR.toSVG(res.otpauth_uri, 180);
+    } else {
+      document.getElementById('sec-2fa-qr-host').textContent = 'Enter the manual key below in your authenticator app.';
+    }
+  } catch (e) {
+    closeSecModal('modal-sec-2fa-setup');
+    showToast(e.message || 'Could not initialize 2FA setup.', 'error');
+  }
+}
+
+function showRecoveryCodesModal(codes) {
+  window._lastRecoveryCodes = codes || [];
+  const box = document.getElementById('sec-recovery-codes-list');
+  if (box) box.textContent = (codes || []).join('\n');
+  const m = document.getElementById('modal-sec-recovery');
+  if (m) m.style.display = 'flex';
+}
+
+function downloadRecoveryCodes() {
+  const txt = 'mlopsde.me Two-Factor Recovery Codes (single-use)\n' + 'Generated: ' + new Date().toISOString() + '\n\n' + (window._lastRecoveryCodes || []).join('\n') + '\n';
+  const blob = new Blob([txt], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'mlopsde-2fa-recovery-codes.txt';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function confirmEnable2FA() {
+  const code = (document.getElementById('sec-2fa-code')?.value || '').replace(/\D/g, '');
+  if (code.length !== 6) { showToast('Enter the 6-digit code from your authenticator app.', 'error'); return; }
+  try {
+    const res = await apiFetch('/auth/2fa/enable', { method: 'POST', body: JSON.stringify({ code }) });
+    if (res && res.mfa_enabled) {
+      closeSecModal('modal-sec-2fa-setup');
+      window._mlopsCurrentUser = Object.assign({}, window._mlopsCurrentUser, { mfa_enabled: true });
+      syncAccountSecurityUI(window._mlopsCurrentUser, false);
+      showRecoveryCodesModal(res.recovery_codes || []);
+      showToast('Two-factor authentication enabled!', 'success');
+    }
+  } catch (e) { showToast(e.message || 'Could not verify 2FA code.', 'error'); }
+}
+
+function open2FADisableModal() {
+  ['dis-2fa-pw', 'dis-2fa-code'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  const m = document.getElementById('modal-sec-2fa-disable');
+  if (m) m.style.display = 'flex';
+}
+
+async function confirmDisable2FA() {
+  const password = document.getElementById('dis-2fa-pw')?.value || '';
+  const codeRaw = (document.getElementById('dis-2fa-code')?.value || '').trim();
+  const alnum = codeRaw.replace(/[^A-Za-z0-9]/g, '');
+  const body = alnum.length === 8 ? { password, recovery_code: codeRaw } : { password, code: alnum };
+  try {
+    await apiFetch('/auth/2fa/disable', { method: 'POST', body: JSON.stringify(body) });
+    closeSecModal('modal-sec-2fa-disable');
+    window._mlopsCurrentUser = Object.assign({}, window._mlopsCurrentUser, { mfa_enabled: false });
+    syncAccountSecurityUI(window._mlopsCurrentUser, false);
+    showToast('2FA disabled and prior sessions revoked.', 'success');
+  } catch (e) { showToast(e.message || 'Could not disable 2FA.', 'error'); }
+}
+
+function open2FARegenModal() {
+  const el = document.getElementById('regen-2fa-code'); if (el) el.value = '';
+  const m = document.getElementById('modal-sec-2fa-regen');
+  if (m) m.style.display = 'flex';
+}
+
+async function confirmRegenRecoveryCodes() {
+  const code = (document.getElementById('regen-2fa-code')?.value || '').replace(/\D/g, '');
+  if (code.length !== 6) { showToast('Enter a valid 6-digit TOTP code.', 'error'); return; }
+  try {
+    const res = await apiFetch('/auth/2fa/recovery-codes/regenerate', { method: 'POST', body: JSON.stringify({ code }) });
+    closeSecModal('modal-sec-2fa-regen');
+    showRecoveryCodesModal(res.recovery_codes || []);
+    showToast('Recovery codes rotated.', 'success');
+  } catch (e) { showToast(e.message || 'Could not regenerate recovery codes.', 'error'); }
 }
 
 async function revokeScopedApiKey(keyId, keyLabel) {
@@ -5433,7 +5729,11 @@ async function checkAuth() {
   const isAuthSuccess = params.get('auth') === 'success';
   const reqNotice = params.get('notice');
   if (isAuthSuccess || reqNotice === 'workspace_only') {
-    window.history.replaceState({}, document.title, window.location.pathname + (reqNotice === 'workspace_only' ? '' : window.location.search));
+    params.delete('auth');
+    params.delete('provider');
+    params.delete('notice');
+    const cleanQs = params.toString();
+    window.history.replaceState({}, document.title, window.location.pathname + (cleanQs ? '?' + cleanQs : ''));
   }
 
   try {
@@ -5446,13 +5746,18 @@ async function checkAuth() {
         user = {
           id: data.user.id,
           tenant_id: data.user.tenant_id || data.user.id,
-          name: data.user.name || data.user.email || 'Developer',
+          name: data.user.display_name || data.user.name || data.user.email || 'Developer',
+          display_name: data.user.display_name || data.user.name || '',
           email: data.user.email,
           tier: data.user.tier || 'starter',
           role: isAdmin ? 'admin' : (data.user.role || 'developer'),
           is_admin: isAdmin,
           avatar: data.user.avatar || '',
-          provider: data.user.provider || ''
+          provider: data.user.provider || '',
+          email_verified: Boolean(data.user.email_verified),
+          mfa_enabled: Boolean(data.user.mfa_enabled),
+          telemetry_opt_out: Boolean(data.user.telemetry_opt_out),
+          has_password: Boolean(data.user.has_password)
         };
       }
     }
@@ -5867,6 +6172,105 @@ window.addEventListener('DOMContentLoaded', checkAuth);
     </div>
   </div>
 </div>
+<!-- Account Security, Email OTP, TOTP 2FA & Delete Account Modals -->
+<div id="modal-sec-verify-email" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.48);backdrop-filter:blur(6px);z-index:11000;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:#fff;border-radius:14px;max-width:410px;width:100%;padding:24px;box-shadow:0 24px 60px rgba(15,23,42,0.22);position:relative;color:#0F172A;">
+    <button type="button" onclick="closeSecModal('modal-sec-verify-email')" style="position:absolute;top:12px;right:12px;border:1px solid #E2E8F0;background:#F8F9FA;width:28px;height:28px;border-radius:7px;cursor:pointer;">✕</button>
+    <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:6px;">Verify Email Address</h3>
+    <p style="font-size:0.8rem;color:#475569;margin-bottom:14px;">Request a 6-digit OTP to confirm ownership of your account email.</p>
+    <button type="button" class="action-btn" style="width:100%;margin-bottom:12px;" onclick="sendDashboardVerifyOtp()">Send 6-Digit Verification Code</button>
+    <input id="sec-verify-code" class="form-control" maxlength="8" inputmode="numeric" placeholder="Enter 6-digit code" style="margin-bottom:12px;font-family:var(--font-mono);letter-spacing:0.15em;text-align:center;"/>
+    <button type="button" class="btn-primary" style="width:100%;" onclick="confirmDashboardVerifyOtp()">Confirm Verification →</button>
+  </div>
+</div>
+
+<div id="modal-sec-chg-pw" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.48);backdrop-filter:blur(6px);z-index:11000;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:#fff;border-radius:14px;max-width:410px;width:100%;padding:24px;box-shadow:0 24px 60px rgba(15,23,42,0.22);position:relative;color:#0F172A;">
+    <button type="button" onclick="closeSecModal('modal-sec-chg-pw')" style="position:absolute;top:12px;right:12px;border:1px solid #E2E8F0;background:#F8F9FA;width:28px;height:28px;border-radius:7px;cursor:pointer;">✕</button>
+    <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:6px;">Change Password</h3>
+    <p style="font-size:0.8rem;color:#475569;margin-bottom:14px;">Updating your password revokes all other active sessions.</p>
+    <div class="form-group"><label>Current Password</label><input id="chg-pw-cur" type="password" class="form-control" autocomplete="current-password"/></div>
+    <div class="form-group"><label>New Password (min 8 chars)</label><input id="chg-pw-new" type="password" class="form-control" autocomplete="new-password"/></div>
+    <div class="form-group"><label>Confirm New Password</label><input id="chg-pw-confirm" type="password" class="form-control" autocomplete="new-password"/></div>
+    <button type="button" class="btn-primary" style="width:100%;" onclick="submitChangePassword()">Update Password →</button>
+  </div>
+</div>
+
+<div id="modal-sec-chg-email" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.48);backdrop-filter:blur(6px);z-index:11000;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:#fff;border-radius:14px;max-width:410px;width:100%;padding:24px;box-shadow:0 24px 60px rgba(15,23,42,0.22);position:relative;color:#0F172A;">
+    <button type="button" onclick="closeSecModal('modal-sec-chg-email')" style="position:absolute;top:12px;right:12px;border:1px solid #E2E8F0;background:#F8F9FA;width:28px;height:28px;border-radius:7px;cursor:pointer;">✕</button>
+    <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:6px;">Change Account Email</h3>
+    <div id="chg-em-step1">
+      <p style="font-size:0.8rem;color:#475569;margin-bottom:14px;">Verify your current password, then confirm a 6-digit OTP sent to your new email.</p>
+      <div class="form-group"><label>New Email Address</label><input id="chg-em-new" type="email" class="form-control" placeholder="new@company.com"/></div>
+      <div class="form-group"><label>Current Password</label><input id="chg-em-pw" type="password" class="form-control" autocomplete="current-password"/></div>
+      <button type="button" class="btn-primary" style="width:100%;" onclick="requestChangeEmailOtp()">Send Confirmation Code →</button>
+    </div>
+    <div id="chg-em-step2" style="display:none;">
+      <p style="font-size:0.8rem;color:#475569;margin-bottom:12px;">Enter the 6-digit code sent to your new email address.</p>
+      <input id="chg-em-code" class="form-control" maxlength="8" inputmode="numeric" placeholder="123456" style="margin-bottom:12px;font-family:var(--font-mono);letter-spacing:0.15em;text-align:center;"/>
+      <button type="button" class="btn-primary" style="width:100%;" onclick="confirmChangeEmailOtp()">Confirm Email Change →</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-sec-2fa-setup" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.48);backdrop-filter:blur(6px);z-index:11000;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:#fff;border-radius:14px;max-width:430px;width:100%;padding:24px;box-shadow:0 24px 60px rgba(15,23,42,0.22);position:relative;color:#0F172A;">
+    <button type="button" onclick="closeSecModal('modal-sec-2fa-setup')" style="position:absolute;top:12px;right:12px;border:1px solid #E2E8F0;background:#F8F9FA;width:28px;height:28px;border-radius:7px;cursor:pointer;">✕</button>
+    <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:6px;">Enable Two-Factor Auth (TOTP)</h3>
+    <p style="font-size:0.78rem;color:#475569;margin-bottom:12px;">Scan locally with Google Authenticator, 1Password, or Authy (QR rendered offline — secret never leaves your browser).</p>
+    <div id="sec-2fa-qr-host" style="display:flex;justify-content:center;padding:12px;background:#F8F9FA;border:1px solid #E2E8F0;border-radius:10px;margin-bottom:10px;"></div>
+    <div style="font-family:var(--font-mono);font-size:0.72rem;background:#F4F3EE;padding:8px 10px;border-radius:6px;text-align:center;margin-bottom:12px;word-break:break-all;">Manual key: <strong id="sec-2fa-secret-key">—</strong></div>
+    <input id="sec-2fa-code" class="form-control" maxlength="8" inputmode="numeric" placeholder="Enter 6-digit code to activate" style="margin-bottom:12px;font-family:var(--font-mono);letter-spacing:0.15em;text-align:center;"/>
+    <button type="button" class="btn-primary" style="width:100%;" onclick="confirmEnable2FA()">Verify &amp; Enable 2FA →</button>
+  </div>
+</div>
+
+<div id="modal-sec-recovery" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.52);backdrop-filter:blur(6px);z-index:11001;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:#fff;border-radius:14px;max-width:420px;width:100%;padding:24px;box-shadow:0 24px 60px rgba(15,23,42,0.25);position:relative;color:#0F172A;">
+    <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:6px;">Save Your Recovery Codes</h3>
+    <p style="font-size:0.78rem;color:#475569;margin-bottom:12px;">Each single-use code lets you sign in if you lose your authenticator app. Store them safely — they will not be shown again.</p>
+    <pre id="sec-recovery-codes-list" style="font-family:var(--font-mono);font-size:0.9rem;line-height:1.7;background:#F6F7F9;border:1px solid #CBD5E1;border-radius:8px;padding:12px;text-align:center;margin-bottom:12px;user-select:all;"></pre>
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="action-btn" style="flex:1;" onclick="downloadRecoveryCodes()">Download .txt</button>
+      <button type="button" class="btn-primary" style="flex:1;" onclick="closeSecModal('modal-sec-recovery')">I Saved Them</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-sec-2fa-disable" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.48);backdrop-filter:blur(6px);z-index:11000;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:#fff;border-radius:14px;max-width:410px;width:100%;padding:24px;box-shadow:0 24px 60px rgba(15,23,42,0.22);position:relative;color:#0F172A;">
+    <button type="button" onclick="closeSecModal('modal-sec-2fa-disable')" style="position:absolute;top:12px;right:12px;border:1px solid #E2E8F0;background:#F8F9FA;width:28px;height:28px;border-radius:7px;cursor:pointer;">✕</button>
+    <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:6px;color:#A8200D;">Disable Two-Factor Auth</h3>
+    <p style="font-size:0.78rem;color:#475569;margin-bottom:12px;">Confirm your password and an authenticator or recovery code.</p>
+    <div class="form-group"><label>Current Password</label><input id="dis-2fa-pw" type="password" class="form-control" autocomplete="current-password"/></div>
+    <div class="form-group"><label>TOTP or Recovery Code</label><input id="dis-2fa-code" type="text" class="form-control" placeholder="123456 or ABCD-EFGH"/></div>
+    <button type="button" class="btn-primary" style="width:100%;background:#A8200D;" onclick="confirmDisable2FA()">Disable 2FA &amp; Revoke Sessions</button>
+  </div>
+</div>
+
+<div id="modal-sec-2fa-regen" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.48);backdrop-filter:blur(6px);z-index:11000;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:#fff;border-radius:14px;max-width:390px;width:100%;padding:24px;box-shadow:0 24px 60px rgba(15,23,42,0.22);position:relative;color:#0F172A;">
+    <button type="button" onclick="closeSecModal('modal-sec-2fa-regen')" style="position:absolute;top:12px;right:12px;border:1px solid #E2E8F0;background:#F8F9FA;width:28px;height:28px;border-radius:7px;cursor:pointer;">✕</button>
+    <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:6px;">Regenerate Recovery Codes</h3>
+    <p style="font-size:0.78rem;color:#475569;margin-bottom:12px;">Enter your current 6-digit authenticator code. Old recovery codes will stop working immediately.</p>
+    <input id="regen-2fa-code" class="form-control" maxlength="8" inputmode="numeric" placeholder="123456" style="margin-bottom:12px;font-family:var(--font-mono);text-align:center;"/>
+    <button type="button" class="btn-primary" style="width:100%;" onclick="confirmRegenRecoveryCodes()">Generate 8 New Codes</button>
+  </div>
+</div>
+
+<div id="modal-sec-delete" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.52);backdrop-filter:blur(6px);z-index:11000;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:#fff;border-radius:14px;max-width:430px;width:100%;padding:24px;box-shadow:0 24px 60px rgba(15,23,42,0.25);position:relative;color:#0F172A;">
+    <button type="button" onclick="closeSecModal('modal-sec-delete')" style="position:absolute;top:12px;right:12px;border:1px solid #E2E8F0;background:#F8F9FA;width:28px;height:28px;border-radius:7px;cursor:pointer;">✕</button>
+    <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:6px;color:#A8200D;">Delete Account &amp; Workspace Data</h3>
+    <p style="font-size:0.78rem;color:#475569;margin-bottom:12px;">Permanently removes your account, devices, models, deployments, API keys, and invites (GDPR/DPDP erasure). This cannot be undone.</p>
+    <div class="form-group"><label>Type <strong>DELETE</strong> to confirm</label><input id="del-acct-confirm" type="text" class="form-control" placeholder="DELETE"/></div>
+    <div class="form-group"><label>Current Password (leave blank for OAuth-only accounts)</label><input id="del-acct-pw" type="password" class="form-control" autocomplete="current-password"/></div>
+    <div class="form-group" id="del-acct-mfa-wrap" style="display:none;"><label>2FA Authenticator or Recovery Code</label><input id="del-acct-mfa" type="text" class="form-control" placeholder="123456 or ABCD-EFGH"/></div>
+    <button type="button" class="btn-primary" style="width:100%;background:#A8200D;" onclick="submitSecureDeleteAccount()">Delete Permanently</button>
+  </div>
+</div>
+
 <script src="/motion.js" defer></script>
 <script src="/canvas-ambient.js" defer></script>
 </body>
