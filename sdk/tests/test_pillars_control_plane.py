@@ -160,3 +160,38 @@ def test_replays_and_compliance_posture(client):
     assert body["total_devices"] >= 1
     assert body["incident_replays"] == 1
     assert body["audit_chain_algorithm"] == "sha256_hash_chain"
+
+
+def test_device_token_pillar_scopes_and_readonly_allowlist(client):
+    did, hdr = _register_and_device(client, "scoped_p@mlopsde.me", "dev-scoped-01")
+
+    # API blocks dangerous commands right at queue time in readonly mode.
+    for bad_argv in (["rm", "-rf", "/"], ["bash", "-c", "id"], ["systemctl", "restart", "ssh"], ["cat", "/etc/shadow"]):
+        rb = client.post("/v1/rescue/sessions", json={"device_id": did, "argv": bad_argv, "mode": "readonly"}, headers=hdr)
+        assert rb.status_code == 400 and rb.get_json()["code"] == "RESCUE_COMMAND_BLOCKED", bad_argv
+
+    # Valid readonly command records operator email (not opaque tenant_id).
+    ok_q = client.post("/v1/rescue/sessions", json={"device_id": did, "argv": ["uptime"], "mode": "readonly"}, headers=hdr)
+    assert ok_q.status_code == 201
+    assert ok_q.get_json()["session"]["actor"] == "scoped_p@mlopsde.me"
+    cmd_id = ok_q.get_json()["session"]["command_id"]
+
+    # Mint least-privilege mlops_dev_* device token.
+    km = client.post("/v1/keys", json={"name": "edge-node-01", "token_type": "device"}, headers=hdr)
+    assert km.status_code == 201
+    dev_hdr = {"Authorization": f"Bearer {km.get_json()['key']}"}
+
+    # Device token CAN poll rescue, post result, upload replay, upload MLOPSENC1 delta, and attest challenge.
+    assert client.get(f"/v1/rescue/poll?device_id={did}", headers=dev_hdr).status_code == 200
+    assert client.post("/v1/rescue/result", json={"device_id": did, "command_id": cmd_id, "exit_code": 0, "output": "ok"}, headers=dev_hdr).status_code == 200
+    assert client.post("/v1/replays", json={"replay_id": "rpl-sc-1", "device_id": did, "model_name": "m"}, headers=dev_hdr).status_code == 201
+    env = base64.b64encode(b"MLOPSENC1" + b"\x01" * 12 + b"\x02" * 32).decode()
+    assert client.post("/v1/federated/deltas", json={"device_id": did, "base_model_name": "m", "adapter_tag": "a1", "cipher_envelope_b64": env}, headers=dev_hdr).status_code == 201
+    assert client.post(f"/v1/devices/{did}/attest/challenge", json={}, headers=dev_hdr).status_code == 200
+
+    # Device token CANNOT invoke human-only listing, queuing, or compliance posture endpoints.
+    assert client.post("/v1/rescue/sessions", json={"device_id": did, "argv": ["uptime"]}, headers=dev_hdr).status_code == 403
+    assert client.get("/v1/rescue/sessions", headers=dev_hdr).status_code == 403
+    assert client.get("/v1/federated/deltas", headers=dev_hdr).status_code == 403
+    assert client.get("/v1/replays", headers=dev_hdr).status_code == 403
+    assert client.get("/v1/compliance/posture", headers=dev_hdr).status_code == 403
