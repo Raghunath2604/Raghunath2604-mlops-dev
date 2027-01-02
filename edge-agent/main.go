@@ -32,6 +32,8 @@ var startTime = time.Now()
 var activeSwarmServer *SwarmLANServer
 var activeFlightRecorder *FlightRecorder
 var activeFinOpsMeter *FinOpsMeter
+var activeRAMVault *RAMModelVault
+var activeRescueAudit *RescueAuditLog
 
 type AgentConfig struct {
 	APIKey           string
@@ -353,6 +355,17 @@ func main() {
 			if addr, lerr := sw.Start(os.Getenv("MLOPS_LAN_SWARM_LISTEN")); lerr == nil {
 				activeSwarmServer = sw
 				defer sw.Stop()
+				udpCtx, udpCancel := context.WithCancel(context.Background())
+				defer udpCancel()
+				httpPort := 8473
+				if idx := strings.LastIndex(addr, ":"); idx >= 0 {
+					if p, perr := strconv.Atoi(addr[idx+1:]); perr == nil && p > 0 {
+						httpPort = p
+					}
+				}
+				if uerr := sw.StartUDPBeaconLoop(udpCtx, os.Getenv("MLOPS_LAN_SWARM_UDP_ADDR"), httpPort, 10*time.Second); uerr != nil {
+					log.Printf("[SWARM] UDP auto-discovery unavailable (HTTP cache still active): %v", uerr)
+				}
 				log.Printf("[SWARM] Local LAN peer cache listening on %s (device_id=%s)", addr, cfg.DeviceID)
 			} else {
 				log.Printf("[SWARM] LAN peer cache bind failed: %v", lerr)
@@ -377,6 +390,18 @@ func main() {
 	defer activeFlightRecorder.Flush()
 	if fm, ferr := OpenFinOpsMeter(cfg.StateDir, DefaultFinOpsConfig()); ferr == nil {
 		activeFinOpsMeter = fm
+	}
+	if al, aerr := OpenRescueAuditLog(cfg.StateDir); aerr == nil {
+		activeRescueAudit = al
+	}
+	if strings.EqualFold(os.Getenv("MLOPS_REQUIRE_TMPFS_VAULT"), "true") || strings.TrimSpace(os.Getenv("MLOPS_RAM_VAULT_DIR")) != "" {
+		rv, rerr := OpenRAMModelVault(os.Getenv("MLOPS_RAM_VAULT_DIR"), strings.EqualFold(os.Getenv("MLOPS_REQUIRE_TMPFS_VAULT"), "true"))
+		if rerr != nil {
+			log.Fatalf("Failed initializing volatile RAM vault: %v", rerr)
+		}
+		activeRAMVault = rv
+		defer activeRAMVault.Close()
+		log.Printf("[VAULT] Volatile RAM model vault active at %s (tmpfs=%v fs=%s)", rv.dir, rv.tmpfsBacked, rv.fsType)
 	}
 
 	slots, err := NewSlotManager(cfg.StateDir)
@@ -559,6 +584,16 @@ func runSyncCycle(cfg *AgentConfig, profile SiliconProfile, cgCfg CgroupConfig, 
 			MemUsedPct:    hw.MemUsedPct,
 			CreatedAt:     time.Now().UTC().Format(time.RFC3339),
 		}, modelSHA, profile, clipPtr)
+	}
+
+	if strings.EqualFold(os.Getenv("MLOPS_ALLOW_RESCUE_SHELL"), "true") && activeRescueAudit != nil {
+		rcClient := newControlPlaneClient(*cfg, 12*time.Second)
+		mode := getEnvOr("MLOPS_RESCUE_MODE", "readonly")
+		if handled, rerr := RunRescuePollOnce(rcClient, cfg.APIURL, cfg.APIKey, cfg.DeviceID, mode, true, activeRescueAudit); rerr != nil {
+			log.Printf("[RESCUE] Poll warn: %v", rerr)
+		} else if handled {
+			log.Printf("[RESCUE] Executed audited rescue command (mode=%s)", mode)
+		}
 	}
 
 	now := time.Now().UTC()
@@ -831,6 +866,16 @@ func confirmDeploymentHeartbeat(cfg *AgentConfig, profile SiliconProfile, rm *Ru
 	if aModel == "" || aTag == "" {
 		return
 	}
+	if strings.EqualFold(os.Getenv("MLOPS_ALLOW_RESCUE_SHELL"), "true") && activeRescueAudit != nil {
+		rcClient := newControlPlaneClient(*cfg, 12*time.Second)
+		mode := getEnvOr("MLOPS_RESCUE_MODE", "readonly")
+		if handled, rerr := RunRescuePollOnce(rcClient, cfg.APIURL, cfg.APIKey, cfg.DeviceID, mode, true, activeRescueAudit); rerr != nil {
+			log.Printf("[RESCUE] Poll warn: %v", rerr)
+		} else if handled {
+			log.Printf("[RESCUE] Executed audited rescue command (mode=%s)", mode)
+		}
+	}
+
 	now := time.Now().UTC()
 	ack := map[string]interface{}{
 		"device_id":     cfg.DeviceID,
@@ -1183,6 +1228,20 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 		if kerr != nil {
 			return kerr
 		}
+		// Zero-trust volatile RAM (tmpfs) staging when RAMModelVault is enabled: plaintext never touches SD/flash.
+		if activeRAMVault != nil {
+			ramPath, rerr := activeRAMVault.StageEncrypted(manifest.ModelName, manifest.Tag, targetBytes, encKey)
+			if rerr != nil {
+				return rerr
+			}
+			rm.SetActive(manifest.ModelName, manifest.Tag, "RAM", "")
+			if lerr := rm.LaunchRunner(cfg.RunnerBin, ramPath, ""); lerr != nil {
+				activeRAMVault.PurgeAndZeroize(ramPath)
+				return fmt.Errorf("runner failed to load RAM-vaulted model %s:%s: %w", manifest.ModelName, manifest.Tag, lerr)
+			}
+			log.Printf("[VAULT] Decrypted & launched %s:%s strictly inside volatile RAM (%s)", manifest.ModelName, manifest.Tag, ramPath)
+			return nil
+		}
 		dec, derr := DecryptModelAtRest(targetBytes, encKey, []byte(manifest.ModelName+":"+manifest.Tag))
 		if derr != nil {
 			return derr
@@ -1286,6 +1345,9 @@ func flushOfflineBuffer(cfg *AgentConfig, st *Store) {
 		if err == nil {
 			resp.Body.Close()
 			if resp.StatusCode < 300 {
+				if activeFinOpsMeter != nil {
+					activeFinOpsMeter.RecordTransfer(int64(len(b)), 0, !IsUnmeteredNetwork("/sys/class/net"), time.Now())
+				}
 				_ = st.DeleteEvent(e.ID)
 			}
 		}
@@ -1308,6 +1370,9 @@ func flushIncidents(cfg *AgentConfig, st *Store) {
 		if err == nil {
 			resp.Body.Close()
 			if resp.StatusCode < 300 {
+				if activeFinOpsMeter != nil {
+					activeFinOpsMeter.RecordTransfer(int64(len(b)), 0, !IsUnmeteredNetwork("/sys/class/net"), time.Now())
+				}
 				_ = st.MarkIncidentUploaded(inc.ID)
 			}
 		}

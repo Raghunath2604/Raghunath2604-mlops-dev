@@ -548,6 +548,25 @@ func (rm *RuntimeManager) Handler() http.Handler {
 		dec := rm.watchdog.Evaluate(hw)
 		aModel, aTag, _, _, _, _ := rm.Snapshot()
 
+		// Feed live /infer frame metadata into the Black-Box RAM Flight Recorder.
+		if activeFlightRecorder != nil {
+			var modelSHA string
+			if aModel != "" {
+				if sm := rm.slots.LoadManifest(aModel); sm != nil {
+					modelSHA = sm.ActiveSHA256
+				}
+			}
+			activeFlightRecorder.Record(FlightFrame{
+				FrameID:      inp.PHash,
+				ModelName:    aModel,
+				ModelTag:     aTag,
+				ModelSHA256:  modelSHA,
+				Confidence:   inp.Confidence,
+				LatencyMs:    inp.LatencyMs,
+				SensorStatus: "ok",
+			})
+		}
+
 		// Active learning hard-example capture on drift or low-confidence detections.
 		if (dec.ShouldRollback || inp.Confidence < rm.watchdog.cfg.MinConfidence) && rm.store != nil {
 			_ = rm.store.QueueHardExample(HardExampleRecord{
@@ -563,6 +582,13 @@ func (rm *RuntimeManager) Handler() http.Handler {
 		}
 
 		if dec.ShouldRollback && aModel != "" {
+			if activeFlightRecorder != nil {
+				var modelSHA string
+				if sm := rm.slots.LoadManifest(aModel); sm != nil {
+					modelSHA = sm.ActiveSHA256
+				}
+				activeFlightRecorder.TriggerRollback(aModel, aTag, modelSHA, dec.Reason)
+			}
 			rm.TriggerDeterministicRollback(aModel, dec.Reason, dec.KLScore)
 		} else if aModel != "" && dec.CalibrationStatus != "warming_up" && dec.Status == "online" {
 			rm.slots.MarkHealthy(aModel)

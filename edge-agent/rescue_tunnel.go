@@ -8,6 +8,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -274,4 +276,53 @@ func ExecuteRescueCommand(cmd RescueCommand, deviceID, mode string, enabled bool
 	}
 	res.ExitCode = 0
 	return finalize()
+}
+
+// RunRescuePollOnce performs a single outbound HTTPS long-poll to /v1/rescue/poll,
+// executes an authorized diagnostic command when enabled, and posts the bounded result to /v1/rescue/result.
+// Returns (true, nil) when a command was processed, (false, nil) when idle or disabled.
+func RunRescuePollOnce(client *http.Client, apiURL, apiKey, deviceID, mode string, enabled bool, auditLog *RescueAuditLog) (bool, error) {
+	if !enabled {
+		return false, nil
+	}
+	if client == nil {
+		client = &http.Client{Timeout: 15 * time.Second}
+	}
+	pollURL := fmt.Sprintf("%s/rescue/poll?device_id=%s", strings.TrimRight(apiURL, "/"), url.QueryEscape(deviceID))
+	req, err := http.NewRequest("GET", pollURL, nil)
+	if err != nil {
+		return false, err
+	}
+	req.Header.Set("Authorization", "Bearer "+apiKey)
+	resp, err := client.Do(req)
+	if err != nil {
+		return false, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNoContent || resp.StatusCode == http.StatusNotFound {
+		return false, nil
+	}
+	if resp.StatusCode >= 300 {
+		return false, fmt.Errorf("rescue poll HTTP %d", resp.StatusCode)
+	}
+	var env struct {
+		Command *RescueCommand `json:"command"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&env); err != nil || env.Command == nil {
+		return false, nil
+	}
+	res := ExecuteRescueCommand(*env.Command, deviceID, mode, enabled, auditLog)
+	body, _ := json.Marshal(res)
+	postReq, err := http.NewRequest("POST", strings.TrimRight(apiURL, "/")+"/rescue/result", bytes.NewReader(body))
+	if err != nil {
+		return true, err
+	}
+	postReq.Header.Set("Authorization", "Bearer "+apiKey)
+	postReq.Header.Set("Content-Type", "application/json")
+	postResp, perr := client.Do(postReq)
+	if perr != nil {
+		return true, perr
+	}
+	postResp.Body.Close()
+	return true, nil
 }
