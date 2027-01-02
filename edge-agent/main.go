@@ -573,7 +573,7 @@ func runSyncCycle(cfg *AgentConfig, profile SiliconProfile, cgCfg CgroupConfig, 
 			c := activeFlightRecorder.TriggerRollback(aModel, prevTag, modelSHA, dec.Reason)
 			clipPtr = &c
 		}
-		_, _, _ = BuildAndSaveReplayBundle(cfg.StateDir, IncidentRecord{
+		if rb, _, rerr := BuildAndSaveReplayBundle(cfg.StateDir, IncidentRecord{
 			DeviceID:      cfg.DeviceID,
 			ModelName:     aModel,
 			FromTag:       prevTag,
@@ -583,7 +583,13 @@ func runSyncCycle(cfg *AgentConfig, profile SiliconProfile, cgCfg CgroupConfig, 
 			TempPeakC:     hw.TempPeakC,
 			MemUsedPct:    hw.MemUsedPct,
 			CreatedAt:     time.Now().UTC().Format(time.RFC3339),
-		}, modelSHA, profile, clipPtr)
+		}, modelSHA, profile, clipPtr); rerr == nil {
+			go func(b ReplayBundle) {
+				if uerr := UploadReplayBundle(newControlPlaneClient(*cfg, 10*time.Second), cfg.APIURL, cfg.APIKey, b); uerr != nil {
+					log.Printf("[REPLAY] Deferred control-plane sync (%s): %v", b.ReplayID, uerr)
+				}
+			}(rb)
+		}
 	}
 
 	if strings.EqualFold(os.Getenv("MLOPS_ALLOW_RESCUE_SHELL"), "true") && activeRescueAudit != nil {
@@ -1306,14 +1312,20 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 				c := activeFlightRecorder.TriggerRollback(m.ModelName, prevTag, m.ActiveSHA256, "health_hook_failed")
 				clipPtr = &c
 			}
-			_, _, _ = BuildAndSaveReplayBundle(cfg.StateDir, IncidentRecord{
+			if rb, _, rerr := BuildAndSaveReplayBundle(cfg.StateDir, IncidentRecord{
 				DeviceID:      cfg.DeviceID,
 				ModelName:     m.ModelName,
 				FromTag:       prevTag,
 				ToTag:         m.LastGoodTag,
 				TriggerReason: "health_hook_failed",
 				CreatedAt:     time.Now().UTC().Format(time.RFC3339),
-			}, m.ActiveSHA256, profile, clipPtr)
+			}, m.ActiveSHA256, profile, clipPtr); rerr == nil {
+				go func(b ReplayBundle) {
+					if uerr := UploadReplayBundle(newControlPlaneClient(*cfg, 10*time.Second), cfg.APIURL, cfg.APIKey, b); uerr != nil {
+						log.Printf("[REPLAY] Deferred control-plane sync (%s): %v", b.ReplayID, uerr)
+					}
+				}(rb)
+			}
 			return fmt.Errorf("post-swap health hook failed for %s:%s (rolled back): %w", m.ModelName, m.ActiveTag, herr)
 		}
 	}

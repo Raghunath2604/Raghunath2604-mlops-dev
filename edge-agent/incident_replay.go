@@ -1,10 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
@@ -162,4 +164,38 @@ func ListReplayBundles(stateDir string) ([]ReplayBundle, error) {
 		}
 	}
 	return out, nil
+}
+
+// UploadReplayBundle posts a saved Time-Travel Incident Replay manifest to POST /v1/replays.
+// Respects optional FinOps byte accounting on metered links without blocking critical rollbacks.
+func UploadReplayBundle(client *http.Client, apiURL, apiKey string, bundle ReplayBundle) error {
+	if strings.TrimSpace(apiURL) == "" || strings.TrimSpace(apiKey) == "" || bundle.ReplayID == "" {
+		return nil
+	}
+	if client == nil {
+		client = &http.Client{Timeout: 10 * time.Second}
+	}
+	body, err := json.Marshal(bundle)
+	if err != nil {
+		return err
+	}
+	endpoint := strings.TrimRight(apiURL, "/") + "/replays"
+	req, err := http.NewRequest("POST", endpoint, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+apiKey)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 300 {
+		return fmt.Errorf("replay upload HTTP %d", resp.StatusCode)
+	}
+	if activeFinOpsMeter != nil {
+		activeFinOpsMeter.RecordTransfer(int64(len(body)), 0, !IsUnmeteredNetwork("/sys/class/net"), time.Now())
+	}
+	return nil
 }

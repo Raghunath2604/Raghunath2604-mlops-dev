@@ -1840,6 +1840,10 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
         <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
         <span>Ops Copilot</span>
       </button>
+      <button class="sb-item" id="nav-pillars" onclick="nav('pillars',this)">
+        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+        <span>Enterprise Pillars</span>
+      </button>
 
       <div class="sb-group-title" id="sb-group-acct">Workspace &amp; Billing</div>
       <button class="sb-item" onclick="nav('settings',this)">
@@ -2530,6 +2534,82 @@ client.devices.heartbeat(dev[<span style="color:#DFF3E4;">"device_id"</span>], c
             <button class="action-btn" onclick="loadCopilotWorkspace()">Refresh</button>
           </div>
           <div class="panel-body" id="copilot-incidents-list" style="font-size:0.82rem; line-height:1.6;">Loading incident history...</div>
+        </div>
+      </section>
+
+      <!-- PAGE: ENTERPRISE PILLARS (LIVE CONTROL PLANE FOR PILLARS 1-4) -->
+      <section class="page" id="page-pillars">
+        <div class="panel" style="margin-bottom:1.25rem;">
+          <div class="panel-header">
+            <h2 class="panel-title">Zero-Trust Compliance Posture</h2>
+            <button type="button" class="action-btn" onclick="loadPillarsWorkspace()">Refresh All</button>
+          </div>
+          <div class="panel-body">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:0.75rem;" id="pillars-posture-grid">
+              <div style="background:#F4F3EE;border:1px solid rgba(17,18,20,0.08);border-radius:8px;padding:0.75rem;"><div style="font-size:0.68rem;color:#52565F;text-transform:uppercase;">Fleet Nodes</div><strong id="pp-total" style="font-size:1.35rem;color:#111214;">—</strong></div>
+              <div style="background:#F4F3EE;border:1px solid rgba(17,18,20,0.08);border-radius:8px;padding:0.75rem;"><div style="font-size:0.68rem;color:#52565F;text-transform:uppercase;">HW Attested</div><strong id="pp-hw" style="font-size:1.35rem;color:#135D33;">—</strong></div>
+              <div style="background:#F4F3EE;border:1px solid rgba(17,18,20,0.08);border-radius:8px;padding:0.75rem;"><div style="font-size:0.68rem;color:#52565F;text-transform:uppercase;">SW Key Attested</div><strong id="pp-sw" style="font-size:1.35rem;color:#111214;">—</strong></div>
+              <div style="background:#F4F3EE;border:1px solid rgba(17,18,20,0.08);border-radius:8px;padding:0.75rem;"><div style="font-size:0.68rem;color:#52565F;text-transform:uppercase;">LoRA Deltas (ENC)</div><strong id="pp-deltas" style="font-size:1.35rem;color:#111214;">—</strong></div>
+              <div style="background:#F4F3EE;border:1px solid rgba(17,18,20,0.08);border-radius:8px;padding:0.75rem;"><div style="font-size:0.68rem;color:#52565F;text-transform:uppercase;">Incident Replays</div><strong id="pp-replays" style="font-size:1.35rem;color:#111214;">—</strong></div>
+              <div style="background:#F4F3EE;border:1px solid rgba(17,18,20,0.08);border-radius:8px;padding:0.75rem;"><div style="font-size:0.68rem;color:#52565F;text-transform:uppercase;">Rescue Sessions</div><strong id="pp-rescue" style="font-size:1.35rem;color:#111214;">—</strong></div>
+            </div>
+            <div id="pp-signing-meta" style="margin-top:0.75rem;font-family:var(--font-mono);font-size:0.72rem;color:#52565F;">Loading live posture from /v1/compliance/posture...</div>
+          </div>
+        </div>
+
+        <div class="grid-2col" style="margin-bottom:1.25rem;">
+          <!-- Pillar 1: Outbound-Only Rescue Console -->
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Outbound Rescue Console</h2>
+              <span class="panel-tag" style="color:#135D33;">READONLY ALLOWLIST · :443</span>
+            </div>
+            <div class="panel-body">
+              <div class="form-group">
+                <label>Target Edge Node</label>
+                <select class="form-control" id="rescue-device-select"><option value="">Loading devices...</option></select>
+              </div>
+              <div class="form-group">
+                <label>Diagnostic Command (Readonly Preset)</label>
+                <select class="form-control" id="rescue-cmd-preset">
+                  <option value="uptime">uptime — load average</option>
+                  <option value="df -h">df -h — disk headroom</option>
+                  <option value="free -m">free -m — memory usage</option>
+                  <option value="uname -a">uname -a — kernel/arch</option>
+                  <option value="nvidia-smi">nvidia-smi — Jetson/GPU thermals</option>
+                  <option value="vcgencmd measure_temp">vcgencmd measure_temp — RPi5 temp</option>
+                  <option value="systemctl status mlops-agent">systemctl status mlops-agent</option>
+                </select>
+              </div>
+              <button type="button" class="btn-primary" id="btn-queue-rescue" onclick="queueRescueCommand()">Queue Audited Rescue Command →</button>
+              <div style="font-size:0.72rem;color:#52565F;margin-top:0.5rem;">Requires agent opt-in (<code>MLOPS_ALLOW_RESCUE_SHELL=true</code>). Commands execute without a shell wrapper and write SHA-256 hash-chained audit logs.</div>
+              <div id="pillars-rescue-list" style="margin-top:0.9rem;font-size:0.78rem;line-height:1.5;max-height:260px;overflow-y:auto;">Loading rescue sessions...</div>
+            </div>
+          </div>
+
+          <!-- Pillar 2: Time-Travel Incident Replays -->
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Time-Travel Incident Replays</h2>
+              <span class="panel-tag">MUJOCO LIVE TWIN</span>
+            </div>
+            <div class="panel-body">
+              <div style="font-size:0.76rem;color:#52565F;margin-bottom:0.75rem;">Deterministic manifests synced from edge rollbacks via <code>POST /v1/replays</code> — linking exact model hash, ABI fingerprint, and clip digest directly to the MuJoCo Live simulator.</div>
+              <div id="pillars-replays-list" style="font-size:0.78rem;line-height:1.5;max-height:330px;overflow-y:auto;">Loading incident replays...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pillar 2/4: Encrypted Federated LoRA Deltas -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Encrypted Federated LoRA Deltas</h2>
+            <span class="panel-tag" style="color:#135D33;">MLOPSENC1 · AES-256-GCM</span>
+          </div>
+          <div class="panel-body">
+            <div style="font-size:0.76rem;color:#52565F;margin-bottom:0.75rem;">Plaintext model uploads are strictly rejected by <code>POST /v1/federated/deltas</code>. Only client-encrypted <code>MLOPSENC1</code> envelopes and local site threshold stats are accepted.</div>
+            <div id="pillars-deltas-list" style="font-size:0.78rem;line-height:1.5;">Loading encrypted LoRA deltas...</div>
+          </div>
         </div>
       </section>
 
@@ -5451,6 +5531,7 @@ function nav(page, btn) {
     drift: 'Drift & Alerts',
     events: isClientMode ? 'Activity Logs' : 'Cluster Audit Trail',
     copilot: 'Ops Copilot',
+    pillars: 'Enterprise Pillars',
     settings: isClientMode ? 'API Keys & Plan' : 'Workspace Settings',
     admin: 'Access Control (RBAC)'
   };
@@ -5460,8 +5541,106 @@ function nav(page, btn) {
   window.scrollTo({ top: 0, behavior: 'auto' });
   if (page === 'copilot') {
     loadCopilotWorkspace();
+  } else if (page === 'pillars') {
+    loadPillarsWorkspace();
   } else if (page === 'drift') {
     loadDriftAlerts();
+  }
+}
+
+async function loadPillarsWorkspace() {
+  try {
+    const [posture, rescue, replays, deltas, devs] = await Promise.all([
+      apiFetch('/compliance/posture').catch(() => null),
+      apiFetch('/rescue/sessions').catch(() => null),
+      apiFetch('/replays').catch(() => null),
+      apiFetch('/federated/deltas').catch(() => null),
+      apiFetch('/devices?limit=100').catch(() => null),
+    ]);
+    if (posture) {
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v ?? 0); };
+      setTxt('pp-total', posture.total_devices);
+      setTxt('pp-hw', posture.attested_hardware_rooted);
+      setTxt('pp-sw', posture.attested_software_key);
+      setTxt('pp-deltas', posture.encrypted_lora_deltas);
+      setTxt('pp-replays', posture.incident_replays);
+      setTxt('pp-rescue', posture.rescue_sessions);
+      const meta = document.getElementById('pp-signing-meta');
+      if (meta) {
+        meta.textContent = `Audit chain: ${posture.audit_chain_algorithm || 'sha256_hash_chain'} · Ed25519 signing: ${posture.ed25519_signing_enabled ? 'ENABLED' : 'OFF'} (${posture.signing_provider || 'local'}) · Updated ${posture.generated_at_utc || ''}`;
+      }
+    }
+    const sel = document.getElementById('rescue-device-select');
+    if (sel) {
+      const devList = (devs && (devs.data || devs.devices)) || [];
+      if (!devList.length) {
+        sel.innerHTML = '<option value="">No registered devices yet</option>';
+      } else {
+        sel.innerHTML = devList.map(d => `<option value="${escapeHTML(d.id)}">${escapeHTML(d.name || d.id)} (${escapeHTML(d.hw_class || 'edge')})</option>`).join('');
+      }
+    }
+    const rListEl = document.getElementById('pillars-rescue-list');
+    if (rListEl) {
+      const sessions = (rescue && rescue.sessions) || [];
+      if (!sessions.length) {
+        rListEl.innerHTML = '<div style="color:var(--text-dim);">No rescue sessions queued yet. Select a device above to queue a readonly diagnostic command.</div>';
+      } else {
+        rListEl.innerHTML = sessions.slice(0, 12).map(s => {
+          const argvStr = Array.isArray(s.argv) ? s.argv.join(' ') : String(s.argv || '');
+          const outBlock = s.output ? `<pre style="margin-top:4px;padding:6px 8px;background:#0F141E;color:#E2E8F0;border-radius:6px;font-size:0.68rem;white-space:pre-wrap;max-height:90px;overflow:auto;">${escapeHTML(String(s.output).slice(0, 500))}</pre>` : '';
+          return `<div style="padding:0.55rem 0;border-bottom:1px solid rgba(17,18,20,0.08);">
+            <div style="display:flex;justify-content:space-between;gap:8px;"><strong>${escapeHTML(s.device_id || '')} · <code>${escapeHTML(argvStr)}</code></strong><span style="font-family:var(--font-mono);font-size:0.66rem;text-transform:uppercase;color:${s.status==='completed'?'#135D33':'#92400E'};">${escapeHTML(s.status || 'pending')}</span></div>
+            <div style="font-size:0.68rem;color:#52565F;">actor=${escapeHTML(s.actor || '')} · exit=${escapeHTML(String(s.exit_code ?? '—'))} · ttl=${escapeHTML(s.expires_at || '')}</div>
+            ${outBlock}
+          </div>`;
+        }).join('');
+      }
+    }
+    const repEl = document.getElementById('pillars-replays-list');
+    if (repEl) {
+      const list = (replays && replays.replays) || [];
+      if (!list.length) {
+        repEl.innerHTML = '<div style="color:var(--text-dim);">No incident replay manifests recorded yet. Rollbacks and health-hook failures automatically upload replay bundles here.</div>';
+      } else {
+        repEl.innerHTML = list.slice(0, 12).map(r => {
+          const rawUrl = String(r.mujoco_live_url || '');
+          const safeUrl = rawUrl.startsWith('https://live.mujoco.org/') ? rawUrl : 'https://live.mujoco.org/?model=https://mlopsde.me/dl/bench_twin.xml';
+          const shaPart = r.replay_sha256 ? ` · sha=${escapeHTML(String(r.replay_sha256).slice(0, 12))}` : '';
+          return `<div style="padding:0.55rem 0;border-bottom:1px solid rgba(17,18,20,0.08);">
+            <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;"><strong>${escapeHTML(r.device_id || '')} · ${escapeHTML(r.model_name || '')} (${escapeHTML(r.from_tag || '?')} → ${escapeHTML(r.to_tag || '?')})</strong><a href="${escapeHTML(safeUrl)}" target="_blank" rel="noopener noreferrer" class="action-btn" style="padding:3px 9px;font-size:0.68rem;text-decoration:none;white-space:nowrap;flex-shrink:0;">Replay in MuJoCo ↗</a></div>
+            <div style="font-size:0.68rem;color:#52565F;">reason=${escapeHTML(r.trigger_reason || '')} · KL=${escapeHTML(String(Number(r.kl_score || 0).toFixed(3)))} · temp=${escapeHTML(String(r.temp_peak_c ?? '—'))}°C${shaPart}</div>
+          </div>`;
+        }).join('');
+      }
+    }
+    const delEl = document.getElementById('pillars-deltas-list');
+    if (delEl) {
+      const items = (deltas && deltas.deltas) || [];
+      if (!items.length) {
+        delEl.innerHTML = '<div style="color:var(--text-dim);">No encrypted federated LoRA deltas registered yet.</div>';
+      } else {
+        delEl.innerHTML = items.slice(0, 15).map(d => `<div style="padding:0.5rem 0;border-bottom:1px solid rgba(17,18,20,0.08);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <span><strong>${escapeHTML(d.base_model_name || '')}</strong> · adapter <code>${escapeHTML(d.adapter_tag || '')}</code> (${escapeHTML(d.device_id || '')})</span>
+          <span style="font-family:var(--font-mono);font-size:0.68rem;color:#135D33;">${escapeHTML(String(d.encrypted_bytes || 0))} B · sha ${escapeHTML(String(d.envelope_sha256 || '').slice(0, 12))}</span>
+        </div>`).join('');
+      }
+    }
+  } catch (e) {
+    showToast(e.message || 'Could not load Enterprise Pillars workspace.', 'error');
+  }
+}
+
+async function queueRescueCommand() {
+  const devId = (document.getElementById('rescue-device-select')?.value || '').trim();
+  const cmdStr = (document.getElementById('rescue-cmd-preset')?.value || '').trim();
+  if (!devId) { showToast('Register or select an edge device first.', 'error'); return; }
+  const argv = cmdStr.split(/\s+/).filter(Boolean);
+  try {
+    await apiFetch('/rescue/sessions', { method: 'POST', body: JSON.stringify({ device_id: devId, argv, mode: 'readonly', ttl_s: 300 }) });
+    showToast(`Queued readonly command "${cmdStr}" for ${devId}.`, 'success');
+    loadPillarsWorkspace();
+  } catch (e) {
+    showToast(e.message || 'Could not queue rescue command.', 'error');
   }
 }
 
