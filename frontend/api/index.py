@@ -670,6 +670,8 @@ _CSRF_EXEMPT_PATHS = frozenset({
     "/v1/auth/verify-code",
     "/v1/auth/forgot-password",
     "/v1/auth/reset-password",
+    "/v1/auth/2fa/verify",
+    "/auth/2fa/verify",
     "/v1/auth/oauth/google",
     "/auth/oauth/google",
     "/v1/auth/oauth/github",
@@ -824,7 +826,16 @@ def _check_rbac_and_scope():
 
     role = _canonicalize_role(getattr(g, "tenant_role", getattr(g, "role", "viewer")))
 
-    if p in ("/v1/account", "/v1/account/delete", "/v1/account/export", "/v1/auth/logout", "/v1/auth/logout-all", "/v1/auth/refresh", "/v1/auth/change-email", "/v1/team/invites/accept"):
+    if p in (
+        "/v1/account", "/v1/account/delete", "/v1/account/export",
+        "/v1/account/profile", "/v1/account/privacy",
+        "/v1/auth/logout", "/v1/auth/logout-all", "/v1/auth/refresh",
+        "/v1/auth/change-email", "/v1/auth/change-email/request", "/v1/auth/change-email/confirm",
+        "/v1/auth/change-password",
+        "/v1/auth/verify-email/send", "/v1/auth/verify-email/confirm",
+        "/v1/auth/2fa/setup", "/v1/auth/2fa/enable", "/v1/auth/2fa/disable", "/v1/auth/2fa/recovery-codes/regenerate",
+        "/v1/team/invites/accept",
+    ):
         return None
 
     is_admin_action = (
@@ -916,6 +927,378 @@ def _verify_password(password: str, stored_hash: str, email: str = "") -> bool:
             return True
     return False
 
+
+_COMMON_WEAK_PASSWORD_HASHES = frozenset({
+    "5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8", "0b14d501a594442a01c6859541bcb3e8164d183d32937b851835442f69d5c94e",
+    "ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f", "8f0e2f76e22b43e2855189877e7dc1e1e7d98c226c95db247cd1d547928334a9",
+    "ef797c8118f02dfb649607dd5d3f8c7623048c9c063d532cc95c5ed7a898a64f", "15e2b0d3c33891ebb0f1ef609ec419420c20e320ce94c65fbc8c3312448eb225",
+    "c775e7b757ede630cd0aa1113bd102661ab38829ca52a6422ab782862f268646", "daaad6e5604e8e17bd9f108d91e26afe6281dac8fda0091040a7a6d7bd9b43b5",
+    "a17444550e2c127b02ea1c197bcffa422c21713040f53d5c2ca7925419bccf7f", "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9",
+    "ac9689e2272427085e35b9d3e3e8bed88cb3434828b43b86fc0596cad4c6e270", "a5cc7f24b3b24510dab69eb26bcd7fdfa5a02338a0c8486d80d00539dbfb9534",
+    "0ead2060b65992dca4769af601a1b3a35ef38cfad2c2c465bb160ea764157c5d", "9b0eb22aef89516d6fb4b31ccf008a68abe0d10a3fc606316389613eccf96854",
+    "fcc3a23fc7232cc89c7cb0f23d8774fefb73d7dc2ab22e6a1b6b8b202b4dcc91", "a68349561396ec264a350847024a4521d00beaa3358660c2709a80f31c7acdd0",
+    "14f8f4bb8c0e79a02670a5fea5682da717a5b3d3dc7b1706f7a4bab9afae18c2", "e4ad93ca07acb8d908a3aa41e920ea4f4ef4f26e7f86cf8291c5db289780a5ae",
+    "057ba03d6c44104863dc7361fe4578965d1887360f90a0895882e58a6248fc86", "4bdf3fba58c956fc3991a1fde84929223f968e2853de596e49ae80a91499609b",
+    "e48443929f57ec4cb965d358a825849155b2828873c4ed2929fd711bc9f01347", "c20cf9879666a76500bb136af3d0cf4d15683064b3ef5bdad5ced4ca083926ba",
+    "59945da25d2521045b4bc84db7d5fd44b2c5511fe7cc247a8ce5a79bcd74a1c2", "284fff3bd254b48cca05a8bfc4fad69e05cad0d086513a034a66a118829e6fa4",
+})
+_OTP_ALLOWED_PURPOSES = frozenset({"login", "verify_email", "password_reset", "change_email", "mfa_stepup"})
+_OTP_TTL_MINUTES = 10
+_OTP_RESEND_COOLDOWN_S = 60
+_OTP_MAX_SENDS_PER_HOUR = 5
+_OTP_MAX_ATTEMPTS = 5
+_MFA_CHALLENGE_TTL_S = 300
+
+
+def _raw_password(mapping, key: str = "password") -> str:
+    """Read a password field without stripping meaningful leading/trailing spaces."""
+    val = mapping.get(key) if isinstance(mapping, dict) else None
+    return val if isinstance(val, str) else ""
+
+
+def _validate_new_password(password: str, email: str = ""):
+    if not isinstance(password, str) or len(password) < 8:
+        return "Password must be at least 8 characters long."
+    if len(password) > 128:
+        return "Password must be at most 128 characters long."
+    pw_low = password.strip().lower()
+    pw_digest = hashlib.sha256(pw_low.encode("utf-8")).hexdigest()
+    if pw_digest in _COMMON_WEAK_PASSWORD_HASHES or len(set(password)) <= 2:
+        return "Please choose a stronger password (avoid common words or repeated characters)."
+    if email and "@" in email:
+        local = email.strip().lower().split("@", 1)[0]
+        if len(local) >= 4 and local in pw_low:
+            return "Password should not contain your email username."
+    return None
+
+
+def _normalize_otp_code(raw: str) -> str:
+    return "".join(ch for ch in str(raw or "") if ch.isdigit())
+
+
+def _otp_code_hash(purpose: str, scope_key: str, code: str) -> str:
+    msg = f"otp-v2:{purpose}:{scope_key.strip().lower()}:{code}".encode("utf-8")
+    return hmac.new(_get_session_secret(), msg, hashlib.sha256).hexdigest()
+
+
+def _parse_utc_ts(raw):
+    if not raw:
+        return None
+    if isinstance(raw, datetime):
+        return raw if raw.tzinfo else raw.replace(tzinfo=timezone.utc)
+    s = str(raw).strip().replace("T", " ").replace("Z", "")
+    for fmt in ("%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
+        try:
+            return datetime.strptime(s, fmt).replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+    return None
+
+
+def _derive_mfa_key() -> bytes:
+    try:
+        from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+        from cryptography.hazmat.primitives import hashes
+        return HKDF(
+            algorithm=hashes.SHA256(),
+            length=32,
+            salt=None,
+            info=b"mlops-totp-vault-v1",
+        ).derive(_get_session_secret())
+    except Exception:
+        return hashlib.sha256(b"mlops-totp-vault-v1:" + _get_session_secret()).digest()
+
+
+def _encrypt_totp_secret(secret_b32: str) -> str:
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    nonce = secrets.token_bytes(12)
+    ct = AESGCM(_derive_mfa_key()).encrypt(nonce, secret_b32.encode("ascii"), b"mlops-totp-v1")
+    return "MLOPSTOTP1:" + base64.urlsafe_b64encode(nonce).decode("ascii") + ":" + base64.urlsafe_b64encode(ct).decode("ascii")
+
+
+def _decrypt_totp_secret(blob: str) -> str:
+    if not blob or not str(blob).startswith("MLOPSTOTP1:"):
+        return ""
+    try:
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        _, nonce_b64, ct_b64 = str(blob).split(":", 2)
+        nonce = base64.urlsafe_b64decode(nonce_b64.encode("ascii"))
+        ct = base64.urlsafe_b64decode(ct_b64.encode("ascii"))
+        return AESGCM(_derive_mfa_key()).decrypt(nonce, ct, b"mlops-totp-v1").decode("ascii")
+    except Exception:
+        return ""
+
+
+def _generate_totp_secret() -> str:
+    return base64.b32encode(secrets.token_bytes(20)).decode("ascii").rstrip("=")
+
+
+def _totp_code_at(secret_b32: str, counter: int, digits: int = 6) -> str:
+    norm = secret_b32.strip().upper().replace(" ", "")
+    padded = norm + ("=" * ((8 - len(norm) % 8) % 8))
+    key = base64.b32decode(padded.encode("ascii"), casefold=True)
+    msg = int(counter).to_bytes(8, "big")
+    digest = hmac.new(key, msg, hashlib.sha1).digest()
+    offset = digest[-1] & 0x0F
+    code_int = (
+        ((digest[offset] & 0x7F) << 24)
+        | (digest[offset + 1] << 16)
+        | (digest[offset + 2] << 8)
+        | digest[offset + 3]
+    ) % (10 ** digits)
+    return str(code_int).zfill(digits)
+
+
+def _verify_totp_code(secret_b32: str, code: str, last_step: int = 0, window: int = 1):
+    norm_code = _normalize_otp_code(code)
+    if len(norm_code) != 6 or not secret_b32:
+        return False, 0
+    now_step = int(time.time() // 30)
+    try:
+        for delta in range(-window, window + 1):
+            step = now_step + delta
+            if step <= int(last_step or 0):
+                continue
+            cand = _totp_code_at(secret_b32, step)
+            if hmac.compare_digest(cand, norm_code):
+                return True, step
+    except Exception:
+        return False, 0
+    return False, 0
+
+
+def _build_otpauth_uri(email: str, secret_b32: str, issuer: str = "mlopsde.me") -> str:
+    from urllib.parse import quote
+    label = quote(f"{issuer}:{email}")
+    return f"otpauth://totp/{label}?secret={secret_b32}&issuer={quote(issuer)}&algorithm=SHA1&digits=6&period=30"
+
+
+def _hash_recovery_code(user_id: str, code: str) -> str:
+    norm = "".join(ch for ch in str(code or "").upper() if ch.isalnum())
+    msg = f"mfa-recovery-v1:{user_id}:{norm}".encode("utf-8")
+    return hmac.new(_get_session_secret(), msg, hashlib.sha256).hexdigest()
+
+
+def _generate_recovery_codes(user_id: str, count: int = 8):
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    plains = []
+    hashes = []
+    for _ in range(count):
+        raw = "".join(alphabet[secrets.randbelow(len(alphabet))] for _ in range(8))
+        formatted = f"{raw[:4]}-{raw[4:]}"
+        plains.append(formatted)
+        hashes.append(_hash_recovery_code(user_id, formatted))
+    return plains, hashes
+
+
+def _consume_recovery_code(db, user_id: str, stored_json: str, provided_code: str) -> bool:
+    norm = "".join(ch for ch in str(provided_code or "").upper() if ch.isalnum())
+    if len(norm) != 8:
+        return False
+    records = safe_json(stored_json, default=[])
+    if not isinstance(records, list) or not records:
+        return False
+    target_h = _hash_recovery_code(user_id, norm)
+    matched_idx = -1
+    for i, rec in enumerate(records):
+        if isinstance(rec, str) and hmac.compare_digest(rec, target_h):
+            matched_idx = i
+            break
+    if matched_idx < 0:
+        return False
+    remaining = [r for i, r in enumerate(records) if i != matched_idx]
+    db_query(db, "UPDATE api_keys SET totp_backup_codes = ? WHERE id = ?", (json.dumps(remaining), user_id), commit=True)
+    return True
+
+
+def _sign_mfa_challenge(user_id: str, session_version: int = 1, provider: str = "password", ttl_seconds: int = _MFA_CHALLENGE_TTL_S) -> str:
+    exp = int(time.time()) + int(ttl_seconds)
+    sv = max(1, int(session_version or 1))
+    uid_b64 = base64.urlsafe_b64encode(str(user_id).encode("utf-8")).decode("ascii").rstrip("=")
+    prov_safe = "".join(ch for ch in str(provider or "password").lower() if ch.isalnum() or ch == "_")[:16] or "password"
+    body = f"mfa1.{uid_b64}.{exp}.{sv}.{prov_safe}"
+    sig = hmac.new(_get_session_secret(), body.encode("ascii"), hashlib.sha256).hexdigest()
+    return f"{body}.{sig}"
+
+
+def _verify_mfa_challenge(raw_token: str):
+    if not raw_token or not isinstance(raw_token, str):
+        return None
+    parts = raw_token.strip().split(".")
+    if len(parts) != 6 or parts[0] != "mfa1":
+        return None
+    body = ".".join(parts[:5])
+    expected = hmac.new(_get_session_secret(), body.encode("ascii"), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, parts[5]):
+        return None
+    try:
+        if int(parts[2]) < int(time.time()):
+            return None
+        padded = parts[1] + ("=" * ((4 - len(parts[1]) % 4) % 4))
+        uid = base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8")
+        return {"user_id": uid, "session_version": max(1, int(parts[3])), "provider": parts[4]}
+    except Exception:
+        return None
+
+
+def _is_truthy_col(val) -> bool:
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, (int, float)):
+        return val != 0
+    return str(val or "").strip().lower() in ("1", "true", "t", "yes")
+
+
+def _issue_mfa_challenge_response(row, provider: str = "password"):
+    uid = row.get("id")
+    sv = max(1, int(row.get("session_version") or 1))
+    tok = _sign_mfa_challenge(uid, session_version=sv, provider=provider)
+    resp = make_response(jsonify({
+        "success": True,
+        "mfa_required": True,
+        "mfa_challenge_token": tok,
+        "methods": ["totp", "recovery_code"],
+        "expires_in_s": _MFA_CHALLENGE_TTL_S,
+        "provider": provider,
+    }))
+    resp.set_cookie(
+        "mlops_mfa_challenge",
+        tok,
+        httponly=True,
+        secure=_is_secure_cookie_request(),
+        samesite="Lax",
+        path="/",
+        max_age=_MFA_CHALLENGE_TTL_S,
+    )
+    return resp
+
+
+def _issue_otp_code(db, storage_key: str, target_email: str, purpose: str, user_id: str = "", target_meta: str = ""):
+    """Enforce per-key resend cooldown & hourly cap, store HMAC-hashed OTP, and dispatch email.
+    Returns (ok, payload_dict, status_code).
+    """
+    now_dt = datetime.now(timezone.utc)
+    now_str = now_dt.strftime("%Y-%m-%d %H:%M:%S")
+    existing = db_query(
+        db,
+        "SELECT sent_at, send_count, window_started_at FROM verification_codes WHERE email = ?",
+        (storage_key,),
+        fetchone=True,
+    )
+    send_count = 1
+    win_start_str = now_str
+    if existing:
+        last_sent = _parse_utc_ts(existing.get("sent_at"))
+        win_start = _parse_utc_ts(existing.get("window_started_at")) or last_sent
+        prev_cnt = int(existing.get("send_count") or 0)
+        if last_sent is not None:
+            elapsed = (now_dt - last_sent).total_seconds()
+            if elapsed < _OTP_RESEND_COOLDOWN_S:
+                wait_s = max(1, int(_OTP_RESEND_COOLDOWN_S - elapsed))
+                return False, {
+                    "error": f"Please wait {wait_s}s before requesting another code.",
+                    "code": "OTP_COOLDOWN",
+                    "retry_after_s": wait_s,
+                }, 429
+        if win_start is not None and (now_dt - win_start).total_seconds() < 3600:
+            if prev_cnt >= _OTP_MAX_SENDS_PER_HOUR:
+                wait_s = max(1, int(3600 - (now_dt - win_start).total_seconds()))
+                return False, {
+                    "error": "Hourly verification code limit reached. Please try again later.",
+                    "code": "OTP_RATE_LIMIT",
+                    "retry_after_s": wait_s,
+                }, 429
+            send_count = prev_cnt + 1
+            win_start_str = win_start.strftime("%Y-%m-%d %H:%M:%S")
+
+    code = f"{secrets.randbelow(900000) + 100000}"
+    code_hash = _otp_code_hash(purpose, storage_key, code)
+    expires_at = (now_dt + timedelta(minutes=_OTP_TTL_MINUTES)).strftime("%Y-%m-%d %H:%M:%S")
+
+    db_query(db, "DELETE FROM verification_codes WHERE email = ?", (storage_key,), commit=True)
+    db_query(
+        db,
+        """INSERT INTO verification_codes (email, code, expires_at, attempts, purpose, target_meta, sent_at, send_count, window_started_at, user_id)
+           VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?)""",
+        (storage_key, code_hash, expires_at, purpose, target_meta, now_str, send_count, win_start_str, user_id),
+        commit=True,
+    )
+    delivered = _dispatch_otp_email(target_email, code, purpose=purpose, expires_minutes=_OTP_TTL_MINUTES)
+    if app.config.get("TESTING"):
+        return True, {"code": code, "delivered": bool(delivered), "expires_in_s": _OTP_TTL_MINUTES * 60}, 200
+    if not delivered and (_is_production_env() or os.environ.get("SMTP_SERVER")):
+        db_query(db, "DELETE FROM verification_codes WHERE email = ?", (storage_key,), commit=True)
+        return False, {
+            "error": "Email verification delivery is temporarily unavailable. Use Work Email + Password or Google/GitHub sign-in.",
+            "code": "EMAIL_DELIVERY_UNAVAILABLE",
+            "code_generated": False,
+        }, 503
+    return True, {"delivered": bool(delivered), "expires_in_s": _OTP_TTL_MINUTES * 60}, 200
+
+
+def _verify_and_consume_otp(db, storage_key: str, raw_code: str, allowed_purposes):
+    code = _normalize_otp_code(raw_code)
+    if len(code) != 6:
+        return False, {"error": "Enter the 6-digit verification code.", "code": "OTP_INVALID"}, 400
+    row = db_query(
+        db,
+        "SELECT email, code, expires_at, attempts, purpose, target_meta, user_id FROM verification_codes WHERE email = ?",
+        (storage_key,),
+        fetchone=True,
+    )
+    if not row:
+        return False, {"error": "Invalid or expired verification code.", "code": "OTP_INVALID"}, 400
+    stored_purpose = str(row.get("purpose") or "legacy").strip().lower()
+    if stored_purpose not in allowed_purposes:
+        db_query(db, "UPDATE verification_codes SET attempts = COALESCE(attempts, 0) + 1 WHERE email = ?", (storage_key,), commit=True)
+        return False, {"error": "Invalid or expired verification code.", "code": "OTP_PURPOSE_MISMATCH"}, 400
+    attempts = int(row.get("attempts") or 0)
+    if attempts >= _OTP_MAX_ATTEMPTS:
+        db_query(db, "DELETE FROM verification_codes WHERE email = ?", (storage_key,), commit=True)
+        return False, {"error": "Too many failed verification attempts. Request a new code.", "code": "OTP_MAX_ATTEMPTS"}, 429
+    expected_hash = str(row.get("code") or "")
+    provided_hash = _otp_code_hash(stored_purpose, storage_key, code)
+    if not hmac.compare_digest(expected_hash, provided_hash):
+        new_attempts = attempts + 1
+        if new_attempts >= _OTP_MAX_ATTEMPTS:
+            db_query(db, "DELETE FROM verification_codes WHERE email = ?", (storage_key,), commit=True)
+            return False, {"error": "Too many failed verification attempts. Request a new code.", "code": "OTP_MAX_ATTEMPTS"}, 429
+        db_query(db, "UPDATE verification_codes SET attempts = ? WHERE email = ?", (new_attempts, storage_key), commit=True)
+        return False, {"error": "Invalid or expired verification code.", "code": "OTP_INVALID", "attempts_remaining": _OTP_MAX_ATTEMPTS - new_attempts}, 400
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    if str(row.get("expires_at") or "") < now_str:
+        db_query(db, "DELETE FROM verification_codes WHERE email = ?", (storage_key,), commit=True)
+        return False, {"error": "Verification code has expired. Please request a new code.", "code": "OTP_EXPIRED"}, 400
+    db_query(db, "DELETE FROM verification_codes WHERE email = ?", (storage_key,), commit=True)
+    return True, row, 200
+
+
+def _build_user_profile_dict(row, *, role: str, tenant_id: str, is_admin: bool, provider: str = "password", avatar: str = "") -> dict:
+    if not row:
+        return {}
+    uid = row.get("id")
+    email = row.get("name") or ""
+    disp = (row.get("display_name") or "").strip() or (email.split("@", 1)[0] if "@" in email else email)
+    return {
+        "id": uid,
+        "email": email,
+        "display_name": disp,
+        "name": disp,
+        "tier": row.get("subscription_tier") or "starter",
+        "role": role,
+        "tenant_role": _canonicalize_role(role),
+        "is_admin": bool(is_admin),
+        "tenant_id": tenant_id,
+        "provider": provider or "password",
+        "avatar": avatar or row.get("avatar_url") or "",
+        "email_verified": _is_truthy_col(row.get("email_verified")),
+        "mfa_enabled": _is_truthy_col(row.get("totp_enabled")),
+        "password_changed_at": row.get("password_changed_at") or "",
+        "privacy_consent_at": row.get("privacy_consent_at") or "",
+        "telemetry_opt_out": _is_truthy_col(row.get("telemetry_opt_out")),
+        "has_password": bool(row.get("password_hash")),
+    }
+
 def _is_safe_webhook_url(raw_url: str, allow_http_local: bool = False) -> bool:
     try:
         parsed = urlparse((raw_url or "").strip())
@@ -959,12 +1342,30 @@ from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 
 
-def send_email(to_email, subject, body, html_body="", category="transactional", unsubscribe_url="") -> bool:
-    # Prefer dedicated transactional email provider (Resend / Postmark / AWS SES) when configured
+def _dispatch_otp_email(to_email: str, code: str, purpose: str = "login", expires_minutes: int = 10) -> bool:
     try:
         import email_service as _email_svc
         if _email_svc.get_email_provider() != "unconfigured":
-            html_payload = html_body or f"<pre style='font-family:sans-serif;white-space:pre-wrap;'>{body}</pre>"
+            if _email_svc.send_otp_email(to_email, code, purpose=purpose, expires_minutes=expires_minutes):
+                return True
+    except Exception as _otp_err:
+        print(f"OTP email template dispatch note: {_otp_err}")
+    subject = "mlopsde.me - Your Verification Code"
+    body = (
+        f"Hello,\n\nYour mlopsde.me 6-digit verification code is: {code}\n\n"
+        f"This code expires in {expires_minutes} minutes.\n"
+        "Never share this code. If you did not request it, ignore this message."
+    )
+    return send_email(to_email, subject, body, category="auth_otp")
+
+
+def send_email(to_email, subject, body, html_body="", category="transactional", unsubscribe_url="") -> bool:
+    # Prefer dedicated transactional email provider (Resend / Postmark / AWS SES) when configured
+    try:
+        import html as _html_mod
+        import email_service as _email_svc
+        if _email_svc.get_email_provider() != "unconfigured":
+            html_payload = html_body or f"<pre style='font-family:sans-serif;white-space:pre-wrap;'>{_html_mod.escape(str(body or ''))}</pre>"
             if _email_svc.send_transactional_email(
                 to_email,
                 subject,
@@ -1649,6 +2050,20 @@ def _init_postgres(db_url):
             "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS billing_gstin TEXT DEFAULT ''",
             "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS billing_country TEXT DEFAULT 'US'",
             "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS razorpay_subscription_id TEXT DEFAULT ''",
+            "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS display_name TEXT DEFAULT ''",
+            "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS totp_secret_enc TEXT DEFAULT ''",
+            "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS totp_enabled BOOLEAN DEFAULT FALSE",
+            "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS totp_backup_codes TEXT DEFAULT '[]'",
+            "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS totp_last_step BIGINT DEFAULT 0",
+            "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS password_changed_at TEXT DEFAULT ''",
+            "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS privacy_consent_at TEXT DEFAULT ''",
+            "ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS telemetry_opt_out BOOLEAN DEFAULT FALSE",
+            "ALTER TABLE verification_codes ADD COLUMN IF NOT EXISTS purpose TEXT DEFAULT 'legacy'",
+            "ALTER TABLE verification_codes ADD COLUMN IF NOT EXISTS target_meta TEXT DEFAULT ''",
+            "ALTER TABLE verification_codes ADD COLUMN IF NOT EXISTS sent_at TEXT DEFAULT ''",
+            "ALTER TABLE verification_codes ADD COLUMN IF NOT EXISTS send_count INTEGER DEFAULT 1",
+            "ALTER TABLE verification_codes ADD COLUMN IF NOT EXISTS window_started_at TEXT DEFAULT ''",
+            "ALTER TABLE verification_codes ADD COLUMN IF NOT EXISTS user_id TEXT DEFAULT ''",
         ]
         for m in migrations:
             try:
@@ -2307,6 +2722,20 @@ def init_db():
             "ALTER TABLE api_keys ADD COLUMN billing_gstin TEXT DEFAULT ''",
             "ALTER TABLE api_keys ADD COLUMN billing_country TEXT DEFAULT 'US'",
             "ALTER TABLE api_keys ADD COLUMN razorpay_subscription_id TEXT DEFAULT ''",
+            "ALTER TABLE api_keys ADD COLUMN display_name TEXT DEFAULT ''",
+            "ALTER TABLE api_keys ADD COLUMN totp_secret_enc TEXT DEFAULT ''",
+            "ALTER TABLE api_keys ADD COLUMN totp_enabled INTEGER DEFAULT 0",
+            "ALTER TABLE api_keys ADD COLUMN totp_backup_codes TEXT DEFAULT '[]'",
+            "ALTER TABLE api_keys ADD COLUMN totp_last_step INTEGER DEFAULT 0",
+            "ALTER TABLE api_keys ADD COLUMN password_changed_at TEXT DEFAULT ''",
+            "ALTER TABLE api_keys ADD COLUMN privacy_consent_at TEXT DEFAULT ''",
+            "ALTER TABLE api_keys ADD COLUMN telemetry_opt_out INTEGER DEFAULT 0",
+            "ALTER TABLE verification_codes ADD COLUMN purpose TEXT DEFAULT 'legacy'",
+            "ALTER TABLE verification_codes ADD COLUMN target_meta TEXT DEFAULT ''",
+            "ALTER TABLE verification_codes ADD COLUMN sent_at TEXT DEFAULT ''",
+            "ALTER TABLE verification_codes ADD COLUMN send_count INTEGER DEFAULT 1",
+            "ALTER TABLE verification_codes ADD COLUMN window_started_at TEXT DEFAULT ''",
+            "ALTER TABLE verification_codes ADD COLUMN user_id TEXT DEFAULT ''",
         ]
         for migration in safe_migrations:
             try:
@@ -3402,7 +3831,7 @@ def verify_turnstile(token, expected_action=None):
 def auth_login():
     data = request.get_json(silent=True) or {}
     email = _clean_field(data, "email", lower=True)
-    password = _clean_field(data, "password")
+    password = _raw_password(data, "password")
     key = _clean_field(data, "key")
     turnstile_token = _clean_field(data, "turnstile_response")
     client_ip = _client_ip()
@@ -3423,9 +3852,9 @@ def auth_login():
 
     if is_demo_sandbox:
         _seed_demo_sandbox(db)
-        row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, password_hash, key_hash, session_version FROM api_keys WHERE id = 'key_demo'", fetchone=True)
+        row = db_query(db, "SELECT id, name, display_name, role, approval_status, subscription_tier, avatar_url, password_hash, key_hash, session_version, email_verified, totp_enabled, password_changed_at, privacy_consent_at, telemetry_opt_out FROM api_keys WHERE id = 'key_demo'", fetchone=True)
     elif email and password:
-        cand = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, password_hash, key_hash, session_version FROM api_keys WHERE LOWER(name) = ? LIMIT 1", (email,), fetchone=True)
+        cand = db_query(db, "SELECT id, name, display_name, role, approval_status, subscription_tier, avatar_url, password_hash, key_hash, session_version, email_verified, totp_enabled, password_changed_at, privacy_consent_at, telemetry_opt_out FROM api_keys WHERE LOWER(name) = ? LIMIT 1", (email,), fetchone=True)
         if cand:
             stored_pw = cand.get("password_hash") or cand.get("key_hash") or ""
             default_admin_password = (_is_production_env() and password == "demo1234"
@@ -3443,7 +3872,7 @@ def auth_login():
         if str(key).startswith("mlops_dev_"):
             return jsonify({"error": "Device tokens cannot start Console human sessions.", "code": "INSUFFICIENT_SCOPE"}), 403
         key_hash = hashlib.sha256(key.encode("utf-8")).hexdigest()
-        row = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE key_hash = ? LIMIT 1", (key_hash,), fetchone=True)
+        row = db_query(db, "SELECT id, name, display_name, role, approval_status, subscription_tier, avatar_url, password_hash, session_version, email_verified, totp_enabled, password_changed_at, privacy_consent_at, telemetry_opt_out FROM api_keys WHERE key_hash = ? LIMIT 1", (key_hash,), fetchone=True)
     else:
         return jsonify({"error": "Email and password required"}), 400
 
@@ -3456,6 +3885,9 @@ def auth_login():
 
     if not is_demo_sandbox:
         _clear_auth_failures(db, client_ip, email)
+    if not key and not is_demo_sandbox and _is_truthy_col(row.get("totp_enabled")):
+        _append_audit_entry(db, row["id"], "mfa_challenge_issued", row["id"], status="pending", msg="Password verified; awaiting TOTP or recovery code")
+        return _issue_mfa_challenge_response(row, provider="password")
     return _create_auth_response(row)
 
 @app.route("/v1/auth/logout", methods=["POST"])
@@ -3464,6 +3896,9 @@ def auth_logout():
     is_secure = _is_secure_cookie_request()
     resp.delete_cookie('np_token', path='/', samesite='Lax', secure=is_secure, httponly=True)
     resp.delete_cookie('mlops_csrf', path='/', samesite='Lax', secure=is_secure, httponly=False)
+    resp.delete_cookie('mlops_mfa_challenge', path='/', samesite='Lax', secure=is_secure, httponly=True)
+    resp.delete_cookie('oauth_state_google', path='/', samesite='Lax', secure=is_secure, httponly=True)
+    resp.delete_cookie('oauth_state_github', path='/', samesite='Lax', secure=is_secure, httponly=True)
     resp.delete_cookie('np_token', path='/')
     resp.delete_cookie('mlops_csrf', path='/')
     return resp
@@ -3506,25 +3941,32 @@ def auth_change_email():
         return jsonify({"error": "Demo accounts cannot change email."}), 403
     data = request.get_json(silent=True) or {}
     new_email = _clean_field(data, "new_email", lower=True)
-    password = _clean_field(data, "password")
+    password = _raw_password(data, "password")
+    stepup_code = _clean_field(data, "stepup_code")
     import re
     if not new_email or not re.match(r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$', new_email) or len(new_email) > 254:
         return jsonify({"error": "A valid new_email is required"}), 400
     db = get_db()
     _set_pg_rls_context(db, "", bypass=True)
-    user = db_query(db, "SELECT id, name, role, subscription_tier, avatar_url, password_hash, session_version FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+    user = db_query(db, "SELECT id, name, display_name, role, subscription_tier, avatar_url, password_hash, session_version, email_verified, totp_enabled, password_changed_at, privacy_consent_at, telemetry_opt_out FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
     if not user:
         return jsonify({"error": "Account not found"}), 404
-    oauth_cnt = db_query(db, "SELECT COUNT(*) AS cnt FROM oauth_accounts WHERE user_id = ?", (g.user_id,), fetchone=True)
-    has_oauth = bool(oauth_cnt and int(oauth_cnt[0] or 0) > 0)
-    if not has_oauth or password:
-        if not password or not _verify_password(password, user.get("password_hash") or "", email=user.get("name") or ""):
-            return jsonify({"error": "Current password verification failed."}), 403
+    verified_factor = False
+    if password and _verify_password(password, user.get("password_hash") or "", email=user.get("name") or ""):
+        verified_factor = True
+    elif stepup_code:
+        ok, _, _ = _verify_and_consume_otp(db, (user.get("name") or "").strip().lower(), stepup_code, {"mfa_stepup"})
+        verified_factor = ok
+    if not verified_factor:
+        return jsonify({
+            "error": "Current password or email security step-up code is required to change your email address.",
+            "code": "STEP_UP_REQUIRED",
+        }), 403
     dup = db_query(db, "SELECT id FROM api_keys WHERE LOWER(name) = ? AND id != ?", (new_email, g.user_id), fetchone=True)
     if dup:
         return jsonify({"error": "Email address already in use."}), 409
     db_query(db, "UPDATE api_keys SET name = ?, email_verified = FALSE, session_version = COALESCE(session_version, 1) + 1 WHERE id = ?", (new_email, g.user_id), commit=True)
-    updated = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+    updated = db_query(db, "SELECT id, name, display_name, role, approval_status, subscription_tier, avatar_url, password_hash, session_version, email_verified, totp_enabled, password_changed_at, privacy_consent_at, telemetry_opt_out FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
     _append_audit_entry(db, g.tenant_id, "email_changed", g.user_id, status="success", msg="Email updated and prior sessions revoked")
     return _create_auth_response(updated)
 
@@ -3540,28 +3982,27 @@ def auth_session():
         if uid != "key_demo" and app_st != "approved":
             return jsonify({"authenticated": False, "user": None}), 200
         _populate_request_context(resolved)
-        email = resolved.get("name") or ""
-        tier = resolved.get("subscription_tier") or "free"
-        avatar = resolved.get("avatar_url") or ""
         db = get_db()
+        full_row = db_query(
+            db,
+            "SELECT id, name, display_name, role, subscription_tier, avatar_url, password_hash, email_verified, totp_enabled, password_changed_at, privacy_consent_at, telemetry_opt_out FROM api_keys WHERE id = ?",
+            (uid,),
+            fetchone=True,
+        ) or resolved
         oa = db_query(db, "SELECT provider, avatar_url FROM oauth_accounts WHERE user_id = ? ORDER BY updated_at DESC", (uid,), fetchone=True)
         provider = (oa.get("provider") if isinstance(oa, dict) else oa[0]) if oa else "password"
-        if not avatar and oa:
-            avatar = (oa.get("avatar_url") if isinstance(oa, dict) else oa[1]) or ""
+        avatar = (full_row.get("avatar_url") or "") or ((oa.get("avatar_url") if isinstance(oa, dict) else oa[1]) if oa else "")
         resp = make_response(jsonify({
             "authenticated": True,
             "success": True,
-            "user": {
-                "id": uid,
-                "email": email,
-                "tier": tier,
-                "role": g.role,
-                "tenant_role": g.tenant_role,
-                "is_admin": g.is_admin,
-                "tenant_id": g.tenant_id,
-                "provider": provider or "password",
-                "avatar": avatar or "",
-            }
+            "user": _build_user_profile_dict(
+                full_row,
+                role=g.role,
+                tenant_id=g.tenant_id,
+                is_admin=g.is_admin,
+                provider=provider or "password",
+                avatar=avatar,
+            ),
         }))
         if auth_mode == "cookie":
             _issue_csrf_cookie(resp)
@@ -3574,28 +4015,29 @@ def auth_session():
 @require_auth
 def auth_me():
     db = get_db()
-    user = db_query(db, "SELECT id, name, subscription_tier, role, avatar_url FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+    user = db_query(
+        db,
+        "SELECT id, name, display_name, subscription_tier, role, avatar_url, password_hash, email_verified, totp_enabled, password_changed_at, privacy_consent_at, telemetry_opt_out FROM api_keys WHERE id = ?",
+        (g.user_id,),
+        fetchone=True,
+    )
     if not user:
         return jsonify({"error": "User not found"}), 404
 
-    email = (user.get("name") if isinstance(user, dict) else user[1]) or ""
     oa = db_query(db, "SELECT provider, name, avatar_url FROM oauth_accounts WHERE user_id = ? ORDER BY updated_at DESC", (g.user_id,), fetchone=True)
     provider = oa.get("provider") if isinstance(oa, dict) else (oa[0] if oa else None)
-    avatar = (user.get("avatar_url") if isinstance(user, dict) else user[4]) or (oa.get("avatar_url") if isinstance(oa, dict) else (oa[2] if oa else ""))
+    avatar = (user.get("avatar_url") or "") or (oa.get("avatar_url") if isinstance(oa, dict) else (oa[2] if oa else ""))
 
     return jsonify({
         "success": True,
-        "user": {
-            "id": user["id"] if isinstance(user, dict) else user[0],
-            "email": email,
-            "tier": user["subscription_tier"] if isinstance(user, dict) else user[2],
-            "role": g.role,
-            "tenant_role": g.tenant_role,
-            "is_admin": g.is_admin,
-            "tenant_id": g.tenant_id,
-            "provider": provider or "password",
-            "avatar": avatar or ""
-        }
+        "user": _build_user_profile_dict(
+            user,
+            role=g.role,
+            tenant_id=g.tenant_id,
+            is_admin=g.is_admin,
+            provider=provider or "password",
+            avatar=avatar,
+        ),
     })
 
 def _create_auth_response(row):
@@ -3604,14 +4046,18 @@ def _create_auth_response(row):
     user_id = row.get("id") if isinstance(row, dict) else row[0]
     email = (row.get("name") if isinstance(row, dict) else row[2]) or "user@mlopsde.me"
     base_role = (row.get("role") if isinstance(row, dict) else "developer") or "developer"
-    tier = (row.get("subscription_tier") if isinstance(row, dict) else "starter") or "starter"
-    avatar = (row.get("avatar_url") if isinstance(row, dict) else "") or ""
     sv = max(1, int((row.get("session_version") if isinstance(row, dict) else 1) or 1))
     admin_email = os.environ.get("ADMIN_EMAIL", "admin@mlopsde.me").strip().lower()
     user_email = (email or "").strip().lower()
     is_admin = bool(user_id != "key_demo" and (base_role == "admin" or user_email == admin_email or user_id == "admin"))
 
     db = get_db()
+    full_row = db_query(
+        db,
+        "SELECT id, name, display_name, role, subscription_tier, avatar_url, password_hash, email_verified, totp_enabled, password_changed_at, privacy_consent_at, telemetry_opt_out FROM api_keys WHERE id = ?",
+        (user_id,),
+        fetchone=True,
+    ) or row
     tm = db_query(db, "SELECT tenant_id, role FROM team_members WHERE user_id = ?", (user_id,), fetchone=True)
     if tm:
         tenant_id = tm.get("tenant_id") or user_id
@@ -3621,19 +4067,19 @@ def _create_auth_response(row):
         tenant_id = user_id
         role = "admin" if is_admin else ("developer" if user_id == "key_demo" else "owner")
 
+    oa = db_query(db, "SELECT provider, avatar_url FROM oauth_accounts WHERE user_id = ? ORDER BY updated_at DESC", (user_id,), fetchone=True)
+    provider = (oa.get("provider") if isinstance(oa, dict) else oa[0]) if oa else "password"
     signed_cookie = _sign_session_token(user_id, session_version=sv)
     resp = make_response(jsonify({
         "success": True,
-        "user": {
-            "id": user_id,
-            "email": email,
-            "role": role,
-            "tenant_role": _canonicalize_role(role),
-            "tenant_id": tenant_id,
-            "tier": tier,
-            "avatar": avatar,
-            "is_admin": is_admin
-        }
+        "user": _build_user_profile_dict(
+            full_row,
+            role=role,
+            tenant_id=tenant_id,
+            is_admin=is_admin,
+            provider=provider or "password",
+            avatar=(full_row.get("avatar_url") or "") or ((oa.get("avatar_url") if isinstance(oa, dict) else oa[1]) if oa else ""),
+        ),
     }))
     is_secure = _is_secure_cookie_request()
     resp.set_cookie(
@@ -3645,6 +4091,7 @@ def _create_auth_response(row):
         path='/',
         max_age=86400 * 7
     )
+    resp.delete_cookie('mlops_mfa_challenge', path='/', samesite='Lax', secure=is_secure, httponly=True)
     _issue_csrf_cookie(resp, token=secrets.token_urlsafe(32))
     return resp
 
@@ -3653,45 +4100,28 @@ def _create_auth_response(row):
 def auth_send_code():
     data = request.get_json(silent=True) or {}
     email = _clean_field(data, "email", lower=True)
+    purpose = _clean_field(data, "purpose", lower=True) or "login"
+    turnstile_token = _clean_field(data, "turnstile_response")
+    if purpose not in ("login", "verify_email", "password_reset", "mfa_stepup"):
+        purpose = "login"
+    if purpose in ("login", "password_reset"):
+        if not verify_turnstile(turnstile_token, expected_action=purpose):
+            return jsonify({"error": "Failed CAPTCHA verification", "code": "TURNSTILE_REQUIRED"}), 400
     import re
     email_regex = r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$'
     if not email or not re.match(email_regex, email) or len(email) > 254:
         return jsonify({"error": "A valid email address is required"}), 400
 
-    code = f"{secrets.randbelow(900000) + 100000}"
-    code_hash = hashlib.sha256(f"{email}:{code}".encode("utf-8")).hexdigest()
-    from datetime import timedelta
-    expires_at = (datetime.now(timezone.utc) + timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M:%S")
-
     db = get_db()
-    db_query(db, "DELETE FROM verification_codes WHERE email = ?", (email,), commit=True)
-    db_query(db, "INSERT INTO verification_codes (email, code, expires_at, attempts) VALUES (?, ?, ?, 0)",
-             (email, code_hash, expires_at), commit=True)
-
-    subject = "mlopsde.me - Your Verification Code"
-    body = f"Hello,\n\nYour mlopsde.me 6-digit verification code is: {code}\n\nThis code expires in 15 minutes.\nIf you did not request this code, you can safely ignore this message."
-    delivered = send_email(email, subject, body)
-
-    if app.config.get("TESTING"):
-        return jsonify({
-            "success": True,
-            "message": f"Verification code dispatched to {email}",
-            "code": code,
-            "delivered": delivered,
-        })
-
-    if not delivered and (os.environ.get("VERCEL") or os.environ.get("SMTP_SERVER")):
-        db_query(db, "DELETE FROM verification_codes WHERE email = ?", (email,), commit=True)
-        return jsonify({
-            "error": "Email verification delivery is temporarily unavailable. Use Work Email + Password Sign Up or Google/GitHub sign-in.",
-            "code_generated": False,
-        }), 503
-
-    return jsonify({
-        "success": True,
-        "message": f"Verification code dispatched to {email}",
-        "delivered": bool(delivered),
-    })
+    _set_pg_rls_context(db, "", bypass=True)
+    ok, payload, status = _issue_otp_code(db, email, email, purpose=purpose)
+    if not ok:
+        resp = jsonify(payload)
+        if payload.get("retry_after_s"):
+            resp.headers["Retry-After"] = str(payload["retry_after_s"])
+        return resp, status
+    out = {"success": True, "message": f"Verification code dispatched to {email}", "purpose": purpose, **payload}
+    return jsonify(out), 200
 
 @app.route("/v1/auth/verify-code", methods=["POST"])
 @limiter.limit("10 per minute")
@@ -3699,62 +4129,82 @@ def auth_verify_code():
     data = request.get_json(silent=True) or {}
     email = _clean_field(data, "email", lower=True)
     code = _clean_field(data, "code")
-    password = _clean_field(data, "password")
+    password = _raw_password(data, "password")
+    client_ip = _client_ip()
 
     if not email or not code:
         return jsonify({"error": "Email and verification code are required"}), 400
 
     db = get_db()
-    row = db_query(db, "SELECT email, code, expires_at, attempts FROM verification_codes WHERE email = ?",
-                   (email,), fetchone=True)
-    if not row:
-        return jsonify({"error": "Invalid or expired verification code"}), 400
+    _set_pg_rls_context(db, "", bypass=True)
+    lock_err = _check_auth_lockout(db, client_ip, email)
+    if lock_err is not None:
+        return lock_err
 
-    attempts = int(row.get("attempts") or 0)
-    if attempts >= 5:
-        db_query(db, "DELETE FROM verification_codes WHERE email = ?", (email,), commit=True)
-        return jsonify({"error": "Too many failed verification attempts. Request a new code."}), 429
+    ok, res, status = _verify_and_consume_otp(db, email, code, {"login", "legacy"})
+    if not ok:
+        _record_auth_failure(db, client_ip, email, lock_email=True)
+        return jsonify(res), status
 
-    expected_hash = row["code"] if isinstance(row, dict) else row[1]
-    provided_hash = hashlib.sha256(f"{email}:{code}".encode("utf-8")).hexdigest()
-    if not hmac.compare_digest(str(expected_hash), provided_hash):
-        db_query(db, "UPDATE verification_codes SET attempts = COALESCE(attempts, 0) + 1 WHERE email = ?", (email,), commit=True)
-        return jsonify({"error": "Invalid or expired verification code"}), 400
-
-    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-    expires_at = row["expires_at"] if isinstance(row, dict) else row[2]
-    if str(expires_at) < now_str:
-        db_query(db, "DELETE FROM verification_codes WHERE email = ?", (email,), commit=True)
-        return jsonify({"error": "Verification code has expired. Please request a new code."}), 400
-
-    db_query(db, "DELETE FROM verification_codes WHERE email = ?", (email,), commit=True)
-
-    user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE LOWER(name) = ?", (email,), fetchone=True)
+    _clear_auth_failures(db, client_ip, email)
+    user = db_query(db, "SELECT id, name, display_name, role, approval_status, subscription_tier, avatar_url, password_hash, session_version, email_verified, totp_enabled, password_changed_at, privacy_consent_at, telemetry_opt_out FROM api_keys WHERE LOWER(name) = ?", (email,), fetchone=True)
     if not user:
-        if not password or len(password) < 6 or len(password) > 128:
-            password = secrets.token_urlsafe(16)
+        if password and _validate_new_password(password, email) is not None:
+            password = secrets.token_urlsafe(24)
+        if not password:
+            password = secrets.token_urlsafe(24)
         user_id = f"user_{uuid.uuid4().hex[:12]}"
         pw_hash = _hash_password(password)
         key_hash = hashlib.sha256(secrets.token_bytes(32)).hexdigest()
+        disp = email.split("@", 1)[0]
         db_query(db, """
-            INSERT INTO api_keys (id, key_hash, password_hash, name, role, approval_status, subscription_tier, device_limit, email_verified)
-            VALUES (?, ?, ?, ?, 'developer', 'approved', 'starter', 10, TRUE)
-        """, (user_id, key_hash, pw_hash, email), commit=True)
-        user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
+            INSERT INTO api_keys (id, key_hash, password_hash, name, display_name, role, approval_status, subscription_tier, device_limit, email_verified, privacy_consent_at)
+            VALUES (?, ?, ?, ?, ?, 'developer', 'approved', 'starter', 10, TRUE, ?)
+        """, (user_id, key_hash, pw_hash, email, disp, now_iso()), commit=True)
+        user = db_query(db, "SELECT id, name, display_name, role, approval_status, subscription_tier, avatar_url, password_hash, session_version, email_verified, totp_enabled, password_changed_at, privacy_consent_at, telemetry_opt_out FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
+        _append_audit_entry(db, user_id, "account_created_otp", user_id, status="success", msg="Account created and verified via email OTP")
     elif user.get("approval_status") != 'approved':
         return jsonify({"error": "Your account is pending admin approval."}), 403
     else:
-        try:
-            db_query(db, "UPDATE api_keys SET email_verified = TRUE WHERE id = ?", (user["id"],), commit=True)
-        except Exception:
-            pass
+        was_verified = _is_truthy_col(user.get("email_verified"))
+        if not was_verified:
+            # Neutralize any pre-registered unverified password to prevent pre-account takeover.
+            rotated_pw = _hash_password(secrets.token_urlsafe(24))
+            db_query(db, "UPDATE api_keys SET email_verified = TRUE, password_hash = ?, session_version = COALESCE(session_version, 1) + 1 WHERE id = ?", (rotated_pw, user["id"]), commit=True)
+            _append_audit_entry(db, user["id"], "otp_verified_unverified_pw_cleared", user["id"], status="success", msg="Email verified via OTP; unverified password rotated and prior sessions revoked")
+            user = db_query(db, "SELECT id, name, display_name, role, approval_status, subscription_tier, avatar_url, password_hash, session_version, email_verified, totp_enabled, password_changed_at, privacy_consent_at, telemetry_opt_out FROM api_keys WHERE id = ?", (user["id"],), fetchone=True)
+        if _is_truthy_col(user.get("totp_enabled")):
+            _append_audit_entry(db, user["id"], "mfa_challenge_issued", user["id"], status="pending", msg="Email OTP verified; awaiting TOTP or recovery code")
+            return _issue_mfa_challenge_response(user, provider="email_otp")
 
     return _create_auth_response(user)
 
 @app.route("/v1/auth/forgot-password", methods=["POST"])
 @limiter.limit("5 per minute")
 def auth_forgot_password():
-    return auth_send_code()
+    data = request.get_json(silent=True) or {}
+    email = _clean_field(data, "email", lower=True)
+    turnstile_token = _clean_field(data, "turnstile_response")
+    if not verify_turnstile(turnstile_token, expected_action="password_reset"):
+        return jsonify({"error": "Failed CAPTCHA verification", "code": "TURNSTILE_REQUIRED"}), 400
+    import re
+    if not email or not re.match(r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$', email) or len(email) > 254:
+        return jsonify({"error": "A valid email address is required"}), 400
+
+    db = get_db()
+    _set_pg_rls_context(db, "", bypass=True)
+    existing = db_query(db, "SELECT id FROM api_keys WHERE LOWER(name) = ?", (email,), fetchone=True)
+    generic_msg = "If an account exists for that email, a 6-digit recovery code has been sent."
+    if not existing and not app.config.get("TESTING"):
+        return jsonify({"success": True, "message": generic_msg, "expires_in_s": _OTP_TTL_MINUTES * 60}), 200
+    ok, payload, status = _issue_otp_code(db, email, email, purpose="password_reset", user_id=(existing.get("id") if existing else ""))
+    if not ok:
+        resp = jsonify(payload)
+        if payload.get("retry_after_s"):
+            resp.headers["Retry-After"] = str(payload["retry_after_s"])
+        return resp, status
+    out = {"success": True, "message": generic_msg, **payload}
+    return jsonify(out), 200
 
 @app.route("/v1/auth/reset-password", methods=["POST"])
 @limiter.limit("5 per minute")
@@ -3762,32 +4212,34 @@ def auth_reset_password():
     data = request.get_json(silent=True) or {}
     email = _clean_field(data, "email", lower=True)
     code = _clean_field(data, "code")
-    new_password = _clean_field(data, "new_password")
-    if not email or not code or len(new_password) < 6 or len(new_password) > 128:
-        return jsonify({"error": "Valid email, 6-digit code, and new_password (>=6 chars) are required"}), 400
+    new_password = _raw_password(data, "new_password")
+    client_ip = _client_ip()
+    if not email or not code:
+        return jsonify({"error": "Valid email, 6-digit code, and new_password are required"}), 400
+    pw_err = _validate_new_password(new_password, email)
+    if pw_err:
+        return jsonify({"error": pw_err, "code": "WEAK_PASSWORD"}), 400
 
     db = get_db()
-    row = db_query(db, "SELECT code, expires_at, attempts FROM verification_codes WHERE email = ?", (email,), fetchone=True)
-    if not row:
-        return jsonify({"error": "Invalid or expired reset code"}), 400
-    if int(row.get("attempts") or 0) >= 5:
-        db_query(db, "DELETE FROM verification_codes WHERE email = ?", (email,), commit=True)
-        return jsonify({"error": "Too many failed attempts. Request a new code."}), 429
-    provided_hash = hashlib.sha256(f"{email}:{code}".encode("utf-8")).hexdigest()
-    if not hmac.compare_digest(str(row["code"]), provided_hash):
-        db_query(db, "UPDATE verification_codes SET attempts = COALESCE(attempts, 0) + 1 WHERE email = ?", (email,), commit=True)
-        return jsonify({"error": "Invalid or expired reset code"}), 400
-    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-    if str(row["expires_at"]) < now_str:
-        db_query(db, "DELETE FROM verification_codes WHERE email = ?", (email,), commit=True)
-        return jsonify({"error": "Reset code expired"}), 400
-    db_query(db, "DELETE FROM verification_codes WHERE email = ?", (email,), commit=True)
+    _set_pg_rls_context(db, "", bypass=True)
+    lock_err = _check_auth_lockout(db, client_ip, email)
+    if lock_err is not None:
+        return lock_err
+    ok, res, status = _verify_and_consume_otp(db, email, code, {"password_reset"})
+    if not ok:
+        _record_auth_failure(db, client_ip, email, lock_email=True)
+        return jsonify(res), status
 
     user = db_query(db, "SELECT id FROM api_keys WHERE LOWER(name) = ?", (email,), fetchone=True)
     if not user:
-        return jsonify({"error": "Account not found"}), 404
-    db_query(db, "UPDATE api_keys SET password_hash = ?, session_version = COALESCE(session_version, 1) + 1 WHERE id = ?", (_hash_password(new_password), user["id"]), commit=True)
-    _clear_auth_failures(db, _client_ip(), email)
+        return jsonify({"error": "Invalid or expired reset code"}), 400
+    db_query(
+        db,
+        "UPDATE api_keys SET password_hash = ?, email_verified = TRUE, password_changed_at = ?, session_version = COALESCE(session_version, 1) + 1 WHERE id = ?",
+        (_hash_password(new_password), now_iso(), user["id"]),
+        commit=True,
+    )
+    _clear_auth_failures(db, client_ip, email)
     _append_audit_entry(db, user["id"], "password_reset", user["id"], status="success", msg="Password reset and all active sessions revoked")
     return jsonify({"success": True, "message": "Password updated and all active sessions revoked. You may now sign in."})
 
@@ -3817,7 +4269,7 @@ def _link_or_create_oauth_user(provider, provider_user_id, email, name, avatar_u
         return db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
 
     if email_verified:
-        user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE LOWER(name) = ?", (email,), fetchone=True)
+        user = db_query(db, "SELECT id, name, display_name, role, approval_status, subscription_tier, avatar_url, password_hash, session_version, email_verified, totp_enabled FROM api_keys WHERE LOWER(name) = ?", (email,), fetchone=True)
         if user:
             user_id = user["id"] if isinstance(user, dict) else user[0]
             oauth_id = f"oa_{uuid.uuid4().hex[:12]}"
@@ -3825,16 +4277,22 @@ def _link_or_create_oauth_user(provider, provider_user_id, email, name, avatar_u
                 INSERT INTO oauth_accounts (id, user_id, provider, provider_user_id, email, name, avatar_url)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
             """, (oauth_id, user_id, provider, provider_user_id, email, name, avatar_url), commit=True)
-            db_query(db, "UPDATE api_keys SET avatar_url = COALESCE(avatar_url, ?), email_verified = TRUE WHERE id = ?", (avatar_url or None, user_id), commit=True)
-            return db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
+            if not _is_truthy_col(user.get("email_verified")):
+                # Prevent pre-account takeover: clear any unverified attacker-set password and revoke sessions.
+                rotated_pw = _hash_password(secrets.token_urlsafe(24))
+                db_query(db, "UPDATE api_keys SET avatar_url = COALESCE(avatar_url, ?), email_verified = TRUE, password_hash = ?, session_version = COALESCE(session_version, 1) + 1 WHERE id = ?", (avatar_url or None, rotated_pw, user_id), commit=True)
+                _append_audit_entry(db, user_id, "oauth_linked_unverified_pw_cleared", user_id, status="success", msg=f"Verified {provider} OAuth linked; unverified password rotated and prior sessions revoked")
+            else:
+                db_query(db, "UPDATE api_keys SET avatar_url = COALESCE(avatar_url, ?), email_verified = TRUE WHERE id = ?", (avatar_url or None, user_id), commit=True)
+            return db_query(db, "SELECT id, name, display_name, role, approval_status, subscription_tier, avatar_url, password_hash, session_version, email_verified, totp_enabled FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
 
     user_id = f"user_{provider[:2]}_{uuid.uuid4().hex[:10]}"
     pw_hash = _hash_password(secrets.token_urlsafe(24))
     key_hash = hashlib.sha256(secrets.token_bytes(32)).hexdigest()
     db_query(db, """
-        INSERT INTO api_keys (id, key_hash, password_hash, name, role, approval_status, subscription_tier, device_limit, avatar_url, email_verified)
-        VALUES (?, ?, ?, ?, ?, 'approved', ?, 10, ?, ?)
-    """, (user_id, key_hash, pw_hash, email, role, tier, avatar_url, bool(email_verified)), commit=True)
+        INSERT INTO api_keys (id, key_hash, password_hash, name, display_name, role, approval_status, subscription_tier, device_limit, avatar_url, email_verified, privacy_consent_at)
+        VALUES (?, ?, ?, ?, ?, ?, 'approved', ?, 10, ?, ?, ?)
+    """, (user_id, key_hash, pw_hash, email, name, role, tier, avatar_url, bool(email_verified), now_iso()), commit=True)
 
     oauth_id = f"oa_{uuid.uuid4().hex[:12]}"
     db_query(db, """
@@ -3842,14 +4300,29 @@ def _link_or_create_oauth_user(provider, provider_user_id, email, name, avatar_u
         VALUES (?, ?, ?, ?, ?, ?, ?)
     """, (oauth_id, user_id, provider, provider_user_id, email, name, avatar_url), commit=True)
 
-    return db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
+    return db_query(db, "SELECT id, name, display_name, role, approval_status, subscription_tier, avatar_url, password_hash, session_version, email_verified, totp_enabled FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
 
 def _create_oauth_redirect_response(user, provider, display_name, email, avatar_url, state_cookie_name=None):
     user_id = user["id"] if isinstance(user, dict) else user[0]
     sv = max(1, int((user.get("session_version") if isinstance(user, dict) else 1) or 1))
+    is_secure = _is_secure_cookie_request()
+    if isinstance(user, dict) and _is_truthy_col(user.get("totp_enabled")):
+        tok = _sign_mfa_challenge(user_id, session_version=sv, provider=provider)
+        resp = make_response(redirect(f"/login.html?mfa=1&provider={provider}"))
+        resp.set_cookie(
+            'mlops_mfa_challenge',
+            tok,
+            httponly=True,
+            secure=is_secure,
+            samesite='Lax',
+            path='/',
+            max_age=_MFA_CHALLENGE_TTL_S,
+        )
+        if state_cookie_name:
+            resp.delete_cookie(state_cookie_name, httponly=True, secure=is_secure, samesite='Lax', path='/')
+        return resp
     signed_cookie = _sign_session_token(user_id, session_version=sv)
     resp = make_response(redirect(f"/dashboard.html?auth=success&provider={provider}"))
-    is_secure = _is_secure_cookie_request()
     resp.set_cookie(
         'np_token',
         signed_cookie,
@@ -4054,6 +4527,9 @@ def _attach_rate_limit_headers(response):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    if (request.path or "").startswith(("/v1/auth/", "/auth/", "/v1/account")):
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+        response.headers["Pragma"] = "no-cache"
     if _is_production_env() or request.is_secure or (request.headers.get("X-Forwarded-Proto") or "").lower().startswith("https"):
         response.headers.setdefault("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload")
 
@@ -5762,17 +6238,25 @@ def get_or_delete_account():
     if request.method == "GET":
         user = db_query(
             db,
-            "SELECT id, name, role, subscription_tier, subscription_status, device_limit, avatar_url, email_verified, allowed_domains, created_at FROM api_keys WHERE id = ?",
+            "SELECT id, name, display_name, role, subscription_tier, subscription_status, device_limit, avatar_url, email_verified, allowed_domains, totp_enabled, password_changed_at, privacy_consent_at, telemetry_opt_out, password_hash, created_at FROM api_keys WHERE id = ?",
             (g.tenant_id,),
             fetchone=True,
         )
         if not user:
             return jsonify({"error": "Account not found"}), 404
+        self_row = db_query(
+            db,
+            "SELECT id, name, display_name, email_verified, totp_enabled, password_changed_at, privacy_consent_at, telemetry_opt_out, password_hash, totp_backup_codes FROM api_keys WHERE id = ?",
+            (g.user_id,),
+            fetchone=True,
+        ) or user
+        backup_cnt = len(safe_json(self_row.get("totp_backup_codes"), default=[]) or [])
         cnt_row = db_query(db, "SELECT COUNT(*) AS cnt FROM devices WHERE owner_id = ?", (g.tenant_id,), fetchone=True)
         device_count = int((cnt_row.get("cnt") if isinstance(cnt_row, dict) else cnt_row[0]) if cnt_row else 0)
         return jsonify({
             "id": user.get("id"),
             "email": g.email or user.get("name"),
+            "display_name": (self_row.get("display_name") or "").strip() or (g.email or user.get("name") or "").split("@", 1)[0],
             "tenant_id": g.tenant_id,
             "role": g.role,
             "tenant_role": g.tenant_role,
@@ -5780,7 +6264,13 @@ def get_or_delete_account():
             "subscription_status": user.get("subscription_status") or "active",
             "device_limit": int(user.get("device_limit") or 10),
             "device_count": device_count,
-            "email_verified": bool(user.get("email_verified")),
+            "email_verified": _is_truthy_col(self_row.get("email_verified")),
+            "mfa_enabled": _is_truthy_col(self_row.get("totp_enabled")),
+            "recovery_codes_remaining": backup_cnt if _is_truthy_col(self_row.get("totp_enabled")) else 0,
+            "has_password": bool(self_row.get("password_hash")),
+            "password_changed_at": self_row.get("password_changed_at") or "",
+            "privacy_consent_at": self_row.get("privacy_consent_at") or "",
+            "telemetry_opt_out": _is_truthy_col(self_row.get("telemetry_opt_out")),
             "allowed_domains": user.get("allowed_domains") or "",
             "avatar": user.get("avatar_url") or "",
             "created_at": user.get("created_at"),
@@ -5793,17 +6283,27 @@ def get_or_delete_account():
     confirm_val = str(data.get("confirm") or data.get("confirm_email") or "").strip().lower()
     password = str(data.get("password") or "")
     _set_pg_rls_context(db, "", bypass=True)
-    user_row = db_query(db, "SELECT id, name, password_hash FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+    user_row = db_query(db, "SELECT id, name, password_hash, totp_enabled, totp_secret_enc, totp_backup_codes, totp_last_step FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
     if not user_row:
         return jsonify({"error": "Account not found"}), 404
     acct_email = str(user_row.get("name") or "").strip().lower()
     if confirm_val not in ("delete", acct_email):
         return jsonify({"error": "Confirmation required: pass confirm='DELETE' or confirm_email matching your account email."}), 400
     oauth_cnt = db_query(db, "SELECT COUNT(*) AS cnt FROM oauth_accounts WHERE user_id = ?", (g.user_id,), fetchone=True)
-    has_oauth = bool(oauth_cnt and int(oauth_cnt[0] or 0) > 0)
+    has_oauth = bool(oauth_cnt and int((oauth_cnt.get("cnt") if isinstance(oauth_cnt, dict) else oauth_cnt[0]) or 0) > 0)
     if not has_oauth:
         if not password or not _verify_password(password, user_row.get("password_hash") or "", email=acct_email):
             return jsonify({"error": "Current password verification is required to delete your account."}), 403
+    if _is_truthy_col(user_row.get("totp_enabled")):
+        mfa_code = _clean_field(data, "mfa_code") or _clean_field(data, "code")
+        mfa_rec = _clean_field(data, "recovery_code")
+        mfa_ok = False
+        if mfa_rec:
+            mfa_ok = _consume_recovery_code(db, g.user_id, user_row.get("totp_backup_codes") or "[]", mfa_rec)
+        elif mfa_code:
+            mfa_ok, _ = _verify_totp_code(_decrypt_totp_secret(user_row.get("totp_secret_enc") or ""), mfa_code, last_step=int(user_row.get("totp_last_step") or 0))
+        if not mfa_ok:
+            return jsonify({"error": "Valid 2FA authenticator or recovery code required to delete a 2FA-protected account.", "code": "MFA_REQUIRED"}), 403
 
     pseudo_id = "del_" + hashlib.sha256(g.user_id.encode("utf-8")).hexdigest()[:12]
     is_org_owner = (g.tenant_id == g.user_id)
@@ -5844,8 +6344,8 @@ def get_or_delete_account():
         deletion_scope = "member_account_only"
 
     db_query(db, "DELETE FROM oauth_accounts WHERE user_id = ?", (g.user_id,), commit=True)
-    db_query(db, "DELETE FROM verification_codes WHERE email = ?", (acct_email,), commit=True)
-    db_query(db, "DELETE FROM auth_lockouts WHERE bucket = ?", (f"email:{acct_email}",), commit=True)
+    db_query(db, "DELETE FROM verification_codes WHERE email = ? OR user_id = ?", (acct_email, g.user_id), commit=True)
+    db_query(db, "DELETE FROM auth_lockouts WHERE bucket IN (?, ?)", (f"email:{acct_email}", f"email:mfa:{g.user_id}"), commit=True)
     db_query(db, "DELETE FROM api_keys WHERE id = ?", (g.user_id,), commit=True)
     _append_audit_entry(db, pseudo_id, "account_deleted", pseudo_id, status="success", msg=f"GDPR/DPDP self-serve deletion completed ({deletion_scope})")
     del_payload = {"success": True, "deleted": True, "scope": deletion_scope, "audit_ref": pseudo_id}
@@ -5864,11 +6364,25 @@ def export_account_data():
     if g.user_id == "key_demo":
         return jsonify({"error": "Demo sandbox cannot export tenant data."}), 403
     db = get_db()
-    profile = db_query(db, "SELECT id, name, role, subscription_tier, subscription_status, device_limit, email_verified, allowed_domains, created_at FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+    profile = db_query(
+        db,
+        "SELECT id, name, display_name, role, subscription_tier, subscription_status, device_limit, email_verified, totp_enabled, allowed_domains, password_changed_at, privacy_consent_at, telemetry_opt_out, created_at FROM api_keys WHERE id = ?",
+        (g.user_id,),
+        fetchone=True,
+    )
+    acct = dict(profile) if profile else {}
+    acct["email_verified"] = _is_truthy_col(acct.get("email_verified"))
+    acct["mfa_enabled"] = _is_truthy_col(acct.pop("totp_enabled", False))
+    acct["telemetry_opt_out"] = _is_truthy_col(acct.get("telemetry_opt_out"))
+    oauth_rows = db_query(db, "SELECT provider, email, name, created_at, updated_at FROM oauth_accounts WHERE user_id = ?", (g.user_id,), fetchall=True) or []
+    notif_rows = db_query(db, "SELECT drift_email, rollback_email, billing_email, slack_webhook, generic_webhook, marketing_email, updated_at FROM notification_preferences WHERE tenant_id = ?", (g.tenant_id,), fetchall=True) or []
+    audit_rows = db_query(db, "SELECT id, event_type, device_id, status, msg, created_at FROM audit_log WHERE owner_id = ? ORDER BY created_at DESC LIMIT 200", (g.tenant_id,), fetchall=True) or []
     export = {
         "exported_at": now_iso(),
         "compliance": "GDPR_Art20_DPDP_Export",
-        "account": dict(profile) if profile else {},
+        "account": acct,
+        "oauth_accounts": [dict(r) for r in oauth_rows],
+        "notification_preferences": [dict(r) for r in notif_rows],
         "tenant_id": g.tenant_id,
         "role": g.tenant_role,
         "devices": [dict(r) for r in (db_query(db, "SELECT id, name, hw_class, os_info, model_name, model_tag, status, drift_score, latency_ms, last_seen FROM devices WHERE owner_id = ?", (g.tenant_id,), fetchall=True) or [])],
@@ -5877,6 +6391,7 @@ def export_account_data():
         "api_keys": [dict(r) for r in (db_query(db, "SELECT id, prefix, name, token_type, scopes, revoked, last_used_at, created_at FROM tenant_api_keys WHERE tenant_id = ?", (g.tenant_id,), fetchall=True) or [])],
         "team_members": [dict(r) for r in (db_query(db, "SELECT t.id, t.role, a.name AS email, t.created_at FROM team_members t JOIN api_keys a ON t.user_id = a.id WHERE t.tenant_id = ?", (g.tenant_id,), fetchall=True) or [])],
         "webhooks": [dict(r) for r in (db_query(db, "SELECT id, url, events, type, created_at FROM webhooks WHERE tenant_id = ?", (g.tenant_id,), fetchall=True) or [])],
+        "audit_logs_recent": [dict(r) for r in audit_rows],
     }
     return jsonify(export)
 
@@ -9069,8 +9584,10 @@ def prometheus_metrics():
 def register():
     data = request.get_json(silent=True) or {}
     email = _clean_field(data, "email", lower=True)
-    password = _clean_field(data, "password")
+    password = _raw_password(data, "password")
+    display_name = _clean_field(data, "name")[:80]
     turnstile_token = _clean_field(data, "turnstile_response")
+    accept_terms = bool(data.get("accept_terms", True))
     
     # Verify Turnstile (fail-closed whenever TURNSTILE_SECRET is configured)
     if not verify_turnstile(turnstile_token, expected_action="signup"):
@@ -9080,10 +9597,14 @@ def register():
     email_regex = r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$'
     if not email or not re.match(email_regex, email) or len(email) > 254:
         return jsonify({"error": "A valid email address is required"}), 400
-    if not password or len(password) < 6 or len(password) > 128:
-        return jsonify({"error": "Password must be at least 6 characters long"}), 400
+    if "accept_terms" in data and not accept_terms:
+        return jsonify({"error": "Please accept the Terms of Service and Privacy Policy to create an account.", "code": "CONSENT_REQUIRED"}), 400
+    pw_err = _validate_new_password(password, email)
+    if pw_err:
+        return jsonify({"error": pw_err, "code": "WEAK_PASSWORD"}), 400
     
     db = get_db()
+    _set_pg_rls_context(db, "", bypass=True)
     
     # Check if exists by email
     existing = db_query(db, "SELECT id FROM api_keys WHERE LOWER(name) = ?", (email,), fetchone=True)
@@ -9097,14 +9618,32 @@ def register():
     role = 'developer'
     tier = 'starter'
     approval_status = 'approved'
+    disp = display_name or email.split("@", 1)[0]
+    consent_ts = now_iso()
 
     db_query(db, '''
-        INSERT INTO api_keys (id, key_hash, password_hash, name, role, approval_status, subscription_tier, device_limit, email_verified)
-        VALUES (?, ?, ?, ?, ?, ?, ?, 10, FALSE)
-    ''', (user_id, key_hash, pw_hash, email, role, approval_status, tier), commit=True)
+        INSERT INTO api_keys (id, key_hash, password_hash, name, display_name, role, approval_status, subscription_tier, device_limit, email_verified, password_changed_at, privacy_consent_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 10, FALSE, ?, ?)
+    ''', (user_id, key_hash, pw_hash, email, disp, role, approval_status, tier, consent_ts, consent_ts), commit=True)
 
-    new_user = db_query(db, "SELECT id, name, role, approval_status, subscription_tier, avatar_url, session_version FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
-    return _create_auth_response(new_user or {"id": user_id, "name": email, "role": role, "subscription_tier": tier, "avatar_url": "", "session_version": 1})
+    ver_sent = False
+    try:
+        ok, payload, _ = _issue_otp_code(db, email, email, purpose="verify_email", user_id=user_id)
+        ver_sent = bool(ok and payload.get("delivered"))
+    except Exception:
+        ver_sent = False
+
+    _append_audit_entry(db, user_id, "account_registered", user_id, status="success", msg="New workspace account created (email verification pending)")
+    new_user = db_query(db, "SELECT id, name, display_name, role, approval_status, subscription_tier, avatar_url, password_hash, session_version, email_verified, totp_enabled, password_changed_at, privacy_consent_at, telemetry_opt_out FROM api_keys WHERE id = ?", (user_id,), fetchone=True)
+    resp = _create_auth_response(new_user or {"id": user_id, "name": email, "display_name": disp, "role": role, "subscription_tier": tier, "avatar_url": "", "session_version": 1})
+    try:
+        body_obj = json.loads(resp.get_data(as_text=True))
+        body_obj["verification_email_sent"] = ver_sent
+        resp.set_data(json.dumps(body_obj))
+        resp.content_type = "application/json"
+    except Exception:
+        pass
+    return resp
 
 # ── Enhanced Admin Management Control Suite ───────────────────────────
 def _record_audit(event_type, target_id, message, status="SUCCESS"):
@@ -10515,6 +11054,405 @@ def compliance_posture_summary():
         "audit_chain_algorithm": "sha256_hash_chain",
         "ed25519_signing_enabled": bool(signer_info.get("public_key_b64") or signer_info.get("configured")),
         "signing_provider": signer_info.get("provider", "local"),
+    }), 200
+
+
+# ── Production Auth Lifecycle: Email Verification, Password, Verified Email Change, TOTP 2FA & Privacy ──
+
+@app.route("/v1/auth/verify-email/send", methods=["POST"])
+@require_auth
+@limiter.limit("6 per minute")
+def auth_verify_email_send():
+    if g.user_id == "key_demo":
+        return jsonify({"error": "Demo sandbox accounts cannot verify email."}), 403
+    db = get_db()
+    _set_pg_rls_context(db, "", bypass=True)
+    row = db_query(db, "SELECT name, email_verified FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+    if not row:
+        return jsonify({"error": "Account not found"}), 404
+    if _is_truthy_col(row.get("email_verified")):
+        return jsonify({"success": True, "already_verified": True, "message": "Email is already verified."}), 200
+    target_email = (row.get("name") or "").strip().lower()
+    ok, payload, status = _issue_otp_code(db, target_email, target_email, purpose="verify_email", user_id=g.user_id)
+    if not ok:
+        resp = jsonify(payload)
+        if payload.get("retry_after_s"):
+            resp.headers["Retry-After"] = str(payload["retry_after_s"])
+        return resp, status
+    return jsonify({"success": True, "message": f"Verification code sent to {target_email}", **payload}), 200
+
+
+@app.route("/v1/auth/verify-email/confirm", methods=["POST"])
+@require_auth
+@limiter.limit("10 per minute")
+def auth_verify_email_confirm():
+    if g.user_id == "key_demo":
+        return jsonify({"error": "Demo sandbox accounts cannot verify email."}), 403
+    data = request.get_json(silent=True) or {}
+    code = _clean_field(data, "code")
+    db = get_db()
+    _set_pg_rls_context(db, "", bypass=True)
+    row = db_query(db, "SELECT id, name, display_name, role, subscription_tier, avatar_url, password_hash, email_verified, totp_enabled, password_changed_at, privacy_consent_at, telemetry_opt_out FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+    if not row:
+        return jsonify({"error": "Account not found"}), 404
+    target_email = (row.get("name") or "").strip().lower()
+    ok, res, status = _verify_and_consume_otp(db, target_email, code, {"verify_email"})
+    if not ok:
+        return jsonify(res), status
+    db_query(db, "UPDATE api_keys SET email_verified = TRUE WHERE id = ?", (g.user_id,), commit=True)
+    _append_audit_entry(db, g.tenant_id, "email_verified", g.user_id, status="success", msg="Email ownership verified via OTP")
+    updated = db_query(db, "SELECT id, name, display_name, role, subscription_tier, avatar_url, password_hash, email_verified, totp_enabled, password_changed_at, privacy_consent_at, telemetry_opt_out FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+    return jsonify({
+        "success": True,
+        "email_verified": True,
+        "user": _build_user_profile_dict(updated, role=g.role, tenant_id=g.tenant_id, is_admin=g.is_admin),
+    }), 200
+
+
+@app.route("/v1/auth/change-password", methods=["POST"])
+@require_auth
+@limiter.limit("6 per minute")
+def auth_change_password():
+    if g.user_id == "key_demo":
+        return jsonify({"error": "Demo accounts cannot change password."}), 403
+    data = request.get_json(silent=True) or {}
+    current_pw = _raw_password(data, "current_password")
+    new_pw = _raw_password(data, "new_password")
+    db = get_db()
+    _set_pg_rls_context(db, "", bypass=True)
+    user = db_query(db, "SELECT id, name, display_name, role, subscription_tier, avatar_url, password_hash, session_version, email_verified, totp_enabled, password_changed_at, privacy_consent_at, telemetry_opt_out FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+    if not user:
+        return jsonify({"error": "Account not found"}), 404
+    email = (user.get("name") or "").strip().lower()
+    if not current_pw or not _verify_password(current_pw, user.get("password_hash") or "", email=email):
+        return jsonify({"error": "Current password is incorrect.", "code": "INVALID_PASSWORD"}), 403
+    pw_err = _validate_new_password(new_pw, email)
+    if pw_err:
+        return jsonify({"error": pw_err, "code": "WEAK_PASSWORD"}), 400
+    if _verify_password(new_pw, user.get("password_hash") or "", email=email):
+        return jsonify({"error": "New password must be different from your current password.", "code": "PASSWORD_REUSED"}), 400
+    db_query(
+        db,
+        "UPDATE api_keys SET password_hash = ?, password_changed_at = ?, session_version = COALESCE(session_version, 1) + 1 WHERE id = ?",
+        (_hash_password(new_pw), now_iso(), g.user_id),
+        commit=True,
+    )
+    _append_audit_entry(db, g.tenant_id, "password_changed", g.user_id, status="success", msg="Password changed and prior sessions revoked")
+    updated = db_query(db, "SELECT id, name, display_name, role, approval_status, subscription_tier, avatar_url, password_hash, session_version, email_verified, totp_enabled, password_changed_at, privacy_consent_at, telemetry_opt_out FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+    return _create_auth_response(updated)
+
+
+@app.route("/v1/auth/change-email/request", methods=["POST"])
+@require_auth
+@limiter.limit("5 per minute")
+def auth_change_email_request():
+    if g.user_id == "key_demo":
+        return jsonify({"error": "Demo accounts cannot change email."}), 403
+    data = request.get_json(silent=True) or {}
+    new_email = _clean_field(data, "new_email", lower=True)
+    password = _raw_password(data, "password")
+    stepup_code = _clean_field(data, "stepup_code")
+    import re
+    if not new_email or not re.match(r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$', new_email) or len(new_email) > 254:
+        return jsonify({"error": "A valid new_email address is required."}), 400
+    db = get_db()
+    _set_pg_rls_context(db, "", bypass=True)
+    user = db_query(db, "SELECT id, name, password_hash FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+    if not user:
+        return jsonify({"error": "Account not found"}), 404
+    cur_email = (user.get("name") or "").strip().lower()
+    if new_email == cur_email:
+        return jsonify({"error": "New email matches your current email address."}), 400
+    verified = False
+    if password and _verify_password(password, user.get("password_hash") or "", email=cur_email):
+        verified = True
+    elif stepup_code:
+        ok_s, _, _ = _verify_and_consume_otp(db, cur_email, stepup_code, {"mfa_stepup"})
+        verified = ok_s
+    if not verified:
+        return jsonify({"error": "Current password or email security step-up code is required.", "code": "STEP_UP_REQUIRED"}), 403
+    dup = db_query(db, "SELECT id FROM api_keys WHERE LOWER(name) = ? AND id != ?", (new_email, g.user_id), fetchone=True)
+    if dup:
+        return jsonify({"error": "Email address already in use."}), 409
+    storage_key = f"chg:{g.user_id}:{new_email}"
+    ok, payload, status = _issue_otp_code(db, storage_key, new_email, purpose="change_email", user_id=g.user_id, target_meta=new_email)
+    if not ok:
+        resp = jsonify(payload)
+        if payload.get("retry_after_s"):
+            resp.headers["Retry-After"] = str(payload["retry_after_s"])
+        return resp, status
+    return jsonify({"success": True, "message": f"Confirmation code sent to {new_email}", "new_email": new_email, **payload}), 200
+
+
+@app.route("/v1/auth/change-email/confirm", methods=["POST"])
+@require_auth
+@limiter.limit("10 per minute")
+def auth_change_email_confirm():
+    if g.user_id == "key_demo":
+        return jsonify({"error": "Demo accounts cannot change email."}), 403
+    data = request.get_json(silent=True) or {}
+    new_email = _clean_field(data, "new_email", lower=True)
+    code = _clean_field(data, "code")
+    if not new_email or not code:
+        return jsonify({"error": "new_email and 6-digit code are required."}), 400
+    db = get_db()
+    _set_pg_rls_context(db, "", bypass=True)
+    storage_key = f"chg:{g.user_id}:{new_email}"
+    ok, res, status = _verify_and_consume_otp(db, storage_key, code, {"change_email"})
+    if not ok:
+        return jsonify(res), status
+    if str(res.get("user_id") or "") != g.user_id:
+        return jsonify({"error": "Invalid verification code."}), 403
+    dup = db_query(db, "SELECT id FROM api_keys WHERE LOWER(name) = ? AND id != ?", (new_email, g.user_id), fetchone=True)
+    if dup:
+        return jsonify({"error": "Email address already in use."}), 409
+    db_query(
+        db,
+        "UPDATE api_keys SET name = ?, email_verified = TRUE, session_version = COALESCE(session_version, 1) + 1 WHERE id = ?",
+        (new_email, g.user_id),
+        commit=True,
+    )
+    _append_audit_entry(db, g.tenant_id, "email_changed_verified", g.user_id, status="success", msg="Email updated with OTP verification and prior sessions revoked")
+    updated = db_query(db, "SELECT id, name, display_name, role, approval_status, subscription_tier, avatar_url, password_hash, session_version, email_verified, totp_enabled, password_changed_at, privacy_consent_at, telemetry_opt_out FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+    return _create_auth_response(updated)
+
+
+@app.route("/v1/auth/2fa/setup", methods=["POST"])
+@require_auth
+@limiter.limit("6 per minute")
+def auth_2fa_setup():
+    if g.user_id == "key_demo":
+        return jsonify({"error": "Demo accounts cannot enable 2FA."}), 403
+    db = get_db()
+    _set_pg_rls_context(db, "", bypass=True)
+    row = db_query(db, "SELECT id, name, totp_enabled FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+    if not row:
+        return jsonify({"error": "Account not found"}), 404
+    if _is_truthy_col(row.get("totp_enabled")):
+        return jsonify({"error": "Two-factor authentication is already enabled."}), 409
+    secret_b32 = _generate_totp_secret()
+    enc = _encrypt_totp_secret(secret_b32)
+    db_query(db, "UPDATE api_keys SET totp_secret_enc = ?, totp_enabled = FALSE, totp_last_step = 0 WHERE id = ?", (enc, g.user_id), commit=True)
+    email = (row.get("name") or "").strip().lower()
+    grouped = " ".join(secret_b32[i:i+4] for i in range(0, len(secret_b32), 4))
+    return jsonify({
+        "success": True,
+        "secret": secret_b32,
+        "manual_entry_key": grouped,
+        "otpauth_uri": _build_otpauth_uri(email, secret_b32),
+        "issuer": "mlopsde.me",
+        "digits": 6,
+        "period": 30,
+    }), 200
+
+
+@app.route("/v1/auth/2fa/enable", methods=["POST"])
+@require_auth
+@limiter.limit("10 per minute")
+def auth_2fa_enable():
+    if g.user_id == "key_demo":
+        return jsonify({"error": "Demo accounts cannot enable 2FA."}), 403
+    data = request.get_json(silent=True) or {}
+    code = _clean_field(data, "code")
+    db = get_db()
+    _set_pg_rls_context(db, "", bypass=True)
+    row = db_query(db, "SELECT id, totp_secret_enc, totp_enabled, totp_last_step FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+    if not row:
+        return jsonify({"error": "Account not found"}), 404
+    secret_b32 = _decrypt_totp_secret(row.get("totp_secret_enc") or "")
+    if not secret_b32:
+        return jsonify({"error": "Start 2FA setup first before enabling."}), 400
+    ok, step = _verify_totp_code(secret_b32, code, last_step=int(row.get("totp_last_step") or 0))
+    if not ok:
+        return jsonify({"error": "Invalid 6-digit authenticator code. Check your device clock and try again.", "code": "TOTP_INVALID"}), 400
+    plain_codes, hashed_codes = _generate_recovery_codes(g.user_id, count=8)
+    db_query(
+        db,
+        "UPDATE api_keys SET totp_enabled = TRUE, totp_backup_codes = ?, totp_last_step = ? WHERE id = ?",
+        (json.dumps(hashed_codes), step, g.user_id),
+        commit=True,
+    )
+    _append_audit_entry(db, g.tenant_id, "mfa_enabled", g.user_id, status="success", msg="TOTP two-factor authentication enabled with 8 recovery codes")
+    return jsonify({
+        "success": True,
+        "mfa_enabled": True,
+        "recovery_codes": plain_codes,
+        "message": "Two-factor authentication enabled. Save your 8 single-use recovery codes somewhere safe.",
+    }), 200
+
+
+@app.route("/v1/auth/2fa/verify", methods=["POST"])
+@limiter.limit("12 per minute")
+def auth_2fa_verify():
+    data = request.get_json(silent=True) or {}
+    raw_token = _clean_field(data, "mfa_challenge_token") or request.cookies.get("mlops_mfa_challenge") or ""
+    code = _clean_field(data, "code")
+    recovery_code = _clean_field(data, "recovery_code")
+    client_ip = _client_ip()
+    chal = _verify_mfa_challenge(raw_token)
+    if not chal:
+        return jsonify({"error": "2FA challenge expired or invalid. Please sign in again.", "code": "MFA_CHALLENGE_EXPIRED"}), 401
+    uid = chal["user_id"]
+    db = get_db()
+    _set_pg_rls_context(db, "", bypass=True)
+    lock_err = _check_auth_lockout(db, client_ip, f"mfa:{uid}")
+    if lock_err is not None:
+        return lock_err
+    row = db_query(
+        db,
+        "SELECT id, name, display_name, role, approval_status, subscription_tier, avatar_url, password_hash, session_version, email_verified, totp_secret_enc, totp_enabled, totp_backup_codes, totp_last_step, password_changed_at, privacy_consent_at, telemetry_opt_out FROM api_keys WHERE id = ?",
+        (uid,),
+        fetchone=True,
+    )
+    if not row or max(1, int(row.get("session_version") or 1)) != chal["session_version"]:
+        return jsonify({"error": "Session invalidated. Please sign in again.", "code": "MFA_CHALLENGE_EXPIRED"}), 401
+    if row.get("approval_status") != "approved":
+        return jsonify({"error": "Your account is pending admin approval."}), 403
+    if not _is_truthy_col(row.get("totp_enabled")):
+        return _create_auth_response(row)
+
+    used_recovery = False
+    ok = False
+    if recovery_code:
+        ok = _consume_recovery_code(db, uid, row.get("totp_backup_codes") or "[]", recovery_code)
+        used_recovery = ok
+    elif code:
+        # Also allow entering an 8-char recovery code directly inside the single code field
+        alnum = "".join(ch for ch in code.upper() if ch.isalnum())
+        if len(alnum) == 8 and not alnum.isdigit():
+            ok = _consume_recovery_code(db, uid, row.get("totp_backup_codes") or "[]", code)
+            used_recovery = ok
+        else:
+            secret_b32 = _decrypt_totp_secret(row.get("totp_secret_enc") or "")
+            ok, step = _verify_totp_code(secret_b32, code, last_step=int(row.get("totp_last_step") or 0))
+            if ok:
+                db_query(db, "UPDATE api_keys SET totp_last_step = ? WHERE id = ?", (step, uid), commit=True)
+    if not ok:
+        _record_auth_failure(db, client_ip, f"mfa:{uid}", lock_email=True)
+        return jsonify({"error": "Invalid authenticator or recovery code.", "code": "TOTP_INVALID"}), 401
+
+    _clear_auth_failures(db, client_ip, f"mfa:{uid}")
+    _append_audit_entry(db, uid, "mfa_verified", uid, status="success", msg="2FA verified via recovery code" if used_recovery else "2FA verified via TOTP")
+    resp = _create_auth_response(row)
+    if used_recovery:
+        try:
+            body_obj = json.loads(resp.get_data(as_text=True))
+            rem = db_query(db, "SELECT totp_backup_codes FROM api_keys WHERE id = ?", (uid,), fetchone=True)
+            body_obj["used_recovery_code"] = True
+            body_obj["recovery_codes_remaining"] = len(safe_json((rem or {}).get("totp_backup_codes"), default=[]) or [])
+            resp.set_data(json.dumps(body_obj))
+            resp.content_type = "application/json"
+        except Exception:
+            pass
+    return resp
+
+
+@app.route("/v1/auth/2fa/disable", methods=["POST"])
+@require_auth
+@limiter.limit("6 per minute")
+def auth_2fa_disable():
+    if g.user_id == "key_demo":
+        return jsonify({"error": "Demo accounts cannot modify 2FA."}), 403
+    data = request.get_json(silent=True) or {}
+    password = _raw_password(data, "password")
+    code = _clean_field(data, "code")
+    recovery_code = _clean_field(data, "recovery_code")
+    db = get_db()
+    _set_pg_rls_context(db, "", bypass=True)
+    row = db_query(db, "SELECT id, name, password_hash, totp_secret_enc, totp_enabled, totp_backup_codes, totp_last_step FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+    if not row:
+        return jsonify({"error": "Account not found"}), 404
+    email = (row.get("name") or "").strip().lower()
+    if not password or not _verify_password(password, row.get("password_hash") or "", email=email):
+        return jsonify({"error": "Current password verification failed.", "code": "INVALID_PASSWORD"}), 403
+    totp_ok = False
+    if recovery_code:
+        totp_ok = _consume_recovery_code(db, g.user_id, row.get("totp_backup_codes") or "[]", recovery_code)
+    else:
+        secret_b32 = _decrypt_totp_secret(row.get("totp_secret_enc") or "")
+        totp_ok, _ = _verify_totp_code(secret_b32, code, last_step=int(row.get("totp_last_step") or 0))
+    if not totp_ok:
+        return jsonify({"error": "Valid authenticator or recovery code required to disable 2FA.", "code": "TOTP_INVALID"}), 403
+    db_query(
+        db,
+        "UPDATE api_keys SET totp_enabled = FALSE, totp_secret_enc = '', totp_backup_codes = '[]', totp_last_step = 0, session_version = COALESCE(session_version, 1) + 1 WHERE id = ?",
+        (g.user_id,),
+        commit=True,
+    )
+    _append_audit_entry(db, g.tenant_id, "mfa_disabled", g.user_id, status="success", msg="TOTP two-factor authentication disabled and prior sessions revoked")
+    updated = db_query(db, "SELECT id, name, display_name, role, approval_status, subscription_tier, avatar_url, password_hash, session_version, email_verified, totp_enabled, password_changed_at, privacy_consent_at, telemetry_opt_out FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+    return _create_auth_response(updated)
+
+
+@app.route("/v1/auth/2fa/recovery-codes/regenerate", methods=["POST"])
+@require_auth
+@limiter.limit("5 per minute")
+def auth_2fa_regenerate_recovery():
+    if g.user_id == "key_demo":
+        return jsonify({"error": "Demo accounts cannot modify 2FA."}), 403
+    data = request.get_json(silent=True) or {}
+    code = _clean_field(data, "code")
+    db = get_db()
+    _set_pg_rls_context(db, "", bypass=True)
+    row = db_query(db, "SELECT id, totp_secret_enc, totp_enabled, totp_last_step FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+    if not row or not _is_truthy_col(row.get("totp_enabled")):
+        return jsonify({"error": "Two-factor authentication is not enabled."}), 400
+    secret_b32 = _decrypt_totp_secret(row.get("totp_secret_enc") or "")
+    ok, step = _verify_totp_code(secret_b32, code, last_step=int(row.get("totp_last_step") or 0))
+    if not ok:
+        return jsonify({"error": "Valid 6-digit authenticator code required to regenerate recovery codes.", "code": "TOTP_INVALID"}), 403
+    plain_codes, hashed_codes = _generate_recovery_codes(g.user_id, count=8)
+    db_query(
+        db,
+        "UPDATE api_keys SET totp_backup_codes = ?, totp_last_step = ? WHERE id = ?",
+        (json.dumps(hashed_codes), step, g.user_id),
+        commit=True,
+    )
+    _append_audit_entry(db, g.tenant_id, "mfa_recovery_regenerated", g.user_id, status="success", msg="2FA recovery codes rotated (8 new single-use codes)")
+    return jsonify({"success": True, "recovery_codes": plain_codes}), 200
+
+
+@app.route("/v1/account/profile", methods=["PATCH"])
+@require_auth
+@limiter.limit("20 per minute")
+def update_account_profile():
+    if g.user_id == "key_demo":
+        return jsonify({"error": "Demo accounts cannot edit profile."}), 403
+    data = request.get_json(silent=True) or {}
+    display_name = _clean_field(data, "display_name") or _clean_field(data, "name")
+    if not display_name or len(display_name) > 80:
+        return jsonify({"error": "display_name must be between 1 and 80 characters."}), 400
+    db = get_db()
+    _set_pg_rls_context(db, "", bypass=True)
+    db_query(db, "UPDATE api_keys SET display_name = ? WHERE id = ?", (display_name, g.user_id), commit=True)
+    _append_audit_entry(db, g.tenant_id, "profile_updated", g.user_id, status="success", msg="Updated workspace display name")
+    row = db_query(db, "SELECT id, name, display_name, role, subscription_tier, avatar_url, password_hash, email_verified, totp_enabled, password_changed_at, privacy_consent_at, telemetry_opt_out FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True)
+    return jsonify({"success": True, "user": _build_user_profile_dict(row, role=g.role, tenant_id=g.tenant_id, is_admin=g.is_admin)}), 200
+
+
+@app.route("/v1/account/privacy", methods=["GET", "PATCH"])
+@require_auth
+@limiter.limit("20 per minute")
+def account_privacy_settings():
+    if g.user_id == "key_demo":
+        return jsonify({"error": "Demo sandbox cannot modify privacy settings."}), 403
+    db = get_db()
+    _set_pg_rls_context(db, "", bypass=True)
+    if request.method == "PATCH":
+        data = request.get_json(silent=True) or {}
+        if "telemetry_opt_out" in data:
+            opt_out = bool(data.get("telemetry_opt_out"))
+            db_query(db, "UPDATE api_keys SET telemetry_opt_out = ? WHERE id = ?", (opt_out, g.user_id), commit=True)
+        if data.get("accept_privacy_policy") is True:
+            db_query(db, "UPDATE api_keys SET privacy_consent_at = ? WHERE id = ?", (now_iso(), g.user_id), commit=True)
+        _append_audit_entry(db, g.tenant_id, "privacy_preferences_updated", g.user_id, status="success", msg="Updated privacy and telemetry preferences")
+    row = db_query(db, "SELECT privacy_consent_at, telemetry_opt_out, email_verified, totp_enabled FROM api_keys WHERE id = ?", (g.user_id,), fetchone=True) or {}
+    return jsonify({
+        "telemetry_opt_out": _is_truthy_col(row.get("telemetry_opt_out")),
+        "privacy_consent_at": row.get("privacy_consent_at") or "",
+        "email_verified": _is_truthy_col(row.get("email_verified")),
+        "mfa_enabled": _is_truthy_col(row.get("totp_enabled")),
+        "data_retention_policy": "Deleted on self-serve account deletion; backups expire per BCDR schedule.",
     }), 200
 
 

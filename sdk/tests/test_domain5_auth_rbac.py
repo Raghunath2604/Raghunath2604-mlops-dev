@@ -26,6 +26,10 @@ def client(tmp_path):
     server_api.DB_PATH = str(tmp_path / "domain5_test.db")
     server_api.MODELS_DIR = tmp_path / "models"
     server_api.MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    try:
+        server_api.limiter.reset()
+    except Exception:
+        pass
     with server_api.app.test_client() as c:
         with server_api.app.app_context():
             server_api.init_db()
@@ -161,7 +165,10 @@ def test_team_invite_domain_policy_rbac_matrix_and_session_revocation(client):
     assert rem.status_code == 200
 
     # Password reset revokes owner's previous cookie immediately
-    sc = client.post("/v1/auth/send-code", json={"email": "owner@acme.io"})
+    with server_api.app.app_context():
+        _db = server_api.get_db()
+        server_api.db_query(_db, "DELETE FROM verification_codes WHERE email = ?", ("owner@acme.io",), commit=True)
+    sc = client.post("/v1/auth/forgot-password", json={"email": "owner@acme.io"})
     assert sc.status_code == 200
     reset_code = sc.get_json()["code"]
     rr = client.post("/v1/auth/reset-password", json={"email": "owner@acme.io", "code": reset_code, "new_password": "NewStrongPassword99!"})
