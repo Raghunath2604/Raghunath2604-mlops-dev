@@ -928,11 +928,19 @@ def _verify_password(password: str, stored_hash: str, email: str = "") -> bool:
     return False
 
 
-_COMMON_WEAK_PASSWORDS = frozenset({
-    "password", "password1", "password123", "passw0rd", "12345678", "123456789",
-    "1234567890", "qwerty123", "qwertyui", "admin123", "admin1234", "mlops123",
-    "demo1234", "letmein123", "welcome1", "welcome123", "abc12345", "iloveyou",
-    "changeme", "changeme1", "monkey123", "dragon123", "football1", "sunshine1",
+_COMMON_WEAK_PASSWORD_HASHES = frozenset({
+    "5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8", "0b14d501a594442a01c6859541bcb3e8164d183d32937b851835442f69d5c94e",
+    "ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f", "8f0e2f76e22b43e2855189877e7dc1e1e7d98c226c95db247cd1d547928334a9",
+    "ef797c8118f02dfb649607dd5d3f8c7623048c9c063d532cc95c5ed7a898a64f", "15e2b0d3c33891ebb0f1ef609ec419420c20e320ce94c65fbc8c3312448eb225",
+    "c775e7b757ede630cd0aa1113bd102661ab38829ca52a6422ab782862f268646", "daaad6e5604e8e17bd9f108d91e26afe6281dac8fda0091040a7a6d7bd9b43b5",
+    "a17444550e2c127b02ea1c197bcffa422c21713040f53d5c2ca7925419bccf7f", "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9",
+    "ac9689e2272427085e35b9d3e3e8bed88cb3434828b43b86fc0596cad4c6e270", "a5cc7f24b3b24510dab69eb26bcd7fdfa5a02338a0c8486d80d00539dbfb9534",
+    "0ead2060b65992dca4769af601a1b3a35ef38cfad2c2c465bb160ea764157c5d", "9b0eb22aef89516d6fb4b31ccf008a68abe0d10a3fc606316389613eccf96854",
+    "fcc3a23fc7232cc89c7cb0f23d8774fefb73d7dc2ab22e6a1b6b8b202b4dcc91", "a68349561396ec264a350847024a4521d00beaa3358660c2709a80f31c7acdd0",
+    "14f8f4bb8c0e79a02670a5fea5682da717a5b3d3dc7b1706f7a4bab9afae18c2", "e4ad93ca07acb8d908a3aa41e920ea4f4ef4f26e7f86cf8291c5db289780a5ae",
+    "057ba03d6c44104863dc7361fe4578965d1887360f90a0895882e58a6248fc86", "4bdf3fba58c956fc3991a1fde84929223f968e2853de596e49ae80a91499609b",
+    "e48443929f57ec4cb965d358a825849155b2828873c4ed2929fd711bc9f01347", "c20cf9879666a76500bb136af3d0cf4d15683064b3ef5bdad5ced4ca083926ba",
+    "59945da25d2521045b4bc84db7d5fd44b2c5511fe7cc247a8ce5a79bcd74a1c2", "284fff3bd254b48cca05a8bfc4fad69e05cad0d086513a034a66a118829e6fa4",
 })
 _OTP_ALLOWED_PURPOSES = frozenset({"login", "verify_email", "password_reset", "change_email", "mfa_stepup"})
 _OTP_TTL_MINUTES = 10
@@ -954,7 +962,8 @@ def _validate_new_password(password: str, email: str = ""):
     if len(password) > 128:
         return "Password must be at most 128 characters long."
     pw_low = password.strip().lower()
-    if pw_low in _COMMON_WEAK_PASSWORDS or len(set(password)) <= 2:
+    pw_digest = hashlib.sha256(pw_low.encode("utf-8")).hexdigest()
+    if pw_digest in _COMMON_WEAK_PASSWORD_HASHES or len(set(password)) <= 2:
         return "Please choose a stronger password (avoid common words or repeated characters)."
     if email and "@" in email:
         local = email.strip().lower().split("@", 1)[0]
