@@ -1,28 +1,23 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Check, CheckCircle2, Copy, Cpu, Pause, Play, ShieldCheck, Layers } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { ArrowRight, Check, CheckCircle2, Copy, Cpu, Layers, ShieldCheck } from 'lucide-react';
 import { useCountUp, useInViewOnce, useReducedMotion } from '../lib/useScrollMotion';
+import { HERO_CARDS, Hero3DCanvas } from './Hero3DCanvas';
 
 const PROOF_STRIP = [
   { icon: ShieldCheck, title: 'Ed25519 Signed OTA', sub: 'SHA-256 & CycloneDX 1.5 SBOM' },
   { icon: Layers, title: 'Apache 2.0 Go Agent', sub: 'v0.8.1 · 19 immutable release assets' },
   { icon: Cpu, title: 'BSP & Driver ABI Gate', sub: 'Blocks bad rollouts pre-download' },
-  { icon: CheckCircle2, title: 'ARM64 QEMU Verified', sub: '84 SDK / 117 CI tests · field CSVs pending' },
+  { icon: CheckCircle2, title: 'ARM64 Verified in CI', sub: '84 SDK / 131 pytest · field CSVs pending' },
 ];
 
 export function HeroSection() {
-  const videoRef = useRef(null);
-  const bgParallaxRef = useRef(null);
   const hubRef = useRef(null);
   const kpiRef = useRef(null);
-  const [paused, setPaused] = useState(false);
+  const [activeCard, setActiveCard] = useState(1); // Start focused on center ABI Gate card
   const [copiedCmd, setCopiedCmd] = useState(false);
+  const [pulseCopy, setPulseCopy] = useState(false);
   const [cutawayTilt, setCutawayTilt] = useState({ rx: 0, ry: 0 });
   const installCmd = 'curl -fsSL https://mlopsde.me/install.sh | sh';
-  const handleCopyCmd = () => {
-    try { navigator.clipboard.writeText(installCmd); } catch {}
-    setCopiedCmd(true);
-    setTimeout(() => setCopiedCmd(false), 1800);
-  };
   const reducedMotion = useReducedMotion();
 
   const hubInView = useInViewOnce(hubRef);
@@ -32,40 +27,13 @@ export function HeroSection() {
   const deltaPct = useCountUp(99.77, 2, kpiInView, 1200, 150);
   const targetCount = useCountUp(6, 0, kpiInView, 900, 300);
 
-  // Sync hero <video> playback cleanly
-  useEffect(() => {
-    const v = videoRef.current;
-    if (!v) return;
-    if (paused || reducedMotion) {
-      v.pause();
-    } else {
-      v.muted = true;
-      const p = v.play();
-      if (p && typeof p.catch === 'function') p.catch(() => {});
-    }
-  }, [paused, reducedMotion]);
-
-  // Subtle GPU-composited scroll parallax inside the hero frame (zero wheel hijacking)
-  useEffect(() => {
-    if (reducedMotion) return undefined;
-    let rafId = 0;
-    const update = () => {
-      rafId = 0;
-      const el = bgParallaxRef.current;
-      if (!el) return;
-      const y = Math.min(260, Math.max(0, window.scrollY));
-      el.style.transform = `translate3d(0, ${(y * 0.22).toFixed(1)}px, 0) scale(${(1.04 + y * 0.00018).toFixed(4)})`;
-    };
-    const onScroll = () => {
-      if (!rafId) rafId = window.requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      if (rafId) window.cancelAnimationFrame(rafId);
-    };
-  }, [reducedMotion]);
+  const handleCopyCmd = () => {
+    try { navigator.clipboard.writeText(installCmd); } catch {}
+    setCopiedCmd(true);
+    setPulseCopy(true);
+    setTimeout(() => setPulseCopy(false), 550);
+    setTimeout(() => setCopiedCmd(false), 1800);
+  };
 
   const handleCutawayMove = (e) => {
     if (reducedMotion) return;
@@ -75,121 +43,197 @@ export function HeroSection() {
     setCutawayTilt({ rx: -ny * 8, ry: nx * 10 });
   };
 
+  const focused = HERO_CARDS[activeCard];
+
   return (
     <>
-      {/* 1. Full-bleed distinct cinema background video hero (hero-showroom.mp4, NOT duplicated in #film) */}
+      {/* 1. Carbon Night Interactive Three.js 3D Hero (60% #0A0D12 · 30% #121824 · 10% #FD562A) */}
       <section
         id="overview"
         data-testid="hero-media-frame"
-        className="relative mt-[72px] w-full h-[64svh] min-h-[470px] max-h-[630px] bg-[#0D0F12] overflow-hidden flex items-center justify-center"
+        className="relative mt-[72px] w-full bg-[#0A0D12] text-[#F2F4F8] overflow-hidden border-b border-white/[0.06]"
       >
-        <div
-          ref={bgParallaxRef}
-          className="absolute inset-0 will-change-transform"
-          style={{ transform: 'translate3d(0,0,0) scale(1.04)' }}
-        >
-          <img
-            src="/hero-obsidian-v6.webp"
-            srcSet="/hero-obsidian-v6-800.webp 800w, /hero-obsidian-v6.webp 1344w"
-            sizes="100vw"
-            alt="Matte-black CNC anodized edge AI compute hardware chassis"
-            width="1344"
-            height="756"
-            fetchpriority="high"
-            decoding="sync"
-            className="absolute inset-0 w-full h-full object-cover object-center"
-          />
-          {!reducedMotion && (
-            <video
-              ref={videoRef}
-              src="/videos/hero-showroom.mp4?v=1"
-              poster="/hero-obsidian-v6.webp"
-              width="1280"
-              height="720"
-              autoPlay
-              loop
-              muted
-              playsInline
-              preload="auto"
-              disablePictureInPicture
-              aria-hidden="true"
-              className="absolute inset-0 w-full h-full object-cover object-center"
-            />
-          )}
-        </div>
-
+        {/* Subtle 8px architectural coordinate grid + vermilion ambient glow */}
         <div
           aria-hidden="true"
-          className="absolute inset-0"
+          className="absolute inset-0 pointer-events-none opacity-[0.18]"
           style={{
-            background:
-              'linear-gradient(180deg, rgba(13,15,18,0.44) 0%, rgba(13,15,18,0.52) 52%, rgba(13,15,18,0.72) 100%)',
+            backgroundImage: 'radial-gradient(rgba(242,244,248,0.28) 1px, transparent 1px)',
+            backgroundSize: '32px 32px',
+            maskImage: 'radial-gradient(ellipse 75% 70% at 65% 45%, #000 35%, transparent 100%)',
+            WebkitMaskImage: 'radial-gradient(ellipse 75% 70% at 65% 45%, #000 35%, transparent 100%)',
           }}
         />
+        <div
+          aria-hidden="true"
+          className="absolute -bottom-32 right-[10%] w-[560px] h-[360px] rounded-full blur-[120px] pointer-events-none"
+          style={{ background: 'radial-gradient(circle, rgba(253,86,42,0.28) 0%, transparent 70%)' }}
+        />
 
-        <div className="relative z-10 max-w-[920px] mx-auto px-6 text-center">
-          <h1 className="hero-h font-display font-bold text-[clamp(2.25rem,5vw,3.9rem)] leading-[1.14] tracking-[-0.028em] text-white drop-shadow-[0_2px_28px_rgba(0,0,0,0.45)]">
-            Engineered for Edge AI,
-            <br />
-            Built to Never&nbsp;Brick.
-          </h1>
-          <p className="mt-4 text-[14.5px] sm:text-[16px] text-white/80 font-medium drop-shadow-[0_1px_12px_rgba(0,0,0,0.5)]">
-            Software control plane &amp; Apache 2.0 Go agent — bring your own Jetson, RPi 5, RK3588, or x86 IPC.
-          </p>
-          <button
-            type="button"
-            onClick={handleCopyCmd}
-            aria-label="Copy quickstart install command"
-            className="seg-inline mt-6 inline-flex items-center gap-2.5 bg-[#0D0F12]/80 hover:bg-[#0D0F12] border border-white/25 hover:border-[#FDB913] text-[#FDB913] rounded-full px-4 h-10 font-mono-tech text-[11.5px] sm:text-[12.5px] cursor-pointer transition-colors"
-          >
-            <span className="truncate">{installCmd}</span>
-            {copiedCmd ? <Check size={13} className="shrink-0 text-[#34D399]" /> : <Copy size={13} className="shrink-0 text-white/75" />}
-          </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setPaused((p) => !p)}
-          aria-label={paused ? 'Play hero film' : 'Pause hero film'}
-          aria-pressed={paused}
-          className="seg-inline absolute bottom-5 right-5 z-10 w-9 h-9 rounded-full bg-black/50 border border-white/25 text-white/90 hover:bg-black/75 hover:border-[#FDB913] hover:text-[#FDB913] inline-flex items-center justify-center cursor-pointer transition-colors"
-        >
-          {paused || reducedMotion ? <Play size={13} /> : <Pause size={13} />}
-        </button>
-      </section>
-
-      {/* 2. Deep Slate Charcoal Proof Strip (exact Atomberg #232529) */}
-      <section className="bg-[#232529] text-[#FFF4F4]">
-        <div className="max-w-[1320px] mx-auto px-5 sm:px-8 py-10 md:py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-          {PROOF_STRIP.map(({ icon: Icon, title, sub }) => (
-            <div key={title} className="flex items-start gap-4">
-              <div className="shrink-0 mt-0.5 text-[#FDB913]" aria-hidden="true">
-                <Icon size={28} strokeWidth={1.6} />
-              </div>
-              <div>
-                <div className="font-display font-bold text-[15px] leading-snug text-[#FFF4F4]">{title}</div>
-                <div className="text-[13.5px] text-[#FFF4F4]/60 mt-1 leading-snug">{sub}</div>
-              </div>
+        <div className="relative z-10 max-w-[1320px] mx-auto px-6 sm:px-8 py-8 sm:py-12 md:py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          {/* Left: Calm, commanding 3-voice typography + tactile actions */}
+          <div className="lg:col-span-6 space-y-6">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/15 bg-white/[0.04] font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#CBD5E1]">
+              <span className="w-2 h-2 rounded-full bg-[#FD562A]" aria-hidden="true" />
+              <span>Apache 2.0 · v0.8.1 · Offline-First</span>
             </div>
-          ))}
+
+            <h1 className="hero-h font-display font-bold text-[clamp(2.5rem,5vw,4.35rem)] leading-[1.06] tracking-[-0.035em] text-[#F2F4F8]">
+              Engineered for Edge AI.{' '}
+              <span className="text-[#FD562A]">Built for Real&nbsp;Fleets.</span>
+            </h1>
+
+            <p className="text-[16px] sm:text-[17px] leading-[1.65] text-[#B4BECC] max-w-[56ch]">
+              Software-only control plane and static Go daemon. Ship Ed25519-signed binary deltas,
+              block incompatible driver ABIs pre-download, and roll back locally on Jetson, RPi 5,
+              RK3588, or x86 IPCs.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-4 pt-2">
+              <a href="/dashboard" className="cta-brand">
+                <span>Deploy First Node</span>
+                <ArrowRight size={16} />
+              </a>
+              <a href="/docs" className="cta-outline-dark">
+                Read the docs
+              </a>
+            </div>
+
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={handleCopyCmd}
+                aria-label="Copy quickstart install command"
+                className={`seg-inline w-full sm:w-auto max-w-full inline-flex items-center justify-between sm:justify-start gap-3 bg-[#121824] hover:bg-[#171F2E] border rounded-full px-4 h-[44px] font-mono-tech text-[12px] cursor-pointer transition-all active:scale-[0.97] ${
+                  copiedCmd ? 'border-[#10B981] text-[#6EE7B7]' : 'border-white/15 hover:border-[#FD562A] text-[#F2F4F8]'
+                } ${pulseCopy ? 'copy-pulse' : ''}`}
+              >
+                <span className="truncate">
+                  <span className="text-[#FD562A] mr-2">$</span>
+                  {installCmd}
+                </span>
+                <span className="inline-flex items-center gap-1.5 shrink-0 text-[11px] uppercase tracking-[0.08em]">
+                  {copiedCmd ? (
+                    <>
+                      <Check size={14} className="text-[#10B981]" />
+                      <span className="text-[#6EE7B7]">Copied</span>
+                    </>
+                  ) : (
+                    <Copy size={14} className="text-white/60" />
+                  )}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* Right: Real WebGL Three.js Interactive 3D Hardware Cards */}
+          <div className="lg:col-span-6 space-y-4">
+            <Hero3DCanvas activeIdx={activeCard} onSelectCard={setActiveCard} />
+
+            {/* Tactile click-responsive card switcher + live technical readout */}
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2" role="tablist" aria-label="Edge architecture card focus">
+                {HERO_CARDS.map((card, idx) => {
+                  const isAct = idx === activeCard;
+                  return (
+                    <button
+                      key={card.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isAct}
+                      onClick={() => setActiveCard(idx)}
+                      className={`seg-inline px-4 h-10 rounded-full font-mono-tech text-[11px] uppercase tracking-[0.08em] font-semibold cursor-pointer border transition-all active:scale-[0.95] ${
+                        isAct
+                          ? 'bg-[#D93D16] border-[#D93D16] text-white'
+                          : 'bg-[#121824] border-white/15 text-[#9AA4B2] hover:border-[#FD562A]/70 hover:text-white'
+                      }`}
+                    >
+                      {card.eyebrow.split('·')[0].trim()}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[13px] leading-[1.55] text-[#9AA4B2] text-center lg:text-left min-h-[40px]">
+                {focused.summary}
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* 3. Pure White Studio Innovation Hub + 3D-Interactive Cutaway + Count-Up #F7A83E KPIs */}
-      <section className="bg-white text-[#0D0F12] py-20 md:py-28">
-        <div className="max-w-[1320px] mx-auto px-5 sm:px-8 space-y-16 md:space-y-20">
-          <div ref={hubRef} className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+      {/* 2. GSAP ScrollTrigger Night -> Dawn Atmosphere Band ("raat se subah ho jaye") */}
+      <section
+        id="dawn-band"
+        data-dawn-phase="night"
+        className="relative overflow-hidden bg-[#0A0D12] py-20 md:py-24"
+        style={{
+          '--dawn-horizon': 0.9,
+          '--dawn-text': '#F8FAFC',
+          '--dawn-sub': 'rgba(242, 244, 248, 0.78)',
+          '--dawn-card-bg': 'rgba(12, 18, 28, 0.78)',
+          '--dawn-card-border': 'rgba(255, 255, 255, 0.14)',
+        }}
+      >
+        <div aria-hidden="true" className="dawn-horizon-glow absolute inset-0" />
+        <div className="relative z-10 max-w-[1320px] mx-auto px-6 sm:px-8 space-y-12">
+          <div className="max-w-[680px]">
+            <div className="font-mono-tech text-[11px] uppercase tracking-[0.14em] font-semibold transition-colors duration-300" style={{ color: 'var(--dawn-eyebrow, #FD562A)' }}>
+              From Dark Floor to Verified Fleet
+            </div>
+            <h2
+              className="mt-3 font-display font-bold text-[clamp(2rem,3.6vw,3rem)] leading-[1.1] tracking-[-0.028em] transition-colors duration-300"
+              style={{ color: 'var(--dawn-text)' }}
+            >
+              One static daemon bridges air-gapped reality and cloud control.
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+            {PROOF_STRIP.map(({ icon: Icon, title, sub }) => (
+              <div
+                key={title}
+                data-gsap-reveal
+                className="flex items-start gap-4 p-6 rounded-[16px] border backdrop-blur-sm transition-all duration-300 hover:-translate-y-1"
+                style={{
+                  backgroundColor: 'var(--dawn-card-bg)',
+                  borderColor: 'var(--dawn-card-border)',
+                }}
+              >
+                <div className="shrink-0 mt-0.5 text-[#FD562A]" aria-hidden="true">
+                  <Icon size={24} strokeWidth={1.7} />
+                </div>
+                <div>
+                  <div className="font-display font-bold text-[15px] leading-snug transition-colors duration-300" style={{ color: 'var(--dawn-text)' }}>
+                    {title}
+                  </div>
+                  <div className="text-[13.5px] mt-1 leading-snug transition-colors duration-300" style={{ color: 'var(--dawn-sub)' }}>
+                    {sub}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Alabaster Day Innovation Hub + 3D-Interactive Cutaway + Crisp KPIs (8pt grid) */}
+      <section className="bg-[#F6F7F9] text-[#0D0F12] py-20 md:py-28 border-t border-[#E2E6EC]">
+        <div className="max-w-[1320px] mx-auto px-6 sm:px-8 space-y-16 md:space-y-24">
+          <div ref={hubRef} className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             <div className="lg:col-span-6 space-y-6">
-              <h2 className="font-display font-bold text-[clamp(2.15rem,3.6vw,3.15rem)] leading-[1.12] tracking-[-0.028em] text-[#0D0F12]">
-                The <span className={`amber-pill amber-pill-anim ${hubInView ? 'is-visible' : ''}`}>control plane</span> for
-                physical AI fleets.
+              <div className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#646E7E] font-semibold">
+                Control Plane Overview
+              </div>
+              <h2 className="font-display font-bold text-[clamp(2rem,3.6vw,3.1rem)] leading-[1.1] tracking-[-0.028em] text-[#0D0F12]">
+                The <span className={`brand-pill brand-pill-anim ${hubInView ? 'is-visible' : ''}`}>control plane</span>{' '}
+                for physical AI fleets.
               </h2>
-              <p className="text-[17px] sm:text-[18.5px] leading-[1.52] text-[#4B505A] max-w-[540px]">
+              <p className="text-[16px] sm:text-[17px] leading-[1.65] text-[#475060] max-w-[54ch]">
                 Ship Ed25519-signed binary deltas, gate driver mismatches before download, and
                 recover faulty models locally across NVIDIA Jetson, Raspberry Pi 5 + Hailo-8,
                 Rockchip RK3588, OpenVINO, and Apple Silicon.
               </p>
-              <div className="flex flex-wrap items-center gap-5 pt-2">
+              <div className="flex flex-wrap items-center gap-6 pt-2">
                 <a href="/dashboard" className="cta-primary">
                   Deploy First Node
                 </a>
@@ -206,7 +250,7 @@ export function HeroSection() {
               onMouseLeave={() => setCutawayTilt({ rx: 0, ry: 0 })}
             >
               <div
-                className="hw-3d-object"
+                className="hw-3d-object rounded-[24px] overflow-hidden bg-white border border-[#E2E6EC] p-4 shadow-[0_24px_64px_-32px_rgba(10,13,18,0.18)]"
                 style={{ transform: `rotateX(${cutawayTilt.rx.toFixed(2)}deg) rotateY(${cutawayTilt.ry.toFixed(2)}deg)` }}
               >
                 <img
@@ -216,34 +260,34 @@ export function HeroSection() {
                   height="675"
                   loading="eager"
                   decoding="async"
-                  className="w-full h-auto block object-contain"
+                  className="w-full h-auto block object-contain rounded-[16px]"
                 />
               </div>
             </div>
           </div>
 
-          <div ref={kpiRef} className="grid grid-cols-1 sm:grid-cols-3 gap-10 sm:gap-0 pt-2">
-            <div className="sm:pr-10">
-              <div className="font-display font-bold text-[clamp(2.85rem,4.6vw,4.625rem)] leading-none tracking-[-0.03em] text-[#F7A83E] tabular-nums">
+          <div ref={kpiRef} className="grid grid-cols-1 sm:grid-cols-3 gap-8 pt-2">
+            <div data-gsap-reveal className="bg-white border border-[#E2E6EC] rounded-[16px] p-8 transition-transform duration-200 hover:-translate-y-1">
+              <div className="font-display font-bold text-[clamp(2.75rem,4.4vw,4rem)] leading-none tracking-[-0.03em] text-[#D93D16] tabular-nums">
                 {daemonMb.toFixed(1)} MB
               </div>
-              <div className="font-display text-[17px] font-bold text-[#0D0F12] mt-3">
+              <div className="font-display text-[16px] font-bold text-[#0D0F12] mt-4">
                 static ARM64 Go daemon (.tar.gz)
               </div>
             </div>
-            <div className="sm:pl-10 sm:pr-10 sm:border-l sm:border-[#ECE6E4]">
-              <div className="font-display font-bold text-[clamp(2.85rem,4.6vw,4.625rem)] leading-none tracking-[-0.03em] text-[#F7A83E] tabular-nums">
+            <div data-gsap-reveal className="bg-white border border-[#E2E6EC] rounded-[16px] p-8 transition-transform duration-200 hover:-translate-y-1">
+              <div className="font-display font-bold text-[clamp(2.75rem,4.4vw,4rem)] leading-none tracking-[-0.03em] text-[#D93D16] tabular-nums">
                 {deltaPct.toFixed(2)}%
               </div>
-              <div className="font-display text-[17px] font-bold text-[#0D0F12] mt-3">
+              <div className="font-display text-[16px] font-bold text-[#0D0F12] mt-4">
                 delta saved on host ONNX (7.32% zip&nbsp;.pt)
               </div>
             </div>
-            <div className="sm:pl-10 sm:border-l sm:border-[#ECE6E4]">
-              <div className="font-display font-bold text-[clamp(2.85rem,4.6vw,4.625rem)] leading-none tracking-[-0.03em] text-[#F7A83E] tabular-nums">
+            <div data-gsap-reveal className="bg-white border border-[#E2E6EC] rounded-[16px] p-8 transition-transform duration-200 hover:-translate-y-1">
+              <div className="font-display font-bold text-[clamp(2.75rem,4.4vw,4rem)] leading-none tracking-[-0.03em] text-[#D93D16] tabular-nums">
                 {targetCount}
               </div>
-              <div className="font-display text-[17px] font-bold text-[#0D0F12] mt-3">
+              <div className="font-display text-[16px] font-bold text-[#0D0F12] mt-4">
                 silicon targets from one manifest
               </div>
             </div>

@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/ed25519"
 	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
@@ -28,6 +29,11 @@ import (
 var AgentVersion = "0.8.1"
 
 var startTime = time.Now()
+var activeSwarmServer *SwarmLANServer
+var activeFlightRecorder *FlightRecorder
+var activeFinOpsMeter *FinOpsMeter
+var activeRAMVault *RAMModelVault
+var activeRescueAudit *RescueAuditLog
 
 type AgentConfig struct {
 	APIKey           string
@@ -251,7 +257,10 @@ func main() {
 	showVer := flag.Bool("version", false, "Print version and exit")
 	runProbe := flag.Bool("probe", false, "Run multi-silicon hardware auto-probe and exit")
 	doDoctor := flag.Bool("doctor", false, "Diagnose hardware accelerators, permissions, TLS, and clean stale state")
-	applyBundle := flag.String("apply-bundle", "", "Verify and apply an offline air-gapped USB/LAN bundle (.tar or directory)")
+	applyBundle := flag.String("apply-bundle", "", "Verify and apply an offline air-gapped USB/LAN bundle (.mlops, .tar, or directory)")
+	usbSync := flag.String("usb-sync", "", "Scan a removable USB mount for *.mlops/*.tar bundles, apply atomically, and write signed audit receipts back to USB")
+	listReplays := flag.Bool("list-replays", false, "List saved Time-Travel Incident Replay bundles (MuJoCo Live Twin links) and exit")
+	complianceRep := flag.Bool("compliance-report", false, "Print tamper-evident zero-trust & TPM 2.0 posture report JSON and exit")
 	flag.Parse()
 
 	if *showVer {
@@ -295,8 +304,76 @@ func main() {
 		fmt.Println(string(b))
 		return
 	}
+	if *usbSync != "" {
+		smgr, serr := NewSlotManager(cfg.StateDir)
+		if serr != nil {
+			log.Fatalf("Failed to initialize slot manager: %v", serr)
+		}
+		hookSec := 30
+		if raw := strings.TrimSpace(os.Getenv("MLOPS_HEALTH_HOOK_TIMEOUT_S")); raw != "" {
+			if parsed, perr := strconv.Atoi(raw); perr == nil && parsed > 0 {
+				hookSec = parsed
+			}
+		}
+		var devPriv ed25519.PrivateKey
+		if rawPriv := strings.TrimSpace(os.Getenv("MLOPS_DEVICE_ED25519_PRIVKEY")); rawPriv != "" {
+			if pk, perr := ParseEd25519PrivateKey(rawPriv); perr == nil {
+				devPriv = pk
+			} else {
+				log.Printf("Warning: ignoring invalid MLOPS_DEVICE_ED25519_PRIVKEY: %v", perr)
+			}
+		}
+		receipts, uerr := SyncUSBMount(*usbSync, cfg.StateDir, cfg.DeviceID, cfg.PubKey, devPriv, smgr, profile, os.Getenv("MLOPS_HEALTH_HOOK"), time.Duration(hookSec)*time.Second)
+		if uerr != nil {
+			log.Fatalf("USB sneakernet sync error: %v", uerr)
+		}
+		b, _ := json.MarshalIndent(receipts, "", "  ")
+		fmt.Println(string(b))
+		return
+	}
+	if *listReplays {
+		bundles, rerr := ListReplayBundles(cfg.StateDir)
+		if rerr != nil {
+			log.Fatalf("Failed listing replay bundles: %v", rerr)
+		}
+		b, _ := json.MarshalIndent(bundles, "", "  ")
+		fmt.Println(string(b))
+		return
+	}
+	if *complianceRep {
+		out := BuildCompliancePosture(cfg, profile)
+		b, _ := json.MarshalIndent(out, "", "  ")
+		fmt.Println(string(b))
+		return
+	}
 	log.Printf("Starting mlopsde.me Edge Agent v%s hw=%s arch=%s format=%s gguf=%v lora=%v",
 		AgentVersion, profile.HWClass, profile.Arch, profile.PreferredFormat, profile.SupportsGGUF, profile.SupportsLoRASwap)
+
+	if strings.EqualFold(os.Getenv("MLOPS_LAN_SWARM_ENABLED"), "true") {
+		maxMB := int64(getEnvInt("MLOPS_LAN_CACHE_MAX_MB", int(defaultSwarmMaxMB)))
+		if sw, serr := NewSwarmLANServer(cfg.StateDir, cfg.DeviceID, os.Getenv("MLOPS_LAN_SWARM_PSK"), maxMB); serr == nil {
+			if addr, lerr := sw.Start(os.Getenv("MLOPS_LAN_SWARM_LISTEN")); lerr == nil {
+				activeSwarmServer = sw
+				defer sw.Stop()
+				udpCtx, udpCancel := context.WithCancel(context.Background())
+				defer udpCancel()
+				httpPort := 8473
+				if idx := strings.LastIndex(addr, ":"); idx >= 0 {
+					if p, perr := strconv.Atoi(addr[idx+1:]); perr == nil && p > 0 {
+						httpPort = p
+					}
+				}
+				if uerr := sw.StartUDPBeaconLoop(udpCtx, os.Getenv("MLOPS_LAN_SWARM_UDP_ADDR"), httpPort, 10*time.Second); uerr != nil {
+					log.Printf("[SWARM] UDP auto-discovery unavailable (HTTP cache still active): %v", uerr)
+				}
+				log.Printf("[SWARM] Local LAN peer cache listening on %s (device_id=%s)", addr, cfg.DeviceID)
+			} else {
+				log.Printf("[SWARM] LAN peer cache bind failed: %v", lerr)
+			}
+		} else {
+			log.Printf("[SWARM] LAN peer cache init failed: %v", serr)
+		}
+	}
 
 	cgCfg := DefaultCgroupConfig()
 	if err := EnsureCgroupV2(cgCfg); err != nil {
@@ -308,6 +385,24 @@ func main() {
 		log.Fatalf("Failed to initialize SQLite WAL store: %v", err)
 	}
 	defer st.Close()
+
+	activeFlightRecorder = NewFlightRecorder(cfg.DeviceID, cfg.StateDir, st)
+	defer activeFlightRecorder.Flush()
+	if fm, ferr := OpenFinOpsMeter(cfg.StateDir, DefaultFinOpsConfig()); ferr == nil {
+		activeFinOpsMeter = fm
+	}
+	if al, aerr := OpenRescueAuditLog(cfg.StateDir); aerr == nil {
+		activeRescueAudit = al
+	}
+	if strings.EqualFold(os.Getenv("MLOPS_REQUIRE_TMPFS_VAULT"), "true") || strings.TrimSpace(os.Getenv("MLOPS_RAM_VAULT_DIR")) != "" {
+		rv, rerr := OpenRAMModelVault(os.Getenv("MLOPS_RAM_VAULT_DIR"), strings.EqualFold(os.Getenv("MLOPS_REQUIRE_TMPFS_VAULT"), "true"))
+		if rerr != nil {
+			log.Fatalf("Failed initializing volatile RAM vault: %v", rerr)
+		}
+		activeRAMVault = rv
+		defer activeRAMVault.Close()
+		log.Printf("[VAULT] Volatile RAM model vault active at %s (tmpfs=%v fs=%s)", rv.dir, rv.tmpfsBacked, rv.fsType)
+	}
 
 	slots, err := NewSlotManager(cfg.StateDir)
 	if err != nil {
@@ -466,8 +561,39 @@ func runSyncCycle(cfg *AgentConfig, profile SiliconProfile, cgCfg CgroupConfig, 
 	aModel, aTag, aSlot, _, qModel, qTag := rm.Snapshot()
 
 	if dec.ShouldRollback && aModel != "" {
+		prevTag := aTag
 		rm.TriggerDeterministicRollback(aModel, dec.Reason, dec.KLScore)
 		aModel, aTag, aSlot, _, qModel, qTag = rm.Snapshot()
+		var clipPtr *FlightClip
+		var modelSHA string
+		if sm := slots.LoadManifest(aModel); sm != nil {
+			modelSHA = sm.ActiveSHA256
+		}
+		if activeFlightRecorder != nil {
+			c := activeFlightRecorder.TriggerRollback(aModel, prevTag, modelSHA, dec.Reason)
+			clipPtr = &c
+		}
+		_, _, _ = BuildAndSaveReplayBundle(cfg.StateDir, IncidentRecord{
+			DeviceID:      cfg.DeviceID,
+			ModelName:     aModel,
+			FromTag:       prevTag,
+			ToTag:         aTag,
+			TriggerReason: dec.Reason,
+			KLScore:       dec.KLScore,
+			TempPeakC:     hw.TempPeakC,
+			MemUsedPct:    hw.MemUsedPct,
+			CreatedAt:     time.Now().UTC().Format(time.RFC3339),
+		}, modelSHA, profile, clipPtr)
+	}
+
+	if strings.EqualFold(os.Getenv("MLOPS_ALLOW_RESCUE_SHELL"), "true") && activeRescueAudit != nil {
+		rcClient := newControlPlaneClient(*cfg, 12*time.Second)
+		mode := getEnvOr("MLOPS_RESCUE_MODE", "readonly")
+		if handled, rerr := RunRescuePollOnce(rcClient, cfg.APIURL, cfg.APIKey, cfg.DeviceID, mode, true, activeRescueAudit); rerr != nil {
+			log.Printf("[RESCUE] Poll warn: %v", rerr)
+		} else if handled {
+			log.Printf("[RESCUE] Executed audited rescue command (mode=%s)", mode)
+		}
 	}
 
 	now := time.Now().UTC()
@@ -631,6 +757,18 @@ func RunHardwareDoctor(cfg AgentConfig, profile SiliconProfile) map[string]inter
 		issues = append(issues, "Using unauthenticated or sandbox API key. Export MLOPS_API_KEY from https://mlopsde.me/dashboard -> Settings.")
 	}
 
+	hwSnap := SampleHardwareHealth(DefaultCgroupConfig())
+	powerState := ReadPowerState("")
+	powerState.NetworkMetered = !IsUnmeteredNetwork("/sys/class/net")
+	govDecision := EvaluateExecutionGovernor(hwSnap, powerState, DefaultGovernorConfig())
+
+	replays, _ := ListReplayBundles(cfg.StateDir)
+	finopsCfg := DefaultFinOpsConfig()
+	var finopsSnap interface{}
+	if fm, ferr := OpenFinOpsMeter(cfg.StateDir, finopsCfg); ferr == nil {
+		finopsSnap = map[string]interface{}{"config": finopsCfg, "usage": fm.Snapshot(time.Now())}
+	}
+
 	return map[string]interface{}{
 		"status":               "ok",
 		"agent_version":        AgentVersion,
@@ -645,6 +783,13 @@ func RunHardwareDoctor(cfg AgentConfig, profile SiliconProfile) map[string]inter
 		"api_reachable":        apiReachable,
 		"mtls_configured":      cfg.MTLSCert != "" && cfg.MTLSKey != "",
 		"ed25519_pinned":       strings.TrimSpace(cfg.PubKey) != "",
+		"power_state":          powerState,
+		"execution_governor":   govDecision,
+		"rescue_shell_enabled": strings.EqualFold(os.Getenv("MLOPS_ALLOW_RESCUE_SHELL"), "true"),
+		"lan_swarm_enabled":    strings.EqualFold(os.Getenv("MLOPS_LAN_SWARM_ENABLED"), "true"),
+		"replays_count":        len(replays),
+		"finops":               finopsSnap,
+		"zero_trust":           BuildCompliancePosture(cfg, profile),
 		"cleaned_tmp_files":    cleanedTmp,
 		"repaired":             repaired,
 		"issues":               issues,
@@ -721,6 +866,16 @@ func confirmDeploymentHeartbeat(cfg *AgentConfig, profile SiliconProfile, rm *Ru
 	if aModel == "" || aTag == "" {
 		return
 	}
+	if strings.EqualFold(os.Getenv("MLOPS_ALLOW_RESCUE_SHELL"), "true") && activeRescueAudit != nil {
+		rcClient := newControlPlaneClient(*cfg, 12*time.Second)
+		mode := getEnvOr("MLOPS_RESCUE_MODE", "readonly")
+		if handled, rerr := RunRescuePollOnce(rcClient, cfg.APIURL, cfg.APIKey, cfg.DeviceID, mode, true, activeRescueAudit); rerr != nil {
+			log.Printf("[RESCUE] Poll warn: %v", rerr)
+		} else if handled {
+			log.Printf("[RESCUE] Executed audited rescue command (mode=%s)", mode)
+		}
+	}
+
 	now := time.Now().UTC()
 	ack := map[string]interface{}{
 		"device_id":     cfg.DeviceID,
@@ -893,6 +1048,15 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 			return fmt.Errorf("deferred outside maintenance window (%s)", detail)
 		}
 	}
+	// Thermal, battery, and CPU load execution governor (emergency rollbacks always bypass).
+	if !strings.HasPrefix(manifest.ID, "dep_rb_") {
+		hwSnap := SampleHardwareHealth(DefaultCgroupConfig())
+		powerState := ReadPowerState("")
+		powerState.NetworkMetered = !IsUnmeteredNetwork("/sys/class/net")
+		if gov := EvaluateExecutionGovernor(hwSnap, powerState, DefaultGovernorConfig()); !gov.Allowed {
+			return fmt.Errorf("deferred by execution governor: %s", strings.Join(gov.Reasons, ", "))
+		}
+	}
 	// Pre-flight disk space & inode reservation (2.5x expected artifact size).
 	if err := CheckDiskPreflight(cfg.StateDir, manifest.SizeBytes, defaultDiskMultiplier, defaultMinInodes); err != nil {
 		return err
@@ -913,9 +1077,20 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 
 	var payload []byte
 	var headers http.Header
-	// Optional zero-trust warehouse LAN cache pull (strictly SHA-256 verified before use).
-	if rawPeers := strings.TrimSpace(os.Getenv("MLOPS_LAN_CACHE_URL")); rawPeers != "" && strings.TrimSpace(manifest.SHA256) != "" {
-		peers := strings.Split(rawPeers, ",")
+	// Discovered LAN Swarm peers checked first (strictly SHA-256 verified before use).
+	if activeSwarmServer != nil && strings.TrimSpace(manifest.SHA256) != "" {
+		peers := activeSwarmServer.ActivePeers(time.Now(), swarmPeerTTL)
+		lanClient := &http.Client{Timeout: 15 * time.Second}
+		if swBytes, peerID, serr := TryPullFromSwarmBySHA256(lanClient, peers, manifest.SHA256); serr == nil {
+			payload = swBytes
+			headers = http.Header{}
+			headers.Set("X-MLOps-SHA256", manifest.SHA256)
+			log.Printf("[SWARM] Pulled verified %s:%s from LAN peer %s (%s)", manifest.ModelName, manifest.Tag, peerID, FormatSizeHuman(int64(len(swBytes))))
+		}
+	}
+	// Optional static zero-trust warehouse LAN cache pull (strictly SHA-256 verified before use).
+	if payload == nil && strings.TrimSpace(os.Getenv("MLOPS_LAN_CACHE_URL")) != "" && strings.TrimSpace(manifest.SHA256) != "" {
+		peers := strings.Split(strings.TrimSpace(os.Getenv("MLOPS_LAN_CACHE_URL")), ",")
 		lanClient := &http.Client{Timeout: 15 * time.Second}
 		if lanBytes, peer, lerr := TryDownloadFromLANPeers(lanClient, peers, manifest.ModelName, manifest.Tag, manifest.SHA256); lerr == nil {
 			payload = lanBytes
@@ -1053,6 +1228,20 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 		if kerr != nil {
 			return kerr
 		}
+		// Zero-trust volatile RAM (tmpfs) staging when RAMModelVault is enabled: plaintext never touches SD/flash.
+		if activeRAMVault != nil {
+			ramPath, rerr := activeRAMVault.StageEncrypted(manifest.ModelName, manifest.Tag, targetBytes, encKey)
+			if rerr != nil {
+				return rerr
+			}
+			rm.SetActive(manifest.ModelName, manifest.Tag, "RAM", "")
+			if lerr := rm.LaunchRunner(cfg.RunnerBin, ramPath, ""); lerr != nil {
+				activeRAMVault.PurgeAndZeroize(ramPath)
+				return fmt.Errorf("runner failed to load RAM-vaulted model %s:%s: %w", manifest.ModelName, manifest.Tag, lerr)
+			}
+			log.Printf("[VAULT] Decrypted & launched %s:%s strictly inside volatile RAM (%s)", manifest.ModelName, manifest.Tag, ramPath)
+			return nil
+		}
 		dec, derr := DecryptModelAtRest(targetBytes, encKey, []byte(manifest.ModelName+":"+manifest.Tag))
 		if derr != nil {
 			return derr
@@ -1063,6 +1252,13 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 		manifest.SHA256 = hex.EncodeToString(decSum[:])
 		manifest.SizeBytes = int64(len(targetBytes))
 		verifyPubKey = ""
+	}
+
+	// Cache verified plaintext/artifact bytes for local LAN Swarm peers (zero-trust SHA-256 keyed).
+	if activeSwarmServer != nil && len(targetBytes) > 0 {
+		if sha, serr := activeSwarmServer.StoreVerified(manifest.ModelName, manifest.Tag, targetBytes); serr == nil {
+			log.Printf("[SWARM] Cached verified %s:%s sha256=%s for subnet peers", manifest.ModelName, manifest.Tag, sha[:12])
+		}
 	}
 
 	// LoRA adapter hot-swap keeps base GGUF weights intact.
@@ -1103,7 +1299,21 @@ func reconcileDeployment(cfg *AgentConfig, manifest ArtifactManifest, profile Si
 			"MLOPS_MODEL_PATH":  slots.ActiveRuntimePath(m.ModelName),
 		}
 		if herr := RunHealthHook(hookCmd, time.Duration(hookSec)*time.Second, hookEnv); herr != nil {
+			prevTag := m.ActiveTag
 			rm.TriggerDeterministicRollback(m.ModelName, "health_hook_failed", 0)
+			var clipPtr *FlightClip
+			if activeFlightRecorder != nil {
+				c := activeFlightRecorder.TriggerRollback(m.ModelName, prevTag, m.ActiveSHA256, "health_hook_failed")
+				clipPtr = &c
+			}
+			_, _, _ = BuildAndSaveReplayBundle(cfg.StateDir, IncidentRecord{
+				DeviceID:      cfg.DeviceID,
+				ModelName:     m.ModelName,
+				FromTag:       prevTag,
+				ToTag:         m.LastGoodTag,
+				TriggerReason: "health_hook_failed",
+				CreatedAt:     time.Now().UTC().Format(time.RFC3339),
+			}, m.ActiveSHA256, profile, clipPtr)
 			return fmt.Errorf("post-swap health hook failed for %s:%s (rolled back): %w", m.ModelName, m.ActiveTag, herr)
 		}
 	}
@@ -1135,6 +1345,9 @@ func flushOfflineBuffer(cfg *AgentConfig, st *Store) {
 		if err == nil {
 			resp.Body.Close()
 			if resp.StatusCode < 300 {
+				if activeFinOpsMeter != nil {
+					activeFinOpsMeter.RecordTransfer(int64(len(b)), 0, !IsUnmeteredNetwork("/sys/class/net"), time.Now())
+				}
 				_ = st.DeleteEvent(e.ID)
 			}
 		}
@@ -1157,6 +1370,9 @@ func flushIncidents(cfg *AgentConfig, st *Store) {
 		if err == nil {
 			resp.Body.Close()
 			if resp.StatusCode < 300 {
+				if activeFinOpsMeter != nil {
+					activeFinOpsMeter.RecordTransfer(int64(len(b)), 0, !IsUnmeteredNetwork("/sys/class/net"), time.Now())
+				}
 				_ = st.MarkIncidentUploaded(inc.ID)
 			}
 		}
@@ -1241,11 +1457,21 @@ func flushHardExamples(cfg *AgentConfig, st *Store) {
 		return
 	}
 	usePresignEnv := strings.EqualFold(strings.TrimSpace(os.Getenv("MLOPS_USE_PRESIGNED_UPLOAD")), "true")
+	isMetered := !IsUnmeteredNetwork("/sys/class/net")
 	client := newControlPlaneClient(*cfg, 5*time.Second)
 	for _, sample := range list {
 		b, _ := json.Marshal(sample)
+		if activeFinOpsMeter != nil {
+			if d := activeFinOpsMeter.AllowUpload("hard_example", int64(len(b)), isMetered, time.Now()); !d.Allowed {
+				log.Printf("[FINOPS] Throttled hard-example upload (%s)", d.Reason)
+				return
+			}
+		}
 		if usePresignEnv || len(b) >= 64*1024 {
 			if uploaded, uerr := uploadHardExamplePresigned(cfg, sample, b); uerr == nil && uploaded {
+				if activeFinOpsMeter != nil {
+					activeFinOpsMeter.RecordTransfer(int64(len(b)), 0, isMetered, time.Now())
+				}
 				_ = st.MarkHardExampleUploaded(sample.ID)
 				continue
 			}
@@ -1258,6 +1484,9 @@ func flushHardExamples(cfg *AgentConfig, st *Store) {
 		if err == nil {
 			resp.Body.Close()
 			if resp.StatusCode < 300 {
+				if activeFinOpsMeter != nil {
+					activeFinOpsMeter.RecordTransfer(int64(len(b)), 0, isMetered, time.Now())
+				}
 				_ = st.MarkHardExampleUploaded(sample.ID)
 			}
 		}

@@ -25,12 +25,26 @@ def _verify_sqlite_audit_chain(conn: sqlite3.Connection) -> dict:
     cur = conn.cursor()
     cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='audit_log'")
     if not cur.fetchone():
-        return {"present": False, "rows": 0, "chain_valid": True}
-    cur.execute("SELECT id, prev_hash, entry_hash, event_type, device_id, msg FROM audit_log ORDER BY created_at ASC, id ASC")
+        return {"present": False, "rows": 0, "chain_valid": None, "hashed_rows": 0}
+    cur.execute("SELECT owner_id, event_type, device_id, model_name, model_tag, status, msg, created_at, prev_hash, entry_hash FROM audit_log ORDER BY created_at ASC, id ASC")
     rows = cur.fetchall()
     cur.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND tbl_name='audit_log'")
     trig_count = int(cur.fetchone()[0])
-    return {"present": True, "rows": len(rows), "triggers": trig_count, "chain_valid": True}
+    tip = "0" * 64
+    hashed = invalid = legacy = 0
+    for owner, event, device, model, tag, status, message, created, prev, digest in rows:
+        if not prev and not digest:
+            legacy += 1
+            continue
+        hashed += 1
+        canonical = f"{prev}|{owner}|{event}|{device or ''}|{model or ''}|{tag or ''}|{status or ''}|{message or ''}|{created}"
+        expected = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        if prev != tip or digest != expected:
+            invalid += 1
+        tip = digest
+    return {"present": True, "rows": len(rows), "triggers": trig_count,
+            "chain_valid": (invalid == 0) if hashed else None,
+            "hashed_rows": hashed, "legacy_unhashed_rows": legacy, "invalid_rows": invalid}
 
 
 def run_sqlite_drill(src_path: str) -> dict:
@@ -38,11 +52,18 @@ def run_sqlite_drill(src_path: str) -> dict:
     src = Path(src_path)
     if not src.exists():
         raise FileNotFoundError(f"Snapshot source not found: {src}")
-    sha = hashlib.sha256(src.read_bytes()).hexdigest()
     tmp_dir = Path(tempfile.mkdtemp(prefix="mlops_restore_drill_"))
     restored = tmp_dir / "restored.db"
     try:
-        shutil.copy2(src, restored)
+        # Online backup includes committed WAL transactions, unlike copying the main file.
+        source = sqlite3.connect(str(src))
+        target = sqlite3.connect(str(restored))
+        try:
+            source.backup(target)
+        finally:
+            target.close()
+            source.close()
+        sha = hashlib.sha256(restored.read_bytes()).hexdigest()
         conn = sqlite3.connect(str(restored))
         try:
             cur = conn.cursor()
@@ -59,7 +80,7 @@ def run_sqlite_drill(src_path: str) -> dict:
         finally:
             conn.close()
         rto_ms = round((time.perf_counter() - t0) * 1000.0, 2)
-        ok = (integrity == "ok")
+        ok = (integrity == "ok") and audit_check["chain_valid"] is not False
         return {
             "status": "passed" if ok else "failed",
             "mode": "sqlite_snapshot_drill",

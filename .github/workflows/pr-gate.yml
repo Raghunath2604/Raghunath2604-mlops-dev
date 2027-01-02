@@ -116,7 +116,43 @@ jobs:
             exit 1
           fi
           pytest
+      # --- ISOLATED PLAYWRIGHT E2E TESTS ---
+      - name: Install Playwright and Chromium
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
 
+      - name: Run Playwright E2E against isolated local backend
+        env:
+          TESTING: "true"
+          BASE_URL: http://127.0.0.1:8001
+          MLOPS_EMBED_WORKER: "false"
+        run: |
+          unset DATABASE_URL REDIS_URL VERCEL
+          TEST_DIR=$(mktemp -d)
+          export MLOPS_DB="$TEST_DIR/mlops.db"
+
+          python -c "import sys; sys.path.insert(0, 'frontend/api'); import index as srv; srv.init_db(); srv.app.run(host='127.0.0.1', port=8001, debug=False, use_reloader=False)" > "$TEST_DIR/api.log" 2>&1 &
+          API_PID=$!
+          trap 'kill "$API_PID" 2>/dev/null || true' EXIT
+
+          READY=0
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 2 "$BASE_URL/readyz" >/dev/null; then
+              READY=1
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "$READY" -ne 1 ]; then
+            cat "$TEST_DIR/api.log"
+            exit 1
+          fi
+
+          python -c "import json, urllib.request; d=json.load(urllib.request.urlopen('http://127.0.0.1:8001/readyz')); assert d['ready'] and d['database'] == 'sqlite_wal'"
+
+          npx playwright test tests/ui.spec.js --reporter=line --workers=1 --retries=0
       # --- GO EDGE AGENT CHECKS (edge-agent/) ---
       - name: Setup Go 1.26+
         uses: actions/setup-go@v7

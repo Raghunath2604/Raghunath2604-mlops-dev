@@ -71,24 +71,24 @@ export function ExplodedHardwareStage() {
       ref={trackRef}
       id="hardware-stack"
       aria-label="Interactive 3D product hardware showcase"
-      className="relative bg-white text-[#0D0F12] md:h-[185vh]"
+      className="relative bg-white text-[#0D0F12] md:h-[185vh] border-t border-[#E2E6EC]"
     >
       <div className="md:sticky md:top-[72px] md:min-h-[calc(100vh-72px)] flex items-center py-16 md:py-10">
         <div className="max-w-[1320px] w-full mx-auto px-5 sm:px-8 space-y-10 md:space-y-8">
           <div ref={headRef} className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
             <div className="space-y-2.5 max-w-[680px]">
-              <div className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#666B75]">
+              <div className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#646E7E]">
                 Scroll to explore · Product showcase
               </div>
               <h2 className="font-display font-bold text-[clamp(2rem,3.4vw,2.9rem)] leading-[1.1] tracking-[-0.028em] text-[#0D0F12]">
-                Engineered <span className={`amber-pill amber-pill-anim ${inView ? 'is-visible' : ''}`}>inside and out.</span>
+                Engineered <span className={`brand-pill brand-pill-anim ${inView ? 'is-visible' : ''}`}>inside and out.</span>
               </h2>
             </div>
-            <div className="hidden md:flex items-center gap-3 font-mono-tech text-[11.5px] text-[#4B505A]">
+            <div className="hidden md:flex items-center gap-3 font-mono-tech text-[11.5px] text-[#475060]">
               <span>LAYER {activeLayer.index} / 04</span>
-              <span className="w-24 h-[2px] bg-[#ECE6E4] rounded-full overflow-hidden">
+              <span className="w-24 h-[2px] bg-[#E2E6EC] rounded-full overflow-hidden">
                 <span
-                  className="block h-full bg-[#FDB913] origin-left transition-transform duration-150"
+                  className="block h-full bg-[#FD562A] origin-left transition-transform duration-150"
                   style={{ transform: `scaleX(${Math.max(0.18, progress)})` }}
                 />
               </span>
@@ -119,18 +119,18 @@ export function ExplodedHardwareStage() {
                   style={{ mixBlendMode: 'multiply' }}
                 />
 
-                {/* Precision amber laser callout pin tracking active hardware layer */}
+                {/* Precision vermilion laser callout pin tracking active hardware layer */}
                 <div
                   aria-hidden="true"
                   className="hidden sm:flex items-center gap-2 pointer-events-none absolute right-[8%] transition-all duration-200 ease-out"
                   style={{ top: `${activeLayer.bandTopPct}%`, transform: 'translateY(-50%)' }}
                 >
                   <span className="relative flex h-3.5 w-3.5">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FDB913] opacity-70" />
-                    <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-[#FDB913] border-2 border-[#0D0F12]" />
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FD562A] opacity-70" />
+                    <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-[#FD562A] border-2 border-[#0D0F12]" />
                   </span>
                   <span className="w-12 h-[1.5px] bg-[#0D0F12]/70" />
-                  <span className="bg-[#0D0F12] text-white font-mono-tech text-[10.5px] tracking-[0.06em] px-2.5 py-1 rounded-full whitespace-nowrap shadow-md">
+                  <span className="bg-[#0F141E] text-white font-mono-tech text-[10.5px] tracking-[0.06em] px-2.5 py-1 rounded-full whitespace-nowrap shadow-md">
                     {activeLayer.index} · {activeLayer.id.toUpperCase()}
                   </span>
                 </div>
@@ -150,25 +150,25 @@ export function ExplodedHardwareStage() {
                     onClick={() => setManualIdx(idx)}
                     onMouseEnter={() => setManualIdx(idx)}
                     onMouseLeave={() => setManualIdx(null)}
-                    className={`w-full text-left pl-5 pr-4 py-4 border-l-[3px] transition-all duration-300 cursor-pointer bg-transparent ${
+                    className={`w-full text-left pl-6 pr-4 py-4 border-l-[3px] transition-all duration-300 cursor-pointer bg-transparent active:scale-[0.99] ${
                       isActive
-                        ? 'border-[#FDB913] bg-[#F7F7F9]/90'
-                        : 'border-[#ECE6E4] hover:border-[#B8BEC8]'
+                        ? 'border-[#FD562A] bg-[#F6F7F9]'
+                        : 'border-[#E2E6EC] hover:border-[#9AA4B2]'
                     }`}
                   >
                     <div className="flex items-baseline gap-3">
-                      <span className={`font-mono-tech text-[12px] font-semibold ${isActive ? 'text-[#B45309]' : 'text-[#7A808B]'}`}>
+                      <span className={`font-mono-tech text-[12px] font-semibold ${isActive ? 'text-[#D93D16]' : 'text-[#646E7E]'}`}>
                         {layer.index}
                       </span>
-                      <span className={`font-display text-[19px] font-bold tracking-[-0.02em] ${isActive ? 'text-[#0D0F12]' : 'text-[#666B75]'}`}>
+                      <span className={`font-display text-[19px] font-bold tracking-[-0.02em] ${isActive ? 'text-[#0D0F12]' : 'text-[#646E7E]'}`}>
                         {layer.title}
                       </span>
                     </div>
                     <div className={`overflow-hidden transition-all duration-300 ${isActive ? 'max-h-36 opacity-100 mt-2 pl-7' : 'max-h-0 opacity-0'}`}>
-                      <div className="font-mono-tech text-[11px] text-[#B45309] uppercase tracking-[0.06em] mb-1.5">
+                      <div className="font-mono-tech text-[11px] text-[#D93D16] uppercase tracking-[0.06em] mb-1.5 font-semibold">
                         {layer.spec}
                       </div>
-                      <p className="text-[14.5px] leading-[1.52] text-[#4B505A]">
+                      <p className="text-[14.5px] leading-[1.55] text-[#475060]">
                         {layer.desc}
                       </p>
                     </div>

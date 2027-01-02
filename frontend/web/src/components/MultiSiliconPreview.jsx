@@ -47,7 +47,9 @@ export function MultiSiliconPreview({ standalone = false }) {
     try {
       const resp = await compileModel({ model_name: preset.model_name, filename: preset.filename, precision: prec, file_size: preset.file_size });
       if (seq !== compileSeqRef.current) return;
-      setResult(resp);
+      if (Array.isArray(resp?.data?.targets) && resp.data.targets.length > 0) {
+        setResult(resp);
+      }
       if (userTriggered) pushToast(`Compiled ${preset.model_name} (${prec.toUpperCase()})`, 'ok');
     } catch (err) {
       if (seq !== compileSeqRef.current) return;
@@ -88,22 +90,22 @@ export function MultiSiliconPreview({ standalone = false }) {
     <section
       ref={sectionRef}
       id="compiler"
-      className={`bg-[#232529] text-white ${standalone ? 'pt-32 pb-24' : 'py-20 md:py-24'}`}
+      className={`bg-[#0F141E] text-[#F2F4F8] ${standalone ? 'pt-32 pb-24' : 'py-20 md:py-24'}`}
     >
-      <div className="max-w-[1320px] mx-auto px-5 sm:px-8 space-y-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end pb-8 border-b border-white/12">
+      <div className="max-w-[1320px] mx-auto px-6 sm:px-8 space-y-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end pb-8 border-b border-white/10">
           <div className="lg:col-span-7 space-y-3">
             {standalone ? (
               <h1 className="hero-h font-display font-bold text-[clamp(2.2rem,3.8vw,3.2rem)] leading-[1.08] tracking-[-0.025em] text-white">
-                One manifest. <span className="amber-pill">Six targets.</span>
+                One manifest. <span className="brand-pill">Six targets.</span>
               </h1>
             ) : (
               <h2 className="font-display font-bold text-[clamp(2rem,3.3vw,2.75rem)] leading-[1.1] tracking-[-0.025em] text-white">
-                One manifest. <span className="amber-pill">Six targets.</span>
+                One manifest. <span className="brand-pill">Six targets.</span>
               </h2>
             )}
           </div>
-          <p className="lg:col-span-5 text-[15.5px] leading-[1.52] text-[#C9CDD4] max-w-[440px]">
+          <p className="lg:col-span-5 text-[15.5px] leading-[1.6] text-[#B4BECC] max-w-[440px]">
             Inspect target manifest profiles for TensorRT, Hailo HEF, RKNN, OpenVINO, CoreML, and
             GGUF + LoRA. Native vendor compilation runs via <code>scripts/compiler_worker.py</code> on GPU runners with <code>/opt/toolchain</code>.
           </p>
@@ -115,7 +117,7 @@ export function MultiSiliconPreview({ standalone = false }) {
               key={preset.id}
               type="button"
               onClick={() => { setSelectedPreset(preset); setPrecision(preset.precision); handleCompile(preset, preset.precision); }}
-              className={`seg-inline px-4 h-10 rounded-full font-mono-tech text-[12px] cursor-pointer transition-colors border-0 ${
+              className={`seg-inline px-4 h-10 rounded-full font-mono-tech text-[12px] cursor-pointer transition-all active:scale-[0.96] border-0 ${
                 selectedPreset.id === preset.id
                   ? 'bg-white text-[#0D0F12] font-semibold'
                   : 'bg-white/10 text-white/80 hover:bg-white/18 hover:text-white'
@@ -131,8 +133,8 @@ export function MultiSiliconPreview({ standalone = false }) {
                 key={p}
                 type="button"
                 onClick={() => { setPrecision(p); handleCompile(selectedPreset, p); }}
-                className={`seg-inline px-3 h-8 rounded-full font-mono-tech text-[11px] uppercase cursor-pointer transition-colors ${
-                  precision === p ? 'bg-[#F5B700] text-[#0D0F12] font-bold' : 'text-[#C9CDD4] hover:text-white'
+                className={`seg-inline px-3 h-8 rounded-full font-mono-tech text-[11px] uppercase cursor-pointer transition-all active:scale-[0.95] ${
+                  precision === p ? 'bg-[#D93D16] text-white font-bold' : 'text-[#B4BECC] hover:text-white'
                 }`}
               >
                 {p}
@@ -140,7 +142,7 @@ export function MultiSiliconPreview({ standalone = false }) {
             ))}
           </div>
 
-          <button type="button" onClick={() => handleCompile(selectedPreset, precision, true)} disabled={loading} className="cta-amber !h-10 !px-5 !text-[13px] disabled:opacity-60">
+          <button type="button" onClick={() => handleCompile(selectedPreset, precision, true)} disabled={loading} className="cta-brand !h-10 !px-5 !text-[13px] disabled:opacity-60">
             {loading ? <LoadingSpinner /> : <Play size={12} />}
             {loading ? 'Running…' : 'Inspect Profile'}
           </button>
@@ -187,7 +189,7 @@ export function MultiSiliconPreview({ standalone = false }) {
                     <td className="py-4 pr-4 font-medium text-[#F1EFE8] whitespace-nowrap">{shortT}</td>
                     <td className="py-4 px-3 text-[#D1D5DB] whitespace-nowrap">{shortE}</td>
                     <td className="py-4 px-3 font-mono-tech text-[12px] text-[#F1EFE8] whitespace-nowrap">{dispLat}ms{isLlm ? '/tok' : ''} · {dispThru}</td>
-                    <td className="py-4 px-3 font-mono-tech text-[12px] text-[#F5B700] whitespace-nowrap">{dispGain}</td>
+                    <td className="py-4 px-3 font-mono-tech text-[12px] text-[#FD562A] font-semibold whitespace-nowrap">{dispGain}</td>
                     <td className="py-4 px-3 font-mono-tech text-[12px] text-[#E5E7EB] whitespace-nowrap">{dispSize}</td>
                     <td className="py-4 pl-3 font-mono-tech text-[11.5px] text-[#B8BBC2] whitespace-nowrap">{t.binary}</td>
                   </tr>
@@ -203,17 +205,17 @@ export function MultiSiliconPreview({ standalone = false }) {
             <div className="font-bold text-[14px] text-white">
               Install Go Daemon · v0.8.1
             </div>
-            <p className="text-[13.5px] text-[#B8BEC8]">
-              Supports <code className="font-mono-tech text-[12px] text-[#F5B700]">--dry-run</code> and <code className="font-mono-tech text-[12px] text-[#F5B700]">--probe-only</code> before writing to disk.
+            <p className="text-[13.5px] text-[#9AA4B2]">
+              Supports <code className="font-mono-tech text-[12px] text-[#FD562A]">--dry-run</code> and <code className="font-mono-tech text-[12px] text-[#FD562A]">--probe-only</code> before writing to disk.
             </p>
           </div>
           <div className="lg:col-span-7 flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="flex-1 flex items-center justify-between gap-2 rounded-full bg-[#0D0F12] px-5 h-12 min-w-0">
-              <code className="font-mono-tech text-[11.5px] sm:text-[12px] text-[#F5B700] overflow-x-auto whitespace-nowrap min-w-0 flex-1">
+            <div className="flex-1 flex items-center justify-between gap-2 rounded-full bg-[#0A0D12] border border-white/10 px-5 h-12 min-w-0">
+              <code className="font-mono-tech text-[11.5px] sm:text-[12px] text-[#FD562A] overflow-x-auto whitespace-nowrap min-w-0 flex-1">
                 {installCmd}
               </code>
-              <button type="button" onClick={copyInstall} aria-label="Copy install command" className="seg-inline text-white/75 hover:text-[#F5B700] shrink-0 cursor-pointer p-1">
-                {copied ? <Check size={14} className="text-[#6EE7B7]" /> : <Copy size={14} />}
+              <button type="button" onClick={copyInstall} aria-label="Copy install command" className="seg-inline text-white/75 hover:text-[#FD562A] shrink-0 cursor-pointer p-1 active:scale-90 transition-transform">
+                {copied ? <Check size={14} className="text-[#10B981]" /> : <Copy size={14} />}
               </button>
             </div>
             <div className="inline-flex bg-white/10 p-1 rounded-full shrink-0 self-start">
@@ -222,8 +224,8 @@ export function MultiSiliconPreview({ standalone = false }) {
                   key={o.id}
                   type="button"
                   onClick={() => setOsTab(o.id)}
-                  className={`seg-inline px-4 h-10 rounded-full font-mono-tech text-[11.5px] cursor-pointer ${
-                    osTab === o.id ? 'bg-[#F5B700] text-[#0D0F12] font-bold' : 'text-[#C9CDD4] hover:text-white'
+                  className={`seg-inline px-4 h-10 rounded-full font-mono-tech text-[11.5px] cursor-pointer active:scale-[0.95] transition-all ${
+                    osTab === o.id ? 'bg-[#D93D16] text-white font-bold' : 'text-[#B4BECC] hover:text-white'
                   }`}
                 >
                   {o.l}

@@ -76,7 +76,7 @@ export function VerticalsAndBattlecard() {
         <div className="max-w-[1320px] mx-auto px-5 sm:px-8 space-y-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
             <div className="lg:col-span-6">
-              <div className="rounded-[20px] overflow-hidden bg-[#232529] relative h-[420px] sm:h-[520px] lg:h-[580px]">
+              <div className="rounded-[24px] overflow-hidden bg-[#0F141E] relative h-[420px] sm:h-[520px] lg:h-[580px]">
                 {/* Keep all 4 images mounted so tab cycling never re-requests media */}
                 {INDUSTRIES.map((item, idx) => {
                   const isActive = idx === activeIdx;
@@ -118,7 +118,7 @@ export function VerticalsAndBattlecard() {
             <div ref={headRef} className="lg:col-span-6 space-y-10">
               <h2 className="font-display font-bold text-[clamp(2.1rem,3.4vw,3rem)] leading-[1.12] tracking-[-0.025em] text-[#0D0F12]">
                 Powering edge AI across{' '}
-                <span className={`amber-pill amber-pill-anim ${headIn ? 'is-visible' : ''}`}>industries.</span>
+                <span className={`brand-pill brand-pill-anim ${headIn ? 'is-visible' : ''}`}>industries.</span>
               </h2>
 
               <div role="tablist" aria-label="Deployment industries" className="space-y-1">
@@ -131,19 +131,19 @@ export function VerticalsAndBattlecard() {
                       role="tab"
                       aria-selected={isActive}
                       onClick={() => { setUserPicked(true); setActiveIdx(idx); }}
-                      className={`w-full text-left pl-6 py-4 border-l-[3px] transition-colors cursor-pointer bg-transparent ${
-                        isActive ? 'border-[#FDB913]' : 'border-[#ECE6E4] hover:border-[#B8BEC8]'
+                      className={`w-full text-left pl-6 py-4 border-l-[3px] transition-all cursor-pointer bg-transparent active:scale-[0.99] ${
+                        isActive ? 'border-[#FD562A]' : 'border-[#E2E6EC] hover:border-[#9AA4B2]'
                       }`}
                     >
-                      <div className={`text-[20px] font-medium tracking-[-0.015em] ${isActive ? 'text-[#0D0F12] font-semibold' : 'text-[#666B75]'}`}>
+                      <div className={`text-[20px] font-medium tracking-[-0.015em] ${isActive ? 'text-[#0D0F12] font-semibold' : 'text-[#646E7E]'}`}>
                         {item.label}
                       </div>
                       {isActive && (
                         <div className="mt-2.5 space-y-3">
-                          <p className="text-[15px] leading-[1.52] text-[#4B505A] max-w-[460px]">
+                          <p className="text-[15px] leading-[1.55] text-[#475060] max-w-[460px]">
                             {item.desc}
                           </p>
-                          <a href={item.href} className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#0D0F12] hover:text-[#B45309]">
+                          <a href={item.href} className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#0D0F12] hover:text-[#D93D16] transition-colors">
                             <span>Explore {item.title}</span>
                             <ArrowRight size={14} />
                           </a>
@@ -195,8 +195,8 @@ export function VerticalsAndBattlecard() {
         </div>
       </section>
 
-      {/* 3. Full-Bleed Dark Editorial Band (Solid #232529 fallback + #F7A83E headline like Atomberg) */}
-      <section className="relative bg-[#232529] text-white h-[540px] sm:h-[600px] w-full overflow-hidden flex items-center">
+      {/* 3. Full-Bleed Dark Editorial Band (Carbon Night #0A0D12 + Ignition Vermilion #FD562A) */}
+      <section className="relative bg-[#0A0D12] text-[#F2F4F8] h-[540px] sm:h-[600px] w-full overflow-hidden flex items-center">
         <img
           src="/lab-bench-real.webp"
           alt=""
@@ -205,29 +205,29 @@ export function VerticalsAndBattlecard() {
           height="800"
           loading="lazy"
           decoding="async"
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-50"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-45"
         />
         <div
           aria-hidden="true"
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(90deg, rgba(13,15,18,0.92) 0%, rgba(13,15,18,0.68) 54%, rgba(13,15,18,0.28) 100%)',
+              'linear-gradient(90deg, rgba(10,13,18,0.94) 0%, rgba(10,13,18,0.72) 54%, rgba(10,13,18,0.32) 100%)',
           }}
         />
-        <div className="relative z-10 max-w-[1320px] w-full mx-auto px-5 sm:px-8">
-          <div className="max-w-[680px] border-l-[3px] border-[#FDB913] pl-7 sm:pl-9 space-y-6">
-            <h2 className="font-display font-bold text-[clamp(2.2rem,4.3vw,3.8rem)] leading-[1.1] tracking-[-0.025em] text-[#F7A83E]">
+        <div className="relative z-10 max-w-[1320px] w-full mx-auto px-6 sm:px-8">
+          <div className="max-w-[680px] border-l-[3px] border-[#FD562A] pl-8 space-y-6">
+            <h2 className="font-display font-bold text-[clamp(2.2rem,4.3vw,3.8rem)] leading-[1.08] tracking-[-0.028em] text-[#FD562A]">
               Built to deploy.
               <br />
               Built to recover.
             </h2>
-            <p className="text-[17px] sm:text-[19px] font-light leading-[1.52] text-white/92 max-w-[560px]">
+            <p className="text-[17px] sm:text-[19px] font-light leading-[1.52] text-[#F2F4F8]/92 max-w-[560px]">
               One static Apache 2.0 Go agent, zero cloud lock-in, and verified ARM64 releases —
               self-host inside your factory LAN or run on our portable control plane.
             </p>
             <div className="pt-2 flex flex-wrap items-center gap-4">
-              <a href="/dashboard" className="cta-amber">
+              <a href="/dashboard" className="cta-brand">
                 Start Free (10 Devices)
               </a>
               <a href="/benchmarks" className="cta-outline-dark">

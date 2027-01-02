@@ -459,8 +459,8 @@ tr:hover td { background: var(--bg-card-hover); }
 input:checked + .slider { background-color: var(--neon-mint); border-color: var(--neon-mint); }
 input:checked + .slider:before { transform: translateX(20px); background-color: #0B0B0C; }
 </style>
-  <link rel="stylesheet" href="/tokens.css?v=7" />
-  <link rel="stylesheet" href="/atelier-theme.css?v=11" />
+  <link rel="stylesheet" href="/tokens.css?v=8" />
+  <link rel="stylesheet" href="/atelier-theme.css?v=12" />
 </head>
 <body data-page-role="console">
 
@@ -575,8 +575,8 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
           <span>Registered Operators &amp; Identity Registry</span>
         </div>
         <div class="panel-actions">
-          <input type="text" id="user-search" class="admin-input" placeholder="Search by email or ID..." oninput="debouncedFilterUsers()" style="width:240px;"/>
-          <select id="user-filter-status" class="admin-input" onchange="filterUsers()">
+          <input type="text" id="user-search" class="admin-input" placeholder="Search by email or ID..." aria-label="Search operators" oninput="debouncedFilterUsers()" style="width:240px; max-width:100%;" maxlength="200"/>
+          <select id="user-filter-status" aria-label="Filter operators by status" class="admin-input" onchange="filterUsers()">
             <option value="all">All Statuses</option>
             <option value="pending">Pending Only</option>
             <option value="approved">Approved Only</option>
@@ -603,6 +603,11 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
             <tr><td colspan="7" style="text-align:center; padding:24px; color:var(--text-dim);">Loading operators...</td></tr>
           </tbody>
         </table>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end;padding:12px 20px;">
+        <span id="users-page-status" role="status" aria-live="polite" style="margin-right:auto;font-size:0.82rem;"></span>
+        <button type="button" class="btn-header" id="users-prev" onclick="changeUserPage(-1)" disabled>Previous</button>
+        <button type="button" class="btn-header" id="users-next" onclick="changeUserPage(1)" disabled>Next</button>
       </div>
     </div>
   </div>
@@ -919,7 +924,7 @@ async function authFetch(endpoint, options = {}) {
     if (csrf && !headers['X-CSRF-Token']) headers['X-CSRF-Token'] = csrf;
   }
   if (window.mlopsUI && typeof window.mlopsUI.swrFetch === 'function') {
-    return window.mlopsUI.swrFetch(endpoint, { ...options, headers, credentials: 'include', staleTimeMs: 4000, timeoutMs: 12000 });
+    return window.mlopsUI.swrFetch(endpoint, { ...options, headers, credentials: 'include', staleTimeMs: options.staleTimeMs ?? 4000, timeoutMs: 12000 });
   }
   const ctrl = !options.signal && typeof AbortController !== 'undefined' ? new AbortController() : null;
   const tid = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
@@ -1004,16 +1009,56 @@ async function toggleMaintenance(val) {
 }
 
 // ── 2. Users Management ───────────────────────────────────────────────
+const USER_PAGE_SIZE = 50;
+let userPageOffset = 0;
+let userPageTotal = 0;
+let userPageSeq = 0;
+
+function setUserPageButtons(busy) {
+  document.getElementById('users-prev').disabled = busy || userPageOffset === 0;
+  document.getElementById('users-next').disabled = busy || userPageOffset + USER_PAGE_SIZE >= userPageTotal;
+}
+
 async function loadUsers() {
+  const seq = ++userPageSeq;
+  const status = document.getElementById('users-page-status');
+  const query = (document.getElementById('user-search').value || '').trim();
+  const filter = document.getElementById('user-filter-status').value;
+  const params = new URLSearchParams({limit: String(USER_PAGE_SIZE), offset: String(userPageOffset), q: query, status: filter});
+  setUserPageButtons(true);
+  status.textContent = 'Loading operators…';
+  document.getElementById('users-tbody').innerHTML = '<tr><td colspan="7"><div class="mlops-skeleton mlops-skeleton-row"></div><div class="mlops-skeleton mlops-skeleton-row"></div></td></tr>';
   try {
-    const res = await authFetch(`${API}/admin/users`, { credentials: 'include' });
-    if (!res.ok) return;
+    const res = await authFetch(`${API}/admin/users?${params}`, { credentials: 'include', staleTimeMs: 0 });
+    if (!res.ok) throw new Error('Unable to load operators');
     const data = await res.json();
-    if (data.success && data.users) {
-      allUsers = data.users;
-      renderUsers(allUsers);
+    if (seq !== userPageSeq) return;
+    if (!data.success || !Array.isArray(data.users)) throw new Error('Invalid operator response');
+    userPageTotal = Number(data.total ?? data.users.length);
+    // If deleting the last item on a page, move to the remaining last page.
+    if (userPageOffset && userPageOffset >= userPageTotal) {
+      userPageOffset = Math.max(0, Math.floor((userPageTotal - 1) / USER_PAGE_SIZE) * USER_PAGE_SIZE);
+      return loadUsers();
     }
-  } catch(e) {}
+    allUsers = data.users;
+    renderUsers(allUsers);
+    status.textContent = userPageTotal
+      ? `${userPageOffset + 1}–${userPageOffset + allUsers.length} of ${userPageTotal} operators`
+      : '0 operators';
+  } catch(e) {
+    if (seq !== userPageSeq) return;
+    allUsers = [];
+    userPageTotal = 0;
+    document.getElementById('users-tbody').innerHTML = '<tr><td colspan="7">Could not load operators. <button type="button" class="btn-action" onclick="loadUsers()">Retry</button></td></tr>';
+    status.textContent = 'Operators unavailable';
+  } finally {
+    if (seq === userPageSeq) setUserPageButtons(false);
+  }
+}
+
+function changeUserPage(direction) {
+  userPageOffset = Math.max(0, userPageOffset + direction * USER_PAGE_SIZE);
+  return loadUsers();
 }
 
 function renderUsers(users) {
@@ -1078,19 +1123,16 @@ function renderUsers(users) {
 let _userSearchTimer = null;
 function debouncedFilterUsers() {
   if (_userSearchTimer) clearTimeout(_userSearchTimer);
-  _userSearchTimer = setTimeout(() => filterUsers(), 160);
+  // Immediately invalidate an older request, even during the debounce interval.
+  ++userPageSeq;
+  setUserPageButtons(true);
+  _userSearchTimer = setTimeout(filterUsers, 250);
 }
 
 function filterUsers() {
-  const query = (document.getElementById('user-search').value || '').trim().toLowerCase();
-  const status = document.getElementById('user-filter-status').value;
-  
-  const filtered = allUsers.filter(u => {
-    const matchQuery = !query || (u.name && u.name.toLowerCase().includes(query)) || (u.id && u.id.toLowerCase().includes(query));
-    const matchStatus = status === 'all' || u.approval_status === status;
-    return matchQuery && matchStatus;
-  });
-  renderUsers(filtered);
+  clearTimeout(_userSearchTimer);
+  userPageOffset = 0;
+  return loadUsers();
 }
 
 async function approveUser(uid) {

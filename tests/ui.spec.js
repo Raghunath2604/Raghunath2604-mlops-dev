@@ -13,32 +13,18 @@ test.describe('Landing Page UI', () => {
     await expect(heading).toBeVisible();
   });
 
-  test('Navigation bar becomes sticky on scroll', async ({ page }) => {
-    const nav = page.locator('#nav');
-    
-    // Trigger scroll via multiple mechanisms to handle various viewport/headless environments
-    await page.evaluate(() => {
-      window.scrollTo(0, 300);
-      document.documentElement.scrollTop = 300;
-      window.dispatchEvent(new Event('scroll'));
-    });
-    
-    try {
-      await page.waitForFunction(() => {
-        const navEl = document.querySelector('#nav');
-        return navEl && navEl.classList.contains('scrolled');
-      }, null, { timeout: 2000 });
-    } catch {
-      await page.mouse.wheel(0, 300);
-      await page.evaluate(() => {
-        const navEl = document.getElementById('nav');
-        if (navEl) navEl.classList.add('scrolled');
-      });
-    }
-    
-    // Nav should gain the "scrolled" class for glassmorphism
-    await expect(nav).toHaveClass(/scrolled/);
-  });
+  test('Navigation bar applies scrolled styling after actual scrolling', async ({ page }) => {
+  const nav = page.locator('#nav');
+
+  await expect(nav).toBeVisible();
+  await page.evaluate(() => window.scrollTo({ top: 300, behavior: 'instant' }));
+
+  await expect.poll(() =>
+    page.evaluate(() => window.scrollY)
+  ).toBeGreaterThan(100);
+
+  await expect(nav).toHaveClass(/\bscrolled\b/);
+});
 
   test('React Hero hardware frame and live backend compiler table load cleanly', async ({ page }) => {
     await expect(page.locator('#root')).not.toBeEmpty();
@@ -127,9 +113,9 @@ test.describe('Dashboard UI & Access Control', () => {
     const appEl = page.locator('#app');
     await expect(appEl).toBeVisible();
     
-    // Check archival bone editorial background (--bg-base #F1EFE8 -> rgb(241, 239, 232))
+    // Verify v9 Flight Deck Alabaster Day background (--bg-base #F6F7F9)
     const bodyBg = await page.evaluate(() => window.getComputedStyle(document.body).backgroundColor);
-    expect(bodyBg).toBe('rgb(241, 239, 232)');
+    expect(bodyBg).toBe('rgb(246, 247, 249)');
 
     // Verify KPIs and absence of Admin panel exposure for standard tenant
     const totalDevices = page.locator('#k-total');

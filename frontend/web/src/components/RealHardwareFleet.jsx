@@ -103,22 +103,22 @@ export function RealHardwareFleet() {
 
   return (
     <>
-      {/* Full Stack of Solutions — 4 borderless white studio cards on exact Atomberg #232529 */}
-      <section id="solutions" className="bg-[#232529] text-white pt-24 pb-20 md:pt-28 md:pb-24">
-        <div className="max-w-[1320px] mx-auto px-5 sm:px-8 space-y-14">
+      {/* Full Stack of Solutions — 4 borderless white studio cards on Carbon Slate #0F141E */}
+      <section id="solutions" className="bg-[#0F141E] text-[#F2F4F8] pt-24 pb-20 md:pt-28 md:pb-24">
+        <div className="max-w-[1320px] mx-auto px-6 sm:px-8 space-y-14">
           <div ref={solHeadRef} className="text-center max-w-[780px] mx-auto">
             <h2 className="font-display font-bold text-[clamp(2.1rem,3.6vw,3rem)] leading-[1.14] tracking-[-0.025em] text-white">
               Our full stack of{' '}
-              <span className={`amber-pill amber-pill-anim ${solHeadIn ? 'is-visible' : ''}`}>solutions</span>
+              <span className={`brand-pill brand-pill-anim ${solHeadIn ? 'is-visible' : ''}`}>solutions</span>
             </h2>
           </div>
 
-          <div ref={solGridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div ref={solGridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {SOLUTION_CARDS.map((card, idx) => (
               <article
                 key={card.title}
                 className={`studio-card flex flex-col justify-between p-6 sm:p-7 ${solGridIn ? 'v8-reveal-in' : 'v8-reveal-ready'}`}
-                style={{ animationDelay: `${idx * 90}ms` }}
+                style={{ animationDelay: `${idx * 60}ms` }}
               >
                 <div className="aspect-square w-full flex items-center justify-center mb-6 overflow-hidden">
                   <img
@@ -126,7 +126,7 @@ export function RealHardwareFleet() {
                     alt={card.alt}
                     width="720"
                     height="720"
-                    loading="lazy"
+                    loading="eager"
                     decoding="async"
                     className="w-full h-full object-contain transition-transform duration-500 hover:scale-105"
                   />
@@ -146,13 +146,13 @@ export function RealHardwareFleet() {
       </section>
 
       {/* Core Silicon Bento — 5 UNIQUE physical board renders + hover contextual photo reveal */}
-      <section id="silicon" className="bg-[#232529] text-white pt-6 pb-24 md:pb-32">
-        <div className="max-w-[1320px] mx-auto px-5 sm:px-8 space-y-12">
+      <section id="silicon" className="bg-[#0F141E] text-[#F2F4F8] pt-6 pb-24 md:pb-32">
+        <div className="max-w-[1320px] mx-auto px-6 sm:px-8 space-y-12">
           <div ref={silHeadRef} className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <h2 className="font-display font-bold text-[clamp(2rem,3.2vw,2.75rem)] leading-[1.12] tracking-[-0.025em] text-white">
-              Core <span className={`amber-pill amber-pill-anim ${silHeadIn ? 'is-visible' : ''}`}>silicon</span> targets
+              Core <span className={`brand-pill brand-pill-anim ${silHeadIn ? 'is-visible' : ''}`}>silicon</span> targets
             </h2>
-            <p className="text-[15px] text-[#FFF4F4]/70 max-w-[400px]">
+            <p className="text-[15px] text-[#B4BECC] max-w-[400px]">
               Hover or tap to preview real deployment hardware. Click any platform to inspect its compiler profile.
             </p>
           </div>
@@ -215,7 +215,7 @@ export function RealHardwareFleet() {
                       {tile.sub}
                     </div>
                   </div>
-                  <span className="shrink-0 w-10 h-10 rounded-full bg-white/15 group-hover:bg-[#FDB913] text-white group-hover:text-[#0D0F12] inline-flex items-center justify-center transition-colors">
+                  <span className="shrink-0 w-10 h-10 rounded-full bg-white/15 group-hover:bg-[#D93D16] text-white inline-flex items-center justify-center transition-colors">
                     <ArrowUpRight size={17} />
                   </span>
                 </div>

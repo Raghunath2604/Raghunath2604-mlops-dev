@@ -58,34 +58,34 @@ export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null
 
   return (
     <>
-      {/* 1. Clean Studio Pricing Band (zero wireframe soup; INR pass-through fixed!) */}
+      {/* 1. Clean Studio Pricing Band (zero wireframe soup; INR pass-through preserved) */}
       <section id="pricing" className={`bg-white text-[#0D0F12] ${standalone ? 'pt-32 pb-20' : 'py-24 md:py-28'}`}>
-        <div className="max-w-[1320px] mx-auto px-5 sm:px-8 space-y-14">
+        <div className="max-w-[1320px] mx-auto px-6 sm:px-8 space-y-14">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="space-y-3">
               {standalone ? (
                 <h1 className="hero-h font-bold text-[clamp(2.3rem,3.8vw,3.3rem)] leading-[1.08] tracking-[-0.025em]">
-                  Transparent <span className="amber-pill">pricing</span> for fleets.
+                  Transparent <span className="brand-pill">pricing</span> for fleets.
                 </h1>
               ) : (
                 <h2 className="font-bold text-[clamp(2.1rem,3.4vw,3rem)] leading-[1.1] tracking-[-0.025em]">
-                  Scale from 10 boards to <span className="amber-pill">500 nodes.</span>
+                  Scale from 10 boards to <span className="brand-pill">500 nodes.</span>
                 </h2>
               )}
-              <p className="text-[16.5px] text-[#4B505A]">
+              <p className="text-[16.5px] text-[#475060]">
                 Downgrade cleanly anytime — field nodes keep running offline without lockout.
               </p>
             </div>
 
-            <div role="group" aria-label="Billing currency" className="inline-flex bg-[#F0F1F4] p-1 rounded-full w-fit">
+            <div role="group" aria-label="Billing currency" className="inline-flex bg-[#F6F7F9] border border-[#E2E6EC] p-1 rounded-full w-fit">
               {['USD', 'INR'].map((cur) => (
                 <button
                   key={cur}
                   type="button"
                   aria-pressed={currency === cur}
                   onClick={() => setCurrency(cur)}
-                  className={`seg-inline px-5 h-9 rounded-full text-[12.5px] font-bold tracking-[0.04em] cursor-pointer transition-colors ${
-                    currency === cur ? 'bg-[#0D0F12] text-white' : 'text-[#4B505A] hover:text-[#0D0F12]'
+                  className={`seg-inline px-5 h-9 rounded-full text-[12.5px] font-bold tracking-[0.04em] cursor-pointer transition-all active:scale-[0.95] ${
+                    currency === cur ? 'bg-[#0D0F12] text-white' : 'text-[#475060] hover:text-[#0D0F12]'
                   }`}
                 >
                   {cur}
@@ -106,8 +106,9 @@ export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null
               return (
                 <div
                   key={tier.name}
-                  className={`rounded-[16px] p-7 flex flex-col justify-between ${
-                    tier.highlight ? 'bg-[#232529] text-white' : 'bg-[#F7F7F9] text-[#0D0F12]'
+                  data-gsap-reveal
+                  className={`rounded-[16px] p-8 flex flex-col justify-between transition-transform duration-200 hover:-translate-y-1 ${
+                    tier.highlight ? 'bg-[#0F141E] text-white border border-[#FD562A]/40' : 'bg-[#F6F7F9] text-[#0D0F12] border border-[#E2E6EC]'
                   }`}
                 >
                   <div>
@@ -116,21 +117,21 @@ export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null
                       {isCurrent ? (
                         <span className="text-[11px] font-bold uppercase tracking-[0.06em] px-2.5 py-1 rounded-full bg-[#147A53] text-white">Current</span>
                       ) : tier.badge ? (
-                        <span className="text-[11px] font-bold uppercase tracking-[0.06em] px-2.5 py-1 rounded-full bg-[#F5B700] text-[#0D0F12]">Popular</span>
+                        <span className="text-[11px] font-bold uppercase tracking-[0.06em] px-2.5 py-1 rounded-full bg-[#D93D16] text-white">Popular</span>
                       ) : null}
                     </div>
                     <div className="mt-6 flex items-baseline gap-1.5">
                       <span className="font-bold text-[44px] leading-none tracking-[-0.03em] tabular-nums">
                         {currency === 'INR' ? (INR_PRICE_MAP[tier.key] || tier.price) : tier.price}
                       </span>
-                      <span className={`text-[13px] font-medium ${tier.highlight ? 'text-[#B8BEC8]' : 'text-[#666B75]'}`}>
+                      <span className={`text-[13px] font-medium ${tier.highlight ? 'text-[#9AA4B2]' : 'text-[#646E7E]'}`}>
                         {tier.period}
                       </span>
                     </div>
-                    <div className={`mt-2 text-[13.5px] font-semibold ${tier.highlight ? 'text-[#F5B700]' : 'text-[#4B505A]'}`}>
+                    <div className={`mt-2 text-[13.5px] font-semibold ${tier.highlight ? 'text-[#FD562A]' : 'text-[#475060]'}`}>
                       {tier.devices}
                     </div>
-                    <ul className={`mt-6 pt-6 border-t ${tier.highlight ? 'border-white/12 text-[#D1D5DB]' : 'border-[#E2E4E9] text-[#4B505A]'} space-y-2.5 text-[13.5px]`}>
+                    <ul className={`mt-6 pt-6 border-t ${tier.highlight ? 'border-white/10 text-[#CBD5E1]' : 'border-[#E2E6EC] text-[#475060]'} space-y-2.5 text-[13.5px]`}>
                       {tier.features.map((f) => (
                         <li key={f} className="leading-snug">&mdash; {f}</li>
                       ))}
@@ -139,7 +140,7 @@ export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null
 
                   <a
                     href={targetHref}
-                    className={`mt-8 w-full ${tier.highlight ? 'cta-amber' : 'cta-outline'} justify-between`}
+                    className={`mt-8 w-full ${tier.highlight ? 'cta-brand' : 'cta-outline'} justify-between`}
                   >
                     <span>{isCurrent ? 'Manage plan' : tier.cta}</span>
                     <ArrowRight size={14} />
@@ -165,18 +166,18 @@ export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null
           </div>
 
           {/* Enterprise & Annual Invoicing Strip + Illustrative ROI Calculator */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2">
-            <div className="lg:col-span-5 rounded-[16px] bg-[#232529] text-white p-7 flex flex-col justify-between gap-5">
-              <div className="space-y-2.5">
-                <div className="font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#F5B700]">Annual &amp; Enterprise</div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
+            <div className="lg:col-span-5 rounded-[16px] bg-[#0F141E] text-white p-8 flex flex-col justify-between gap-6">
+              <div className="space-y-3">
+                <div className="font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#FD562A] font-semibold">Annual &amp; Enterprise</div>
                 <h3 className="font-display font-bold text-[22px] leading-tight">Need VPC / Air-Gapped or annual billing?</h3>
-                <p className="text-[14px] text-[#C9CDD4] leading-relaxed">
+                <p className="text-[14px] text-[#B4BECC] leading-relaxed">
                   Annual prepay includes <strong className="text-white">2 months free</strong> via invoice (USD/INR). Self-hosted Docker Compose &amp; Kubernetes Helm chart included for air-gapped fleets.
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">
-                <a href="/#get-in-touch" className="cta-amber !h-[42px] !px-5 !text-[13.5px]">Request annual / Enterprise quote</a>
-                <a href="/vs-balena" className="inline-flex items-center h-[42px] px-4 rounded-full border border-white/25 text-[13px] font-semibold text-white hover:border-[#F5B700] hover:text-[#F5B700] transition-colors">Compare vs. Balena / Mender</a>
+                <a href="/#get-in-touch" className="cta-brand !h-[42px] !px-5 !text-[13.5px]">Request annual / Enterprise quote</a>
+                <a href="/vs-balena" className="inline-flex items-center h-[42px] px-4 rounded-full border border-white/25 text-[13px] font-semibold text-white hover:border-[#FD562A] hover:text-[#FD562A] transition-colors active:scale-[0.97]">Compare vs. Balena / Mender</a>
               </div>
             </div>
 
@@ -212,16 +213,16 @@ export function PricingAndWaitlistFrame({ standalone = false, sessionUser = null
         </div>
       </section>
 
-      {/* 2. Atomberg-Inspired Clean Contact / Pilot Close Band (#F7F7F9) */}
-      <section id="get-in-touch" className="bg-[#F7F7F9] text-[#0D0F12] py-20 md:py-28">
-        <div id="waitlist" className="max-w-[1320px] mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-          <div className="lg:col-span-6 space-y-5">
+      {/* 2. Clean Pilot & Contact Close Band (#F6F7F9) */}
+      <section id="get-in-touch" className="bg-[#F6F7F9] text-[#0D0F12] py-20 md:py-28 border-t border-[#E2E6EC]">
+        <div id="waitlist" className="max-w-[1320px] mx-auto px-6 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+          <div className="lg:col-span-6 space-y-6">
             <h2 className="font-bold text-[clamp(2.2rem,3.6vw,3.15rem)] leading-[1.12] tracking-[-0.025em] text-[#0D0F12]">
               Partner with us
               <br />
-              <span className="amber-pill">to build</span> reliable edge AI
+              <span className="brand-pill">to build</span> reliable edge AI
             </h2>
-            <p className="text-[17px] leading-[1.55] text-[#4B505A] max-w-[460px]">
+            <p className="text-[17px] leading-[1.55] text-[#475060] max-w-[460px]">
               Running Jetson, Raspberry Pi 5 + Hailo-8, or RK3588 fleets in production? Tell us about
               your boards and we&apos;ll help set up a free 10-device pilot directly from Bengaluru.
             </p>
