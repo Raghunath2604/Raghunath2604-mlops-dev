@@ -120,7 +120,7 @@ export function EnterprisePillarsBand() {
       <div className="max-w-[1320px] mx-auto px-6 sm:px-8 space-y-16">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="space-y-3 max-w-[680px]">
-            <div className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#D93D16] font-semibold">
+            <div className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#B83210] font-semibold">
               12-Capability Platform Architecture · Apache 2.0 Agent
             </div>
             <h2 className="font-display font-bold text-[clamp(2rem,3.6vw,3.1rem)] leading-[1.08] tracking-[-0.028em] text-[#0D0F12]">
@@ -175,7 +175,7 @@ export function EnterprisePillarsBand() {
                             className={`font-mono-tech text-[10.5px] uppercase tracking-[0.06em] font-semibold px-2.5 py-1 rounded-full ${
                               isHw
                                 ? 'bg-[#F6F7F9] text-[#475060] border border-[#CBD5E1]'
-                                : 'bg-[#D93D16]/10 text-[#D93D16] border border-[#D93D16]/25'
+                                : 'bg-[#D93D16]/10 text-[#B83210] border border-[#D93D16]/25'
                             }`}
                           >
                             {item.status}

@@ -214,7 +214,7 @@ export function MultiSiliconPreview({ standalone = false }) {
               <code className="font-mono-tech text-[11.5px] sm:text-[12px] text-[#FD562A] overflow-x-auto whitespace-nowrap min-w-0 flex-1">
                 {installCmd}
               </code>
-              <button type="button" onClick={copyInstall} aria-label="Copy install command" className="seg-inline text-white/75 hover:text-[#FD562A] shrink-0 cursor-pointer p-1 active:scale-90 transition-transform">
+              <button type="button" onClick={copyInstall} aria-label="Copy install command" className="seg-inline min-w-[32px] min-h-[32px] inline-flex items-center justify-center text-white/75 hover:text-[#FD562A] shrink-0 cursor-pointer active:scale-90 transition-transform">
                 {copied ? <Check size={14} className="text-[#10B981]" /> : <Copy size={14} />}
               </button>
             </div>

@@ -143,7 +143,7 @@ export function VerticalsAndBattlecard() {
                           <p className="text-[15px] leading-[1.55] text-[#475060] max-w-[460px]">
                             {item.desc}
                           </p>
-                          <a href={item.href} className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#0D0F12] hover:text-[#D93D16] transition-colors">
+                          <a href={item.href} className="inline-flex items-center min-h-[28px] gap-1.5 text-[13.5px] font-semibold text-[#0D0F12] hover:text-[#B83210] transition-colors">
                             <span>Explore {item.title}</span>
                             <ArrowRight size={14} />
                           </a>
